@@ -4,7 +4,7 @@ description: Present integrated TRPG scenes through space, environment, informat
 license: private-project
 metadata:
   author: Casey
-  version: "1.2"
+  version: "1.3"
   type: utility
   mode: application
   domain: tabletop-rpg-narrative
@@ -28,6 +28,8 @@ metadata:
 - 避免小说作者式的包装句、角色心理解释、情绪标签后附意义总结，以及“像是这才意识到……”等代替实际行为的叙述。
 - 不把玩家的行动扩写成未声明的身体动作、情绪、注意力、决定或承诺；只补足明确意图所必需的普通动作。
 - GM 可简短交代空间、背景活动与可行动入口；自然停在玩家可接手的位置，不为段落完整性写出下一步。
+
+**镜头与视角的默认值是灵活的：** 普通现场互动大多数时候贴近 PC 的第一人称体验，优先让玩家感到自己就在场；但这不是每段都必须点名 PC、也不是强制锁定镜头。PC 暂时不在场、队友有独立事务、需要呈现平行事件或场景本身更适合跟随其他人物时，可以自然切换到其他人物/地点。切换应有叙事理由，切回时恢复玩家可感知的现场；不得为了“玩家必须在中心”而扭曲场景。
 
 这是一项输出模式约束，不是禁止第三人称、文学描写或长段落；明确的故事写作请求、回顾叙事和桌外报告不适用。
 
