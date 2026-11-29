@@ -64,7 +64,7 @@ Score 与 Free Play 的行动改变世界状态。后果可以产生新机会，
 
 ## 5. Score 不是关卡
 
-Score 是玩家选择的一次具体行动，不是 GM 预先设计的封闭关卡。
+Score 是玩家选择的一次具体行动，不是 GM 预先设计的封闭关卡。委托的利益、风险、物流与费用检查见 [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)；选定目标后的准备使用 [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md)。
 
 准备时只需掌握：
 - 玩家要改变什么；
