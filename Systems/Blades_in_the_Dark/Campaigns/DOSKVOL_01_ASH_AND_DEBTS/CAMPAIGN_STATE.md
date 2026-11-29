@@ -172,3 +172,14 @@
 - 本次 Downtime 两项活动原意为研究魔法并推进 Whisper Playbook 成长；玩家澄清并非训练 Attune。Training 不增加 Playbook XP，因此不记 Resolve XP，也不增加 Playbook XP。
 - XP：Whisper Playbook **2/8**；Insight、Prowess、Resolve 均为 **0/6**。本次 Score 不获得 XP，本轮 Downtime 也不直接增加 Playbook XP。详见 [XP_LEDGER.md](./XP_LEDGER.md)。
 - 当前状态：无 Harm；Stress 2/9；个人 Coin 4.1；本轮 Downtime 活动已用完。
+
+
+## 长期项目｜风暴的本质（进行中）
+
+- 目标：奥兰系统研究自身 Whisper 特殊能力 Tempest，弄清其力量来源与性质、与灵质/灵体/幽灵力量的关系、意志与效果之间的联系、当前可控边界，以及潜在的延伸用途。
+- 项目时钟：**4/8**。
+- 研究方法：通过 Attune 与自身力量建立联系、观察其反应并反复试验；不预设研究结论，也不保证完成后自动获得某项新技能。
+- 本轮 Downtime：两项活动均投入该长期项目。两次 Attune（2骰）结果分别为 6、2；按长期项目进度规则分别获得 3 格与 1 格，合计推进 4 格。
+- 初步发现：Tempest 并非单纯制造电光。奥兰感知到力量在响应意志时，似乎同时牵动周围空气与某种更深层的灵性介质；但目前还无法分辨这是同一力量的不同表现，还是两种现象叠加。第二轮试验没有得到稳定复现，只能确认现象存在，尚不能形成可靠控制方法。
+- 未获得新的特殊能力、仪式或行动评级；项目完成后再根据具体发现裁定成果。
+- 此项目不产生 XP；本轮 Insight/Prowess/Resolve 仍为 0/6，Whisper Playbook XP 仍为 2/8。
