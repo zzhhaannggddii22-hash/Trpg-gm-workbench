@@ -37,6 +37,7 @@
 - [CHARACTERS/](./CHARACTERS/)：长期人物卡目录；目前包含薇拉的 L3 试用卡。
 - [SCORE_SEEDS.md](./SCORE_SEEDS.md)：潜在工作机会与任务生成规范。
 - [EMERGENT_CAMPAIGN_RUNTIME.md](./EMERGENT_CAMPAIGN_RUNTIME.md)：开放式战役的持续运行方法。
+- [DOWNTIME_RUNTIME.md](./DOWNTIME_RUNTIME.md)：Downtime 活动、治疗、消压、L3 与世界推进的流程化运行手册。
 - [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md)：选定目标后的 Score 准备模板。
 - [CREW_CREATION_WORKSHEET.md](./CREW_CREATION_WORKSHEET.md)：未来正式成立 Crew 时使用的建团工作表。
 - [SESSION_01_PREP.md](./SESSION_01_PREP.md)：首次游戏准备与开场流程参考。
