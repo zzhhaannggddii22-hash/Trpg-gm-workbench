@@ -17,7 +17,7 @@
 - **当前会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（新会话从此处恢复当前 Downtime）
 - **奥兰人物卡（PC）：** [CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)（复制自私人角色库，战役内维护）
 - **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
-- **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
+- **薇拉人物卡（L3 候选：薇拉；核心成员候选：罗文·赛尔）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
 - **具名 NPC 快速索引：** [NPC_ROSTER.md](./NPC_ROSTER.md)
 - **当前会话/事件记录模板：** [SESSION_LOG_TEMPLATE.md](./SESSION_LOG_TEMPLATE.md)
 
@@ -32,6 +32,10 @@
 - 扩展：初始不启用红水之城、义警、利维坦之歌等扩展
 
 ## 文件入口
+
+- **委托设计规范：** [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)
+- **当前行动准备：** [SCORE_01_WAREHOUSE_TRANSFER.md](./SCORE_01_WAREHOUSE_TRANSFER.md)
+- **罗文人物档案（核心成员候选）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
 
 - [SYSTEM_BINDING.md](./SYSTEM_BINDING.md)：系统与版本锁定。
 - [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)：当前战役状态与状态维护规则。
@@ -51,7 +55,7 @@
 ## 仍待玩家决定
 
 1. 是否以及何时正式成立 Crew；成立后的 Crew Type、名称、声望、Lair、Hunting Grounds 与起始升级。
-2. 薇拉是否结束合作试用并正式成为 L3 核心成员；本卡仅在她实际作为 L3 期间持续维护。
+2. 薇拉与罗文是否在试合作后正式成为核心成员；两人目前均未形成正式隶属。
 3. 组织的正式业务范围、边界与核心成员规模。
 4. 是否接受暂定战役工作名，或另行命名。
 
