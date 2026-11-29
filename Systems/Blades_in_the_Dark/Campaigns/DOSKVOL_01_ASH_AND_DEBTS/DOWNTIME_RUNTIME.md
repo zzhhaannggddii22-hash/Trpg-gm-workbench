@@ -145,6 +145,16 @@
 - 每次 Downtime 不可在同一个 XP Track 重复训练。
 - Training 不是自动提升 Action rating；XP Track 填满后才按角色成长规则获得提升。
 
+### 会话结束时的 PC XP 结算
+
+- 每次 Desperate Action Roll：在该行动所属的 Attribute XP Track 标记 1 XP；Desperate Group Action 同样适用。
+- 会话结束时，逐项检查 Playbook XP Trigger、信念/驱力/出身/背景、Vice/Trauma 冲突。每项发生记 1 XP，频繁/多次发生记 2 XP；只是沉溺 Vice 本身不算冲突，Overindulgence 可算。
+- 会话结束 XP 可由玩家分配到任意 Attribute Track 或 Playbook Track；分配前先列出每一项触发证据，由玩家确认分配。
+- 奥兰 Whisper 专属触发项：运用知识或奥术力量应对挑战。
+- XP Track 填满时清空该轨并获得 Advance：Attribute Track 提供对应 Attribute 下任一 Action +1；Playbook Track 获得一项新的 Playbook Special Ability。
+- 普通 Action Rating 上限 3；达到 4 需要 Crew Mastery。
+- **当前数据缺口：** Campaign 仓库尚无奥兰可回读的角色卡 XP 轨道进度。不得猜测既有格数；在会话结算时先核对已记录的角色资料与历史事件，确认后建立 XP Ledger。
+
 ## 9. 自由幕间与招募核心成员
 
 - 日常会面、普通对话、与联系人联络、低风险社交和关系互动不自动消耗正式 Downtime Activity。
@@ -194,6 +204,9 @@
 - 本次治疗骰：原会话呈现为 5、5、2（2d Quality +1d 引荐帮助），基础结果 4/5，治疗钟推进 2/4。
 - Coin 调整：0 Coin；不提升结果。
 - 当前 Healing Clock：2/4；Level 1 Harm 尚未移除。
-- 本次骰面没有随附可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。后续骰子不得声称使用未实际调用的随机源。
+- 本次治疗骰面没有随附可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。
+- Vice Roll：最低 Attribute 并列 Prowess / Resolve，选择 2d；本次骰面 4、3，最高 4，清除 4 Stress；无 Overindulgence。
+- 当前 Stress：1/9；当前 Healing Clock：2/4；Level 1 Harm 肋部挫伤仍保留。
+- Vice Roll 使用本次执行的 Python `secrets` 操作系统安全随机数源；未来记录骰源时应如实注明实际方法。
 - 奥兰个人现金：3 Coin。
 - 薇拉：Score 结束 Stress 0/5、无已记录 Harm；本轮 L3 正式活动待 GM 根据她自己的目标与条件处理。
