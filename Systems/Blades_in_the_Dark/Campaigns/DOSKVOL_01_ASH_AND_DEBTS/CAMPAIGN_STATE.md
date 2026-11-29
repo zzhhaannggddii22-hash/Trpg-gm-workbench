@@ -20,7 +20,7 @@
 | 当前伤害 | Level 1 Harm：肋部挫伤 |
 | 当前 Stress | 5 / 9 |
 | 个人现金 | 3 Coin（起始 2 Coin；本次 Score 分得 1 Coin） |
-| 当前阶段 | Downtime 进行中；玩家尚未确认本轮两项活动 |
+| 当前阶段 | Downtime 进行中；已完成第 1 项活动 Recover，尚余 1 项 |
 
 ## Crew / 组织
 
@@ -54,8 +54,12 @@
 
 ## 当前 Downtime 与世界局势
 
-- 当前 Downtime：进行中。奥兰通常有 2 项正式 Downtime Activity；本轮尚未确认具体分配。
-- 奥兰当前需处理：Level 1 肋部挫伤、Stress 5/9。
+- 当前 Downtime：进行中。奥兰本轮有 2 项正式 Downtime Activity；已使用 1 项 Recover，剩余 1 项。
+- 奥兰当前：Level 1 Harm「肋部挫伤」；Stress 5/9；个人现金 3 Coin。
+- 治疗：司库洛克引荐私人医师西拉斯·莫兰（Silas Morlan，NPC Quality 2）。本次 Recover 掷骰记录为 5、5、2（Quality 2 + 引荐帮助 +1d），基础结果 4/5，Healing Clock 推进至 2/4。奥兰选择不花 Coin 提升结果，花费 0 Coin；伤势尚未移除。
+- 治疗骰来源说明：本次会话没有保存可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。未来不得声称调用未实际使用的随机来源。
+- 本轮剩余玩家计划：Indulge Vice（享乐解压）；之后还计划寻找新的合适核心成员，但尚未开始处理。
+- 薇拉：Score 结束 Stress 0/5，无已记录 Harm，获得 1 Coin。她本轮最多可执行 1 项正式 L3 Downtime Activity；待结合自己的目标与现实条件处理，不抢先结算。
 - 薇拉：Stress 依 L3 约定在 Score 结束时清为 0/5；没有已记录 Harm；本次收到 1 Coin 分账。
 - 活跃派系：尚未正式建立长期派系追踪对象。与本次事件相关的蓝衫军（地方巡警）可能继续处理现场记录；暂不建立 Heat、Wanted 或额外 Clock。
 - 雇主后续：进口商已表示会让自己的人去查旧染坊线索；结果尚未回报。
