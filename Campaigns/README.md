@@ -3,6 +3,7 @@
 每个 Campaign 独立维护人物、世界 CANON、NPC、模组与 Session 状态，并通过 SYSTEM_BINDING 绑定规则系统与精确版本。系统成熟度与 Campaign 是否获准进入受控运行是两个独立维度。
 
 ## 当前正式战役
+- [灰烬与欠账｜奥兰单人战役](./Blades_Orlan_Ashes_and_Debts/README.md) — Blades in the Dark，中文版 V1.3；活动战役，当前进入 Downtime 01。
 - [Zarek / 扎雷克](./Zarek/README.md) — Triangle Agency，中文 v22。
 
 ## 待激活 Campaign
