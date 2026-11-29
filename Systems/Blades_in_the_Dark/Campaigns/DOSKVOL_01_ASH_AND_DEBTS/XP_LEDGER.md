@@ -10,7 +10,7 @@
 |---|---:|---:|---|
 | Insight | 历史值待核对 | 6 | 未知历史进度 |
 | Prowess | 历史值待核对 | 6 | 未知历史进度 |
-| Resolve | 至少 2；历史值待核对 | 6 | 本次 Downtime Training +2 |
+| Resolve | 0 | 6 | 已确认 |
 | Whisper Playbook | 2 | 8 | 已知：2/8 |
 
 ### 轨道规则
@@ -45,17 +45,15 @@
 |---|---|---|---:|---|
 | 已完成 Score：夜市区仓库货物转移与护送 | 使用 Tempest 的神秘力量应对挑战 | Whisper Playbook | +1 | 玩家已明确将该 XP 分配至 Playbook |
 | 更早的已记录成长 | 历史累计 | Whisper Playbook | +1 | 当前卡面总计 2/8；更早来源尚未逐条恢复 |
-| 本次 Downtime | Training：研究魔法使用，训练 Attune | Resolve | +1 | 第一项 Downtime Activity |
-| 本次 Downtime | Training：继续研究魔法使用，训练 Attune | Resolve | +1 | 第二项 Downtime Activity |
 
 ## 4. 当前确认结算
 
 - Whisper Playbook XP：**2/8**，本次没有增加。
-- Resolve XP：本次 Training **+2**；由于旧有 Resolve 轨道历史值没有记录，当前总值标记为「历史值待核对，至少 2」，不伪造精确总数。
+- Resolve XP：**0/6**。玩家确认所有 Attribute XP 轨道此前均为 0；本轮两项 Downtime 原意为推进 Playbook 成长，不能记作 Resolve Training XP，因此撤销先前误记。
 - Insight XP：历史值待核对。
 - Prowess XP：历史值待核对。
 - Attune Action Rating：仍为 **2**；本次训练没有直接增加行动评级。
-- 训练主题：魔法使用与 Attune。Training 的规则收益记在 Resolve Attribute XP，而不是建立一个独立的「魔法 XP」或「Attune XP」轨道。
+- 本轮没有进行 Training；两项 Downtime 活动意图为研究魔法、推进 Whisper Playbook 成长，但 Downtime 本身不直接增加 Playbook XP。
 
 ## 5. 后续记账要求
 
