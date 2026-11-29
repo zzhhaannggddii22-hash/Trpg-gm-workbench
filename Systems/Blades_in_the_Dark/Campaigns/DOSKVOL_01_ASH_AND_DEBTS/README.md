@@ -19,7 +19,8 @@
 - **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（完整标准物品表、Load 档位、护甲与现金携带；Score Setup 固定查此表）
 - **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
 - **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
-- **罗文人物档案（核心成员候选 / 试合作）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)\n- **莉莎人物卡（L3 候选 / 待合作试用）：** [CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)
+- **罗文人物档案（核心成员候选 / 试合作）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
+- **莉莎人物卡（L3 候选 / 待合作试用）：** [CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)
 - **具名 NPC 快速索引：** [NPC_ROSTER.md](./NPC_ROSTER.md)
 - **当前会话/事件记录模板：** [SESSION_LOG_TEMPLATE.md](./SESSION_LOG_TEMPLATE.md)
 
