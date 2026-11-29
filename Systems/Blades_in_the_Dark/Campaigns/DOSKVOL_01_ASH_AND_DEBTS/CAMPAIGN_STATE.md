@@ -35,7 +35,7 @@
 | 当前 Stress | 2/9（本轮 Indulge Vice 掷 2d，骰面 1、1，清除 1 Stress） |
 | Healing Clock | 0/4；Level 1「肋部挫伤」已治疗移除 |
 | 个人现金 | 3.6 Coin（原余额 3；本次分账 +0.6） |
-| Whisper Playbook XP | 已结算 1/8；本次会话另有 +1 XP 待会话结束时正式记入 |
+| Whisper Playbook XP | 已结算 1/8；本次会话另有 +1 XP 已触发、待玩家在会话结束时分配 |
 | 当前阶段 | Downtime 进行中；奥兰本轮 Recover 与 Indulge Vice 两项活动均已使用，正式活动余额 0 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
@@ -108,7 +108,7 @@
 - Recover：私人医师西拉斯·莫兰（Silas Morlan，NPC Quality 2）治疗。新一轮骰面 4、3，结果 4/5，Healing Clock 从 2/4 推进至 4/4 并填满；Level 1「肋部挫伤」降至 Level 0 并移除，治疗钟清空。花费 0 Coin。
 - Indulge Vice：奥兰以美食、美酒与同伴社交放纵享乐。最低 Attribute 为 2d，操作系统安全随机骰面 1、1，取最高 1；Stress 从 3/9 降至 2/9。无 Overindulgence。另有 0.2 Coin 由本次总报酬中预留，支付庆祝餐食与送洛克的酒，不再从奥兰个人余额扣除。
 - 分账：本次 2 Coin 服务费由三人平分，每人 0.6 Coin；剩余 0.2 Coin 用于奥兰安排的庆祝与礼物。奥兰此前 3 Coin，现 3.6；薇拉此前 1 Coin，现 1.6；罗文本次增加 0.6 Coin（此前余额未登记）。
-- XP：Whisper Playbook 当前已结算 1/8。本次 Score 中奥兰用 Tempest 的神秘力量应对运输拦截挑战，满足「以知识或奥术力量应对挑战」触发器，另记 1 XP 待本次会话结束时结算；本次 Attune 检定为 Controlled，不产生 Desperate Action Attribute XP。
+- XP：Whisper Playbook 当前已结算 1/8。本次 Score 中奥兰用 Tempest 的神秘力量应对运输拦截挑战，满足「以知识或奥术力量应对挑战」触发器，另记 1 XP 待本次会话结束时由玩家分配至 Playbook 或某条 Attribute Track；本次 Attune 检定为 Controlled，不产生 Desperate Action Attribute XP。
 - 薇拉：无 Harm，Stress 0/5；本轮 L3 活动用于参加小额牌/骰局，符合其暂定 Vice「小赌与牌骰局」。此活动仅按 L3 生活行动处理，不套用 PC Vice Roll、不清除额外 Stress，也未建立债务或长期后果。个人 Coin 1.6。
 - 罗文：无 Harm，Stress 0/5；本轮 L3 活动用于整理衣着、维护个人品味并进行私人沙龙社交。未建立新联系人、项目钟或机械收益；本次分账 +0.6 Coin。
 - 洛克（司库洛克，吸血鬼）仍是奥兰的亲朋与引荐人；本次奥兰安排送他一瓶好酒。今后日常称呼直接使用「洛克」，无需每次重新检索称谓。
