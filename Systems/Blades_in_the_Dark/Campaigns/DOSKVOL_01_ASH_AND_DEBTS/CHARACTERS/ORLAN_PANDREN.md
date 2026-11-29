@@ -108,5 +108,5 @@
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
 - 当前状态：无 Harm；Healing Clock 0/4；Stress 2/9；个人 Coin 3.6。
 - Stress与Vice Roll结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；本轮 Score 中 Tempest 增加 2 Stress，随后本轮 Indulge Vice 掷骰 1、1，清除 1 Stress，最终 Stress 2/9；两次均无 Overindulgence。
-- XP：Whisper Playbook Track 已结算 1/8；本次会话另有 1 XP 待结算（使用 Tempest 以奥术力量应对运输拦截挑战），待 Downtime/会话结束 XP 盘点时加至 Whisper Track。此次 Attune 检定为 Controlled，不触发 Desperate Action 的属性 XP。
+- XP：Whisper Playbook Track 已结算 1/8；本次会话另有 1 XP 已触发、待玩家在 Downtime/会话结束 XP 盘点时分配至 Playbook 或某条 Attribute Track（使用 Tempest 以奥术力量应对运输拦截挑战）。此次 Attune 检定为 Controlled，不触发 Desperate Action 的属性 XP。
 - 本轮 Downtime：Recover 与 Indulge Vice 两项正式活动均已使用，余额 0；Recover 已移除 Level 1 Harm，Indulge Vice 清除 1 Stress。
