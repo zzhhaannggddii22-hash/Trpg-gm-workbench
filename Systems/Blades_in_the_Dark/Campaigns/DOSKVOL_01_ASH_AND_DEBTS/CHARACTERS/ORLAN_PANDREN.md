@@ -109,3 +109,10 @@
 - Stress与Vice Roll结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；本轮 Score 中 Tempest 增加 2 Stress，随后本轮 Indulge Vice 掷骰 1、1，清除 1 Stress，最终 Stress 2/9；两次均无 Overindulgence。
 - XP：**Whisper Playbook Track 2/8**。本次使用 Tempest 的奥术力量应对运输拦截挑战触发的 1 XP，已由玩家分配至 Whisper Playbook Track。此次 Attune 检定为 Controlled，不触发 Desperate Action 的属性 XP。
 - 本轮 Downtime：Recover 与 Indulge Vice 两项正式活动均已使用，余额 0；Recover 已移除 Level 1 Harm，Indulge Vice 清除 1 Stress。
+
+
+## XP 台账索引（现行）
+
+- 完整逐轨 XP、历史来源、行动评级映射与后续成长记录统一维护于 [XP_LEDGER.md](../XP_LEDGER.md)。
+- 标准规则只有 Insight / Prowess / Resolve 三条 Attribute XP 轨道，以及独立 Playbook XP 轨道；不存在每个 Action 独立的 XP 轨道。
+- 本次 Downtime 的两项 Training 均用于研究魔法使用、训练 Attune：Resolve XP +2。历史 Resolve 总值尚待核对，因此暂记「历史值待核对，至少 2」，不猜测旧进度。
