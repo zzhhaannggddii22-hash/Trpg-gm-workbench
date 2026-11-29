@@ -67,6 +67,7 @@
 - [Narrative Stress Test 01｜玩家信息边界复核补遗](./Testing/Reports/NARRATIVE_STRESS_TEST_01_PLAYER_INFORMATION_BOUNDARY_AUDIT.md)：纠正首轮自审遗漏，确认 ACTION 01 存在重大玩家信息通道泄露。
 - [2026-11-24 场景描绘与动态叙事综合训练记录](./Training_Logs/2026-11-24_SCENE_AND_DYNAMIC_NARRATIVE_INTEGRATED_TRAINING.md)：便利店、搬家夫妻、仓库交接、医院走廊、旧办公楼、人物兴趣与日常场景等完整训练沉淀。
 - [2026-11-24 NPC 对话与交流流畅度训练](./Training_Logs/2026-11-24_NPC_DIALOGUE_AND_CONVERSATIONAL_FLOW.md)
+- [2026-11-29 NPC 声音与动作表演稳定性研究与落地](./Training_Logs/2026-11-29_NPC_VOICE_RUNTIME_STABILIZATION.md)
 - [人物塑造与互动研究](../Research/CHARACTER_AND_INTERACTION_TRAINING_2026-11-24.md)
 - [叙事工艺研究](../Research/NARRATIVE_CRAFT_RESEARCH_2026-11-23.md)
 - [专业能力迁移机制](../CAPABILITY_TRANSFER.md)
