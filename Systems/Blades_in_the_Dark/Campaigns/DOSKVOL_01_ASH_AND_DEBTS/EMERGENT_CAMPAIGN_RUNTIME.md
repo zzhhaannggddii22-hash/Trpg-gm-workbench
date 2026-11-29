@@ -2,6 +2,7 @@
 
 > 用途：指导 GM 如何在没有预制剧情模组的情况下，持续主持 Crew 驱动的 Blades 战役。
 > 本文件是原创主持流程，不新增游戏规则；规则裁定仍以 Campaign 锁定的 V1.3 核心规则书为准。
+> Downtime 的逐项机制、骰池、成本、状态结算与主持检查表集中见 [DOWNTIME_RUNTIME.md](./DOWNTIME_RUNTIME.md)。
 
 ## 1. 战役不是剧情树
 
