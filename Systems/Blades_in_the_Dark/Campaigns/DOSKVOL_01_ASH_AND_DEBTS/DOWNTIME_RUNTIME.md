@@ -205,8 +205,9 @@
 - Coin 调整：0 Coin；不提升结果。
 - 当前 Healing Clock：2/4；Level 1 Harm 尚未移除。
 - 本次治疗骰面没有随附可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。
-- Vice Roll：最低 Attribute 并列 Prowess / Resolve，选择 2d；本次骰面 4、3，最高 4，清除 4 Stress；无 Overindulgence。
-- 当前 Stress：1/9；当前 Healing Clock：2/4；Level 1 Harm 肋部挫伤仍保留。
+- Vice Roll：原骰面 4、3，骰池与取骰规则此前判定错误，结算冻结。修正后再更新 Stress与Overindulgence。
+- 当前 Stress：待修正Vice结算；Healing Clock：2/4；Level 1 Harm 肋部挫伤仍保留。
 - Vice Roll 使用本次执行的 Python `secrets` 操作系统安全随机数源；未来记录骰源时应如实注明实际方法。
 - 奥兰个人现金：3 Coin。
+- PC人物卡运行副本：[CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)。
 - 薇拉：Score 结束 Stress 0/5、无已记录 Harm；本轮 L3 正式活动待 GM 根据她自己的目标与条件处理。
