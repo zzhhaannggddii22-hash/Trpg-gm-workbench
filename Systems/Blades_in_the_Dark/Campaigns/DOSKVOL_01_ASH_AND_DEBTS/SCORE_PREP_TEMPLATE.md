@@ -73,6 +73,7 @@
 - 运输方式、路线、时间与信息泄露点（如适用）：
 - 已存在的 Clocks（名称、当前进度、填满后果）：
 - 需要的资产 / Cohort / 特殊能力规则：
+- 每名 PC 负载档位、拟携带装备与 Load 计算（以 [标准物品与 Load 速查](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 为准；Playbook 专属物品回查人物卡）：
 - 需要回查的原书页码或 Rule ID：
 - Engagement 前仍缺少的事实：
 
@@ -97,3 +98,8 @@
 - [ ] 成功会兑现已承诺的成果。
 - [ ] 不把未确定的幕后设想当成既定事实。
 - [ ] 只准备必要材料，不为填表而增加内容。
+
+
+## 9. 装备检索固定入口
+
+Score Setup 选择 Load 时，使用系统级单一参考表 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)。该文件包含完整 Standard Items、Load 档位、Coin 携带和 Armor Loadout 规则；不在战役模板中复制第二份表，也不凭 GM 记忆临时重写。Playbook 专属物品则从当前 PC 的角色卡读取。
