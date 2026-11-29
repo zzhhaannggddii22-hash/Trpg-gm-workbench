@@ -19,7 +19,7 @@
 - **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（完整标准物品表、Load 档位、护甲与现金携带；Score Setup 固定查此表）
 - **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
 - **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
-- **罗文人物档案（核心成员候选 / 试合作）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
+- **罗文人物档案（核心成员候选 / 试合作）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)\n- **莉莎人物卡（L3 候选 / 待合作试用）：** [CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)
 - **具名 NPC 快速索引：** [NPC_ROSTER.md](./NPC_ROSTER.md)
 - **当前会话/事件记录模板：** [SESSION_LOG_TEMPLATE.md](./SESSION_LOG_TEMPLATE.md)
 
@@ -43,7 +43,7 @@
 - [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)：当前战役状态与状态维护规则。
 - [WORLD_AND_FACTIONS.md](./WORLD_AND_FACTIONS.md)：城市环境、相关派系调用原则。
 - [NPC_ROSTER.md](./NPC_ROSTER.md)：具名 NPC 快速索引与建档规范。
-- [CHARACTERS/](./CHARACTERS/)：长期人物卡目录；目前包含薇拉的 L3 试用卡与罗文的候选档案。
+- [CHARACTERS/](./CHARACTERS/)：长期人物卡目录；目前包含薇拉、罗文与莉莎的候选人物卡。
 - [SCORE_SEEDS.md](./SCORE_SEEDS.md)：潜在工作机会与任务生成规范。
 - [EMERGENT_CAMPAIGN_RUNTIME.md](./EMERGENT_CAMPAIGN_RUNTIME.md)：开放式战役的持续运行方法。
 - [DOWNTIME_RUNTIME.md](./DOWNTIME_RUNTIME.md)：Downtime 活动、治疗、消压、L3 与世界推进的流程化运行手册。
