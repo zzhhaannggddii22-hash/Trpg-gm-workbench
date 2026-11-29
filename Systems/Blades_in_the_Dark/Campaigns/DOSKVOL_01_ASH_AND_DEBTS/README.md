@@ -14,6 +14,7 @@
 ## 快速入口
 
 - **当前战役状态：** [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)
+- **当前委托事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)（维斯珀仓库失窃委托；谈判中、未接单；未知项与作废信息明确隔离）
 - **当前会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（新会话从此处恢复 Score 01 完成后的 Downtime 与 Free Play）
 - **奥兰人物卡（PC）：** [CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)（复制自私人角色库，战役内维护）
 - **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（完整标准物品表、Load 档位、护甲与现金携带；Score Setup 固定查此表）
