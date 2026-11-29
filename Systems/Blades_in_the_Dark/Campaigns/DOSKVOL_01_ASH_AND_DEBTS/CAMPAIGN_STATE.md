@@ -1,48 +1,58 @@
-# Campaign State｜初始状态
+# Campaign State｜当前状态
 
-> 当前状态：未开团；以下仅为建团前的基线与空状态，不代表 PC/Crew 已经存在。
+> 当前状态：ACTIVE。战役已进入实际游玩；Crew 尚未正式成立，奥兰目前以独立行动者身份承接工作。
 
 ## 城市基线
 
 - 城市：多斯科沃（Doskvol）。
 - 默认世界背景：核心规则书 V1.3 所述的工业、阶级、帮派、幽灵与神秘力量交织的城市。
-- 当前地区：待 Crew 的 Lair 与 Hunting Grounds 确定后锁定。
-- 当前时间：待首次 Session 开始时确定。
-- 当前城市事件：未抽取；仅在开场需要时调用原书 GM 表。
-- 当前流言：未抽取；流言不自动视为事实。
+- 当前地区：以奥兰当前工作与实际场景为准；Crew 的 Lair / Hunting Grounds 尚未建立。
+- 当前游戏内日期：尚未精确锁定；不得用现实日期替代。
+- 当前城市事件与流言：未抽取；流言不自动视为事实。
 
 ## 玩家角色
 
 | 字段 | 状态 |
 |---|---|
-| PC 数量 | 待玩家决定 |
-| PC Sheets | 尚未建立 |
-| Playbooks | 待选择 |
-| Action Ratings / Attributes | 待建卡 |
-| Stress / Trauma / Harm | 待建卡 |
-| Vice / Purveyor | 待建卡 |
-| Friends / Rivals | 待建卡 |
+| PC 数量 | 1 |
+| PC | 奥兰·潘德瑞恩（Orlan Pandren） |
+| PC Sheet | 已建立；详细角色数据以角色卡/当前有效状态记录为准 |
+| 当前伤害 | Level 1 Harm：肋部挫伤 |
+| 当前 Stress | 5 / 9（本次 Score 中两次 Tempest 与一次 Resistance） |
+| 当前阶段 | Score 现场后续处理 |
 
-## Crew
+## Crew / 组织
 
 | 字段 | 状态 |
 |---|---|
-| Crew Type / Name | 待玩家决定 |
-| Tier / Hold / Rep | 待建卡 |
-| Lair / Hunting Grounds | 待建卡 |
-| Claims / Upgrades / Special Ability | 待建卡 |
-| Coin / Vault | 按 V1.3 Crew Creation 建立 |
-| Heat / Wanted | 按 V1.3 起始规则建立 |
-| Faction Status | Crew Creation 后逐项写入 |
+| 正式 Crew | 尚未成立 |
+| 当前工作方式 | 奥兰以独立行动者身份接活；合作伙伴按实际加入情况参与 |
+| L3 候选 | 薇拉；首次合作试用，尚未正式加入 |
+| Crew Type / Name / Tier / Hold / Rep | 未建立 |
+| Lair / Hunting Grounds / Claims / Upgrades | 未建立 |
+| Coin / Vault / Heat / Wanted | 未建立 Crew 账本；不得将个人资产混入团队资产 |
+
+## 活跃人物
+
+- 长期人物：薇拉（L3 候选，合作试用）；人物卡：[CHARACTERS/VERA.md](./CHARACTERS/VERA.md)。
+- 当前事务人物：进口商雇主、被捕获的抢夺者；警察与其他现场人员按本次事件需要维护，不自动升级为长期档案。
+
+## 当前 Score / 事务
+
+- 目标：护送进口商年轻职员埃利斯及现金，从查特霍尔办公室安全送至码头仓库，并观察是否有人盯梢。
+- 核心目标：已完成；埃利斯与现金安全交付，收货手续已完成。
+- 基础报酬：雇主承诺 1 Coin，尚待实际收取。
+- 现场事件：两名可疑人员配合行动；一名车夫被奥兰的 Tempest 闪电击晕，警察已接手现场；另一名男子试图抢夺公文匣，被奥兰与薇拉制伏。
+- 延伸事项：雇主提出抓获俘虏另付 0.5 Coin；若获得可靠情报再付 0.5 Coin。额外工作尚未结算。
+- 当前地点：进口商办公室后方旧账房。
+- 当前场景：奥兰已向俘虏提出合作或强硬审问的条件；尚未进行审问检定。薇拉在场，持有自己的行动能力与独立判断。
 
 ## 活跃世界状态
 
-- 活跃派系：0（尚未根据 Crew 选择）
-- 活跃 NPC：0（尚未建立持续关系）
-- 活跃 Clocks：0
-- 当前 Score：无
-- 当前 Downtime：无
-- 已确立战役事实：仅限上述系统绑定与城市基线
+- 活跃派系：尚未正式建档；不因一次护送行动自动扩展派系模拟。
+- 活跃 Clocks：0（当前无已建立进度钟）。
+- 当前 Downtime：无。
+- 正式 Crew 资源：尚无。
 
 ## 状态维护原则
 
