@@ -80,12 +80,11 @@
 ## 低语者专属物品目录（非活动负载选择）
 - 精制闪电抓钩（负载 1）
 - 精制灵魂面具（负载 1）
-- **电浆瓶（Electroplasmic Vials）：低语者专属斜体物品，不计负载。小瓶设计为撞击后破裂并泼洒电浆；可投向幽灵或其他适合受电浆影响的超自然目标，作为奥术攻击/干扰媒介。它不是爆炸物，也没有固定伤害数值，实际效果按行动、位置与效果裁定。按一次投掷消耗一瓶；官方未规定该复数物品组的精确瓶数。**
 - 灵魂瓶（2）（负载 1）
 - 幽灵密钥（负载 0）
 - 驱魔护符（负载 0）
 
-> 负载说明：低语者人物卡上的 Electroplasmic Vials 为斜体专属物品，按官方规则不计 Load。通用装备中的 Arcane Implements 也可包含一瓶撞击破裂、泼洒电浆的小瓶，但该通用工具组计 1 Load；不要将两者重复计费或重复携带。
+> **电浆瓶（Electroplasmic Vials）**：作为标准物品类别 **Arcane Implements（奥术工具，1 Load）** 携带；不是低语者专属斜体物品，也不属于零负载。规则速查将它列为奥术工具的例子之一。规则正文未为电浆瓶单独规定固定伤害、爆炸范围或自动驱灵效果；使用时需声明具体用途与方法，再按现场叙事裁定。它可以成为与灵体或其他超自然力量互动的奥术媒介，但不能当作自动命中或自动消灭幽灵的手雷。
 
 活动前按规则选择携带负载。
 
@@ -108,5 +107,5 @@
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
 - 当前状态：无 Harm；Healing Clock 0/4；Stress 2/9；个人 Coin 3.6。
 - Stress与Vice Roll结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；本轮 Score 中 Tempest 增加 2 Stress，随后本轮 Indulge Vice 掷骰 1、1，清除 1 Stress，最终 Stress 2/9；两次均无 Overindulgence。
-- XP：Whisper Playbook Track 已结算 1/8；本次会话另有 1 XP 已触发、待玩家在 Downtime/会话结束 XP 盘点时分配至 Playbook 或某条 Attribute Track（使用 Tempest 以奥术力量应对运输拦截挑战）。此次 Attune 检定为 Controlled，不触发 Desperate Action 的属性 XP。
+- XP：**Whisper Playbook Track 2/8**。本次使用 Tempest 的奥术力量应对运输拦截挑战触发的 1 XP，已由玩家分配至 Whisper Playbook Track。此次 Attune 检定为 Controlled，不触发 Desperate Action 的属性 XP。
 - 本轮 Downtime：Recover 与 Indulge Vice 两项正式活动均已使用，余额 0；Recover 已移除 Level 1 Harm，Indulge Vice 清除 1 Stress。
