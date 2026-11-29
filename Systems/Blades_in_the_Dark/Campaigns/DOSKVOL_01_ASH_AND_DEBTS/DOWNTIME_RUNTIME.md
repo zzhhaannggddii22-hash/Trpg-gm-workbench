@@ -204,16 +204,13 @@
 
 ## 13. 当前 Downtime 快照（执行后更新）
 
-- PC 活动预算：2 项；已使用 2 项（Recover、Indulge Vice）；剩余 0 项。
-- 奥兰：Stress 1/9（Vice骰面4、3，取最高4，清除4 Stress）；Level 1 Harm 肋部挫伤。
-- 治疗者：西拉斯·莫兰，NPC Quality 2；由司库洛克引荐。
-- 本次治疗骰：原会话呈现为 5、5、2（2d Quality +1d 引荐帮助），基础结果 4/5，治疗钟推进 2/4。
-- Coin 调整：0 Coin；不提升结果。
-- 当前 Healing Clock：2/4；Level 1 Harm 尚未移除。
-- 本次治疗骰面没有随附可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。
-- Vice Roll：原骰面4、3；最低Attribute为2，正常掷2d取最高。结果4，清除4 Stress，5→1，无Overindulgence。
-- 当前 Stress：1/9；Healing Clock：2/4；Level 1 Harm 肋部挫伤仍保留。
-- Vice Roll 使用本次执行的 Python `secrets` 操作系统安全随机数源；未来记录骰源时应如实注明实际方法。
-- 奥兰个人现金：3 Coin。
-- PC人物卡运行副本：[CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)。
-- 薇拉：Score 结束 Stress 0/5、无已记录 Harm；本轮 L3 正式活动待 GM 根据她自己的目标与条件处理。
+- 本轮由 Score 03「维斯珀仓库失窃调查」第一阶段完成后开启。
+- Score Payoff：维斯珀已支付 6 Coin；玩家尚未决定分配方式。作为未分配合作收入暂记，不计入奥兰个人 Coin，也不虚构 Crew Vault。
+- Heat / Entanglements：正式 Crew 尚未成立，没有 Crew Heat / Wanted / Entanglement 账本；不创建个人替代机制。本轮不生成 Heat 或 Entanglement 结果。
+- PC 活动预算：2 项；已使用 0；剩余 2。
+- 奥兰：Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin 3.6；Whisper Playbook XP 2/8。
+- 长期项目《风暴的本质》：4/8；本轮是否推进待玩家选择。
+- L3 伙伴：薇拉、罗文、莉莎均无已记录 Harm；Score 结束后 Stress 为 0/5；每人本轮最多 1 项正式活动，均待其自主选择与执行。
+- 本轮关系更新：在 Downtime 结束时，根据 Score 03 实际共同经历与晚餐披露，分别更新人物对人物的能力评价、信任程度与继续合作意愿；三者不得自动同步。
+- 当前任务事实锚点：[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。
+- 本次 Session 日志：[SESSION_03_LOG_2026-11-30.md](./SESSION_03_LOG_2026-11-30.md)。
