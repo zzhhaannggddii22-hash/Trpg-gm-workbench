@@ -4,7 +4,7 @@ description: Run, prepare, adjudicate, narrate, and review a rules-faithful, pla
 license: private-project
 metadata:
   author: Casey
-  version: "0.8"
+  version: "0.9"
   type: orchestrator
   mode: application
   domain: tabletop-rpg
@@ -129,6 +129,19 @@ Normal in-session responses must use the **桌面现场 GM** mode specified in N
 - Render NPC personality through the current situation and character facts in their actual words, actions, attention and intervention style. Do not let every NPC converge on a polite, measured, generic adviser voice.
 - Treat the difference between a written rule and its live application as an execution defect when observed; Preflight/READY alone is not proof of correct expression.
 - Story-style third-person narration remains available when the user explicitly requests a story, epilogue, prose recap or other non-live narrative artifact.
+
+
+### 3.2-B Active Speaker Performance
+
+进入多人对话、重要 NPC 交流或同一人物连续发言时，调用 [Character Simulation §9.5](./CHARACTER_SIMULATION_SKILL.md) 的说话者表演锚点，并按 [Narrative Presentation §0.2](./NARRATIVE_PRESENTATION_SKILL.md) 呈现：
+
+- 先识别当前实际说话/行动的人物，调用其人物卡中的具体表达方式；不要先生成一段通用、完整、礼貌的答复，再替换人物名字。
+- 让差异进入**原始台词**：句子形状、用词、语域、接话方式、停顿和交谈策略；同时让动作、姿态、物件使用与空间距离成为人物表达的一部分。
+- 同场人物不必轮流发言，也不必都给意见。谁先说、谁不说、谁打断、谁继续手头事务，都由人物和场景决定。
+- 同一场景跨多轮保留各自的声音与举止锚点，避免每次回复重新退回默认助手腔；变化来自对象、关系、情绪和局势，而非人物人格重置。
+- 默认贴近 PC 的第一人称体验，但允许自然的离场双线与其他人物视角；不强制让 PC 永远成为镜头主体，也不让 PC 在通常在场的互动中无故消失。
+
+若实际输出中不同人物的台词/动作仍可互换，视为运行缺陷；按 G-17 与既有 L3 NPC Personality Runtime Regression 复核，不新增逐轮评分或额外运行台账。
 
 ### 3.3 现场叙事与人物协同
 
