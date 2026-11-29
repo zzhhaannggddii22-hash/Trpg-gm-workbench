@@ -4,7 +4,7 @@ description: Model TRPG NPCs as coherent agents with bounded knowledge, motives,
 license: private-project
 metadata:
   author: Casey
-  version: "1.4"
+  version: "1.5"
   type: utility
   mode: application
   domain: tabletop-rpg-characters
