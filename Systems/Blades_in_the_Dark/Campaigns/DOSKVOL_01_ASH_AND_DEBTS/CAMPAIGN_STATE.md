@@ -169,6 +169,6 @@
 - 报酬 2 Coin（基础护送 1.5 + 抓获奖金 0.5），四名参与者奥兰、薇拉、罗文、莉莎平分，每人 0.5 Coin。奥兰个人现金由 3.6 增至 **4.1 Coin**。
 - 奥兰明确不参与后续对袭击者的调查；已提醒其他三人避免把事情闹大或招致报复。其他人是否继续由他们自行决定，后续收入另行结算。
 - 本次 Score 不获得 XP（玩家明确决定）。
-- 本次 Downtime 两项正式活动均用于 Training：研究魔法使用，训练 Attune；每项 +1 Resolve XP，合计 **Resolve XP +2**。Attune Action Rating 仍为 2，没有直接增加行动点。
-- Whisper Playbook XP 仍为 **2/8**。Insight / Prowess / Resolve 的既有历史累计值尚待核对，详见 [XP_LEDGER.md](./XP_LEDGER.md)；不得把未知历史值写成 0。
+- 本次 Downtime 两项活动原意为研究魔法并推进 Whisper Playbook 成长；玩家澄清并非训练 Attune。Training 不增加 Playbook XP，因此不记 Resolve XP，也不增加 Playbook XP。
+- XP：Whisper Playbook **2/8**；Insight、Prowess、Resolve 均为 **0/6**。本次 Score 不获得 XP，本轮 Downtime 也不直接增加 Playbook XP。详见 [XP_LEDGER.md](./XP_LEDGER.md)。
 - 当前状态：无 Harm；Stress 2/9；个人 Coin 4.1；本轮 Downtime 活动已用完。
