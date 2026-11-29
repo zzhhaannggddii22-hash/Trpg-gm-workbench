@@ -6,6 +6,12 @@
 
 ## 1. 目标与边界
 
+### 1.1 本地规则优先（强制）
+- 规则问题、状态裁定与装备查询，先读取当前 Campaign Binding 指定版本，再查本仓库对应的 `Rule_Reference`、Runtime Manual、角色卡与战役文件；如完整规则正文保存在用户私人资料库，优先通过本地文件检索核对。
+- **不得把外部网页搜索作为默认规则检索方式。** 只有本地资料确实缺失、版本/勘误需要确认，或玩家明确要求外部研究时，才查询已登记的官方来源；不能因为外部网页更容易检索就绕过本地库。
+- 规则已在本地整理的，不重复从网页生成另一套摘要；如发现本地摘要缺漏或错误，直接修正仓库的单一来源并补充索引。
+
+
 本协议是运行时的阶段与状态接口；实际主持行为以 [GM_SKILL.md](./GM_SKILL.md) 为主。GM Skill 负责“如何带团”，本协议负责“当前处于什么阶段、哪些状态需要更新、何时调用规则”。不要把本协议执行成逐项机械清单。
 
 - 系统规则只有在 Campaign Binding 锁定本系统后才可正式执行。
@@ -115,7 +121,7 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 1. 明确 Score 目标与成功标准。
 2. 玩家选择 Plan 类型；若 Detail 未知，先用 Gather Information。
 3. 玩家给出 Detail。GM 只追问会影响 Engagement 或实际行动的缺失事实。
-4. 每名 PC 选择 Load 档位。
+4. 每名 PC 选择 Load 档位，并使用 [标准物品与 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 核对标准装备类别、Load、护甲与现金负载；Playbook 专属物品查当前 PC Sheet。
 5. GM 评估主要优势/劣势，进行 Engagement Roll。
 6. 根据结果确定初始 Position，并立即切入第一个重要障碍。
 
@@ -246,6 +252,6 @@ Downtime Activity 选择项：
 - 新 Campaign / 新 Session：执行一次 Preflight，读取当前快照与需要的规则锚点。
 - 同一活动对话：复用已核验版本、PC/Crew Snapshot 和已知规则；不重复扫描全目录。
 - 普通行动：不重读全部规则文件。
-- 触发某项规则：只调用该 Rule ID。
+- 触发某项规则：只调用该 Rule ID；涉及装备/Load 时直接使用 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)，不得凭记忆临时重建装备表。
 - 高风险、版本冲突、不可逆后果：回查该条完整规则及特殊能力。
 - 只记录对选择、结果、关系或持续世界状态有影响的变化；不为每句台词或轻微动作建立账本。
