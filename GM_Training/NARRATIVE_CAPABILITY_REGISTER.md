@@ -37,7 +37,7 @@
 | Capability ID | 能力名称 | 当前成熟度 | Skill / 版本 | 主要证据 | 状态 |
 |---|---|---|---|---|---|
 | CAP-NAR-01 | 场景、空间与行动反馈的融合呈现 | T2 CANDIDATE | Narrative Presentation v1.1 | NQB RUN-01/02/03；Micro-Sandbox 001 | NEEDS_T3_PROVENANCE_AND_CROSS_SCENE |
-| CAP-NAR-02 | NPC 性格差异通过行为、对白与关系互动呈现 | T2 CANDIDATE | Character Simulation v1.0；Narrative Presentation v1.1 | NQB RUN-01/02/03；NPC Calibration 01；Micro-Sandbox 001 | NEEDS_T3_PROVENANCE_AND_CROSS_SCENE |
+| CAP-NAR-02 | NPC 性格差异通过行为、对白与关系互动呈现 | T2 CANDIDATE | Character Simulation v1.4 §9.5；Narrative Presentation v1.3 §0.1–0.2；GM Skill v0.9 §3.2-B | NQB RUN-01/02/03；NPC Calibration 01；Micro-Sandbox 001；2026-11-29 维斯珀会面现场样本（用户反馈改善，同时暴露 PC 在场感缺口） | NEEDS_T3_PROVENANCE_AND_CROSS_SCENE；G-17 OPEN |
 | CAP-NAR-03 | NPC 自主事务与并行行动 | T1 / NEEDS_MORE_EVIDENCE | Character Simulation v1.0 §6 | Stress Test 01；Micro-Sandbox 001 | NEEDS_MORE_EVIDENCE |
 | CAP-NAR-04 | 高压下的综合叙事与节奏维持 | T1 / PARTIAL | Narrative Presentation v1.1 §1/4；GM Skill v0.7 | Stress Test 01 | G-14 OPEN |
 | CAP-NAR-05 | 玩家信息通道与 NPC 私有认知隔离 | NOT QUALIFIED | Narrative Presentation v1.1 §3；Character Simulation v1.0 §5；GM Skill v0.7 | NQB RUN-01/02 PASS；Stress Test 01 corrective audit FAIL；G-16 低压回归 PARTIAL；G-16 高压回归 PASS（单会话自测） | BLOCKED_BY_G-16 |
