@@ -18,9 +18,9 @@
 | PC | 奥兰·潘德瑞恩（Orlan Pandren） |
 | PC Sheet | 已建立；详细角色数据以角色卡/当前有效状态记录为准 |
 | 当前伤害 | Level 1 Harm：肋部挫伤 |
-| 当前 Stress | 5 / 9 |
+| 当前 Stress | 1 / 9（本轮 Vice Roll 清除 4） |
 | 个人现金 | 3 Coin（起始 2 Coin；本次 Score 分得 1 Coin） |
-| 当前阶段 | Downtime 进行中；已完成第 1 项活动 Recover，尚余 1 项 |
+| 当前阶段 | Downtime 进行中；Recover 与 Indulge Vice 均已完成，本轮 2 项正式活动已用完 |
 
 ## Crew / 组织
 
@@ -55,10 +55,11 @@
 ## 当前 Downtime 与世界局势
 
 - 当前 Downtime：进行中。奥兰本轮有 2 项正式 Downtime Activity；已使用 1 项 Recover，剩余 1 项。
-- 奥兰当前：Level 1 Harm「肋部挫伤」；Stress 5/9；个人现金 3 Coin。
-- 治疗：司库洛克引荐私人医师西拉斯·莫兰（Silas Morlan，NPC Quality 2）。本次 Recover 掷骰记录为 5、5、2（Quality 2 + 引荐帮助 +1d），基础结果 4/5，Healing Clock 推进至 2/4。奥兰选择不花 Coin 提升结果，花费 0 Coin；伤势尚未移除。
-- 治疗骰来源说明：本次会话没有保存可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。未来不得声称调用未实际使用的随机来源。
-- 本轮剩余玩家计划：Indulge Vice（享乐解压）；之后还计划寻找新的合适核心成员，但尚未开始处理。
+- 奥兰当前：Level 1 Harm「肋部挫伤」；Stress 1/9；个人现金 3 Coin。
+- 治疗：司库洛克引荐私人医师西拉斯·莫兰（Silas Morlan，NPC Quality 2）。本次 Recover 掷骰记录为 5、5、2（Quality 2 + 引荐帮助 +1d），基础结果 4/5，Healing Clock 推进至 2/4。奥兰选择不花 Coin 提升结果，花费 0 Coin；伤势尚未移除。该次骰面无可复核随机来源，按玩家已接受结果保留。
+- 享乐解压：奥兰在辉石的私人俱乐部进行 Indulge Vice。最低 Attribute 并列 Prowess / Resolve，选择 2d；骰面 4、3，最高 4，清除 4 Stress；无 Overindulgence。骰面由本次执行的 Python `secrets` 操作系统安全随机数源生成。花费 0 Coin。
+- 本轮两项正式活动 Recover、Indulge Vice 已全部使用；下一项计划为寻找新的合适核心成员，尚未开始处理。普通人际会面与低风险接触仍可作为 Free Play 继续，但若要启动正式长期项目需另行讨论活动预算。
+- XP：当前 Campaign 文件尚无奥兰角色各 XP Track 的可核验进度；在本会话最终结算时先核对触发项与已发生的 Desperate Actions，再建立 XP Ledger，不猜测旧格数。
 - 薇拉：Score 结束 Stress 0/5，无已记录 Harm，获得 1 Coin。她本轮最多可执行 1 项正式 L3 Downtime Activity；待结合自己的目标与现实条件处理，不抢先结算。
 - 薇拉：Stress 依 L3 约定在 Score 结束时清为 0/5；没有已记录 Harm；本次收到 1 Coin 分账。
 - 活跃派系：尚未正式建立长期派系追踪对象。与本次事件相关的蓝衫军（地方巡警）可能继续处理现场记录；暂不建立 Heat、Wanted 或额外 Clock。
