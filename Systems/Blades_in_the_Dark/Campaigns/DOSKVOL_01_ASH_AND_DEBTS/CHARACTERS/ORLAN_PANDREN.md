@@ -102,7 +102,7 @@
 ## 当前战役状态更新（私人角色卡复制后在本战役维护）
 
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
-- 当前状态：Level 1 Harm「肋部挫伤」；Healing Clock 2/4；个人 Coin 3。
-- Stress 与 Vice Roll结算：Campaign State中原结算正在核验修正，暂不固化错误数值。
+- 当前状态：Level 1 Harm「肋部挫伤」；Healing Clock 2/4；Stress 1/9；个人 Coin 3。
+- Stress与Vice Roll结算已核定：骰面4、3，最低Attribute为2d，取最高4，清除4 Stress，5→1；无Overindulgence。
 - XP：Whisper Playbook Track 已记录 1/8；其他 Track 需核查后建立账本。
-- 本轮 Downtime：Recover 已使用；Vice活动骰池/结算待核验，正式活动使用状态以 Campaign State 为准。
+- 本轮 Downtime：Recover 与 Indulge Vice 两项正式活动均已使用，余额0。
