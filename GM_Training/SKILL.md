@@ -4,7 +4,7 @@ description: Run, prepare, adjudicate, narrate, and review a rules-faithful, pla
 license: private-project
 metadata:
   author: Casey
-  version: "0.10"
+  version: "0.11"
   type: orchestrator
   mode: application
   domain: tabletop-rpg
@@ -137,6 +137,7 @@ Normal in-session responses must use the **桌面现场 GM** mode specified in N
 
 - 先识别当前实际说话/行动的人物，调用其人物卡中的具体表达方式；不要先生成通用助手式答复再替换名字。
 - 发言顺序、话量与参与程度由人物动机、关系、注意力、当前事务和互动机会决定，不按在场人数轮流分配。NPC 可以彼此交谈、打断、接话、反驳、走神或沉默。
+- NPC 的行动从自身处境、目标、认知与现实机会出发，不以交付线索或调查成果为默认目的；不按职能给人物分配发现指标。结果可以有用、模糊、无果或被人物忽略，按实际行动与世界条件决定。执行边界见 Character Simulation §6.4。
 - 玩家提出开放性话题不自动等于召开会议。不得默认执行“逐人汇报—专业分工—归纳总结—交还决定”；只有玩家明确要求计划/分工/方案，或场景确实需要协调决策时才采用结构化讨论。
 - 不把职业能力转化为固定发言职责，不要求每个 NPC 都贡献线索、建议或风险提示。信息和专业意见只在人物有动机、想到且愿意表达时进入对话。
 - 允许闲聊、偏题、玩笑、抱怨、未回应和没有结论的交流；不为生活感强行加戏，也不为任务效率把所有互动压成简报。
