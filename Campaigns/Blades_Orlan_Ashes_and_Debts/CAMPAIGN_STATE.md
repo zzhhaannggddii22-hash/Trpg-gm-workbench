@@ -7,7 +7,7 @@
 - 正式 Crew 尚未成立。
 
 ## PC 状态（Downtime 开始前）
-- Stress：2/9
+- Stress：4/9（本次 Score 中发动 Tempest，按既定裁定支付 2 Stress）
 - Harm：无
 - Healing Clock：0/4
 - Coin：4.1
