@@ -42,7 +42,7 @@ Load 是装备/携带能力的抽象格数，不是重量单位，也不要求�
 | Lantern | 1 | 油灯、电浆灯或其他光源 |
 | Spiritbane Charm | 0 | 幽灵倾向避开的奥术小饰物 |
 
-官方工具包也列有各 Playbook 的专属物品和 Crew 升级提供的额外 Load；这些要按实际 PC / Crew Sheet 检索，不要用本表覆盖。
+官方工具包也列有各 Playbook 的专属物品和 Crew 升级提供的额外 Load；这些要按实际 PC / Crew Sheet 检索，不要用本表覆盖。当前战役奥兰的 Whisper 专属物品见 [ORLAN_PANDREN.md](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/CHARACTERS/ORLAN_PANDREN.md)。电浆瓶属于本表 Arcane Implements（1 Load），不是 Whisper 专属零负载物品。
 
 ## 2-A. Coin 与 Load
 
@@ -63,6 +63,21 @@ Load 是装备/携带能力的抽象格数，不是重量单位，也不要求�
 - **Heavy Armor**：在 Standard Armor 基础上额外占 3 Load（共 5）；可在同一适用后果上再勾选 Heavy 格，进一步减轻该后果。
 - **Special Armor**：只有具有相应 Playbook Ability 的 PC 才能使用。它通常是触发该能力的资源，不是通用护甲减伤。
 - 当前 candidate 以官方 Full Player's Kit v8.2 为基线，本次 Score 勾选过的 Armor 使用格在 Downtime 阶段恢复；官方 SRD Resistance & Armor 网页写的是选择下一次 Score 的 Load 时恢复，两者存在未解决的来源时序差异，见 [R-005](./RULE_ISSUES.md#r-005resistance-与-armor-的时序)。具有专属恢复说明的 Special Armor 能力，按能力文本在 Downtime 开始时恢复。
+
+## 2-B. 当前战役 PC 快速补充｜Whisper（奥兰）
+
+本节只索引当前 PC 的 Playbook 专属物品；普通标准物品仍以 §2 的表为准。物品是否实际携带，仍取决于本次 Score 选择的 Load 与声明。
+
+| 物品 | Load | 分类/说明 |
+|---|---:|---|
+| Fine Lightning Hook（精制闪电抓钩） | 1 | Whisper 专属精制物品 |
+| Fine Spirit Mask（精制灵魂面具） | 1 | Whisper 专属精制物品 |
+| Spirit Bottles ×2（灵魂瓶两只） | 1 | Whisper 专属物品 |
+| Ghost Key（幽灵密钥） | 0 | Whisper 专属物品 |
+| Spiritbane Charm（驱魔护符） | 0 | Whisper 专属物品 |
+| Electroplasmic Vials（电浆瓶） | 1 | 标准物品 Arcane Implements 的示例，不是 Whisper 专属；按标准奥术工具负载计 |
+
+> 本节根据当前战役角色卡与本表 Standard Items 交叉整理。若未来更换 Playbook 或启用扩展，须读取该角色实际卡面并更新索引；不得把当前 Whisper 清单套给其他角色。
 
 ## 4. 运行时处理步骤
 
