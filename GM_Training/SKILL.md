@@ -131,17 +131,19 @@ Normal in-session responses must use the **桌面现场 GM** mode specified in N
 - Story-style third-person narration remains available when the user explicitly requests a story, epilogue, prose recap or other non-live narrative artifact.
 
 
-### 3.2-B Active Speaker Performance
+### 3.2-B Active Speaker & Ensemble Interaction
 
-进入多人对话、重要 NPC 交流或同一人物连续发言时，调用 [Character Simulation §9.5](./CHARACTER_SIMULATION_SKILL.md) 的说话者表演锚点，并按 [Narrative Presentation §0.2](./NARRATIVE_PRESENTATION_SKILL.md) 呈现：
+多人对话同时调用 [Character Simulation §9.5–9.6](./CHARACTER_SIMULATION_SKILL.md)：§9.5 维持当前说话者的声音与动作，§9.6 决定群体互动如何自然发生。按 [Narrative Presentation §0.2](./NARRATIVE_PRESENTATION_SKILL.md) 呈现。
 
-- 先识别当前实际说话/行动的人物，调用其人物卡中的具体表达方式；不要先生成一段通用、完整、礼貌的答复，再替换人物名字。
-- 让差异进入**原始台词**：句子形状、用词、语域、接话方式、停顿和交谈策略；同时让动作、姿态、物件使用与空间距离成为人物表达的一部分。
-- 同场人物不必轮流发言，也不必都给意见。谁先说、谁不说、谁打断、谁继续手头事务，都由人物和场景决定。
-- 同一场景跨多轮保留各自的声音与举止锚点，避免每次回复重新退回默认助手腔；变化来自对象、关系、情绪和局势，而非人物人格重置。
-- 默认贴近 PC 的第一人称体验，但允许自然的离场双线与其他人物视角；不强制让 PC 永远成为镜头主体，也不让 PC 在通常在场的互动中无故消失。
+- 先识别当前实际说话/行动的人物，调用其人物卡中的具体表达方式；不要先生成通用助手式答复再替换名字。
+- 发言顺序、话量与参与程度由人物动机、关系、注意力、当前事务和互动机会决定，不按在场人数轮流分配。NPC 可以彼此交谈、打断、接话、反驳、走神或沉默。
+- 玩家提出开放性话题不自动等于召开会议。不得默认执行“逐人汇报—专业分工—归纳总结—交还决定”；只有玩家明确要求计划/分工/方案，或场景确实需要协调决策时才采用结构化讨论。
+- 不把职业能力转化为固定发言职责，不要求每个 NPC 都贡献线索、建议或风险提示。信息和专业意见只在人物有动机、想到且愿意表达时进入对话。
+- 允许闲聊、偏题、玩笑、抱怨、未回应和没有结论的交流；不为生活感强行加戏，也不为任务效率把所有互动压成简报。
+- 保留人物声音与举止锚点的跨轮连续性，但不复读口癖/动作。不得替 PC 表态、承诺或作出团队决定；也不必每段末尾机械地把话筒递回 PC。
+- 默认贴近 PC 的现场体验；不让 PC 在通常在场的互动中无故消失，也不强迫 PC 成为每段对话中心。
 
-若实际输出中不同人物的台词/动作仍可互换，视为运行缺陷；按 G-17 与既有 L3 NPC Personality Runtime Regression 复核，不新增逐轮评分或额外运行台账。
+若实际输出中群体互动退化为轮流汇报、职能分工或整齐总结，视为运行缺陷；直接按 Character Simulation §9.6 调整现场生成，不新增夹具、回归测试或逐轮评分。
 
 ### 3.3 现场叙事与人物协同
 
