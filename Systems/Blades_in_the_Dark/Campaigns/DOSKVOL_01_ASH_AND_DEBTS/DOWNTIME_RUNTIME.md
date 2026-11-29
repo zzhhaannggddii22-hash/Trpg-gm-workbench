@@ -94,8 +94,9 @@
 
 **触发：** PC 使用一项 Downtime Activity 满足其角色卡上的 Vice。
 
-- 使用 PC 最低 Attribute 的骰池；若并列，玩家选择其中一个。
-- 取最高骰面，直接清除等量 Stress。
+- 使用 PC 最低 Attribute 的骰池；并列时可任选该最低值 Attribute（骰数相同，不影响骰池）。
+- 正常骰池取最高骰面，直接清除等量 Stress。
+- 仅当骰池为 0 或负数时，使用通用零骰规则：2d6 取最低；此规则不适用于骰池为 1 或以上。
 - 若清除量超过角色当前 Stress，触发 **Overindulgence**。
 - 若角色不能或不愿沉溺 Vice，按规则承担等同其 Trauma 数量的 Stress。
 - Overindulgence 的结果包括：额外麻烦/Entanglement、吹嘘导致 +2 Heat、失踪一段时间、Vice Purveyor 切断供应并需另寻渠道。按规则与情境处理，不把它简化为“多清的压力作废”。
@@ -105,8 +106,8 @@
 
 - Vice：Indulgence（享乐）；美食、美酒、艺术、戏剧、社交、情爱和新体验。
 - 当前 Attribute：Insight 3、Prowess 2、Resolve 2；最低值并列 Prowess / Resolve，都是 **2d**。
-- 当前 Stress：5/9。
-- 取 2d6 最高骰清压力。最高骰 5 可清空当前压力；最高骰 6 会清除超额 1，触发 Overindulgence。
+- 当前Stress（Vice修正前）：5/9。
+- Vice使用2d6并取最高骰面；零骰取低规则不适用。
 
 ## 5. Acquire Asset｜获取临时资产或服务
 
@@ -198,15 +199,15 @@
 
 ## 13. 当前 Downtime 快照（执行后更新）
 
-- PC 活动预算：2 项；已使用 1 项 Recover；剩余 1 项。
-- 奥兰：Stress 5/9；Level 1 Harm 肋部挫伤。
+- PC 活动预算：2 项；已使用 2 项（Recover、Indulge Vice）；剩余 0 项。
+- 奥兰：Stress 1/9（Vice骰面4、3，取最高4，清除4 Stress）；Level 1 Harm 肋部挫伤。
 - 治疗者：西拉斯·莫兰，NPC Quality 2；由司库洛克引荐。
 - 本次治疗骰：原会话呈现为 5、5、2（2d Quality +1d 引荐帮助），基础结果 4/5，治疗钟推进 2/4。
 - Coin 调整：0 Coin；不提升结果。
 - 当前 Healing Clock：2/4；Level 1 Harm 尚未移除。
 - 本次治疗骰面没有随附可复核的随机来源记录；不追溯重掷，按玩家已接受的 2/4 结果继续记录。
-- Vice Roll：原骰面 4、3，骰池与取骰规则此前判定错误，结算冻结。修正后再更新 Stress与Overindulgence。
-- 当前 Stress：待修正Vice结算；Healing Clock：2/4；Level 1 Harm 肋部挫伤仍保留。
+- Vice Roll：原骰面4、3；最低Attribute为2，正常掷2d取最高。结果4，清除4 Stress，5→1，无Overindulgence。
+- 当前 Stress：1/9；Healing Clock：2/4；Level 1 Harm 肋部挫伤仍保留。
 - Vice Roll 使用本次执行的 Python `secrets` 操作系统安全随机数源；未来记录骰源时应如实注明实际方法。
 - 奥兰个人现金：3 Coin。
 - PC人物卡运行副本：[CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)。
