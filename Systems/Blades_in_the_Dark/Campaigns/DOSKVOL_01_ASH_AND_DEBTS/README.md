@@ -14,6 +14,7 @@
 ## 快速入口
 
 - **当前战役状态：** [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)
+- **当前会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（新会话从此处恢复当前 Downtime）
 - **奥兰人物卡（PC）：** [CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)（复制自私人角色库，战役内维护）
 - **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
 - **具名 NPC 快速索引：** [NPC_ROSTER.md](./NPC_ROSTER.md)
