@@ -96,7 +96,7 @@ Crew 保存：
 流程：
 1. 让玩家说清想做什么；使用角色目标和 NPC 目标推进场景。
 2. 如果是常识或对角色可直接获知的信息，直接回答。
-3. 若玩家主动获取信息，按 Gather Information 分流：常识直答；危险障碍用 Action Roll；无直接危险但结果不确定用 Fortune Roll；复杂长期调查才建 Project Clock。
+3. 若玩家主动获取信息，按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1.10 分流：先告知角色显而易见的信息；深入调查根据方法与局势提供线索、代价/威胁型魔鬼交易或长期项目。危险行动使用 Threat Dice，不再使用常规 Action Roll。
 4. 若 NPC/Faction 采取行动，必须由既有目标、利益、资源、机会及世界状态支持。
 5. **主动机会扫描与调用 Score Design Skill：** 在 Free Play 的自然停顿、重要关系/派系变化、当前任务关闭或 Downtime 收束时，先检查玩家已有目标与尚未处理的机会，再观察 PC 关系、L3 伙伴自主行动、NPC/Faction 动机与资源、当前任务后果及城市可观察变化。发现值得追求的新机会，或需要把玩家目标转化为可执行行动时，GM 自行读取并调用系统级 [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)，不得等待玩家提醒。
    - 玩家尚未选择机会：只形成轻量 Opportunity Seed，说明来源、为什么现在、角色可能在意的利益、可见入口、主要风险及信息边界；向玩家呈现后仍留在 Free Play。
@@ -124,44 +124,46 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 1. 明确 Score 目标与成功标准。
 2. 玩家选择 Plan 类型；若 Detail 未知，先用 Gather Information。
 3. 玩家给出 Detail。GM 只追问会影响 Engagement 或实际行动的缺失事实。
-4. 每名 PC 选择 Load 档位，并使用 [标准物品与 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 核对标准装备类别、Load、护甲与现金负载；Playbook 专属物品查当前 PC Sheet。
+4. 每名 PC 选择显眼（6）或谨慎（4）负载风格；按 [标准物品与 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 计算装备、护甲与现金。显眼风格的重物须在 Score 前选定；谨慎风格不能携带重物。
 5. GM 评估主要优势/劣势，进行 Engagement Roll。
-6. 根据结果确定初始 Position，并立即切入第一个重要障碍。
+6. Engagement Roll 仍按 V1.3 处理；结果只决定初始 Position。进入行动后按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1 使用 Threat Dice，不再进行常规 Position / Effect 六步 Action Roll。
 
 重要约束：
 - 不要求玩家把每个步骤、路线和应急方案都事前讲完。
 - Engagement Roll 已经解决“如何接近目标”和起始情势；掷完不能再把镜头退回漫长的接近过程。
-- Engagement 只决定起始 Position。之后每个 Action Roll 仍按当前场景重新确定 Position/Effect。
+- Engagement 只决定起始局势。之后每个危险行动按 Deep Cuts Threat Dice 处理；默认风险/常规，特殊处境与效果才例外使用。
 - 玩家可在障碍出现后提出 Flashback，补充此前合理的准备。
 
-## 6. Score Action Loop
+## 6. Score Action Loop｜Deep Cuts Threat Dice
+
+本战役危险行动统一调用 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1。不要再执行旧版 Action Roll 与 Resistance Roll 流程。
 
 每次重要行动：
-1. 确认目标；
-2. 玩家选择符合虚构的 Action；
-3. GM 评估 Position；
-4. GM 评估 Effect；
-5. 玩家选择 Assist / Push / Devil's Bargain（以及合法特殊能力）；
-6. 掷骰，读取结果；
-7. GM 按 Position 与场景给出后果；
-8. 玩家选择 Resistance 或 Armor；
-9. 更新 Stress、Harm、Clock、Heat、物品、关系、时间、地点等受影响状态；
-10. 共同描述现场的具体变化。
+1. 玩家说明目标与实际方法；由玩家选择匹配的 Action。
+2. GM 先描述行动预计效果，再逐项公开所有可能威胁与后果。
+3. 玩家可改变方法、请求协助、提出额外威胁换取 +1d，或接受代价型魔鬼交易。
+4. 骰池 = Action rating + 合法奖励骰 + 每个额外威胁的 1d；零骰沿用 V1.3 的 2d6 取低规则。
+5. 掷骰后为每个威胁分配一个骰面：6 避免，4–5 减轻或逼迫自我避免，1–3 承受或逼迫自我减轻。
+6. 逼迫自我使用与后果对应的 Attribute 组骰池，按 Deep Cuts 结果支付 0–3 Stress；护甲与逼迫自我对同一后果不重复完整结算。
+7. 兑现行动效果与所有未避免威胁，更新 Stress、Harm、Clock、Heat、物品、关系、时间、地点等状态。
+8. 共同描述现场变化并交还玩家主动权。
 
-### 6.1 Action event record
+只有结果本身确实值得判定时才加入“失败威胁”；默认行动效果会兑现。无风险、无障碍的行动直接叙述，不掷骰。
+
+### 6.1 Threat event record
 
 重要行动的最小记录：
 - action_id / scene_id；
 - PC / NPC / Cohort；
-- goal 与 Action；
-- Position、Effect；
-- Dice pool 来源（Action dots、Assist、Push/Devil's Bargain、Ability）；
-- Roll result；
-- 成果；
-- Consequences；
-- Resistance / Armor 处理；
-- Stress/Harm/Clock/Heat 等实际变化；
-- 世界状态影响与可见信息。
+- goal 与实际方法 / Action；
+- 预先说明的行动效果；
+- 每项 Threat（内容、严重程度、来源）；
+- Dice pool 来源（Action dots、合法奖励骰、额外 Threat、Blade）；
+- Roll result 与分配给各 Threat 的骰面；
+- Push Yourself 的 Attribute、骰面与 Stress 成本；
+- Armor / Harm / Clock / Heat / 物品 / 关系等实际变化；
+- 是否获得或消耗 Blade；
+- 世界状态影响与玩家可见信息。
 
 普通、无后果的小互动不需要创建事件记录。
 
@@ -247,7 +249,7 @@ Downtime Activity 选择项：
 - Free Play：优先呈现机遇、询问角色目标、让 NPC 按自身动机回应；不强迫每个场景进入掷骰。
 - **主动 Scope 职责：** GM 必须主动观察战役状态并判断何时需要创造/完善 Score 机会。出现可追求机会时，先读取系统级 SCORE_DESIGN_SKILL.md，再按 Campaign 的事实锚点、机会池和专属约束准备；不得等玩家发出“请设计 Score”的指令。此调用是 GM 内部准备，不代表机会自动成为玩家接受的任务。
 - Score：聚焦当前障碍与玩家行动；一次行动处理一个有意义的目标及其风险，不拆成无意义的微动作。
-- 任何行动骰前：按 GM Skill 检查目标、Action、Position、Effect、风险和可能后果。
+- 任何 Threat Roll 前：按 Deep Cuts 规则检查目标、实际方法、预期效果与所有威胁；不得掷后补写威胁。
 - 骰后：落实成果与后果，把改变写回当前状态，并交还玩家主动权。
 - 场景节奏：普通过程快切；重要关系、选择、危险和角色表达拉近镜头。不要用规则流程填满没有戏剧意义的空白。
 - 不预写 Score 结局，不为制造剧情而强行改变骰子结果或 NPC 动机。
@@ -260,3 +262,9 @@ Downtime Activity 选择项：
 - 触发某项规则：只调用该 Rule ID；涉及装备/Load 时直接使用 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)，不得凭记忆临时重建装备表。
 - 高风险、版本冲突、不可逆后果：回查该条完整规则及特殊能力。
 - 只记录对选择、结果、关系或持续世界状态有影响的变化；不为每句台词或轻微动作建立账本。
+
+## 14. Campaign 规则覆盖｜Deep Cuts v1.0
+
+《灰烬与欠账》已启用 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 中的 Threat Dice、Harm、Trauma（战役适配）与 Load 模块。本文第 6 节是唯一有效的危险行动流程；文中其他历史性 Action Roll / Resistance Roll 描述仅用于理解 V1.3 基础规则，不可在本 Campaign 运行时调用。
+
+伤害不再自动施加旧版固定 -1d / Reduced Effect；只有符合情境的伤害牵动才产生麻烦。负载不再使用 Light / Normal / Heavy / Encumbered 档位。创伤恢复按个性化长期项目处理；奥兰死亡关联偏执计数受 Campaign 特别规则保护。
