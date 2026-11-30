@@ -2,14 +2,15 @@
 
 > 系统：《暗夜刀锋》（Blades in the Dark）中文版 V1.3 + 本战役选择性启用 Deep Cuts v1.0。  
 > 运行规则：Threat Dice / Harm / Trauma（适配）/ Load 以 [Deep Cuts 运行手册](../../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 为准；其他规则仍以 V1.3 为准。  
-> 状态：原始建卡资料；本战役现行状态与资源以本文件末尾的战役更新区及 Campaign State 为准。
-
-## 核心设定
+> 状态：现行人物卡；本战役资源与动态状态以本文件末尾的最新覆盖及 Campaign State 为准。
+> action_callsign: 守密人
 
 ## 行动识别与当前组织身份（2026-11-30）
 - **行动代号：守密人。** 团队日常称呼为「老板」；玩家以「守密人」或「老板」指代奥兰时，均解析为本人物。
 - **Crew 身份：** Northmark Agency（北针事务所）正式创始成员；奥兰为发起人、负责人及最终决策者。
 - **优先级：** 本节是当前身份覆盖。下文较早的「Agency 尚未激活」「尚未正式建立」等记录属于历史快照，不覆盖当前状态。
+
+## 核心设定
 
 - 剧本：低语者（Whisper）
 - 出身：阿寇洛斯（Akoros）
