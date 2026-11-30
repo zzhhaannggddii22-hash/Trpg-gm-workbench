@@ -2,7 +2,7 @@
 
 > Campaign Table Adaptation · 灰烬与欠账专用  
 > 版本：v0.1  
-> 状态：创建选项已锁定；Crew XP Trigger 已锁定；Claim Map 暂缓。  
+> 状态：创建选项已锁定；Crew XP Trigger 草案待玩家确认；Claim Map 暂缓。  
 > 本文件不是官方 Crew Type，不得用于其他 Campaign，除非另行适配。
 
 ## 1. 组织定位
