@@ -176,7 +176,7 @@ Claim Map 是默认成长路线，不是禁止其他路径的硬边界；地图�
 - 敌对派系可能尝试夺回 Claim；是否防守、交易或反击由玩家选择。
 - 每个 Claim 记录 ID、地点、原控制派系、当前控制者、收益、取得/失去事件与 Status 变化。
 
-> 回归测试：[Crew Runtime Regression](../../../Testing/CREW_RUNTIME_REGRESSION.md)（35 个经营领域、Cohort、Claim 与 Tier 0 经济案例；人工场景追踪，非自动引擎测试）。
+> 回归测试：[Crew Runtime Regression](../../../Testing/CREW_RUNTIME_REGRESSION.md)（41 个经营领域、Cohort、Claim 与 Tier 0 经济案例；人工场景追踪，非自动引擎测试）。
 
 ## 8. Cohort｜组织同伙
 
