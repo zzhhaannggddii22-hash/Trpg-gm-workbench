@@ -142,6 +142,10 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 - 若 Crew 的 Lair 被夺走，Crew 暂时失去所有 Claims 的收益；必须通过 Score 恢复原巢穴或建立新巢穴。
 - Claim 不只是被动奖励，也会改变派系关系、Score 机会和城市势力结构。
 
+### BLD-CRW-CLAIM-04｜收入型 Claim 的 Tier Roll
+
+部分 Claim 在 Downtime 期间以 Crew Tier 数量掷骰，并按最高骰结果减去 Crew Heat 计算 Coin 收入。Tier 0 时掷 0d；核心规则规定 0d 掷骰为掷 2d 取较低结果，因此 Tier 0 仍可能获得收入，不得记为自动 0 Coin，也不得擅自改成 1d。若 Crew 处于 War，产生 Coin 的 Claim 收入按 War 规则减半并向下取整。收入不得记为负 Coin；如骰结果减 Heat 后无正收益，按零收入处理。
+
 ## 7. 六种核心 Crew 的 Claim 摘要（官方 v8.2）
 
 以下是可供本地运行的简要效果索引。地图路径与 Claim 的位置以选定版本的官方 Crew Sheet 为准。
