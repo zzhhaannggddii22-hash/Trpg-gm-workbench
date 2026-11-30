@@ -1219,3 +1219,50 @@
 - Sean Nittner｜Doskvol Riots of 847 Playtest：https://seannittner.com/actual-play-doskvol-riots-of-847-playtest-5272017/
 - Sean Nittner｜This is OUR turf now!：https://seannittner.com/actual-play-this-is-our-turf-now-9172015/
 - Sean Nittner｜Functional Murder Fashion：https://seannittner.com/actual-play-functional-murder-fashion-682016/
+
+
+### 2.39 官方规则｜行动后果与放弃 Score：失败的三个层级
+
+**研究状态：** 官方 Blades in the Dark《Consequences & Harm》与《Planning & Engagement》页面原文核对。
+
+**行动后果**
+- 官方将后果区分为 Reduced Effect、Complication、Lost Opportunity、Worse Position 与 Harm。
+- Complication 可以直接制造即时麻烦，也可以推进 Clock；但官方明确提醒：不要用后果取消一次已经成功的行动。4/5 成功把敌人困住，就不能再说敌人逃走了；应保留“敌人已被困住”的事实，再产生符合现场的额外麻烦。
+- Lost Opportunity 表示原本可用的机会已经消失；若想再次达成目标，通常需要新方法或新的局势条件。
+- Worse Position 表示角色仍处于行动中，但控制权下降、危险升级；它不是已经失败。
+- Harm 是持续性损害，必须与具体危险和现场情况匹配。
+
+**放弃 Score**
+- 官方明确规定，玩家放弃 Score 后进入 Downtime。
+- 通常没有 Payoff，因为没有完成目标；但 Heat 与 Entanglements 仍照常处理。
+- 这条规则区分了“某次行动失败”与“玩家决定放弃整个 Score”。前者可能只是改变方法或承受后果，后者才结束当前行动。
+
+**设计结论**
+1. 失败不是单一状态：一次行动失败、Score 部分达成、主动放弃 Score，必须分开处理。
+2. 4/5 的成功与 Complication 并存；后果不能取消已经兑现的成果。
+3. Lost Opportunity 应迫使玩家改变方法，而不是让其重复同一个检定。
+4. 玩家放弃 Score 后，GM 应立即结算并进入 Downtime；不能为了补足剧情而追加隐藏阶段。
+5. Score 结束时，局部成果和后果仍保留；未完成目标不自动转化为已完成，也不自动升级为下一场 Score。
+
+**来源**
+- Blades in the Dark｜Consequences & Harm：https://bladesinthedark.com/consequences-harm
+- Blades in the Dark｜Planning & Engagement：https://bladesinthedark.com/planning-engagement
+- Blades in the Dark｜The Score：https://bladesinthedark.com/score
+
+### 2.40 研究综合｜失败、撤退与局部成果
+
+本轮将官方规则与此前实战《A Messy Seance》对照：
+
+| 层级 | 典型情况 | GM 应保留什么 |
+|---|---|---|
+| 行动失败 | 当前方法未达成目标 | 具体后果与新局势，不要求重复同一方法 |
+| 部分达成 | 目标完成一部分，或只救出部分对象 | 已兑现的成果与未完成部分 |
+| 目标变质 | 原目标不再值得追求，玩家改为处理新问题 | 原目标变化的原因，以及玩家新选择 |
+| 主动放弃 | 玩家决定停止当前 Score | 已发生的事实、Heat、Entanglements 与后续 Downtime |
+
+**阶段性结论**
+- Blades 的失败结构更像局势转换，而非单纯“成功／失败”二分。
+- 玩家选择撤退可能是理性决策，不应被 GM 视为玩家不配合或剧情中断。
+- 已经成功的部分必须被保留；失败的部分也不需要被 GM 用新障碍强行补回来。
+- 只有当新目标有独立的结果边界与行动意义时，才建立新 Score；否则留在 Free Play 或 Downtime。
+- 《A Messy Seance》展示了玩家放弃原任务、救出一个目标、留下其他人员并承受严重代价的局部成功结构；它与官方“放弃 Score 后无 Payoff、仍有 Heat 与 Entanglements”的规则共同说明：放弃并不等于没有故事结果。
