@@ -175,10 +175,10 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 
 - Crew Type：Agency（自定义）；Preferred Operation：Investigation。
 - Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
-- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers（密送人行会，Tier II / Strong Hold）为局部控制派系；已支付 2 Coin 获得 +1 Status。
+- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers（密送人行会，Tier II / Strong Hold）为局部控制派系；已选择在激活时支付 2 Coin 获得 +1 Status。
 - Special Ability：No Traces。
 - 四项升级：Insight Training、Documents Quality、Public Office、Client Registry。
 - Favorite Contact：洛克（Lord Scurlock）。
 - 派系关系：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
-- 起始资金：2 Crew Coin − 2 Coin（Hunting Grounds）= 0；Vault 容量 4。与 PC 个人资产分账。
+- 起始资金预算：2 Crew Coin − 激活时按已选方案支付 2 Coin（Hunting Grounds）= 0；Vault 容量 4。与 PC 个人资产分账。
 - 当前状态：SETUP_IN_PROGRESS，尚未正式激活。Agency Crew XP Trigger 待玩家确认；其他细节可在游戏中逐步落实。
