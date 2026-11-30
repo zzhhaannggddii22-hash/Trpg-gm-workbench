@@ -14,6 +14,10 @@
 - 不虚构骰子来源。只有实际使用可验证的随机工具时才称为随机生成；否则明确标注来源限制或请玩家掷骰。已接受的历史结果不事后换骰。
 - 结果结算后立即更新 PC、L3、现金、活动余量、Healing Clock、项目钟与世界状态，避免下一轮重复计算。
 
+## 0.1 资源支出速查
+
+涉及 Coin、Rep、Stash、正式 Downtime Activity 与普通游戏时间的选择，统一查阅系统级 [RESOURCE_SPEND_QUICK_REFERENCE.md](../../Rule_Reference/RESOURCE_SPEND_QUICK_REFERENCE.md)。本文件负责具体活动执行；速查表负责快速比较可花费资源与可购买选项。
+
 ## 1. Downtime 启动顺序
 
 按 Campaign 锁定规则处理：
