@@ -128,7 +128,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Hold：**Strong（激活时）**
 - Rep：**0（激活时）**
 - Turf：**0（激活时）**
-- Coin：**0（起始 2 Coin，已选支付 2 Coin 给 Cyphers）**
+- Coin：**0（起始 2 Coin；激活时按已选方案支付 2 Coin 给 Cyphers）**
 - Vault 容量：**4**
 - Heat：**0（激活基线；激活前不运行）**
 - Wanted Level：**0（激活基线；激活前不运行）**
@@ -137,7 +137,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Crew Ability：**No Traces**
 - Faction Status 全表：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - Lair：**Charhollow**；隐蔽、不起眼；具体建筑与地址可在游戏中确定。
-- Operating Domain：**Hunting Grounds（Agency Campaign Custom）**；商业区概念范围，具体 District 与 3–4 个街区待确认；Cyphers 已选为局部控制派系并支付 2 Coin 换 +1 Status。
+- Operating Domain：**Hunting Grounds（Agency Campaign Custom）**；商业区概念范围，具体 District 与 3–4 个街区待确认；Cyphers 已选为局部控制派系；激活时按已选方案支付 2 Coin 换 +1 Status。
 - Preferred Operation：**Investigation**。
 - Cohort：**无**；罗文、薇拉、莉莎均不自动视为 Cohort。
 
@@ -147,7 +147,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - [x] Initial Reputation：Professional。
 - [x] Lair District：Charhollow；隐蔽、不起眼的性质已确定，具体建筑留待游戏中取得。
 - [ ] Hunting Grounds：商业区概念范围已确定；Charterhall 南侧—Charhollow 北缘交界处、约 3–4 个街区，已确认。
-- [x] 区域控制派系与 Status 处理：Cyphers；支付 2 Coin，Crew Status +1。
+- [x] 区域控制派系与 Status 处理：Cyphers；已选支付 2 Coin，激活时结算 Crew Status +1。
 - [x] Preferred Operation：Investigation。
 - [x] Crew Ability：No Traces。
 - [x] 两项预设升级与两项玩家升级：Insight Training、Documents Quality、Public Office、Client Registry。
@@ -175,7 +175,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 
 - Crew Type：Agency（自定义）；Preferred Operation：Investigation。
 - Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
-- Hunting Grounds：商业区概念范围；已确认 Charterhall 南侧—Charhollow 北缘交界处，不是 Nightmarket；Cyphers（密送人行会，Tier II / Strong Hold）为所选局部控制派系；已选支付 2 Coin 获得 +1 Status；具体街区边界待定。
+- Hunting Grounds：商业区概念范围；已确认 Charterhall 南侧—Charhollow 北缘交界处，不是 Nightmarket；Cyphers（密送人行会，Tier II / Strong Hold）为所选局部控制派系；已选定激活时支付 2 Coin 获得 +1 Status；具体街区边界待定。
 - Special Ability：No Traces。
 - 四项升级：Insight Training、Documents Quality、Public Office、Client Registry。
 - Favorite Contact：洛克（Lord Scurlock）。
