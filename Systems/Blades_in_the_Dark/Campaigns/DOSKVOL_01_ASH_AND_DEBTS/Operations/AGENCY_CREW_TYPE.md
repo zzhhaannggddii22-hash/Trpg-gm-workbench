@@ -43,7 +43,7 @@
 
 ### Hunting Grounds 领域适配
 
-Agency 是自定义 Crew Type，采用标准 Hunting Grounds 模型：约三至四个城市街区。当前已选“商业区”作为概念区域，并选 Cyphers 为区域控制派系；精确 Doskvol District 与街区边界尚未确定。不能擅自把“商业区”等同于 Nightmarket。
+Agency 是自定义 Crew Type，采用标准 Hunting Grounds 模型：约三至四个城市街区。当前已选“商业区”作为概念区域，并选 Cyphers 为区域控制派系。按地区索引，Nightmarket（夜市）是最符合商业市场、新富阶层与地下俱乐部的候选 District；此映射仍待玩家确认，3–4 个街区边界也尚未确定。Cyphers 为 Tier II / Strong Hold 的城市信使行会，Crew 选择其作为局部区域控制派系，不代表其控制整个 District。
 
 创建时已选择支付 2 Coin，取得 Cyphers +1 Status。标准 Crew 起始 2 Coin 扣除此项后，Crew Coin 余额为 0。
 
