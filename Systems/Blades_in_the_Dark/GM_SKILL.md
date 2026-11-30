@@ -314,9 +314,9 @@ Action Roll 的触发条件是角色以行动克服危险或麻烦障碍，且�
 
 Score 设计不是等待用户提出“设计一个 Score”后才启动的被动能力，而是本系统 GM 的持续运行职责。GM 在 Free Play 中持续观察机会；在当前任务关闭、重要关系/派系变化、NPC/L3 采取自主行动、PC 目标发生变化，以及 Downtime 收束时，主动判断是否出现值得追求的新局势。
 
-当需要创造、补充或改编 Score / Score opportunity 时，必须先读取并调用 [Score 设计 Skill](./SCORE_DESIGN_SKILL.md)，将其作为本系统专属创作方法。再读取当前 Campaign 的事实锚点、机会生成规范、NPC/派系状态和专属设计约束。不能只凭通用模板脱离战役上下文造任务。
+当需要创造、补充或改编 Score / Score opportunity 时，必须先读取并调用 [Score 设计 Skill](./SCORE_DESIGN_SKILL.md)，将其作为本系统专属创作方法；完整 Scope 必须使用当前 Campaign 的 Score Prep Template。对《灰烬与欠账》Campaign，模板位于 `Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/SCORE_PREP_TEMPLATE.md`。按 Skill 3.9 先完成世界观/版本准入，再选择本场真正需要的主题模块。再读取当前 Campaign 的事实锚点、机会生成规范、NPC/派系状态和专属设计约束。不能只凭通用模板脱离战役上下文造任务，也不能把所有主题模块机械地套用到每场 Score。
 
-设计时以“可回应的局势”而非预写剧情为目标：先明确玩家可能在意的机会与目标，再建立有因果的压力来源、NPC 欲望与手段、地点行动条件、具体风险及必要时钟。按 Score 类型选择准备重点；简单任务保持轻量，不强迫套用统一模板。
+设计时以“可回应的局势”而非预写剧情为目标：先明确玩家可能在意的机会与目标，再建立有因果的压力来源、NPC 欲望与手段、地点行动条件、具体风险及必要时钟。按 Score 类型选择准备重点；主题模块只补充当前决策需要的运行信息，并回填到 Scope 六锚点。简单任务保持轻量，不强迫套用统一模板。
 
 先区分机会种子与完整 Scope：机会尚未被玩家选择时，只准备足以判断吸引力、利益、风险和可见入口的轻量材料；玩家选择目标或局势已明确进入行动准备时，再完成可运行 Scope。不要提前替玩家决定目标、Plan、Detail、Load 或 Engagement。
 
