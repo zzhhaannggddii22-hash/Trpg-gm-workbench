@@ -47,7 +47,7 @@
 | 维斯珀仓库调查第一阶段 | 对峙中使用 Tempest 奥术力量应对挑战 | Whisper Playbook | +1 | 本次 Session 结算；没有 Desperate Action XP |
 | 更早的已记录成长 | 历史累计 | Whisper Playbook | +1 | 当前卡面总计 2/8；更早来源尚未逐条恢复 |
 
-## 4. 当前确认结算
+## 4. 历史结算快照｜维斯珀 Score 后（后续 Training 见最终覆盖）
 
 - Whisper Playbook XP：**4/8**。维斯珀仓库调查第一阶段使用 Tempest 应对挑战 +1；本轮第 4 项 Downtime Activity 训练 Whisper Playbook +1。
 - Resolve XP：**0/6**。玩家确认所有 Attribute XP 轨道此前均为 0；本轮两项 Downtime 原意为推进 Playbook 成长，不能记作 Resolve Training XP，因此撤销先前误记。
@@ -65,7 +65,7 @@
 5. 历史值未恢复前保持「待核对」，只累计有证据的新增 XP；不得猜测旧值。
 
 
-## 最新结算｜2026-11-30 维斯珀仓库调查
+## Score XP 结算记录｜2026-11-30 维斯珀仓库调查
 
 - Score 中奥兰使用 Tempest 奥术力量应对挑战，满足 Whisper Playbook Trigger：+1 Playbook XP。
 - Whisper Playbook：**3/8**（此处为 Score 结算后的历史值；之后本轮 Training 的 +1 见最新覆盖）。
