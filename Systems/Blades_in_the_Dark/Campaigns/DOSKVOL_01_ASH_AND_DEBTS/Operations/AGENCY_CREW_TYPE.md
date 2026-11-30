@@ -2,7 +2,7 @@
 
 > Campaign Table Adaptation · 灰烬与欠账专用  
 > 版本：v0.1  
-> 状态：创建选项已锁定；Crew XP Trigger 已锁定；Claim Map 暂缓。  
+> 状态：创建选项已锁定；Crew XP Trigger 草案待玩家确认；Claim Map 暂缓。  
 > 本文件不是官方 Crew Type，不得用于其他 Campaign，除非另行适配。
 
 ## 1. 组织定位
@@ -99,7 +99,7 @@ Downtime 期间，一名 Crew Cohort 可替 Crew 执行一项 Acquire Asset、Re
 
 Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供支持的赞助关系；Favorite Contact 洛克不会自动让 Crew 获得此能力。Agency 当前未选择 Patron。
 
-## 6. Crew XP Trigger｜已锁定
+## 6. Crew XP Trigger｜待玩家确认
 
 Agency 使用标准 Crew Advancement 的四项检查结构；第一项业务触发按 Agency 的核心业务定义：
 
@@ -110,7 +110,7 @@ Agency 使用标准 Crew Advancement 的四项检查结构；第一项业务触�
 
 每项触发按标准 Crew Advancement 规则结算：发生一次记 1 XP；多次发生或以重大方式发生记 2 XP。仅仅赚到 Coin 不触发第一项；合法、灰色或黑色不是 XP 判断标准，核心在于 Score 是否体现 Agency 的调查业务。纯战斗或纯护卫委托若没有调查/情报核心，不触发第一项业务 XP。
 
-本规则是本 Campaign 对自定义 Agency Crew Type 的锁定适配；不改变标准 Crew 的 XP 结算时点、进度阈值或其他升级规则。
+本规则是本 Campaign 对自定义 Agency Crew Type 的建议适配；尚未得到玩家明确确认，不提前启用 Crew XP 账本。确认后不改变标准 Crew 的 XP 结算时点、进度阈值或其他升级规则。
 ## 7. Claim Map 与后续成长
 
 - Agency 没有官方 Claim Map；当前不预先制作完整地图。
@@ -132,12 +132,12 @@ Agency 使用标准 Crew Advancement 的四项检查结构；第一项业务触�
 
 ## 9. 当前状态与待定项
 
-- Agency 创建状态：**CREW_ACTIVE**。
+- Agency 创建状态：**SETUP_IN_PROGRESS**；尚未正式激活。
 - Crew 工作名称暂用 Agency；正式名称可在游戏中决定，不阻碍激活。
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为该局部区域控制派系。已确认。
 - Lair：Charhollow 与隐蔽、不起眼的性质已选；具体建筑与地址可在游戏中确定，不阻碍激活。
 - Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员可在游戏中确定，不阻碍激活。
 - Favorite Contact：洛克（Lord Scurlock）；不自动等于 Patron Ability。
 - 正式核心成员与职务：尚未任命；罗文、薇拉、莉莎保留自主性。
-- Crew XP Trigger：第 6 节已锁定。
+- Crew XP Trigger：第 6 节为待确认草案。
 - Crew Claim Map：暂缓，按实际成长需要逐步建立。
