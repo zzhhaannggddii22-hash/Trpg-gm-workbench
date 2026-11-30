@@ -89,3 +89,9 @@
 - 在最终激活前，不建立或推进 Crew Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime 账本。
 - 当前没有进行中的 Score；维斯珀案件不自动重启。
 - 角色卡、Campaign State、Crew State 与本 Session Log 需保持同步。
+
+
+## 更新补录｜2026-11-30
+
+- Agency Crew XP Trigger 已锁定；不是待确认事项。
+- 激活前剩余必要事项仅为 Hunting Grounds 的具体 3–4 个街区边界确认。Nightmarket 仍只是候选 District，尚未确认。
