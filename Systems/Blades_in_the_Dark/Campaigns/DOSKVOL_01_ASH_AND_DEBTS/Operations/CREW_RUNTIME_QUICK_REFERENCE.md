@@ -2,14 +2,14 @@
 
 > Campaign: 灰烬与欠账 / Doskvol  
 > Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
-> Status: SETUP_IN_PROGRESS（Agency 创建方案已选定主要项目；尚未激活）  
+> Status: CREW_ACTIVE（Agency 已激活）  
 > 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
 
 ## 0. 当前战役状态
 
 - Agency 已进入创建阶段：Crew Type、Preferred Operation、Reputation、Lair 区域、Special Ability、四项升级、Favorite Contact 与主要派系 Status 已选定。
-- 当前仍为 SETUP_IN_PROGRESS：激活前只需确认 Hunting Grounds 的具体 District 与 3–4 个街区、Agency Crew XP Trigger。Lair 建筑、Crew 正式名称、办公室地址与伙伴职务可在游戏中逐步确定。
-- 在正式激活前，不推进 Crew XP、Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime；已选的起始资金与派系变化只作为创建方案记录。
+- Agency 已激活。Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区，与 Cyphers 局部活动范围相邻。
+- 初始账本：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort；Crew Coin 0，Vault 容量 4。
 - 罗文、薇拉、莉莎仍是自主 L3 合作者；不自动转化为 Cohort 或免费骰池。
 - Agency 自定义 Crew Type：[AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)；当前状态：[CREW_STATE.md](../CREW_STATE.md)。
 
@@ -44,7 +44,7 @@ Agency 自定义规则：[Agency Crew Type](./AGENCY_CREW_TYPE.md)；当前创�
 | Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Market | Sale / Supply / Show of Force / Socialize | 获得新供货来源、进行暗中销售，或获得新市场 |
 | Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Cargo Category | Arcane/Weird / Arms / Contraband / Passengers | 完成走私活动、获得新客户或新的货物来源 |
 | Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Market | Burglary / Espionage / Robbery / Sabotage | 成功行窃、谍报、抢劫或破坏 |
-| Agency（Campaign Custom） | 调查、情报、追踪、寻人与专业秘密委托 | Hunting Grounds（自定义采用标准规则） | Investigation | 草案：成功完成核心调查业务；其他标准 Crew XP Trigger 仍适用 |
+| Agency（Campaign Custom） | 调查、情报、追踪、寻人与专业秘密委托 | Hunting Grounds（自定义采用标准规则） | Investigation | 成功完成核心调查业务；挑战更高地位；发展声望；体现组织本质（详见 Agency Crew Type 第 6 节） |
 
 Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制 Crew 接其他类型的 Score。选择时比较：挣钱业务、行动风格（Ability/Upgrades）、城市痕迹（Reputation/Lair/经营领域）与 Claim Map 的长期发展。能力效果必须查实际卡面，不凭简介推测。
 
