@@ -293,3 +293,13 @@ active_abilities:
 - 中文 SRD 私人镜像位于用户私有仓库 `personal-context-archive/research/trpg/blades_in_the_dark/zh_srd/`；公开仓库不放正文副本。
 
 官方 Player's Kit 提供核心 Playbook 和 Crew Sheet 能力；该文件是免费官方工具包，不等于完整商业核心规则书。本文件以原创短摘要记录能力效果，不镜像官方 PDF 或未授权角色/组织表单。未列在此处的社区扩展、付费 Playbook、Fan-made Crew 不属于基础规则。
+
+## Campaign Overlay｜Deep Cuts v1.0（仅《灰烬与欠账》）
+
+本参考表保留核心 V1.3 的通用 Playbook / Crew 能力资料；《灰烬与欠账》使用以下覆盖：
+
+- **Load**：用显眼6 / 谨慎4 替代旧 Light / Normal / Heavy 档位；5格显眼、7格拖累、最大9。详见 [DEEP_CUTS_V1_RUNTIME.md §4](./DEEP_CUTS_V1_RUNTIME.md#4-负载load)。
+- **Mule（骡子）**：本 Campaign 的能力数值改为显眼8、谨慎6；9格起拖累，最大10。替代本文件前文的 Light5 / Normal7 / Heavy8 数值。
+- **行动能力加值**：原本 Action Roll +1d 转为 Threat Dice +1d；原本 Resistance Roll +1d 转为对应 Push Yourself +1d，均保留原能力触发限制。
+- **Special Armor**：若能力允许用 Special Armor 代替 Push Yourself，勾选后不承受 Stress，也不掷该次 Push 骰；能力效果、触发与使用次数仍按原文。
+- 其他 Campaign 不使用以上覆盖，仍按各自 Binding。
