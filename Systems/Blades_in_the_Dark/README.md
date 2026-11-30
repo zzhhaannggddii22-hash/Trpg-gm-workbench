@@ -81,6 +81,7 @@ runtime_dispatch:
 - [Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)：六种 Crew 的创建、Hunting Grounds、起始升级、Claim Map 与专属 Claim 收益。
 - [Rule_Reference/CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md](./Rule_Reference/CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)：Crew Ability、通用/专属 Upgrade、Cohort 与 Claim 的交互矩阵、结算顺序及 20 项回归用例。
 - [Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md](./Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)：依据六张 V1.3 Claim Map 的首轮路线、收益协同、发展策略与单人主持负担分析。
+- [Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md](./Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)：六类 Crew 前两次 Claim、Tier 0 → Tier 1 Rep/Coin 流程与规则压力测试。
 - [Campaign 01 Crew Runtime Quick Reference](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md)：灰烬与欠账专用建团、经营、派系、Claim、Cohort 与结算速查。
 - [Crew Runtime Regression](./Testing/CREW_RUNTIME_REGRESSION.md)：独立的 Crew 经营领域、Cohort 与 Claim 专项回归用例；与历史 75 条核心规则用例分开统计，明确区分人工场景追踪与自动化/实战验证。
 - [Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)：核心装备、Load 与护甲携带规则速查。
