@@ -486,24 +486,25 @@ Payoff、Heat 之后掷 Entanglement：
 
 ### BLD-CRW-01｜Crew 初始与核心状态
 
-典型新 Crew 起点：Tier 0、Strong Hold、0 Rep、2 Coin；还要按 Crew Type 建立声望、Lair、Hunting Grounds、Favored Operation、特殊能力、起始升级与联络人。不同版本/组织卡的明确起始内容优先于泛化摘要。
+典型新 Crew 起点：Tier 0、Strong Hold、0 Rep、2 Coin；还要按 Crew Type 建立声望、Lair、对应经营领域、偏好活动/类别、特殊能力、起始升级与联络人。
 
 Crew Creation 的状态输入不可遗漏：
-1. 选择 Crew Type；它决定常见业务、Crew XP 触发点、Crew Ability 与专属升级。
+1. 选择 Crew Type；它决定常见业务、Crew XP 触发点、Crew Ability、经营领域与专属升级。
 2. 选择 Reputation 与 Lair。
-3. 选择 Hunting Grounds，并处理声称拥有该区域的 Faction：支付 1 Coin 换取活动空间；或支付 2 Coin 获得 +1 Status；或不付钱并承受 -1 Status。
-4. 选择 Preferred Operation、Crew Special Ability。
-5. Crew Sheet 已预选两项升级，再选择两项，总计四项；按升级影响记录一个帮助派系（+1 Status，可付 1 Coin 改为 +2）和一个受损派系（-2 Status，可付 1 Coin 改为 -1）。
-6. 选择 Favorite Contact；记录一个友好派系 +1 Status、一个敌对派系 -1 Status；可按规则改为 +2/-2。
-7. 确认初始 Cohort、特殊升级、Coin/Vault 与 Claim Map 节点。
+3. 按 Crew Sheet 确定经营领域：Assassins / Bravos 使用 Hunting Grounds；Cult 使用 Sacred Site；Hawkers / Shadows 使用 Market；Smugglers 选择 Cargo Category。
+4. **只有标准 Hunting Grounds** 执行区域控制派系处理：支付 1 Coin 换取活动空间；支付 2 Coin 获得 +1 Status；或不付钱并承受 -1 Status。Sacred Site、Market、Cargo Category 不自动套用这项区域付费规则。
+5. 选择 Preferred Operation / Preferred Cargo Category 与 Crew Special Ability。
+6. Crew Sheet 已预设两项起始升级，再选择两项，总计四项；按升级影响记录一个帮助派系（+1 Status，可付 1 Coin 改为 +2）和一个受损派系（-2 Status，可付 1 Coin 改为 -1）。
+7. 选择 Favorite Contact；记录一个友好派系 +1 Status、一个敌对派系 -1 Status；可按规则改为 +2/-2。
+8. 确认起始 Cohort、专属升级、Coin/Vault 与 Claim Map 节点。各类型两项预设升级详见 [CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./CREW_CLAIMS_AND_STARTUP_REFERENCE.md#bld-crw-start-00六类-crew-的起始领域与预设升级)。
 
 ### BLD-CRW-01A｜Hunting Grounds 与 Preferred Operation
 
-当 Crew 准备在自己的 Hunting Grounds 执行所选 Preferred Operation 时：
+当 Crew 在自己的标准 Hunting Grounds 内，为所选 Preferred Operation 做 Score 准备时：
 - 该次准备所需的 Gather Information Rolls 获得 +1d；
 - 获得一个免费的额外 Downtime Activity，且必须用于贡献这次 Score 的准备（例如发现机会、获取资产或寻找客户）。
 
-这项免费活动不是通常的额外活动购买，不消耗 1 Coin / 1 Rep。若已获得 Turf，Crew 可扩大 Hunting Grounds 的区域和/或业务类型。
+这项免费活动不是通常的额外活动购买，不消耗 1 Coin / 1 Rep。只有使用标准 Hunting Grounds 的 Crew 类型直接调用此规则；Sacred Site、Market、Cargo Category 不因存在偏好活动而自动获得相同奖励。若已获得 Turf，Assassins / Bravos 可扩大 Hunting Grounds 的区域和/或业务类型；其他类型按各自经营领域规则处理。
 
 ### BLD-CRW-02A｜Coin / Vault / Stash
 
