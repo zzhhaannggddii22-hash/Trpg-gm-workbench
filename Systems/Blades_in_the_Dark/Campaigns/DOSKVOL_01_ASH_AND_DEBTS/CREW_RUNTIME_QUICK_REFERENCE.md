@@ -1,0 +1,293 @@
+# Crew Runtime Quick Reference｜灰烬与欠账
+
+> Campaign: 灰烬与欠账 / Doskvol  
+> Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
+> Status: PREPARED / NOT YET ACTIVE（正式 Crew 尚未成立）  
+> 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
+
+## 0. 当前战役状态
+
+- 奥兰目前是独立行动者；尚无正式 Crew、Crew Tier、Crew Coin、Crew Heat、Crew Rep、Claims 或 Crew Upgrades。
+- 罗文、薇拉、莉莎是合作伙伴候选/试合作对象；尚未正式入队。不能自动转化为 Cohort 或 Crew 成员。
+- 是否成立 Crew、成立时点、类型、名称、业务方向与成员身份均由玩家决定。
+- 本文件只在玩家明确决定建立 Crew 时启用。建立前不初始化空白 Crew 状态，也不把个人资产并入组织账户。
+
+## 1. 建团流程总览
+
+按顺序完成；每一步先展示选择与规则后果，再由玩家决定。
+
+| 顺序 | 项目 | 必须完成的记录 |
+|---:|---|---|
+| 1 | Crew Type | 六选一；确认对应 Crew Sheet、XP Trigger、业务倾向、Crew Ability、专属升级与 Claim Map |
+| 2 | Reputation & Lair | 初始声望；巢穴地点、类型、出入口与实际条件 |
+| 3 | Hunting Grounds | 经营区域（通常约 3–4 个街区）；当前控制派系；选择支付/关系处理 |
+| 4 | Preferred Operation | 选择偏好业务；记录适用区域与准备奖励 |
+| 5 | Crew Special Ability | 选择一项起始组织能力；核对触发、效果、成本、次数与例外 |
+| 6 | Crew Upgrades | Crew Sheet 两项预选 + 玩家再选两项 = 四项起始升级；按 Cohort 创建规则处理 |
+| 7 | Upgrade Faction Changes | 一个受益派系、一个受损派系；结算 Status 与可选 Coin 调整 |
+| 8 | Favorite Contact | 选择联系人；确定友好派系与敌对派系，并结算 Status |
+| 9 | Starting State Audit | 核对 Tier、Hold、Rep、Turf、Coin、Vault、Heat、Wanted、Claims、Lair、Cohorts、Status |
+| 10 | Canonize | 玩家确认后更新 Crew Sheet、Campaign State、Faction Ledger 与关系记录 |
+
+规则入口：[Crew Claims & Startup Reference](../../../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)；工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。
+
+## 2. 六种 Crew Type 快速比较
+
+| 类型 | 核心业务倾向 | Hunting Grounds Preferred Operation |
+|---|---|---|
+| Assassins（刺客） | 暗杀、绑架、失踪、处理目标 | Accident / Disappearance / Murder / Ransom |
+| Bravos（勇士） | 武力、地盘、勒索、破坏 | Battle / Extortion / Sabotage / Smash & Grab |
+| Cult（邪教） | 奥术、仪式、神秘目标与崇拜 | Acquisition / Augury / Consecration / Sacrifice |
+| Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Sale / Supply / Show of Force / Socialize |
+| Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Arcane/Weird / Arms / Contraband / Passengers |
+| Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Burglary / Espionage / Robbery / Sabotage |
+
+Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制 Crew 接其他类型的 Score。选择时比较：挣钱业务、行动风格（Ability/Upgrades）、城市痕迹（Reputation/Lair/Hunting Grounds）与 Claim Map 的长期发展。能力效果必须查实际卡面，不凭简介推测。
+
+## 3. 建团时的 Coin 与派系关系
+
+### 3.1 Hunting Grounds 控制派系
+
+先确定经营区域当前由哪个派系控制，再由玩家选择一项：
+
+| 选择 | Coin 成本 | 对该派系 Status |
+|---|---:|---:|
+| 支付活动空间 | 1 | 取得活动空间 |
+| 付出更高代价换取友好关系 | 2 | +1 |
+| 不付钱 | 0 | -1 |
+
+这是 Crew Creation 的一次性选择，不是每轮租金。最终 Status 写入派系账本。
+
+### 3.2 升级影响派系
+
+依据实际选中的四项升级，确定：
+- 一个帮助 Crew 取得升级的派系：基础 +1 Status；支付 1 Coin 可提高为 +2。
+- 一个因升级利益受损的派系：基础 -2 Status；支付 1 Coin 可缓和为 -1。
+
+必须由具体升级与利益关系支持派系选择；不能任意挑派系凑数。两项变化各结算一次。
+
+### 3.3 Favorite Contact 关系
+
+选择 Favorite Contact 后：
+- 确定一个与其友好的派系：+1 Status；
+- 确定一个与其敌对的派系：-1 Status；
+- 关系强度调整按建团规则和实际成本处理。
+- Contact 与 PC 的私人关系、Contact 与 Crew 的组织关系分开记录；Crew 不自动继承 PC 的私人关系。
+
+## 4. 建团起始状态
+
+标准起始基线（再按所选 Crew Sheet 明文核对）：
+
+| 字段 | 起始值 |
+|---|---:|
+| Tier | 0 |
+| Hold | Strong |
+| Rep | 0 |
+| Turf | 0 |
+| Coin | 2 |
+| Lair Vault Capacity | 4 Coin |
+| Heat | 0（若锁定版本另有设置，以其为准） |
+| Wanted Level | 0（若锁定版本另有设置，以其为准） |
+
+- 起始升级总计四项：两项由 Crew Sheet 预选，两项由玩家选择。
+- 起始 Crew Ability 一项。
+- Lair、Hunting Grounds、Preferred Operation、Reputation、Favorite Contact 与 Faction Status 必须全部落档。
+- Crew Coin 与 PC 个人 Coin、PC Stash 是不同账户。建团资金不得重复记入奥兰个人余额。
+- 不要把整张 Crew 专属升级列表都当作免费升级；只记录实际拥有的项目。
+
+## 5. Hunting Grounds / Preferred Operation 奖励
+
+当且仅当这次 Score 同时满足：位于 Crew 自己的 Hunting Grounds，且业务类型符合所选 Preferred Operation，则：
+1. 与该 Score 准备相关的 Gather Information Rolls +1d；
+2. 获得一个免费的额外 Downtime Activity，且必须用于这次 Score 的准备。
+
+该活动不能挪去治疗、训练、沉溺 Vice 等无关事项；单独记录，不占通常活动预算，也不等同于支付 1 Coin / 1 Rep 购买额外活动。取得 Turf 后，按规则扩大 Hunting Grounds 区域和/或业务类型，并更新地图与区域控制派系。
+
+## 6. Crew 经营与成长速查
+
+### 6.1 Tier / Hold / Rep / Turf
+
+- Tier：组织资源、品质与影响力层级；也影响资产品质与 Cohort Quality/Scale。
+- Hold：Strong / Weak，代表组织巩固当前地位的能力。
+- Rep 轨基础 12；每片 Turf 使晋级所需 Rep -1，最多 6 片 Turf，最低阈值 6。
+- Rep 达阈值时：
+  - Hold 为 Weak：恢复为 Strong，Rep 清零；
+  - Hold 为 Strong：可支付新 Tier × 8 Coin 晋升 Tier；晋升后 Rep 清零、Hold 降为 Weak。
+- Tier 不等于单纯人数；它同时关系到资产品质、Cohort 与组织地位。
+
+### 6.2 Crew XP
+
+每次 Session 结束，依据 Crew Type 的 XP Trigger 检查：
+- 是否成功执行该组织擅长的业务；
+- 是否面对比自身地位更强的挑战；
+- 是否加强或发展组织声望；
+- 是否表达组织目标、驱力、冲突或本质。
+
+逐项说明证据，再结算 XP。Crew XP 轨填满后，按规则获得一项 Crew Special Ability 或两个 Upgrade boxes。每次 Crew Advance 后，每名 PC 获得 Stash = 当前 Crew Tier + 2（按锁定版本 Crew Sheet 核对）。
+
+### 6.3 War 状态
+
+派系 Status -3 = War。基础影响：
+- 每次 Score Heat +1；
+- Crew 暂时失去 1 Hold；若战前 Hold 为 Weak，可能暂时降低 Tier；War 结束后恢复战前 Tier；
+- 每名 PC 每轮 Downtime 通常只有 1 项正式活动；
+- 产生 Coin 的 Claims 收入减半，向下取整。
+- 只有明确 Crew Ability 覆盖的具体惩罚才可豁免；多个派系同时 War 时，不重复叠加同一惩罚，除非原文明确要求。
+
+Status 不是好感度分数，而是派系会采取何种行动的规则状态。完整 -3 至 +3 行为定义查核心规则 §10。
+
+## 7. Claims｜夺取与防守
+
+### 7.1 夺取流程
+
+1. 玩家指定目标 Claim。
+2. GM 确认位置、收益、当前控制派系与可行路径。
+3. 若目标不沿 Claim Map 的既定连接路线，先处理额外 Gather Information / 调查，建立发现路径。
+4. 将夺取作为普通 Score：明确目标、对手、风险、路线与失败后果。
+5. Score 成功后，Claim 转移给 Crew；原控制派系失去它。
+6. 通常原控制派系 -2 Status；其敌对派系可能 +1 Status。
+7. 立即启用 Claim 收益，并记录来源事件。
+
+Claim Map 是默认成长路线，不是禁止其他路径的硬边界；地图外特殊 Claim 可以存在，但需要额外发现和充分努力。
+
+### 7.2 持有与失去
+
+- Claim 收益仅在 Crew 持有期间生效。
+- 失去 Claim 后收益立即停止；同步更新派系 Status 与控制者。
+- 若 Lair 被夺走，Crew 暂时失去所有 Claims 收益；必须通过 Score 恢复原 Lair 或建立新 Lair。
+- 敌对派系可能尝试夺回 Claim；是否防守、交易或反击由玩家选择。
+- 每个 Claim 记录 ID、地点、原控制派系、当前控制者、收益、取得/失去事件与 Status 变化。
+
+## 8. Cohort｜组织同伙
+
+Cohort 是 Gang 或 Expert，不等于核心 PC/L3 伙伴。
+
+| 类型 | Quality | Scale |
+|---|---|---|
+| Gang | 等于 Crew Tier | 等于 Crew Tier |
+| Expert | Crew Tier +1 | 0（单人） |
+
+- 新 Cohort 通常花费 2 个 Upgrade boxes。
+- Gang 类型：Adepts / Rooks / Rovers / Skulks / Thugs；Expert 记录具体专长。
+- 创建时选择 1–2 个 Edges，并选择相同数量 Flaws；按实际行为体现，不自动换算为通用骰池加成。
+- 再花 2 个 Upgrade boxes 可为现有 Cohort 增加一个 Type；最多两个 Type。
+- 执行匹配 Type 的行动时使用完整 Quality；不匹配时 Quality 为 0。
+- Cohort 独立行动：用其 Quality 做 Fortune Roll；PC 指挥：用 PC 的 Command；PC 与 Cohort 一起行动：按 Group Action 处理。
+- Cohort Harm：Weakened（Effect 降低）→ Impaired（Quality -1）→ Broken（不能行动）→ Dead（摧毁）。
+- Downtime 中 Cohort 通常自动恢复 1 级 Harm；PC 花 1 项 Downtime Activity 帮助时可恢复 2 级。
+- 被摧毁的 Cohort 可替换：支付 Crew Tier + 2 Coin，并花 2 项 Downtime Activities 招募。
+
+## 9. Crew Coin / Vault / PC Stash
+
+### 官方账户区分
+
+- Crew Coin：组织流动资金。
+- Crew Vault：组织金库容量；Lair 默认 4 Coin，Vault 升级后提高至 8，再到 16。
+- PC Coin：个人流动现金。
+- PC Stash：个人长期财富，不等同于 Crew Coin，也不能随意当作现金花费。
+- 实体携带现金时按 Load 规则处理。
+
+### 本战役已明确的兑换约定
+
+- **4 Coin → 1 Stash**：按本战役此前明确采用的换算约定执行；记录为 Campaign Table Adaptation，不冒充系统通用规则。
+- 兑换前确认资金属于 PC 个人账户还是 Crew 金库。Crew Coin 不自动兑换为 PC Stash；若要分配给成员，先明确分配事件与金额。
+- 兑换由玩家明确选择，不自动把超额现金转成 Stash。
+- 系统级通用规则中的 Stash / Coin 兑换条目如与本战役约定有差异，以本战役明确采用的 4:1 约定为准，并在账本注明来源。
+
+### 其他常见 Coin 用途
+
+| 成本 | 用途 |
+|---:|---|
+| 1 Coin | 购买 1 项额外 Downtime Activity（也可用 1 Rep） |
+| 1 Coin | Downtime Roll 后提升一个结果等级（规则允许时；先掷骰再决定） |
+| 按虚构报价 | 贿赂、服务、打点、交易与普通便利 |
+| 新 Tier × 8 Coin | Crew 从 Strong Hold 晋升 Tier |
+| 1 / 2 Coin | 建团时 Hunting Grounds 处理方式 |
+| 1 Coin | 建团升级派系关系的指定幅度调整 |
+| Crew Tier + 2 Coin | 替换被摧毁 Cohort（另需 2 Downtime Activities） |
+
+Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资产。
+
+## 10. Faction Status 速查
+
+| Status | 标签 | 行为倾向 |
+|---:|---|---|
+| +3 | Allies | 即使帮助不符合自身利益，也会出手；期待回报 |
+| +2 | Friendly | 不造成严重麻烦时愿意帮助 |
+| +1 | Helpful | 不造成明显麻烦/成本时愿意帮助 |
+| 0 | Neutral | 中立 |
+| -1 | Interfering | 低风险时制造麻烦或从困境中获利 |
+| -2 | Hostile | 在代价不严重时主动伤害并防范 |
+| -3 | War | 即使代价高也主动伤害；双方警戒 |
+
+每次变化写明触发事件与知情范围。Crew 对派系的 Status 与 PC 对派系/联系人的私人关系分开记账。派系不会自动知道 Crew 的秘密行动。
+
+## 11. 运行时调用顺序
+
+### 每次 Score 结束后
+
+1. Payoff：确认报酬与 Rep。
+2. Heat：按真实暴露与规则修正结算。
+3. Wanted：检查 Heat 阈值与通缉变化。
+4. Entanglement：按规则查表与掷骰。
+5. Downtime：检查 War 状态、PC 活动预算、Cohort 恢复、Claim 被动收益及能力恢复时点。
+6. Faction Downtime：只推进与当前局势有因果关系的少数派系。
+7. 更新 PC / Crew / Faction / Claim / Cohort / Clock 账本。
+
+### 每次 Session 结束
+
+1. 逐项检查 PC Playbook XP 与 Attribute XP。
+2. 检查 Crew XP Trigger（按当前 Crew Type）。
+3. 展示每项 XP 的触发证据。
+4. 玩家确认分配；不代替玩家选择成长方向。
+5. 若 Crew XP 填满，执行 Crew Advance；记录 Ability / Upgrade 选择及 PC Stash 奖励。
+6. 更新 Crew Sheet 与 Campaign State。
+
+### 每次 Crew / Faction 重大变化
+
+记录事件来源、受影响实体、变化前后数值、生效时点、收益变化与相关 NPC 知情范围。禁止无来源地调整 Status、Rep、Tier、Heat、Claims 或 Cohort。
+
+## 12. 最小 Crew 状态字段
+
+建团前 Crew 状态保持 null。正式成立后至少记录：
+
+- 身份：Crew 名称、Type、Reputation。
+- 组织：Tier、Hold、Rep、Turf、Crew XP。
+- 资产：Coin、Vault 容量、Lair、Hunting Grounds。
+- 业务：Preferred Operation、Crew Ability、Upgrades。
+- 城市：Claims、Faction Status、Heat、Wanted Level。
+- 人员：Favorite Contact、Cohorts（类型、Quality/Scale、Edges/Flaws、Harm）。
+- 历史：每项变化的事件来源与时间。
+
+以上是最小字段索引，不替代实际 Crew Sheet。
+
+## 13. 建团验收清单
+
+- [ ] 玩家明确决定正式成立 Crew。
+- [ ] Crew Type 与对应 V1.3 Crew Sheet 已核对。
+- [ ] Reputation 与 Lair 已确定。
+- [ ] Hunting Grounds、控制派系与处理方式已结算。
+- [ ] Preferred Operation 已选择。
+- [ ] Crew Ability 已选择并核对完整规则。
+- [ ] 两项 Crew Sheet 预选升级已确认；另两项由玩家选择。
+- [ ] Cohort 已按规则创建（如有）。
+- [ ] 升级相关派系 Status 已结算。
+- [ ] Favorite Contact 及其关联派系 Status 已结算。
+- [ ] Tier / Hold / Rep / Turf / Coin / Vault / Heat / Wanted 已核对。
+- [ ] Claim Map 与初始 Claims 已核对。
+- [ ] PC 个人资产与 Crew 资产分账。
+- [ ] Crew Sheet、Faction Ledger、Campaign State 三处一致。
+- [ ] 玩家确认后才标记 CREW_ACTIVE。
+
+## 14. 关键防错
+
+- Crew Type 不限制其他类型 Score。
+- Claim 不等于 Turf；两者收益和晋级关系分别核对。
+- Status -3 War 的影响要在 Score / Downtime 入口检查。
+- Preferred Operation 免费活动只用于该次 Score 准备。
+- Crew Ability 只调用实际拥有的能力；不按类型默认启用所有能力。
+- 升级列表不等于已购入列表；只记录实际拥有的项目。
+- PC Coin、Crew Coin、PC Stash 三账分离。
+- Crew 候选成员不是 Cohort；L3 伙伴不是免费骰池。
+- Crew 的组织声望、派系关系、PC 私人关系不合并。
+- 不为单人玩家改变原版团队规则；只按已锁定的 Campaign 约定管理状态。
