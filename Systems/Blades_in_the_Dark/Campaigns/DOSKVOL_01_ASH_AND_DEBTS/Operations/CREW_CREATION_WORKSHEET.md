@@ -98,7 +98,7 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 
 ## 7. 升级影响的派系关系
 
-根据升级选择确定受益与受损派系，并按规则处理 Status。
+根据玩家额外选择的两项起始升级，确定受益与受损派系，并按规则处理 Status。Crew Type 已预设的两项起始升级不在此重复触发一轮建团派系关系结算。
 
 | 派系 | 影响来源 | 基础 Status 变化 | Coin 调整 | 最终 Status |
 |---|---|---:|---:|---:|
@@ -132,8 +132,8 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 - Crew Ability：
 - Faction Status 全表：
 - Lair：
-- Hunting Grounds：
-- Preferred Operation：
+- Operating Domain（Hunting Grounds / Sacred Site / Market / Cargo Category）：
+- Preferred Operation / Cargo Category：
 - Cohort：
 
 ## 10. 建团完成验收
