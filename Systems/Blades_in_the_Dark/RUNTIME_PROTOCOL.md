@@ -107,7 +107,7 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 
 ## 4-A. Crew / Claim 经营触发
 
-**新建 Campaign / 新建 Crew 时**，按 [Crew Claims & Startup Reference](./Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md) 完整执行 Crew Creation；《灰烬与欠账》还需调用 Campaign 专用 [CREW_RUNTIME_QUICK_REFERENCE.md](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/CREW_RUNTIME_QUICK_REFERENCE.md) 与 [CREW_CREATION_WORKSHEET.md](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/CREW_CREATION_WORKSHEET.md)。起始的区域势力关系、升级影响派系、Favorite Contact 关系必须写入 Faction Status；不能只填 Crew Tier / Coin 就结束建档。
+**新建 Campaign / 新建 Crew 时**，按 [Crew Claims & Startup Reference](./Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md) 完整执行 Crew Creation；《灰烬与欠账》还需调用 Campaign 专用 [CREW_RUNTIME_QUICK_REFERENCE.md](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md) 与 [CREW_CREATION_WORKSHEET.md](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_CREATION_WORKSHEET.md)。起始的区域势力关系、升级影响派系、Favorite Contact 关系必须写入 Faction Status；不能只填 Crew Tier / Coin 就结束建档。
 
 **准备 Preferred Operation 时**，若目标位于 Crew 自己的 Hunting Grounds 且业务类型吻合：
 - Gather Information +1d；

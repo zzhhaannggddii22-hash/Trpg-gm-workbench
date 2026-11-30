@@ -15,17 +15,17 @@
 
 - **当前战役状态：** [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)（历史状态基线；恢复时同时读取最新 Session Log）
 - **当前委托事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)（维斯珀仓库调查第一阶段已完成；第二阶段调查格雷森尚未开始）
-- **当前 Session 日志：** [SESSION_03_LOG_2026-11-30.md](./SESSION_03_LOG_2026-11-30.md)。当前状态以 [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)、[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md) 与 [DOWNTIME_RUNTIME.md](./DOWNTIME_RUNTIME.md) 为准。
-- **历史会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（仅作历史参考，不作为当前续接入口）
+- **当前 Session 日志：** [SESSION_03_LOG_2026-11-30.md](./Sessions/SESSION_03_LOG_2026-11-30.md)。当前状态以 [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)、[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md) 与 [DOWNTIME_RUNTIME.md](./Operations/DOWNTIME_RUNTIME.md) 为准。
+- **历史会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./Sessions/SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（仅作历史参考，不作为当前续接入口）
 - **奥兰人物卡（PC）：** [CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)（复制自私人角色库，战役内维护）
 - **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（完整标准物品表、Load 档位、护甲与现金携带；Score Setup 固定查此表）
-- **Crew 规则速查：** [CREW_RUNTIME_QUICK_REFERENCE.md](./CREW_RUNTIME_QUICK_REFERENCE.md)（正式建团、派系关系、组织成长、Claims、Cohorts、经济与运行时结算）
-- **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
+- **Crew 规则速查：** [CREW_RUNTIME_QUICK_REFERENCE.md](./Operations/CREW_RUNTIME_QUICK_REFERENCE.md)（正式建团、派系关系、组织成长、Claims、Cohorts、经济与运行时结算）
+- **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./World/RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
 - **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
 - **罗文人物档案（核心成员候选 / 试合作）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
 - **莉莎人物卡（L3 候选 / 待合作试用）：** [CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)
-- **具名 NPC 快速索引：** [NPC_ROSTER.md](./NPC_ROSTER.md)
-- **当前会话/事件记录模板：** [SESSION_LOG_TEMPLATE.md](./SESSION_LOG_TEMPLATE.md)
+- **具名 NPC 快速索引：** [NPC_ROSTER.md](./World/NPC_ROSTER.md)
+- **当前会话/事件记录模板：** [SESSION_LOG_TEMPLATE.md](./Sessions/SESSION_LOG_TEMPLATE.md)
 
 ## 当前锁定项
 
@@ -40,24 +40,24 @@
 ## 文件入口
 
 - **系统级 Score 创作方法：** [SCORE_DESIGN_SKILL.md](../../SCORE_DESIGN_SKILL.md)（所有自主生成/完善 Score 机会时先调用；本战役规范在此基础上追加约束）
-- **委托设计规范：** [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)
-- **当前行动准备：** [SCORE_01_WAREHOUSE_TRANSFER.md](./SCORE_01_WAREHOUSE_TRANSFER.md)
+- **委托设计规范：** [SCORE_DESIGN_GUIDELINES.md](./Operations/SCORE_DESIGN_GUIDELINES.md)
+- **当前行动准备：** [SCORE_01_WAREHOUSE_TRANSFER.md](./Operations/SCORE_01_WAREHOUSE_TRANSFER.md)
 - **罗文人物档案（核心成员候选）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
 
 - [SYSTEM_BINDING.md](./SYSTEM_BINDING.md)：系统与版本锁定。
 - [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)：当前战役状态与状态维护规则。
-- [WORLD_AND_FACTIONS.md](./WORLD_AND_FACTIONS.md)：城市环境、相关派系调用原则。
-- [NPC_ROSTER.md](./NPC_ROSTER.md)：具名 NPC 快速索引与建档规范。
-- [CHARACTERS/](./CHARACTERS/)：长期人物卡目录；目前包含薇拉、罗文与莉莎的候选人物卡。
-- [SCORE_SEEDS.md](./SCORE_SEEDS.md)：潜在工作机会与任务生成规范。
-- [EMERGENT_CAMPAIGN_RUNTIME.md](./EMERGENT_CAMPAIGN_RUNTIME.md)：开放式战役的持续运行方法。
-- [DOWNTIME_RUNTIME.md](./DOWNTIME_RUNTIME.md)：Downtime 活动、治疗、消压、L3 与世界推进的流程化运行手册。
-- [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md)：选定目标后的 Score 准备模板。
-- [CREW_CREATION_WORKSHEET.md](./CREW_CREATION_WORKSHEET.md)：未来正式成立 Crew 时使用的建团工作表。
-- [CREW_RUNTIME_QUICK_REFERENCE.md](./CREW_RUNTIME_QUICK_REFERENCE.md)：建团顺序、六类 Crew、派系关系、经营成长、Claims、Cohorts、经济与运行时结算速查。
-- [SESSION_01_PREP.md](./SESSION_01_PREP.md)：首次游戏准备与开场流程参考。
-- [SESSION_LOG_TEMPLATE.md](./SESSION_LOG_TEMPLATE.md)：会话日志模板。
-- [PREP_AUDIT_2026-11-28.md](./PREP_AUDIT_2026-11-28.md)：战役框架自审、规则依赖核查与未完成事项。
+- [WORLD_AND_FACTIONS.md](./World/WORLD_AND_FACTIONS.md)：城市环境、相关派系调用原则。
+- [NPC_ROSTER.md](./World/NPC_ROSTER.md)：具名 NPC 快速索引与建档规范。
+- [CHARACTERS/](./CHARACTERS)：长期人物卡目录；目前包含薇拉、罗文与莉莎的候选人物卡。
+- [SCORE_SEEDS.md](./Operations/SCORE_SEEDS.md)：潜在工作机会与任务生成规范。
+- [EMERGENT_CAMPAIGN_RUNTIME.md](./Operations/EMERGENT_CAMPAIGN_RUNTIME.md)：开放式战役的持续运行方法。
+- [DOWNTIME_RUNTIME.md](./Operations/DOWNTIME_RUNTIME.md)：Downtime 活动、治疗、消压、L3 与世界推进的流程化运行手册。
+- [SCORE_PREP_TEMPLATE.md](./Operations/SCORE_PREP_TEMPLATE.md)：选定目标后的 Score 准备模板。
+- [CREW_CREATION_WORKSHEET.md](./Operations/CREW_CREATION_WORKSHEET.md)：未来正式成立 Crew 时使用的建团工作表。
+- [CREW_RUNTIME_QUICK_REFERENCE.md](./Operations/CREW_RUNTIME_QUICK_REFERENCE.md)：建团顺序、六类 Crew、派系关系、经营成长、Claims、Cohorts、经济与运行时结算速查。
+- [SESSION_01_PREP.md](./Sessions/SESSION_01_PREP.md)：首次游戏准备与开场流程参考。
+- [SESSION_LOG_TEMPLATE.md](./Sessions/SESSION_LOG_TEMPLATE.md)：会话日志模板。
+- [PREP_AUDIT_2026-11-28.md](./Archive/PREP_AUDIT_2026-11-28.md)：战役框架自审、规则依赖核查与未完成事项。
 - [GM_ONLY/GM_CAMPAIGN_DOSSIER.md](./GM_ONLY/GM_CAMPAIGN_DOSSIER.md)：主持人专用备团资料。遵守 GM-only 信息隔离。
 
 ## 仍待玩家决定

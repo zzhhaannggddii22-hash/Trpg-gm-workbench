@@ -2,7 +2,7 @@
 
 > 本模板用于玩家已选择具体目标，或局势已进入必须回应的行动时的完整 Score Scope。
 > 玩家尚未选择的机会只做轻量 Opportunity Seed，不使用本模板提前扩写完整任务。模板用于准备可响应玩家行动的局势，不是预制关卡；无需填满每个字段，没有意义的部分留空。
-> Score 创作方法必须先调用系统级 [SCORE_DESIGN_SKILL.md](../../SCORE_DESIGN_SKILL.md)；本战役委托利益、经济合理性与风险因果细则见 [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)。
+> Score 创作方法必须先调用系统级 [SCORE_DESIGN_SKILL.md](../../../SCORE_DESIGN_SKILL.md)；本战役委托利益、经济合理性与风险因果细则见 [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)。
 
 ## 0. 事实锁定（进入任何 Score Prep 前先完成）
 
@@ -99,7 +99,7 @@
 - 运输方式、路线、时间与信息泄露点（如适用）：
 - 已存在的 Clocks（名称、当前进度、填满后果）：
 - 需要的资产 / Cohort / 特殊能力规则：
-- 每名 PC 负载档位、拟携带装备与 Load 计算（以 [标准物品与 Load 速查](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 为准；Playbook 专属物品回查人物卡）：
+- 每名 PC 负载档位、拟携带装备与 Load 计算（以 [标准物品与 Load 速查](../../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 为准；Playbook 专属物品回查人物卡）：
 - 需要回查的原书页码或 Rule ID：
 - Engagement 前仍缺少的事实：
 - Scope 尺度：紧凑型 / 标准型 / 复杂型（按局势复杂度选择）：
@@ -151,4 +151,4 @@
 
 ## 9. 装备检索固定入口
 
-Score Setup 选择 Load 时，使用系统级单一参考表 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)。该文件包含完整 Standard Items、Load 档位、Coin 携带和 Armor Loadout 规则；不在战役模板中复制第二份表，也不凭 GM 记忆临时重写。Playbook 专属物品则从当前 PC 的角色卡读取。
+Score Setup 选择 Load 时，使用系统级单一参考表 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)。该文件包含完整 Standard Items、Load 档位、Coin 携带和 Armor Loadout 规则；不在战役模板中复制第二份表，也不凭 GM 记忆临时重写。Playbook 专属物品则从当前 PC 的角色卡读取。

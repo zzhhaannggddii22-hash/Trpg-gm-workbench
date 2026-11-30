@@ -79,7 +79,7 @@ runtime_dispatch:
 - [Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md](./Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md)：七种核心 PC Playbook 与六种 Crew 的能力目录与摘要。
 - [Rule_Reference/ABILITY_RUNTIME_MATRIX.md](./Rule_Reference/ABILITY_RUNTIME_MATRIX.md)：核心 PC/Crew 能力的触发、效果、成本、作用范围与边界矩阵。
 - [Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)：六种 Crew 的创建、Hunting Grounds、起始升级、Claim Map 与专属 Claim 收益。
-- [Campaign 01 Crew Runtime Quick Reference](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/CREW_RUNTIME_QUICK_REFERENCE.md)：灰烬与欠账专用建团、经营、派系、Claim、Cohort 与结算速查。
+- [Campaign 01 Crew Runtime Quick Reference](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md)：灰烬与欠账专用建团、经营、派系、Claim、Cohort 与结算速查。
 - [Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)：核心装备、Load 与护甲携带规则速查。
 - [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play / Score / Downtime 的运行状态、调用步骤与持久化边界。
 - [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求；自主设计 Score 时会调用专属创作 Skill。

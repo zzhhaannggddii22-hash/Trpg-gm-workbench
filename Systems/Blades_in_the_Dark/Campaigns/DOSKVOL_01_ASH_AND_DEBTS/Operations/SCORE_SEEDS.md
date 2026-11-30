@@ -17,7 +17,7 @@ GM 在 Free Play、当前任务关闭、重要关系/派系变化、L3 自主行
 1. 读取当前 `CAMPAIGN_STATE.md`、最新 Session Log、`CURRENT_SCORE_RECORD.md`（若存在）、相关 NPC 人物卡与派系状态。
 2. 区分 ESTABLISHED、PLAYER_KNOWN、NPC_CLAIM/RUMOR、INFERENCE、UNKNOWN 与 VOID；不得用推测补齐空白。
 3. 判断哪些人物/势力有动机、能力、资源和机会采取行动；没有因果链就不生成。
-4. 发现值得追求的机会时，**主动调用系统级 [`SCORE_DESIGN_SKILL.md`](../../SCORE_DESIGN_SKILL.md)**。未被玩家选择时只形成 Opportunity Seed；玩家选择目标或局势已进入必须回应的行动时，再扩展完整 Score Scope。
+4. 发现值得追求的机会时，**主动调用系统级 [`SCORE_DESIGN_SKILL.md`](../../../SCORE_DESIGN_SKILL.md)**。未被玩家选择时只形成 Opportunity Seed；玩家选择目标或局势已进入必须回应的行动时，再扩展完整 Score Scope。
 5. Opportunity Seed 只准备必要因果与角色可见入口；GM-only 信息只保留足以让行动者行为可信的部分。不要提前编定完整幕后真相、完整场景、障碍清单或结局；未知就保持 UNKNOWN。
 6. 玩家选择目标后，再应用本战役的 `SCORE_DESIGN_GUIDELINES.md`（NPC 委托时）与 `SCORE_PREP_TEMPLATE.md` 完成必要准备；Plan、Detail、Load 与 Engagement 仍按规则在玩家选择后处理。
 

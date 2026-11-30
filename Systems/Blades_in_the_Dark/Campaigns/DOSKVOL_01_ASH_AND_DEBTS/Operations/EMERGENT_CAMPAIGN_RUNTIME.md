@@ -52,7 +52,7 @@ Score 与 Free Play 的行动改变世界状态。后果可以产生新机会，
 - Downtime 结算与收束时；
 - 玩家提出一个目标，需要 GM 帮助寻找可行入口。
 
-扫描时只看与当前战役有因果关系的状态。发现一个值得追求的机会后，先读取系统级 [Score Design Skill](../../SCORE_DESIGN_SKILL.md)，再结合本战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点，完成轻量机会 Scope。机会尚未被玩家选择时，不必准备完整关卡；只准备其来源、利益、可见入口、主要风险和必要的 GM-only 因果。玩家选择后，再按 [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md) 补足可运行材料。
+扫描时只看与当前战役有因果关系的状态。发现一个值得追求的机会后，先读取系统级 [Score Design Skill](..)，再结合本战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点，完成轻量机会 Scope。机会尚未被玩家选择时，不必准备完整关卡；只准备其来源、利益、可见入口、主要风险和必要的 GM-only 因果。玩家选择后，再按 [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md) 补足可运行材料。
 
 主动扫描不等于每次都要生成机会。若没有自然因果，就保持空窗；若玩家拒绝或忽略机会，不把它强行转成当前 Score。未被选择的机会只作为潜在局势保存，不自动升级为 Campaign CANON。
 
@@ -157,7 +157,7 @@ L3 是拥有自主生活、目标、判断与资源的半个 PC，不是等待�
 
 ## 11. NPC 外在表现与反同质化
 
-重要 NPC 的台词、动作、声音、表情、即时反应和互动节奏必须保持个体辨识度，不能只在人物动机层面做区分。具体表演卡、场景运行流程、反退化测试及当前核心伙伴对照，统一见 [NPC_PERFORMANCE_RUNTIME.md](./NPC_PERFORMANCE_RUNTIME.md)。
+重要 NPC 的台词、动作、声音、表情、即时反应和互动节奏必须保持个体辨识度，不能只在人物动机层面做区分。具体表演卡、场景运行流程、反退化测试及当前核心伙伴对照，统一见 [NPC_PERFORMANCE_RUNTIME.md](../World/NPC_PERFORMANCE_RUNTIME.md)。
 
 执行时遵循：
 - 重要 NPC 出场前调用对应人物卡的外在表现锚点；每次选取少数自然呈现，不机械复读。

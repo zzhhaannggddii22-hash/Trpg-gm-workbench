@@ -29,7 +29,7 @@
 | 9 | Starting State Audit | 核对 Tier、Hold、Rep、Turf、Coin、Vault、Heat、Wanted、Claims、Lair、Cohorts、Status |
 | 10 | Canonize | 玩家确认后更新 Crew Sheet、Campaign State、Faction Ledger 与关系记录 |
 
-规则入口：[Crew Claims & Startup Reference](../../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)；工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。
+规则入口：[Crew Claims & Startup Reference](../TUP_REFERENCE.md)；工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。
 
 ## 2. 六种 Crew Type 快速比较
 

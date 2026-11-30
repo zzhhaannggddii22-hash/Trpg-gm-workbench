@@ -16,7 +16,7 @@
 
 ## 0.1 资源支出速查
 
-涉及 Coin、Rep、Stash、正式 Downtime Activity 与普通游戏时间的选择，统一查阅系统级 [RESOURCE_SPEND_QUICK_REFERENCE.md](../../Rule_Reference/RESOURCE_SPEND_QUICK_REFERENCE.md)。本文件负责具体活动执行；速查表负责快速比较可花费资源与可购买选项。
+涉及 Coin、Rep、Stash、正式 Downtime Activity 与普通游戏时间的选择，统一查阅系统级 [RESOURCE_SPEND_QUICK_REFERENCE.md](../_REFERENCE.md)。本文件负责具体活动执行；速查表负责快速比较可花费资源与可购买选项。
 
 ## 1. Downtime 启动顺序
 
@@ -136,7 +136,7 @@
   - Critical：推进 5 格。
 - 记录每次使用的方法与新进度；若项目方法、条件或局势发生变化，应重新评估钟，而非机械重复原骰池。
 - 需要的资源/访问权限尚不存在时，先处理前置条件。
-- **项目成果契约（强制）：** 建钟前必须明确并向玩家说明预期成果及其机制/战役用途轮廓、前提和边界；完成后必须兑现为可实际调用的行动方法、机制权限、资产/知识、Score 机会或持续世界变化。不得默认以纯叙事知识作为唯一奖励。详见 [LONG_TERM_PROJECT_REWARDS_RUNTIME.md](../../Rule_Reference/LONG_TERM_PROJECT_REWARDS_RUNTIME.md)。
+- **项目成果契约（强制）：** 建钟前必须明确并向玩家说明预期成果及其机制/战役用途轮廓、前提和边界；完成后必须兑现为可实际调用的行动方法、机制权限、资产/知识、Score 机会或持续世界变化。不得默认以纯叙事知识作为唯一奖励。详见 [LONG_TERM_PROJECT_REWARDS_RUNTIME.md](../WARDS_RUNTIME.md)。
 - 项目成果不得绕过正式成长与奥术规则：不得用普通项目免费授予 Playbook Special Ability、Action dot、XP 或 Ritual；仪式、配方/发明、制作和永久资产分别按对应规则流程处理。研究产生的有限新应用权限必须明确标注为 Campaign Table Adaptation，并写明触发、效果、范围、成本、限制和反制。
 
 ## 7. Reduce Heat｜减少 Heat
@@ -215,15 +215,15 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 1. 回读当前任务事实锚点与最新 Campaign State，确认当前任务是否已完成、失败、放弃，或仍有未解决阶段/承诺。
 2. **优先处理现有任务连续性。** 若当前 Score/委托仍有玩家认可的待办阶段，先基于现有事实准备该阶段的轻量 Scope；不要为了展示主动性而另造无关任务、覆盖当前目标或把未接受的后续方案当成既定计划。
 3. 若当前任务已关闭，扫描 PC 目标与关系、L3 伙伴自主行动、NPC/Faction 动态、债务与行动余波，判断是否自然产生新的 Score 机会。
-4. 发现值得追求的机会时，必须先读取系统级 [SCORE_DESIGN_SKILL.md](../../SCORE_DESIGN_SKILL.md)，再结合战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点完成准备。
+4. 发现值得追求的机会时，必须先读取系统级 [SCORE_DESIGN_SKILL.md](..)，再结合战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点完成准备。
 5. 区分 GM-only 准备、角色可知信息与玩家已选择的目标。只向玩家呈现当前角色有资格察觉的机会、利益和风险；不替玩家接受委托、选择目标或决定行动方式。
 6. 若没有自然机会，明确允许本轮没有新 Score。不要机械生成任务，不要一次倾倒整个机会池。
 
-**当前战役特别约束：** 当前任务的阶段、玩家意向、已知事实与未知项，以 [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md) 为唯一任务事实锚点。若该记录显示现有委托仍有未开始阶段，先核对玩家是否已认可继续方向，再围绕记录中的事实与未知项准备其 Scope；不得把尚未核实的线索扩写成事实，也不得凭空生成新任务来替代未结工作线。随着任务推进更新事实锚点，本节不重复固化具体任务细节。
+**当前战役特别约束：** 当前任务的阶段、玩家意向、已知事实与未知项，以 [CURRENT_SCORE_RECORD.md](../CURRENT_SCORE_RECORD.md) 为唯一任务事实锚点。若该记录显示现有委托仍有未开始阶段，先核对玩家是否已认可继续方向，再围绕记录中的事实与未知项准备其 Scope；不得把尚未核实的线索扩写成事实，也不得凭空生成新任务来替代未结工作线。随着任务推进更新事实锚点，本节不重复固化具体任务细节。
 
 ## 13. 当前 Downtime 快照（执行后更新）
 
-> 当前快照依据最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)、[CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md) 与 [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。若后续记录更新，以最新事实锚点为准。
+> 当前快照依据最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](../Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)、[CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与 [CURRENT_SCORE_RECORD.md](../CURRENT_SCORE_RECORD.md)。若后续记录更新，以最新事实锚点为准。
 
 - Score 03「维斯珀仓库失窃调查」第一阶段已完成；第二阶段（调查格雷森）尚未开始。第一阶段 Payoff 6 Coin 已按四名参与者平分：奥兰、罗文、薇拉、莉莎各得 1.5 Coin。
 - 无正式 Crew；不结算 Crew Rep、Crew Coin、Heat、Wanted 或 Entanglements，不创建个人替代轨道。
@@ -233,12 +233,12 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 - 薇拉：本次分账后个人 Coin 3.1；罗文、莉莎各获得 1.5 Coin（此前个人余额未登记，累计余额未知）。三名 L3 伙伴本轮各有至多 1 项正式活动，尚待按各自目标与机会自主处理。
 - 本轮 L3 伙伴关系态度更新仍待 Downtime 收束时，根据实际互动分别判断能力评价、信任程度与继续合作意愿；三者不得自动同步。
 - Downtime 尚未正式收束。玩家宣布结束前，普通 Free Play 仍可继续；不得提前跳转或擅自推进下一阶段。
-- 当前任务事实锚点：[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。第二阶段是否启动仍由玩家决定；若继续，先围绕已确立的格雷森、C-17 与旧排水渠线索准备，不把“燧石”关联升级为事实。
+- 当前任务事实锚点：[CURRENT_SCORE_RECORD.md](../CURRENT_SCORE_RECORD.md)。第二阶段是否启动仍由玩家决定；若继续，先围绕已确立的格雷森、C-17 与旧排水渠线索准备，不把“燧石”关联升级为事实。
 
 
 ## 14. 长期项目成果兑现规范
 
-本 Campaign 的项目设计与结算统一调用系统级 [LONG_TERM_PROJECT_REWARDS_RUNTIME.md](../../Rule_Reference/LONG_TERM_PROJECT_REWARDS_RUNTIME.md)。任何研究/建设项目开始前，玩家必须知道完成后预期能获得的实际用途；项目完成后要将成果写入角色、世界或行动运行记录。奥兰《风暴的本质》已完成，只确立 Tempest 的环境响应观察；区域风场感知仍是未开始的后续研究方向。
+本 Campaign 的项目设计与结算统一调用系统级 [LONG_TERM_PROJECT_REWARDS_RUNTIME.md](../WARDS_RUNTIME.md)。任何研究/建设项目开始前，玩家必须知道完成后预期能获得的实际用途；项目完成后要将成果写入角色、世界或行动运行记录。奥兰《风暴的本质》已完成，只确立 Tempest 的环境响应观察；区域风场感知仍是未开始的后续研究方向。
 
 
 ## 15. 当前权威覆盖｜2026-11-30

@@ -6,9 +6,9 @@
 
 | 人物 | 层级 / 状态 | 角色定位 | 人物卡 |
 |---|---|---|---|
-| 薇拉（姓氏未定） | L3 候选 / 合作试用 | 近身护卫、现场观察、护送与控制威胁 | [VERA.md](./CHARACTERS/VERA.md) |
-| 罗文·赛尔 | 核心成员候选 / 本次试合作 | 商业交涉、人脉、谈判与现场沟通；不承担正面战斗 | [ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md) |
-| 莉莎·芬 | L3 候选 / 待合作试用 | 远距离精准射击、火力压制、武装突破与现场火力支援 | [LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md) |
+| 薇拉（姓氏未定） | L3 候选 / 合作试用 | 近身护卫、现场观察、护送与控制威胁 | [VERA.md](../CHARACTERS/VERA.md) |
+| 罗文·赛尔 | 核心成员候选 / 本次试合作 | 商业交涉、人脉、谈判与现场沟通；不承担正面战斗 | [ROWAN_SAYE.md](../CHARACTERS/ROWAN_SAYE.md) |
+| 莉莎·芬 | L3 候选 / 待合作试用 | 远距离精准射击、火力压制、武装突破与现场火力支援 | [LYSA_FENN.md](../CHARACTERS/LYSA_FENN.md) |
 
 ## 当前委托相关人物
 
