@@ -33,7 +33,7 @@
 | Doskvol | Coalridge | 70–79 | Billhooks' Slaughterhouse & Lair 80；The Coalridge Crucible 84；Dunton Ironworks: Foundry 88；Dunvil's Number One Shaft 92；Garrison North Cantonment 96；The Lucky Drift 100；The Old Forge Tavern 104；The Old Rail Yard 108；The Sallies' Firehouse 112；Beckridge Hospital 116 |
 | Doskvol | Crow's Foot | 120–129 | Bluecoat Precinct 130；The Crow's Nest 134；Lampblack Lair 138；The Leaky Bucket 142；Red Sashes Lair 146；Tangletown 150 |
 | Doskvol | Docks | 154–163 | Bloodletters 164；Docker's Guild Hall 168；IES Paragon 172；Kent Warehouse Rows 176；North Hook Company 180；Rack & Pinion 184；Rye's Menagerie Yard 188；Saltford's Private Bank 192；Widow's Wake 196 |
-| Doskvol | Silkshore | 200–209 | The Red Lamp 226；Spark Grounds 230；The Thorns at Fogcrest 234；其余场景见原 PDF 第 2 页目录及章节正文 |
+| Doskvol | Silkshore | 200–209 | Ankhayat Park 210；Imperial Museum of Curiosities 214；Isle of the First Ferrymen 218；Laguna Casino 222；The Red Lamp 226；Spark Grounds 230；The Thorns at Fogcrest 234 |
 
 页码为 PDF 页码；使用时以原 PDF 目录与正文为准。
 
