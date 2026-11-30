@@ -4,6 +4,7 @@
 > status: ACTIVE_CREW_FOUNDER / Northmark Agency（北针事务所）正式创始成员  
 > system: Blades in the Dark /《暗夜刀锋》V1.3  
 > sheet_type: L3 simplified PC-style sheet  
+> action_callsign: 骑士  
 > maintenance: 按当前 L3 核心成员持续维护；早期合作试用记录保留为历史，不覆盖当前身份。
 
 ## 当前身份覆盖（2026-11-30）
