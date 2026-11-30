@@ -2,7 +2,7 @@
 
 > Campaign Table Adaptation · 灰烬与欠账专用  
 > 版本：v0.1  
-> 状态：主要创建选项已选；Crew XP Trigger 已锁定；Claim Map 暂缓。  
+> 状态：主要创建选项已选；Crew XP Trigger 草案待玩家确认；Claim Map 暂缓。  
 > 本文件不是官方 Crew Type，不得用于其他 Campaign，除非另行适配。
 
 ## 1. 组织定位
@@ -99,17 +99,18 @@ Downtime 期间，一名 Crew Cohort 可替 Crew 执行一项 Acquire Asset、Re
 
 Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供支持的赞助关系；Favorite Contact 洛克不会自动让 Crew 获得此能力。Agency 当前未选择 Patron。
 
-## 6. Crew XP Trigger｜已锁定
+## 6. Crew XP Trigger｜待确认草案
 
-以下触发文本已由 Campaign 采用，作为 Agency 自定义 Crew Type 的 XP Trigger：
+以下是 Agency 的建议触发文本。它沿用标准 Crew Advancement 的四项结构，只将 Crew-specific operation 改为 Agency 的核心业务：
 
-- 当 Crew 成功完成以调查、情报搜集、追踪、寻人、秘密调查或需要专业调查能力的私人委托为核心的 Score 时，获得 Crew XP。
-- 当 Crew 加强或发展自身声望时，获得 Crew XP。
-- 当 Crew 表达其目标、驱力、内部冲突或组织本质时，获得 Crew XP。
-- 仅仅赚到 Coin 不触发 Agency 专属业务 XP；合法、灰色或黑色也不是 XP 判断标准，核心在于 Score 是否体现 Agency 的调查业务。
-- 纯战斗或纯护卫委托若没有调查/情报核心，不自动触发第一项业务 XP。
+1. **成功执行调查行动：** 当 Crew 成功完成以调查、情报搜集、追踪、寻人、秘密调查或专业私人调查为核心的 Score 时，获得 Crew XP。此业务触发不要求 Score 位于 Hunting Grounds；Hunting Grounds 的额外 Gather Information 与准备活动奖励仍只在该领域内执行 Investigation 时生效。
+2. **挑战更高地位：** 与高于 Crew 当前 Tier / 地位的挑战或更危险的对手周旋时，获得 Crew XP。
+3. **发展声望：** 巩固 Crew 的既有声望，或建立新的组织声望时，获得 Crew XP。
+4. **体现组织本质：** 在行动中展现 Agency 的目标、驱力、内部冲突或组织核心特质时，获得 Crew XP。
 
-按标准 Crew XP 规则，在每次 Session 结束时检查业务触发、强于自身地位的挑战、发展声望以及组织目标/驱力/冲突/本质。每项都需给出实际触发证据，再结算 XP。
+每项触发按标准 Crew Advancement 规则结算：发生一次记 1 XP；多次发生或以重大方式发生记 2 XP。仅仅赚到 Coin 不触发第一项；合法、灰色或黑色也不是 XP 判断标准，核心在于 Score 是否体现 Agency 的调查业务。纯战斗或纯护卫委托若没有调查/情报核心，不触发第一项业务 XP。
+
+玩家确认前，本节保持为待定草案，不提前运行 Crew XP。
 
 ## 7. Claim Map 与后续成长
 
@@ -139,5 +140,5 @@ Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供
 - Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员可在游戏中确定，不阻碍激活。
 - Favorite Contact：洛克（Lord Scurlock）；不自动等于 Patron Ability。
 - 正式核心成员与职务：尚未任命；罗文、薇拉、莉莎保留自主性。
-- Crew XP Trigger：第 6 节已锁定。
+- Crew XP Trigger：第 6 节草案待玩家确认。
 - Crew Claim Map：暂缓，按实际成长需要逐步建立。
