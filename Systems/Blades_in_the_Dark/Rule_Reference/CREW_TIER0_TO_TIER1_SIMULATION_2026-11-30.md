@@ -121,7 +121,8 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 | Score 3 后（Assassins） | 4 | 4 | 12 | 再得 6 Coin；溢出进入 Stash |
 | Score 4 后（Assassins） | 4 | 4 | 18 | 再得 6 Coin；溢出进入 Stash |
 | Score 4 后（其他五类） | 4 | 4 | 22 | 第二 Claim 对 Score 3、4 各 +2 Coin，溢出进入 Stash |
-| Tier 1 Advancement 后 | 0 | 0 | 保留 | 由 Crew Vault 4 + PC Coin 4 支付标准 8 Coin；若有 Patron 则只需支付 4 Coin |
+| Tier 1 Advancement 后（标准成本） | 0 | 0 | 保留 | 由 Crew Vault 4 + PC Coin 4 支付 8 Coin |
+| Tier 1 Advancement 后（Patron） | 0 | 4 | 保留 | 由 Crew Vault 支付 4 Coin；PC Coin 4 保留 |
 
 这张账表只展示账户如何分配，不代表玩家必须采用这种分配方式。Crew Coin 与 PC Coin 仍分别记账，但官方规则允许 Score 收益分配给 PC，且 Coin 用途包括 Crew Tier Advancement；晋层时可从实际持有 Coin 的账户扣除，不必先存回 Vault。
 
