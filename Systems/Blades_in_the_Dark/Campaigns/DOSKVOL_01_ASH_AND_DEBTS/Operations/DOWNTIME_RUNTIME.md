@@ -154,8 +154,8 @@
 
 ### 会话结束时的 PC XP 结算
 
-- 每次 Desperate Action Roll：在该行动所属的 Attribute XP Track 标记 1 XP；Desperate Group Action 同样适用。
-- 会话结束时，逐项检查 Playbook XP Trigger、信念/驱力/出身/背景、Vice/Trauma 冲突。每项发生记 1 XP，频繁/多次发生记 2 XP；只是沉溺 Vice 本身不算冲突，Overindulgence 可算。
+- 每次严峻 Threat Dice：在该行动所属的 Attribute XP Track 标记 1 XP；若该次行动由多人同步应对，按 Deep Cuts 对同步行动的规则处理，不重复发放同一角色的 XP。
+- 会话结束时，逐项检查 Playbook XP Trigger、信念/驱力/出身/背景与其他仍有效的 V1.3 触发项。Deep Cuts 创伤叙事牵动已替代原本的 Trauma XP 检查：玩家主动让创伤造成有意义麻烦时 +1 Playbook XP，每 Session 最多一次；不得再对同一创伤表现重复发放 V1.3 Trauma XP。
 - 会话结束 XP 可由玩家分配到任意 Attribute Track 或 Playbook Track；分配前先列出每一项触发证据，由玩家确认分配。
 - 奥兰 Whisper 专属触发项：运用知识或奥术力量应对挑战。
 - XP Track 填满时清空该轨并获得 Advance：Attribute Track 提供对应 Attribute 下任一 Action +1；Playbook Track 获得一项新的 Playbook Special Ability。
@@ -165,7 +165,7 @@
 ## 9. 自由幕间与招募核心成员
 
 - 日常会面、普通对话、与联系人联络、低风险社交和关系互动不自动消耗正式 Downtime Activity。
-- 若行动目标涉及明确风险、稀缺机会、长期投入或可量化成果，再考虑 Action、Fortune 或 Long-Term Project。
+- 若行动目标涉及明确风险、稀缺机会、长期投入或可量化成果，再考虑 Threat Dice、Fortune Roll 或 Long-Term Project。
 - **寻找新核心成员不是一项自动扣除活动的通用标准动作。** 可以从 Free Play 的人脉接触、旧关系、工作现场和 NPC 主动来访开始；若需要系统性寻找、筛选与试用，可用合适的 Long-Term Project 或实际行动处理。不能保证目标人物一定愿意加入。
 - 角色正式加入与否、组织何时成立，均由玩家决定；一笔新 Score 成功不自动成立 Crew。
 
@@ -182,7 +182,7 @@
 - 没有风险的普通生活直接叙述，不为日常起居强行耗费这唯一活动。
 - L3 成长优先体现为关系、目标、信念、习惯、资源与经验；机械能力只有在反复实践、明确训练或重大经历有充分依据时才小幅调整。
 - **Attribute（属性）配置：** 每名 L3 简化人物卡默认拥有 **5 点属性**，由 GM 按角色定位分配到 Insight、Prowess、Resolve 三项；不要求属性值由其 Action Ratings 自动求和。这是 L3 半 PC 的简化约定，不改变 PC 的官方属性计算方式。
-- 属性仅用于相应的 Resistance Roll，按所用属性值掷骰；不得把 Attribute 当作普通 Action Roll 的额外骰池，也不得用它替代实际 Action Rating。
+- PC 的 Attribute 组骰池用于 Deep Cuts Push Yourself（以及其他明确指定属性的规则）；危险行动的基础骰池仍使用玩家选择的 Action Rating。L3 的 Attribute 简化配置只在其简化卡/对应规则明确允许时使用，不把 L3 属性当作 PC Action 的额外骰池。
 - 分配时应反映人物能力重心，避免所有 L3 都采用相同模板。除非人物卡有特别说明，属性总点数为 5；具体分配写入人物卡并保持稳定，只有经历或训练提供依据时才调整。
 - L3 可以主动提出要求、联系 PC、接工作、拒绝安排、照顾自己或追逐个人目标；不要求每轮都发生大事件。
 - L3 的主动性不能夺走玩家角色的主导权，也不能替玩家决定建团、组织方向或成员任命。
