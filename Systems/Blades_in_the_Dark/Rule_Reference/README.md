@@ -64,3 +64,11 @@
 ## Deep Cuts 运行模块
 
 - [DEEP_CUTS_V1_RUNTIME.md](./DEEP_CUTS_V1_RUNTIME.md)：《灰烬与欠账》选择性启用的 Deep Cuts v1.0 模块运行手册。仅在 Campaign Binding 明确启用时调用，不是其他 Campaign 的默认规则。
+
+## Crew 规则与成长模拟
+
+- [CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./CREW_CLAIMS_AND_STARTUP_REFERENCE.md)：Crew 建团、经营领域、Claims、Cohorts 与运行时状态摘要。
+- [CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md](./CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)：Crew Ability、Upgrade、Cohort、Claim 的交互审计与结算顺序。
+- [CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md](./CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)：六类 Crew Claim Map 的拓扑、路线、收益与主持负担分析。
+- [CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md](./CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)：六类 Crew 前两次 Claim、Rep/Coin 账目、Tier 0 → Tier 1 与单人账户分配模拟。
+- [../Testing/CREW_RUNTIME_REGRESSION.md](../Testing/CREW_RUNTIME_REGRESSION.md)：35 项 Crew 经营领域、Cohort、Claim 与经济专项人工场景检查。
