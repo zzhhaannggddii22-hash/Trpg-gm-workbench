@@ -103,13 +103,13 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 - 正式战役已开始，原始建卡资料仅作为人物设定与初始配置基线。
 
 
-## 当前战役状态更新（私人角色卡复制后在本战役维护）
+## 本战役状态更新｜当前值与历史结算记录
 
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
 - 当前状态：无 Harm；Healing Clock 0/4；Stress **0/9**；个人 Coin **3.7**。
-- Stress与Vice Roll结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；本轮 Score 中 Tempest 增加 2 Stress，随后本轮 Indulge Vice 掷骰 1、1，清除 1 Stress，最终 Stress 2/9；两次均无 Overindulgence。
+- 历史 Stress / Vice Roll 结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；当时 Score 中 Tempest 增加 2 Stress，随后 Indulge Vice 掷骰 1、1，清除 1 Stress，那个阶段结束时 Stress 为 2/9；两次均无 Overindulgence。后续最新状态已更新为 Stress 0/9，见本卡末尾最新覆盖。
 - XP：**Whisper Playbook Track 6/8**。新增 +2 XP 的逐项触发来源待补证；当前余额以最新 XP Ledger 为准。
-- 本轮 Downtime：四项正式活动（基础 2 + 额外 2）均已使用，余额 0；详见本卡末尾最新状态覆盖。
+- 历史 Downtime：当时四项正式活动（基础 2 + 额外 2）均已使用，余额 0；后续当前状态以本卡末尾最新覆盖为准。
 
 
 ## XP 台账索引（现行）
