@@ -1,6 +1,6 @@
 # Agency Crew State｜灰烬与欠账
 
-> 状态：**SETUP_IN_PROGRESS**（创建方案已确定主要选项，尚未激活 Crew 级运行账本）  
+> 状态：**CREW_ACTIVE**（Agency 创建完成；名称暂用 Agency，后续可在游戏中命名）  
 > 权威设计： [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)  
 > 本文件区分玩家已确认选择、按规则推导的初始账目与尚待确定的细节。
 
@@ -32,7 +32,7 @@
 
 ## 3. 经营区域与资金
 
-- Hunting Grounds 概念范围：商业区。
+- Hunting Grounds：**Charterhall 南侧—Charhollow 北缘交界处**，约 3–4 个相邻街区。此区域已由玩家确认；它是 Charterhall / Charhollow 的边界地带，不是 Nightmarket。
 - 具体 Doskvol District 与约 3–4 个街区：待确定。按战役地区索引，“夜市（Nightmarket）”是商业市场、新富阶层与地下俱乐部集中区，最符合“商业区”的描述；当前列为**首选映射建议，尚未视为玩家确认**。
 - 区域控制派系：Cyphers（密送人行会，Tier II / Strong Hold；城市信使行会，宣称以誓言保密消息内容与客户身份）。本 Campaign 选择其作为该局部区域控制派系；不推断其控制整个 District。
 - 已选处理方式：Crew 激活时从起始 2 Coin 中支付 2 Coin，换取 Cyphers 对活动区域的容忍，并取得 +1 Status。
@@ -80,13 +80,13 @@ City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付
 
 两项确认后即可进行 Crew 激活验收。以下事项**不阻碍激活**，可在游戏中逐步落实：
 
-- Crew 正式名称（暂以 Agency 作为工作名称）。
+- Crew 正式名称（暂以 Agency 作为工作名称，之后可在游戏中命名）。
 - Charhollow Lair 的具体建筑、地址、入口与取得过程；Lair 区域和隐蔽性质已经选定。
 - Public Office 的租赁地址、布局、人员与对外名义；Upgrade 已选定，具体场景细节可在建立办公室时确定。
 - 罗文、薇拉、莉莎的正式职务及其是否以核心成员身份入组；在任命前继续按自主 L3 合作者运行。
 - Agency Claim Map 暂不制作，待实际成长需要时再做。
 
-## 7. 激活规则
+## 7. 激活后初始账本
 
 在 Hunting Grounds 范围与 Agency Crew XP Trigger 完成确认前，状态保持 SETUP_IN_PROGRESS：
 - 不推进 Crew XP、Crew Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime。
