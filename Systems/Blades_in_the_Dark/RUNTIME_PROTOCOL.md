@@ -126,12 +126,12 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 3. 玩家给出 Detail。GM 只追问会影响 Engagement 或实际行动的缺失事实。
 4. 每名 PC 选择显眼（6）或谨慎（4）负载风格；按 [标准物品与 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 计算装备、护甲与现金。显眼风格的重物须在 Score 前选定；谨慎风格不能携带重物。
 5. GM 评估主要优势/劣势，进行 Engagement Roll。
-6. Engagement Roll 仍按 V1.3 处理；结果只决定初始 Position。进入行动后按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1 使用 Threat Dice，不再进行常规 Position / Effect 六步 Action Roll。
+6. Engagement Roll 仍按 V1.3 处理，用于确定开场局势。Threat Dice 默认按风险/常规处理；只有开场局势与具体虚构仍足以支持特殊处境/效果时，才采用相应特殊情况。不要把 Engagement 的 Position 结果当作后续每次行动都要重复计算的常规双轴。
 
 重要约束：
 - 不要求玩家把每个步骤、路线和应急方案都事前讲完。
 - Engagement Roll 已经解决“如何接近目标”和起始情势；掷完不能再把镜头退回漫长的接近过程。
-- Engagement 只决定起始局势。之后每个危险行动按 Deep Cuts Threat Dice 处理；默认风险/常规，特殊处境与效果才例外使用。
+- Engagement 决定起始局势。之后每个危险行动按 Deep Cuts Threat Dice 处理；默认风险/常规，特殊处境与效果才例外使用。
 - 玩家可在障碍出现后提出 Flashback，补充此前合理的准备。
 
 ## 6. Score Action Loop｜Deep Cuts Threat Dice
