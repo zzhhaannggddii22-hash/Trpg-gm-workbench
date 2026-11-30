@@ -18,7 +18,8 @@
 - **当前 Session 日志：** [SESSION_03_LOG_2026-11-30.md](./Sessions/SESSION_03_LOG_2026-11-30.md)。当前状态以 [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)、[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md) 与 [DOWNTIME_RUNTIME.md](./Operations/DOWNTIME_RUNTIME.md) 为准。
 - **历史会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./Sessions/SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（仅作历史参考，不作为当前续接入口）
 - **奥兰人物卡（PC）：** [CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)（复制自私人角色库，战役内维护）
-- **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（完整标准物品表、Load 档位、护甲与现金携带；Score Setup 固定查此表）
+- **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（标准物品、护甲与现金 Load 数值；本战役负载风格按 Deep Cuts 运行手册）
+- **Deep Cuts 运行规则：** [DEEP_CUTS_V1_RUNTIME.md](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)（本战役已启用的威胁骰、伤害、创伤适配与负载规则）
 - **Crew 规则速查：** [CREW_RUNTIME_QUICK_REFERENCE.md](./Operations/CREW_RUNTIME_QUICK_REFERENCE.md)（正式建团、派系关系、组织成长、Claims、Cohorts、经济与运行时结算）
 - **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./World/RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
 - **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
@@ -74,3 +75,7 @@
 - 不把所有城市派系都变成活跃模拟对象；只追踪与当前行动和既有因果有关的势力。
 - 原始规则书、完整商业文本与未授权工具包不复制到公开目录。
 - 人物卡中的已确立事实、GM 初始配置与未知项必须分开；没有来源的背景不补造。
+
+## 当前规则版本覆盖
+
+本战役在核心 V1.3 基础上，选择性启用 Deep Cuts v1.0 的 Threat Dice、Harm、Trauma（战役适配）与 Load。具体执行以 [SYSTEM_BINDING.md](./SYSTEM_BINDING.md) 和 [DEEP_CUTS_V1_RUNTIME.md](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 为准。提升进度钟、整套休整期、Whisper 能力修订和世界扩展尚未启用。
