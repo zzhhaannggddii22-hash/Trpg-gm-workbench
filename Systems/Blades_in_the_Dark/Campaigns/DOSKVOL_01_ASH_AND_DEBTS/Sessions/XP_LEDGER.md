@@ -11,7 +11,7 @@
 | Insight | 0 | 6 | 已确认：建团前累计 0/6 |
 | Prowess | 0 | 6 | 已确认：建团前累计 0/6 |
 | Resolve | 0 | 6 | 已确认 |
-| Whisper Playbook | 6 | 8 | 最新余额：6/8；新增 +2 的逐项来源待补证 |
+| Whisper Playbook | 6 | 8 | 暂按续接值 6/8；新增 +2 的来源有旧记录但尚待玩家核对 |
 
 ### 轨道规则
 - Insight XP 推进行动组：Hunt、Study、Survey。
@@ -101,15 +101,15 @@ Deep Cuts 的伤害牵动与创伤叙事牵动原文均记为“+1 XP”，没�
 | Whisper Playbook | **6** | 8 | **6/8** |
 
 - 本轮第 4 项 Downtime Activity 为 Training，训练目标明确为 **Whisper Playbook**，获得 +1 Playbook XP。
-- Whisper Playbook XP：本轮 Downtime 收束时为 4/8；之后的战役续接状态确认为 **6/8**（净增 +2）。
-- 这 +2 的逐项触发事实尚未从可回读的 Session 记录中恢复；暂记“来源明细待补”，不擅自归因于某项行动或创伤触发。
+- Whisper Playbook XP：最近一次用户明确确认的结算为 **4/8**；之后续接状态记录为 **6/8**（净增 +2），当前暂按 6/8 运行。
+- 旧助手记录将新增 +2 归因为：Score 中使用 Tempest +1、Downtime Training（目标 Whisper Playbook）+1。但目前未找到用户对这次 +2 XP 结算的明确确认，故标记为**待玩家核对**，不把旧助手归因当作已确认事实。若玩家确认，保留 6/8；若否，以 4/8 为最后确认值并重算后续成长。
 - 当前 PC 资源与阶段：Stress **0/9**；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；当前阶段 Free Play。
 
 
 ## 最新续接校正｜2026-11-30 · 维斯珀调查后续阶段
 
-- 当前 Whisper Playbook XP 已由 4/8 更新为 **6/8**。
-- 新增 +2 XP 的逐项触发证据未包含在当前可回读的战役文件中。余额以当前续接状态为准；在补回原始触发记录前，不将这 +2 分配到任何虚构的具体事件。
+- 最近一次用户明确确认的 Whisper Playbook XP 为 **4/8**；续接记录为 **6/8**。
+- 旧助手记录称新增 +2 来自 Score 中使用 Tempest（+1）与 Downtime Training Whisper Playbook（+1），但未找到用户明确确认该次结算的证据。暂按 6/8 运行并标记待核对，不将其写成已确认事实。
 - Insight / Prowess / Resolve 当前均为 **0/6**；两项长期项目研究没有增加 Attribute XP。
 
 
