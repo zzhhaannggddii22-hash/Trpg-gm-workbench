@@ -28,6 +28,9 @@
 
 人物模拟与叙事呈现不是两个独立的现场阶段。人物决定行动，环境影响行动，玩家行动改变局势，叙事呈现把结果交给玩家；主 Skill 负责统一调度。
 
+- [世界生活感与微观反馈指南](./WORLD_LIFE_SIMULATION_GUIDE.md)：将环境、日常活动、习俗、经济、关系、制度、地方记忆与玩家反馈整合为轻量 GM 方法。
+- [Knives in the Walls 知识索引](./KNIVES_IN_THE_WALLS_KNOWLEDGE_INDEX.md)：Doskvol 六个区域的来源提炼、生活方式、地点/联系人设计与页码导航。
+
 ## 3. 备团、带团与连续性
 
 - [工作流程与 Preflight](./02_WORKFLOW_AND_PREFLIGHT.md)
