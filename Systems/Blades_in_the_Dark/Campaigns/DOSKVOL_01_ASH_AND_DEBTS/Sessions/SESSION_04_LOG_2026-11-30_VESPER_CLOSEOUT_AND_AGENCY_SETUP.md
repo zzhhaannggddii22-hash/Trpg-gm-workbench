@@ -44,7 +44,7 @@
 | Crew Type | Agency（Campaign Custom） |
 | Preferred Operation | Investigation |
 | Operating Domain | Hunting Grounds（自定义类型采用标准 Hunting Grounds 机制） |
-| Hunting Grounds 概念区域 | 商业区；具体 3–4 个街区尚未确定 |
+| Hunting Grounds | Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为局部控制派系 |
 | 区域控制派系 / 处理 | Cyphers；已选定支付 2 Coin，取得 +1 Status（激活时结算） |
 | Reputation | Professional |
 | Lair | Charhollow；不起眼、隐蔽的场所；具体建筑未确定 |
@@ -73,8 +73,9 @@
 ## 5. 建团待确认与可延后事项
 
 **激活前需要确认：**
-- Hunting Grounds 的具体 Doskvol District 与 3–4 个街区边界。Nightmarket（夜市）最符合商业市场、新富阶层与地下俱乐部的地区描述，是首选候选，但尚未由玩家锁定。
 - Agency Crew XP Trigger：草案见 Operations/AGENCY_CREW_TYPE.md 第 6 节，尚待玩家最终确认。
+
+Hunting Grounds 已由玩家选定为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；不再把 Nightmarket 作为候选。
 
 **可在游戏中逐步确定，不阻碍激活：**
 - Lair 的具体建筑、地址与入口；Charhollow 区域和隐蔽性质已经选定。
@@ -93,15 +94,15 @@
 
 ## 更新补录｜2026-11-30
 
-- Agency Crew XP Trigger 已锁定；不是待确认事项。
-- 激活前剩余必要事项仅为 Hunting Grounds 的具体 3–4 个街区边界确认。Nightmarket 仍只是候选 District，尚未确认。
+- 此前一次补录错误地将 Agency Crew XP Trigger 标记为“已锁定”；回查用户决定后，未找到用户明确批准该文本的记录，故恢复为**待确认草案**。
+- Hunting Grounds 选址已确认：**Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区**；该区域与 Cyphers 的局部活动范围相邻。不是 Nightmarket。
+- 用户已选择在 Crew 激活时支付起始 2 Coin 给 Cyphers，取得容忍与 +1 Status；Crew 尚未激活，故当前只记入建团预算。
 
+## 建团状态最终核对｜2026-11-30
 
-## 建团最终确认与激活｜2026-11-30
-
-- 修正此前文件整理时的遗漏：Hunting Grounds 并非待选 Nightmarket。用户此前已确认 **Charterhall 南侧—Charhollow 北缘交界处**，约 3–4 个相邻街区；该区域与 Cyphers 的局部活动范围相邻，因此选择 Cyphers 并支付 2 Coin 取得容忍与 +1 Status。
-- Agency Crew XP Trigger 已锁定：成功执行核心调查业务；挑战高于自身地位的对手/局势；发展声望；体现组织目标、驱力、冲突或本质。按标准 Crew Advancement 的检查与结算规则执行。
-- Agency 已正式激活。工作名称暂用 Agency，正式名称以后可在游戏中命名。
-- 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
-- Crew Coin：2 起始 Coin 支付 Cyphers 2 Coin 后为 0；Lair Vault 容量 4。奥兰个人 Coin 3.7 不变。
-- 尚可在游戏中逐步处理：Lair 具体建筑、Public Office 实际地址、Crew 正式名称、伙伴是否正式加入及其职务、Claim Map。它们不阻碍 Crew 激活。
+- Agency 的 Crew Type、Investigation、Professional、Charhollow、No Traces、四项升级、洛克 Favorite Contact 与派系关系均已确定。
+- Agency Crew XP Trigger 草案仍待用户确认；不得把此前助手提出的方案写成用户已批准规则。
+- **Agency 尚未正式激活。** 当前状态为 SETUP_IN_PROGRESS；本次对话没有用户明确下达 Crew 激活指令，因此不启用 Crew XP、Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime 账本。
+- 激活时预设基线：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
+- 建团预算：起始 2 Coin；按已选方案在激活时支付 Cyphers 2 Coin，Crew Coin 余额为 0；Lair Vault 容量 4。奥兰个人 Coin 3.7 不变。
+- 可在游戏中逐步处理：Lair 具体建筑、Public Office 实际地址、Crew 正式名称、伙伴是否正式加入及其职务、Claim Map。这些不阻碍创建方案确认。
