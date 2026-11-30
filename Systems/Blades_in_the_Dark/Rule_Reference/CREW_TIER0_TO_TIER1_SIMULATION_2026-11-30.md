@@ -104,10 +104,10 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 - Crew 起始 Coin 为 2；Crew Treasury / Vault 默认容量为 4。
 - 超过容量的 Coin 必须在下一次 Score 前花费，或按规则分发给 Crew 成员；不能让 Crew Coin 账面无限堆积。
 - Vault Upgrade 将 Crew Coin 储存容量提高至 8，再次升级提高至 16。
-- PC 个人 Coin 与 Crew Coin 是不同账户；不能未经记录自动合并。
-- Tier 0 → Tier 1 的标准晋层成本为 8 Coin。若只从 Crew Treasury 支付且不考虑成员分配/回存，需要 Vault 容量 8 才能稳定保存足额 Coin。
-- 若选择 Patron，Tier Advancement 成本减半为 4 Coin，正好等于默认 Vault 容量；这使 Patron 不只是长期折扣，也能解决第一次晋层时的存储压力。
-- 若未选 Patron / Vault，必须在实际战役中明确：分发给 PC 的 Coin 是否以及如何重新投入 Crew Treasury。当前摘要资料没有把“成员 Coin 回存 Crew”写成一个明确的自动程序；不得默认个人 Coin 会自动并入组织资金。
+- Score Payoff 可以记在 Crew 金库，也可以按玩家选择分配给 Crew 成员；分配后的 Coin 记录在对应 PC 个人账户，不再占用 Crew Vault 容量。
+- PC 个人 Coin 与 Crew Coin 必须分账记录，但它们仍是可支出的 Coin。Tier Advancement 的 Coin 成本可以由 Crew / PC 持有的 Coin 支付；结算时记录具体出资账户，不要求先把 PC Coin 重新存入 Vault。
+- PC 个人 Coin 超过 4 时，应将超额存入个人 Stash，或按规则处理；Crew Vault 超额则花费或分配给成员。不要把 Vault 容量误当作整个组织的总财富上限。
+- 若使用 Patron，Tier Advancement 成本减半为 4 Coin；它降低总支出，而非单纯解决储存问题。
 
 ### 4.3 Tier 1 晋层后的账面状态
 
@@ -121,7 +121,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 | Vault 默认容量 | 4（若无 Vault Upgrade） | 4 |
 | 额外要求 | 确保 8 Coin 可从合法账户支付 | 4 Coin 可由默认 Vault 容纳 |
 
-**规则边界：** Patron 只折扣 Tier 晋升成本，不折扣 Claim Score 成本、普通 Upgrade、Cohort 替换或其他 Coin 支出。
+**规则边界：** Patron 只折扣 Tier 晋升成本，不折扣 Claim Score 成本、普通 Upgrade、Cohort 替换或其他 Coin 支出。Coin 可以由 Crew 金库或成员个人账户支付；记录出资人及对应账户即可。
 
 ## 5. Tier 0 的 Downtime Claim 收入：0d 不等于 0 Coin
 
@@ -182,11 +182,11 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 - **核验：** Claim 在 Score 成功后才由 Crew 持有，收益从持有后适用。
 - **修正：** 将“先结算当前 Score Payoff，再转移 Claim，再启用收益”加入标准流程。
 
-### Finding F-03｜Tier Advancement 的 8 Coin 与 Vault 容量之间存在运行接口缺口
-- **发现：** 起始 Vault 容量 4，第一次 Tier Advancement 需要 8；超额 Coin 需分发给成员或花掉。简化速查未明确说明分发给成员的个人 Coin 是否可直接回存为 Crew Coin。
-- **核验：** 官方规则明确储存上限、超额处理与 Vault 升级；当前整理资料未找到明确的自动回存程序。
-- **修正：** 不自行假定 PC Coin 自动成为 Crew Coin。建团时应把 Patron / Vault 作为现金流策略考虑；若玩家希望个人出资，明确记录转移事件并核对所用规则版本。
-- **待核：** 个人 Coin 重新投入 Crew Treasury 的完整程序，需要对照完整规则书原文或官方裁定确认；在确认前不把它设为自动步骤。
+### Finding F-03｜Crew Coin 与 PC Coin 的支付账户边界需要明确
+- **发现：** 简化速查容易把 Crew Vault 容量误当成整个组织的总财富上限，或误以为 Tier Advancement 只能从 Crew Vault 支付。
+- **核验：** 官方 Coin 规则允许 Score Payoff 记入 Crew Sheet，或分配给 Crew 成员；Coin 用途明确包括支付 Crew Tier Advancement。个人 Coin 与 Crew Coin 是不同账目，但分配给成员的 Coin 仍可用于规则允许的支出。
+- **修正：** 晋层成本可由 Crew 或成员持有的 Coin 支付；记录每笔出资来源，不需要先把 PC Coin 存回 Crew Vault。Vault 只决定 Crew 金库储存容量，不是组织全部可动用资金的上限。
+- **边界：** 本模拟不将个人 Stash 自动视为 Coin；若要从 Stash 取现，按核心规则每移除 2 Stash 获得 1 Coin。Campaign 采用的 4 Coin → 1 Stash 约定属于个人财富处理的战役适配，不改变 Crew Vault 容量。
 
 ### Finding F-04｜Payoff Claim 的业务条件需要写进 Score 结算表
 - **发现：** Claim 摘要只列“+2 Coin”，容易在不匹配的 Score 上误加。
@@ -210,7 +210,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 | CT1-08 | Tier 0 Strong Hold 晋 Tier 1 | 支付 8 Coin；Rep 清零；Hold 变 Weak |
 | CT1-09 | Tier 0 Strong Hold 拥有 Patron 晋 Tier 1 | 成本减半为 4 Coin；其他支出不折扣 |
 | CT1-10 | Tier 0 默认 Vault 4，Crew Coin 超过 4 | 处理超额：花费或分配给 Crew 成员；不得无记录保留超额 Crew Coin |
-| CT1-11 | PC 个人 Coin 与 Crew Coin 混合支付 Tier Advancement | 不自动合并账户；任何个人出资都要有明确转移记录和合法规则依据 |
+| CT1-11 | PC 个人 Coin 与 Crew Coin 混合支付 Tier Advancement | 可使用已分配给 PC 的 Coin 支付；保留账户分账，并记录出资来源，不要求先存回 Crew Vault |
 | CT1-12 | Bravos Terrorized Citizens，执行 Sabotage Score | 不获得该 Claim 的 +2 Coin |
 | CT1-13 | Hawkers Surplus Caches，执行 Show of Force Score | 不获得该 Claim 的 +2 Coin；若持有 Local Graft 再按其条件判断 |
 | CT1-14 | Shadows Loyal Fence，执行 Espionage Score | 不获得该 Claim 的 +2 Coin；Covert Drops 才覆盖 Espionage / Sabotage |
@@ -227,7 +227,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 - Coin 模拟使用常规 Score Payoff 6 Coin；Payoff Claim 只在后续匹配 Score 中加 +2。
 - 0d 收入 Claim 已核对：Tier 0 不等于自动零收入。
 - Tier 0 → Tier 1 的标准成本 8 Coin；Patron 折半为 4 Coin。
-- Vault 4 Coin 与成员个人 Coin 的回存关系标为待核，不擅自补写规则。
+- Crew Vault 与 PC Coin 分账；Score Payoff 分配给 PC 后仍可用于 Tier Advancement，不需要先存回 Crew Vault。
 - 每次 Claim 夺取通常使其原控制派系 Status -2；本模拟采用两个不同的中立派系，因此最终分别为 -2。
 - 人工场景追踪 18/18 完成；自动化引擎验证与真人实战尚未执行。
 - 本文不改变任何正式 Campaign 的 Crew 状态；《灰烬与欠账》仍未建立 Crew。
