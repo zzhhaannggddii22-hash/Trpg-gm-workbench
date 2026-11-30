@@ -160,8 +160,9 @@ Status 不是好感度分数，而是派系会采取何种行动的规则状态�
 3. 若目标不沿 Claim Map 的既定连接路线，先处理额外 Gather Information / 调查，建立发现路径。
 4. 将夺取作为普通 Score：明确目标、对手、风险、路线与失败后果。
 5. Score 成功后，Claim 转移给 Crew；原控制派系失去它。
-6. 通常原控制派系 -2 Status；其敌对派系可能 +1 Status。
-7. 立即启用 Claim 收益，并记录来源事件。
+6. 通常原控制派系 -2 Status；若明确有敌对派系从行动中受益，可对其 +1 Status。按实际事件与规则裁定，不自动给所有敌对派系加值。
+7. 若夺取的是 Turf Claim，更新 Crew Turf 数量与 Rep 晋级阈值；普通 Claim 不自动增加 Turf。
+8. 立即启用 Claim 收益，并记录来源事件。
 
 Claim Map 是默认成长路线，不是禁止其他路径的硬边界；地图外特殊 Claim 可以存在，但需要额外发现和充分努力。
 
@@ -185,8 +186,6 @@ Cohort 是 Gang 或 Expert，不等于核心 PC/L3 伙伴。
 - 新 Cohort 通常花费 2 个 Upgrade boxes。
 - Gang 类型：Adepts / Rooks / Rovers / Skulks / Thugs；Expert 记录具体专长。
 - 创建时选择 1–2 个 Edges，并选择相同数量 Flaws；按实际行为体现，不自动换算为通用骰池加成。
-- 再花 2 个 Upgrade boxes 可为现有 Cohort 增加一个 Type；最多两个 Type。
-- 执行匹配 Type 的行动时使用完整 Quality；不匹配时 Quality 为 0。
 - **先核对 Type 是否匹配任务**：匹配时使用 Cohort Quality；不匹配时 Quality 视为 0。Gang 的 Type 从五类中选；Expert 记录具体专长领域。若有第二 Type，必须确实购买对应 Upgrade。
 - **独立派遣**：Cohort 自行完成目标时，以适用的 Quality 作 Fortune Roll；结果结合目标难度、对手质量/规模与虚构判断成败及代价。不要把 Fortune Roll 的 1–3 / 4–5 / 6 / Critical 直接当成自动成功等级，必须解释结果对当前目标的意义。
 - **PC 指挥**：PC 以 Command 进行 Action Roll；按 Position / Effect 与后果处理，不把 Cohort 当作自动成功的额外骰池。
@@ -293,7 +292,7 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 - 组织：Tier、Hold、Rep、Turf、Crew XP。
 - 资产：Coin、Vault 容量、Lair、Operating Domain（按 Crew Type 记录 Hunting Grounds / Sacred Site / Market / Cargo Category；不得同时生成不适用的领域字段）。
 - 业务：Preferred Operation / Preferred Cargo Category、Crew Ability、Upgrades。
-- 城市：Claims、Faction Status、Heat、Wanted Level。
+- 城市：Claims（当前持有者、原控制派系、地点、收益、生效状态）、Faction Status、Heat、Wanted Level。
 - 人员：Favorite Contact、Cohorts（类型、Quality/Scale、Edges/Flaws、Harm）。
 - 历史：每项变化的事件来源与时间。
 
