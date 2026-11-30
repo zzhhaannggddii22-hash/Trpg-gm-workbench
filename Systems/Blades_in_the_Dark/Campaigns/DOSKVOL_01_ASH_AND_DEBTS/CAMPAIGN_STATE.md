@@ -60,7 +60,7 @@
 - 罗文已与奥兰面谈并交换联络方式；双方同意先以一笔具体工作试合作，尚未正式入伙。
 - 薇拉、罗文、莉莎已共同讨论正式建立事务所；三人认可组织的基本经营方向，并提出各自愿意承担的工作领域。正式职务与成员身份尚未任命。
 - 莫尔已进行正式任务简报：警告来自独立货运代理行的账房文书；两名陌生人曾试图购买这批货的出库日期、车夫与路线信息。货物运输注意事项包括防潮、避热、避免撞击，且轴承组件不应有电流穿过滚动接触面。
-- 当前合作阵容：奥兰、薇拉、罗文、莉莎。Agency 创建方案已进入 SETUP_IN_PROGRESS；Crew 尚未激活，名称、具体经营区域和正式成员职务仍待确定。
+- 当前合作阵容：奥兰、薇拉、罗文、莉莎。Agency 创建方案已进入 SETUP_IN_PROGRESS；Crew 尚未激活。Hunting Grounds 已选 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；正式名称与伙伴职务可在游戏中确定。
 - 薇拉仍是合作试用候选，未因这份委托自动形成正式隶属或长期忠诚。
 - 罗文已建立 L3 简化人物卡，采用 Slide 取向；当前为试合作候选，尚未正式加入。人物卡：[CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)。
 - 莉莎·芬（Lysa Fenn）是自由枪手，采用 Hound 取向的 L3 简化卡，擅长远距离精准射击，兼具观察、压制火力与条件性的破障能力。她已与奥兰及其他伙伴会面并参与事务所建设讨论；明确拒绝把队友当诱饵或牺牲品。她仍保有自主性，正式成员身份与职责尚未确定。人物卡：[CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)。
@@ -73,7 +73,7 @@
 | 当前工作方式 | Agency Crew 已建立；具体 Score 与人员参与按玩家决定 |
 | 核心成员候选 | 薇拉（L3 候选）、罗文·赛尔（试合作候选）、莉莎·芬（待合作试用）；均未正式加入 |
 | Crew Type / Name / Tier / Hold / Rep | Agency / 工作名称 Agency / Tier 0 / Strong / Rep 0 |
-| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair（建筑待取得）；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds；Claims 0；四项升级已激活 |
+| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair（建筑待取得）；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds（约 3–4 个相邻街区）；Claims 0；四项起始升级已选，Crew 尚未激活 |
 | Crew Coin / Vault / Heat / Wanted | 建团预算方案：起始 2 Coin 中已预留 2 Coin 给 Cyphers，激活时结算后余 0；Vault 容量 4；正式激活前不启用账本 |
 
 ## 活跃人物
@@ -351,24 +351,24 @@
 - **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
 - **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
-- **Crew 激活边界：** Agency 的主要创建选择已锁定，但 Hunting Grounds 的具体 3–4 个街区尚未确定，Hunting Grounds 的具体 District/街区与 Agency Crew XP Trigger 尚待确认；Crew 名称、Lair 实际建筑和办公室地址可在游戏中逐步确定，不阻碍激活。因此当前标记为 SETUP_IN_PROGRESS；不提前创建有效 Crew Heat、Wanted、Claim 或 Cohort 账本，不将个人 Coin 与 Crew Coin 混合。
+- **Crew 激活边界：** Agency 的主要创建选择已锁定。Hunting Grounds 已选 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，由 Cyphers 局部控制；不再把 Nightmarket 当作候选。Agency Crew XP Trigger 文本仍待玩家确认。Crew 名称、Lair 实际建筑、办公室地址、街道级边界记录与伙伴职务可在游戏中逐步确定，不阻碍当前创建方案记录。Crew 尚未激活，不启用 Crew Heat、Wanted、Claim 或 Cohort 账本，也不混合个人 Coin 与 Crew Coin。
 - **伙伴身份：** 罗文、薇拉、莉莎仍保有自主性。团队建设方向与合作安排已讨论，但尚未把他们自动转成 Cohort，也未替他们确定正式职务或无条件忠诚。
 
 
 ## 权威状态核验覆盖｜2026-11-30
 
 - Agency：SETUP_IN_PROGRESS。选项为 Agency / Investigation / Professional / Charhollow / No Traces / Insight Training / Documents Quality / Public Office / Client Registry / 洛克 Favorite Contact。
-- Hunting Grounds：商业区概念区域已选，Nightmarket 仅为候选映射，具体 District 与街区边界未确认。
+- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 局部控制。此为已确认选址，不是 Nightmarket。
 - 派系 Status 创建方案：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - 建团预算：起始 2 Coin，已选择激活时支付 Cyphers 2 Coin，结算后余额 0；Vault 容量 4。未激活 Crew 账本。
 - 维斯珀调查已关闭，后续净收益 3.6 Coin，四人各分 0.9；奥兰个人 Coin 3.7、Stress 0/9、Playbook XP 6/8。
 - XP 的 +2 新增来源明细未恢复；保留余额，待补证，不猜测触发。
 
 
-## Agency 激活记录｜2026-11-30
+## Agency 创建选址校正｜2026-11-30
 
-- Agency 已正式激活；工作名称暂用 Agency，正式名称可在游戏中决定。
-- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；与 Cyphers 的局部活动范围相邻。此为此前已确认的选址，不是 Nightmarket。
+- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；由 Cyphers 局部控制。此为此前已确认的选址，不是 Nightmarket。
+- Agency 仍处于 SETUP_IN_PROGRESS；尚无明确的正式激活指令。Agency Crew XP Trigger 文本仍待玩家确认，故不启用 Crew 级运行账本。
 - Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
 - Crew Coin：起始 2 Coin 支付 2 Coin 给 Cyphers 后余额 0；Vault 容量 4。奥兰个人 Coin 3.7 独立不变。
 - Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
