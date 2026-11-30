@@ -187,10 +187,33 @@ Cohort 是 Gang 或 Expert，不等于核心 PC/L3 伙伴。
 - 创建时选择 1–2 个 Edges，并选择相同数量 Flaws；按实际行为体现，不自动换算为通用骰池加成。
 - 再花 2 个 Upgrade boxes 可为现有 Cohort 增加一个 Type；最多两个 Type。
 - 执行匹配 Type 的行动时使用完整 Quality；不匹配时 Quality 为 0。
-- Cohort 独立行动：用其 Quality 做 Fortune Roll；PC 指挥：用 PC 的 Command；PC 与 Cohort 一起行动：按 Group Action 处理。
+- **先核对 Type 是否匹配任务**：匹配时使用 Cohort Quality；不匹配时 Quality 视为 0。Gang 的 Type 从五类中选；Expert 记录具体专长领域。若有第二 Type，必须确实购买对应 Upgrade。
+- **独立派遣**：Cohort 自行完成目标时，以适用的 Quality 作 Fortune Roll；结果结合目标难度、对手质量/规模与虚构判断成败及代价。不要把 Fortune Roll 的 1–3 / 4–5 / 6 / Critical 直接当成自动成功等级，必须解释结果对当前目标的意义。
+- **PC 指挥**：PC 以 Command 进行 Action Roll；按 Position / Effect 与后果处理，不把 Cohort 当作自动成功的额外骰池。
+- **PC 与 Cohort 并肩行动**：PC 掷对应 Action；Cohort 按其 Quality 参与 Group Action。对手的质量与规模、双方处境会影响 Position / Effect。
+- Cohort 不能脱离虚构限制：任务超出其能力、Type 不匹配、规模不足或环境不利时，反映在骰池、Position、Effect 或可行性上；不以“派出去”自动获得一次成功。
 - Cohort Harm：Weakened（Effect 降低）→ Impaired（Quality -1）→ Broken（不能行动）→ Dead（摧毁）。
 - Downtime 中 Cohort 通常自动恢复 1 级 Harm；PC 花 1 项 Downtime Activity 帮助时可恢复 2 级。
 - 被摧毁的 Cohort 可替换：支付 Crew Tier + 2 Coin，并花 2 项 Downtime Activities 招募。
+
+### 8.1 Cohort 创建与运行步骤
+
+1. 确认 Crew 已实际拥有 Cohort Upgrade（新建一个 Cohort 通常花 2 个 Upgrade boxes）；不要把 Crew Type 的预设 Cohort 与后来额外招募的 Cohort 混为一笔。
+2. 选择 Gang 或 Expert。Gang 从 Adepts / Rooks / Rovers / Skulks / Thugs 选 Type；Expert 写明具体专长。
+3. 计算初始 Quality / Scale：Gang = Crew Tier / Crew Tier；Expert = Crew Tier +1 / 0。
+4. 选择 1–2 个 Edge，并选择相同数量的 Flaw。它们是明确的行为特征，不是通用骰池修正。
+5. 记录 Cohort 的名称、Types、Quality、Scale、Edges、Flaws 与当前 Harm。
+6. 需要增加第二 Type 时，先确认支付 2 个 Upgrade boxes；通常最多两个 Type。只有明确能力允许突破时才例外。
+7. 每次派遣先判定 Type 匹配，再选择独立派遣、PC 指挥或并肩行动的掷骰程序。
+8. 结果若导致 Cohort 受伤，记录具体 Harm 等级及后续可用性；不得把 Cohort Harm 当作 PC Harm。
+
+### 8.2 Cohort Downtime 恢复
+
+- 每个 Downtime，若条件允许，每个 Cohort 自动恢复 1 级 Harm。
+- PC 可额外花费 1 个 Downtime Activity 帮助一个 Cohort；该 Cohort 本次恢复 2 级 Harm，而不是 1 级。
+- Harm 由高到低移除；若处于 Broken，恢复到可行动状态后才可重新派遣。
+- 若 Cohort 已到 Dead / Destroyed，普通恢复不能将其复活；替换需 Crew Tier + 2 Coin 与 2 个 Downtime Activities。
+- 替换完成后创建新 Cohort 记录；旧 Cohort 记录保留为历史，不覆盖旧伤害与事件。
 
 ## 9. Crew Coin / Vault / PC Stash
 
@@ -268,8 +291,8 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 - 身份：Crew 名称、Type、Reputation。
 - 组织：Tier、Hold、Rep、Turf、Crew XP。
-- 资产：Coin、Vault 容量、Lair、Hunting Grounds。
-- 业务：Preferred Operation、Crew Ability、Upgrades。
+- 资产：Coin、Vault 容量、Lair、Operating Domain（按 Crew Type 记录 Hunting Grounds / Sacred Site / Market / Cargo Category；不得同时生成不适用的领域字段）。
+- 业务：Preferred Operation / Preferred Cargo Category、Crew Ability、Upgrades。
 - 城市：Claims、Faction Status、Heat、Wanted Level。
 - 人员：Favorite Contact、Cohorts（类型、Quality/Scale、Edges/Flaws、Harm）。
 - 历史：每项变化的事件来源与时间。
@@ -281,8 +304,8 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 - [ ] 玩家明确决定正式成立 Crew。
 - [ ] Crew Type 与对应 V1.3 Crew Sheet 已核对。
 - [ ] Reputation 与 Lair 已确定。
-- [ ] Hunting Grounds、控制派系与处理方式已结算。
-- [ ] Preferred Operation 已选择。
+- [ ] 对应 Operating Domain 已记录；仅 Hunting Grounds 需要记录控制派系与建团处理。
+- [ ] Preferred Operation / Preferred Cargo Category 已选择。
 - [ ] Crew Ability 已选择并核对完整规则。
 - [ ] 两项 Crew Sheet 预选升级已确认；另两项由玩家选择。
 - [ ] Cohort 已按规则创建（如有）。
