@@ -249,3 +249,22 @@
 - 项目研究产生的自定义应用权限须明确边界，并标注 Campaign Table Adaptation；不得绕过 Playbook Advancement、Ritual、Invention/Crafting 等正式规则。
 - 奥兰《风暴的本质》已完成，其成果仅为识别 Tempest 意志响应时的环境扰动顺序；目前尚无主动区域感知、空气操纵或追踪移动物体能力。
 - **《风场感知》仅为可选后续研究构想，尚未开始、未建立项目钟、未投入 Downtime。** 若玩家未来选择研究，项目开始时需明确范围、精度、环境限制、误报与反制，并以可在游戏中调用的区域动态感知权限为预期目标。
+
+
+## 最新状态覆盖｜2026-11-30 · Session 切换前
+
+> 本节为当前权威状态，优先于前文较早的 Downtime 数值与活动预算记录。
+
+- 当前阶段：**Downtime 进行中，尚未收束**。
+- Score 03 维斯珀仓库调查第一阶段已完成；6 Coin 报酬已由奥兰、罗文、薇拉、莉莎四人平分，每人 1.5 Coin。
+- 奥兰本轮 Downtime 共使用 **4 项正式活动**：基础 2 项，以及各支付 1 Coin 购买的 2 项额外活动。
+  - 活动 1–3：推进并完成长期项目《风暴的本质》（4/8 → 8/8）。
+  - 活动 4：Training，训练 Whisper Playbook，获得 1 Playbook XP。
+- 奥兰：Stress **2/9**；无 Harm；Healing Clock **0/4**；个人 Coin **3.6**；Whisper Playbook XP **4/8**；本轮正式 Downtime Activity 余额 **0**。
+- 本轮额外活动费用合计 2 Coin：Coin 从 5.6（分账后）降至 3.6。未进行 Recover、Indulge Vice；Training 不增加 Attribute XP，也不直接授予能力。
+- 《风暴的本质》已完成。成果为专注时可察觉 Tempest 发动过程中的环境扰动顺序；不能主动进行区域感知、操纵空气或追踪移动物体。没有获得新能力、仪式、Action Rating 或额外 XP。
+- **资源换算规则：4 Coin → 1 Stash；2 Stash → 1 Coin。** 两个方向比例不同。奥兰当前 3.6 Coin，尚未执行换算；没有建立 Crew Vault。
+- 薇拉、罗文、莉莎各自最多一项正式 Downtime Activity 尚待处理；本轮关系态度更新也尚未完成。收束时分别评估能力评价、信任与继续合作意愿，不自动同步。
+- 《风场感知》仍只是可选研究构想，未开始、未建立项目钟。
+- 下一阶段方向仍为调查格雷森与 C-17，并在掌握情况后考虑假交接；第二阶段 Score 尚未开始。不得自动进入 Score。
+- 最新完整过程日志：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
