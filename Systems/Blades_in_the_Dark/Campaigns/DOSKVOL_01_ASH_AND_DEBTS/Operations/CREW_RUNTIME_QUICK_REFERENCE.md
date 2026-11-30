@@ -2,15 +2,16 @@
 
 > Campaign: 灰烬与欠账 / Doskvol  
 > Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
-> Status: PREPARED / NOT YET ACTIVE（正式 Crew 尚未成立）  
+> Status: SETUP_IN_PROGRESS（Agency 创建方案已选定主要项目；尚未激活）  
 > 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
 
 ## 0. 当前战役状态
 
-- 奥兰目前是独立行动者；尚无正式 Crew、Crew Tier、Crew Coin、Crew Heat、Crew Rep、Claims 或 Crew Upgrades。
-- 罗文、薇拉、莉莎是合作伙伴候选/试合作对象；尚未正式入队。不能自动转化为 Cohort 或 Crew 成员。
-- 是否成立 Crew、成立时点、类型、名称、业务方向与成员身份均由玩家决定。
-- 本文件只在玩家明确决定建立 Crew 时启用。建立前不初始化空白 Crew 状态，也不把个人资产并入组织账户。
+- Agency 已进入创建阶段：Crew Type、Preferred Operation、Reputation、Lair 区域、Special Ability、四项升级、Favorite Contact 与主要派系 Status 已选定。
+- 当前仍为 SETUP_IN_PROGRESS：商业区 Hunting Grounds 的具体 3–4 个街区、Lair 实际建筑、Crew 名称与 XP Trigger 最终确认尚待完成。
+- 在正式激活前，不推进 Crew XP、Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime；已选的起始资金与派系变化只作为创建方案记录。
+- 罗文、薇拉、莉莎仍是自主 L3 合作者；不自动转化为 Cohort 或免费骰池。
+- Agency 自定义 Crew Type：[AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)；当前状态：[CREW_STATE.md](../CREW_STATE.md)。
 
 ## 1. 建团流程总览
 
@@ -31,7 +32,7 @@
 
 Tier 0 → Tier 1 六类路线与 Coin/Rep 模拟：[Crew Tier 0 to Tier 1 Simulation](../../../Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)。
 
-规则入口：[Crew Claims & Startup Reference](../../../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)；能力触发与效果：[ABILITY_RUNTIME_MATRIX](../../../Rule_Reference/ABILITY_RUNTIME_MATRIX.md)；能力目录：[PLAYBOOKS_AND_CREW_REFERENCE](../../../Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md)；建团工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。 交互审计：[Crew Ability × Upgrade × Claim Audit](../../../Rule_Reference/CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)。 六类地图策略分析：[Crew Claim Map Scenario Analysis](../../../Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)。
+Agency 自定义规则：[Agency Crew Type](./AGENCY_CREW_TYPE.md)；当前创建状态：[CREW_STATE.md](../CREW_STATE.md)。标准规则入口：[Crew Claims & Startup Reference](../../../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)；能力触发与效果：[ABILITY_RUNTIME_MATRIX](../../../Rule_Reference/ABILITY_RUNTIME_MATRIX.md)；能力目录：[PLAYBOOKS_AND_CREW_REFERENCE](../../../Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md)；建团工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。 交互审计：[Crew Ability × Upgrade × Claim Audit](../../../Rule_Reference/CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)。 六类地图策略分析：[Crew Claim Map Scenario Analysis](../../../Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)。
 
 ## 2. 六种 Crew Type 快速比较
 
