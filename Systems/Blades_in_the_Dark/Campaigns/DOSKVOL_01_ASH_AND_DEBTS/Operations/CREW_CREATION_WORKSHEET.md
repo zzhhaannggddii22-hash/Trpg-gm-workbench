@@ -48,7 +48,7 @@
 - [ ] Market（Hawkers / Shadows）：市场地点、货物/服务与经营网络：
 - [ ] Cargo Category（Smugglers）：偏好货物类别与运输业务范围：
 
-**仅标准 Hunting Grounds 使用以下区域控制处理：**
+**标准 Hunting Grounds，以及明确采用该规则的 Campaign Custom Hunting Grounds（本战役 Agency），使用以下区域控制处理：**
 - 控制该区域的派系：
 - 玩家选择：
   - [ ] 支付 1 Coin 获得活动空间
@@ -56,14 +56,14 @@
   - [ ] 不支付，关系 -1
 - 最终 Faction Status：
 
-Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系 Status 规则；若实际地点涉及某派系控制，另按明确的事实与规则记录，不预设数值。
+Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系 Status 规则；Agency 因自定义类型明确采用 Hunting Grounds 模型。
 
 ## 4. Preferred Operation / Cargo Category
 
-- Preferred Operation（Assassins / Bravos / Cult / Hawkers / Shadows）：
+- Preferred Operation（Assassins / Bravos / Cult / Hawkers / Shadows / Agency Custom）：
 - Preferred Cargo Category（Smugglers）：
 - 与 Crew 业务的联系：
-- Hunting Grounds 奖励：只有标准 Hunting Grounds 内执行对应 Preferred Operation 时，才记录相关 Gather Information +1d 与专用于该 Score 准备的额外免费 Downtime Activity。其他经营领域不自动获得此奖励。
+- Hunting Grounds 奖励：只有标准或明确采用该机制的自定义 Hunting Grounds 内执行对应 Preferred Operation 时，才记录相关 Gather Information +1d 与专用于该 Score 准备的额外免费 Downtime Activity。其他经营领域不自动获得此奖励。
 
 ## 5. 起始 Crew Ability
 
