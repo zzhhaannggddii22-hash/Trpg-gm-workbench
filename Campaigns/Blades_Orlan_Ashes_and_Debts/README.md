@@ -1,20 +1,23 @@
-# 灰烬与欠账｜Blades in the Dark
+# 灰烬与欠账｜补充研究与设计资料
 
-> ACTIVE CAMPAIGN · CANON
+> 本目录现作为战役级设计、研究与运行时补充资料区，不再保存当前战役状态的权威副本。
 
-- 规则：暗夜刀锋《Blades in the Dark》中文版 V1.3
-- 主角：奥兰·潘德瑞恩（Whisper）
-- 当前阶段：Score 03 已结束，进入 Downtime 01
-- 下一阶段：调查格雷森与 C-17 承运网络；评估并准备假交接
-- 规则预演目录 `TEST_ONLY_Blades_Orlan_Solo_Preflight` 仅作测试，不是本战役正史。
+## 权威战役资料
 
-## 当前记录
-- [Campaign Direction｜战役级设计方向](./CAMPAIGN_DIRECTION.md)
-- [Campaign State](./CAMPAIGN_STATE.md)
-- [Session 03｜维斯珀仓库调查](./SESSION_03.md)
+当前实际运行战役位于：
 
-## 运行约定
-- 沿用 V1.3 的团队暴露/通缉机制；不为单人另造额外规则。
-- 不预先建立正式 Crew；罗文、薇拉、莉莎目前是合作伙伴候选，尚未正式入队。
-- Score 结束后进入 Downtime；每个角色按规则获得休整行动。
-- NPC 关系按实际共同经历更新，区分能力评价、信任和继续合作意愿，不使用好感度数值。
+- [Campaign 01｜灰烬与欠账](../../Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/README.md)
+- [Campaign State](../../Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/CAMPAIGN_STATE.md)
+- [最新 Session Log](../../Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)
+
+## 本目录保留内容
+
+- [CAMPAIGN_DIRECTION.md](./CAMPAIGN_DIRECTION.md)：战役长期方向、个人财富目标与研究结论。
+- [CLASH_SOURCE_REVIEW.md](./CLASH_SOURCE_REVIEW.md)：CLASH 补充规则来源核验与战役适配。
+- [FACTION_RESPONSE_RUNTIME.md](./FACTION_RESPONSE_RUNTIME.md)：派系响应程序与自测。
+
+## 历史副本处理
+
+- 原 CAMPAIGN_STATE.md 与 SESSION_03.md 是目录重组前的旧快照，已原样保存在 [Archive](./Archive/)。
+- 同名文件现在仅作为迁移提示，不是当前状态来源。
+- 后续只更新 Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/ 下的权威 Campaign State 与 Session Logs，避免双写分叉。
