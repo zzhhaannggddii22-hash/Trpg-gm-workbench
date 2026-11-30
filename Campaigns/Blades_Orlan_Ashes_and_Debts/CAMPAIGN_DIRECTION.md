@@ -532,7 +532,7 @@ Stash 应从单一的“退休财富计量”扩展为战役内可持续投入�
 
 #### 当前状态
 
-- 当前 Crew 尚未成立；本节暂不触发实际 Crew 设计。
+- Agency 自定义 Crew 创建方案已进入 SETUP_IN_PROGRESS，但尚未激活；本节的 Crew 发展建议在正式激活后按需调用。
 - 第一阶段个人经济独立目标仍为累计投入 6 Stash；产业覆盖奥兰现有生活，不产生固定 Downtime Coin 净盈余。
 - 未来成立 Crew 或出现实质性组织成长时，必须按本节重新调用 Chronicle × Ground 研究；不得仅把它当作背景阅读材料。
 
@@ -565,7 +565,7 @@ CLASH 页面确认其使用活跃派系、派系资产、Clash / Development 行
 - 不要求每次 Score / Downtime 后执行完整派系回合。
 - 不为每个派系建立资产、Stress、Hold、行动点或目标树。
 - 不把派系失败、受挫、失去资产和组织瓦解混为一谈。
-- 不在 Crew 尚未成立时建立 Crew 专属的 Heat、Wanted、Vault、Rep 或 Hold 账本。
+- 不在 Crew 尚未激活时建立 Crew 专属的 Heat、Wanted、Vault、Rep 或 Hold 账本。
 - 不为没有触及玩家选择的背景变化持续制造危机。
 
 #### 4. 运行时调用
