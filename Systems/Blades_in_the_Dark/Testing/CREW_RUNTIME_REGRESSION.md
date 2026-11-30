@@ -68,9 +68,10 @@
 - Historical core regression count remains 75/75; these 35 Crew-specific cases are a separate extension.
 - Any conflict between this summary and the locked Crew Sheet / rule text must be resolved in favor of the locked source, then reflected here.
 
-## 5. Runtime Documents
+## 6. Runtime Documents
 
 - [Crew Runtime Quick Reference](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md)
 - [Crew Creation Worksheet](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_CREATION_WORKSHEET.md)
 - [Crew Claims and Startup Reference](../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)
+- [Tier 0 to Tier 1 Simulation](../Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)
 - [Core Rules Runtime](../Rule_Reference/CORE_RULES_RUNTIME.md)
