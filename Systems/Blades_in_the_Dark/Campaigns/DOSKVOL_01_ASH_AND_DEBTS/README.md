@@ -1,7 +1,7 @@
 # Campaign 01｜灰烬与欠账
 
 > ACTIVE CAMPAIGN · CANON  
-> 当前阶段：Free Play；维斯珀仓库调查已关闭；Agency 自定义 Crew 创建方案已选定主要项目，尚待最后的区域细节后激活。
+> 当前阶段：Free Play；维斯珀仓库调查已关闭；Agency 自定义 Crew 创建方案已选定主要项目，Hunting Grounds 已确认；Crew 尚未正式激活，当前仅 Crew XP Trigger 草案待玩家确认。
 
 - 系统：Blades in the Dark /《暗夜刀锋》中文版 V1.3 + 本战役选择性启用 Deep Cuts v1.0。
 - 主角：奥兰·潘德瑞恩（Whisper）。
