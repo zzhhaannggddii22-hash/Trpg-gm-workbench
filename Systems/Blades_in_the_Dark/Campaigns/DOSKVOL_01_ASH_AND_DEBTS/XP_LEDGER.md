@@ -11,7 +11,7 @@
 | Insight | 历史值待核对 | 6 | 未知历史进度 |
 | Prowess | 历史值待核对 | 6 | 未知历史进度 |
 | Resolve | 0 | 6 | 已确认 |
-| Whisper Playbook | 2 | 8 | 已知：2/8 |
+| Whisper Playbook | 3 | 8 | 已知：3/8 |
 
 ### 轨道规则
 - Insight XP 推进行动组：Hunt、Study、Survey。
@@ -44,16 +44,17 @@
 | 来源 | 触发/活动 | 轨道 | XP | 说明 |
 |---|---|---|---:|---|
 | 已完成 Score：夜市区仓库货物转移与护送 | 使用 Tempest 的神秘力量应对挑战 | Whisper Playbook | +1 | 玩家已明确将该 XP 分配至 Playbook |
+| 维斯珀仓库调查第一阶段 | 对峙中使用 Tempest 奥术力量应对挑战 | Whisper Playbook | +1 | 本次 Session 结算；没有 Desperate Action XP |
 | 更早的已记录成长 | 历史累计 | Whisper Playbook | +1 | 当前卡面总计 2/8；更早来源尚未逐条恢复 |
 
 ## 4. 当前确认结算
 
-- Whisper Playbook XP：**2/8**，本次没有增加。
+- Whisper Playbook XP：**3/8**。维斯珀仓库调查第一阶段使用 Tempest 应对挑战，+1 XP。
 - Resolve XP：**0/6**。玩家确认所有 Attribute XP 轨道此前均为 0；本轮两项 Downtime 原意为推进 Playbook 成长，不能记作 Resolve Training XP，因此撤销先前误记。
 - Insight XP：历史值待核对。
 - Prowess XP：历史值待核对。
 - Attune Action Rating：仍为 **2**；本次训练没有直接增加行动评级。
-- 本轮没有进行 Training；两项 Downtime 活动意图为研究魔法、推进 Whisper Playbook 成长，但 Downtime 本身不直接增加 Playbook XP。
+- 本轮两项 Downtime 活动用于推进长期项目《风暴的本质》，不是 Training；研究项目推进不直接增加 XP。
 
 ## 5. 后续记账要求
 
@@ -62,3 +63,11 @@
 3. 所有 XP 变动都记录来源；不以最终总数覆盖历史。
 4. 满轨并完成 Advancement 后，记录轨道消耗/重置、增加的 Action Rating 或 Playbook Advancement。
 5. 历史值未恢复前保持「待核对」，只累计有证据的新增 XP；不得猜测旧值。
+
+
+## 最新结算｜2026-11-30 维斯珀仓库调查
+
+- Score 中奥兰使用 Tempest 奥术力量应对挑战，满足 Whisper Playbook Trigger：+1 Playbook XP。
+- Whisper Playbook：**3/8**。
+- 没有 Desperate Action Roll；Attribute XP 无新增。
+- 两项 Downtime 研究活动推进《风暴的本质》项目钟，不属于 Training，不增加 Attribute XP 或 Playbook XP。
