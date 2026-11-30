@@ -48,7 +48,7 @@
 | Faction | Status | 来源 |
 |---|---:|---|
 | City Council | +2 | 升级帮助 +1；Favorite Contact 洛克的友好派系 +1 |
-| The Wraiths | -2 | 升级利益受损；替代原拟定的 Inspectors -2 |
+| The Wraiths | -2 | 专业客户名录与公开商业门面削弱其秘密情报与勒索优势；替代原拟定的 Inspectors -2 |
 | Spirit Wardens | -1 | Favorite Contact 洛克的敌对派系 |
 | Cyphers | +1 | Hunting Grounds 支付 2 Coin |
 | Inspectors | 0 / 无变化 | 不再设为建团敌对派系 |
