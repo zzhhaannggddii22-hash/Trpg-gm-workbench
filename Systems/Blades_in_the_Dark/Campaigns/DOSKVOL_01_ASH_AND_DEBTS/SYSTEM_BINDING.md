@@ -5,7 +5,7 @@ campaign_id: bitd_doskvol_01_ash_and_debts
 campaign_name: "灰烬与欠账"
 system_id: blades_in_the_dark
 system_display_name: "Blades in the Dark / 暗影之刃"
-status: PREPARED_WAITING_FOR_PLAYER_SETUP
+status: ACTIVE
 ruleset:
   primary_source: "《暗夜刀锋》中文版核心规则书 V1.3"
   original_release: "2017 Digital Release v8.2"
@@ -35,7 +35,7 @@ setting:
   optional_rules:
     - "Deep Cuts v1.0：仅启用 ruleset.active_modules.enabled 所列模块"
 campaign:
-  play_mode: "Crew-driven open campaign"
+  play_mode: "Single-player open campaign; independent operator; Crew not yet established"
   module_id: null
   opening_score_id: null
   current_phase: FREE_PLAY
