@@ -279,3 +279,15 @@
 - Crew 尚未成立：当前 Crew Coin / Vault / Crew 资产均未建立。
 - 第一阶段目标及三个叙事小目标、阶段完成效果、产业与未来 Crew 的关系，详见 [奥兰角色卡｜个人资产与经济独立目标](./CHARACTERS/ORLAN_PANDREN.md)。
 - 第一阶段产业的目标是覆盖奥兰当前生活开销，使其能够停止依赖家族供给；不产生固定 Downtime Coin 收入，也不提供可常规积攒的净盈余。
+
+
+## 未来 Crew 成长的强制研究调用提醒｜2026-11-30
+
+- Crew 尚未成立；此项是未来运行时提醒，不代表现在新增 Crew 规则。
+- **当正式成立 Crew、讨论 Crew 定位/Playbook/升级/Claims/Turf/Lair/Cohort，或发生重要派系关系、地区经营与社会地位变化时，GM 必须主动回看《The Unity of Skovlan》Chronicle × Ground 深入研究。**
+- 研究主文件：[CAMPAIGN_DIRECTION.md — D. Chronicle × Ground 深入研究](../../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md)（如相对路径无法解析，使用仓库路径 `Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md`）。
+- 调用重点：Chronicle 的社会关系建立/维护/调用/投资；Ground 的地域 Presence、Access、Trust / Legitimacy、Leverage、Obligations；以及关系如何进入 Score、Downtime、Faction Game。
+- Crew 成长评估不能只看 Tier、Rep、Turf 和资产，还要判断社会网络、地区根基、互惠关系与新增义务是否发生变化。
+- 保持单人战役轻量化：只记录当前剧情真正触及的关键派系、社区、机构、联系人和 District；优先沿用现有 Faction Status / Tier、Progress Clock，不重复造关系分数。
+- 研究成果必须转化为当前可玩的机会、限制、关系后果或明确说明本次没有触发变化；不得只留在研究文件中。
+- 现阶段不改变个人经济独立目标：第一阶段累计投入 6 Stash，产业仅覆盖奥兰当前生活水平，不产生固定 Downtime Coin 净盈余。
