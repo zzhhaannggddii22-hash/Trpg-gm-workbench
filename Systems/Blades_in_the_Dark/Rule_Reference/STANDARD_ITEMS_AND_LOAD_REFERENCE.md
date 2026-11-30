@@ -6,18 +6,20 @@
 
 ## 1. Load 档位
 
-### BLD-ITEM-01｜Load 上限与物品选择
+### BLD-ITEM-01｜Deep Cuts 负载风格（《灰烬与欠账》启用）
 
-每名 PC 在 Score 开始时选择自己的 Load 上限；不是提前逐件锁定背包。选择后，行动中可以在此限额内声明自己带有某项符合角色背景、准备和装备清单的物品。
+本战役以 Deep Cuts v1.0 的两种风格替代旧 Light / Normal / Heavy / Encumbered 档位：
 
-| Load 档位 | 负载上限 | 典型表现 |
-|---|---:|---|
-| Light | 3 | 轻装、低调、移动灵活 |
-| Normal | 5 | 常规装备 |
-| Heavy | 6 | 明显携带大量装备，行动受负担影响 |
-| Encumbered | 7–9 | 超出常规负载，缓慢且明显负重；具体表现按规则和情境裁定 |
+| 风格 | 负载上限 | 重物 | Score 前选择 |
+|---|---:|---|---|
+| 显眼（Obvious） | 6 | 可以携带 2 Load 或以上的重物 | 必须预先选定重物 |
+| 谨慎（Subtle） | 4 | 不能携带重物 | 无需预先选定具体物品，可在行动中合理声明 |
 
-Load 是装备/携带能力的抽象格数，不是重量单位，也不要求玩家逐件在 Score 开始前声明。
+- Score 中取得的物品也计入 Load。
+- 第 5 格起变得显眼；第 7 格起拖累攀爬、奔跑、游泳，需丢弃物品降至 7 以下。
+- 常规最大负载 9；明确能力可提高。
+- 负载是装备/携带能力的抽象格数，不是重量单位。
+- 其他未启用 Deep Cuts 的 Campaign 仍应按其 Binding 使用对应档位。
 
 ## 2. 官方 Standard Items（v8.2）
 
@@ -62,7 +64,7 @@ Load 是装备/携带能力的抽象格数，不是重量单位，也不要求�
 - **Standard Armor**：本次 Score Loadout 必须声明携带，占 2 Load；适用后果出现时勾选 Armor 格。
 - **Heavy Armor**：在 Standard Armor 基础上额外占 3 Load（共 5）；可在同一适用后果上再勾选 Heavy 格，进一步减轻该后果。
 - **Special Armor**：只有具有相应 Playbook Ability 的 PC 才能使用。它通常是触发该能力的资源，不是通用护甲减伤。
-- 当前 candidate 以官方 Full Player's Kit v8.2 为基线，本次 Score 勾选过的 Armor 使用格在 Downtime 阶段恢复；官方 SRD Resistance & Armor 网页写的是选择下一次 Score 的 Load 时恢复，两者存在未解决的来源时序差异，见 [R-005](./RULE_ISSUES.md#r-005resistance-与-armor-的时序)。具有专属恢复说明的 Special Armor 能力，按能力文本在 Downtime 开始时恢复。
+- 《灰烬与欠账》以核心规则书 V1.3 正文为准：普通 Armor / Heavy Armor 使用格在为下一次 Score 选择 Load 时恢复；Special Armor 按具体 Playbook 能力文本恢复。Deep Cuts 只改变 Load 风格与 Resistance/Push Yourself 处理，不自动改变护甲负载、资格或恢复时点。
 
 ## 2-B. 当前战役 PC 快速补充｜Whisper（奥兰）
 
@@ -81,12 +83,12 @@ Load 是装备/携带能力的抽象格数，不是重量单位，也不要求�
 
 ## 4. 运行时处理步骤
 
-1. Score 开始前，PC 选择 Light / Normal / Heavy Load limit。
-2. 记录是否选择 Standard Armor / Heavy Armor，以及其他在本次行动中有意义的关键装备。
-3. 行动中玩家可以声明在当前 Load limit 内带有的其他物品；GM 根据角色背景、已有准备和标准清单判断是否合理。
-4. 若装备造成质量、效力或情境优势，按规则评估 Effect / Position；不能把装备加值自动换算成骰子。
-5. 若使用 Armor 处理后果，先检查本次 Loadout 是否携带对应护甲，再让玩家在适用 Armor 与 Resistance 之间选择。
-6. 记录已勾选 Armor 格，Score 内不可重复使用。
+1. Score 开始前，PC 选择显眼 6 或谨慎 4；谨慎不能带重物，显眼必须预选重物。
+2. 记录 Standard Armor / Heavy Armor 与其他必须预先确定的重物；按标准表计算 Load。
+3. Score 中可在合理范围内声明未预选的轻型物品；临时取得的物品也立即计入 Load。
+4. 第 5 格起显眼，第 7 格起拖累，最大 9；若超载必须丢弃物品。
+5. 装备提供的是虚构优势；在本 Campaign 的 Threat Dice 中，它可影响可行性、威胁数量或威胁严重程度，但不自动增加骰子。
+6. 使用 Armor 处理后果前，检查本次 Loadout 与使用格；同一后果不可重复用 Armor 和 Push Yourself 完整解决。
 
 ## 5. 来源边界
 
@@ -94,3 +96,7 @@ Load 是装备/携带能力的抽象格数，不是重量单位，也不要求�
 
 - [Official Full Player's Kit v8.2 PDF](https://bladesinthedark.com/sites/default/files/blades_playerkit_v8_2.pdf)
 - [Official Downloads](https://bladesinthedark.com/downloads)
+
+## Deep Cuts 运行入口
+
+《灰烬与欠账》的负载风格与行动中负载阈值以 [DEEP_CUTS_V1_RUNTIME.md](./DEEP_CUTS_V1_RUNTIME.md) §4 为准。标准物品、护甲 Load 数值与奥兰专属物品清单仍以本表为准。
