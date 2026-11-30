@@ -95,3 +95,13 @@
 
 - Agency Crew XP Trigger 已锁定；不是待确认事项。
 - 激活前剩余必要事项仅为 Hunting Grounds 的具体 3–4 个街区边界确认。Nightmarket 仍只是候选 District，尚未确认。
+
+
+## 建团最终确认与激活｜2026-11-30
+
+- 修正此前文件整理时的遗漏：Hunting Grounds 并非待选 Nightmarket。用户此前已确认 **Charterhall 南侧—Charhollow 北缘交界处**，约 3–4 个相邻街区；该区域与 Cyphers 的局部活动范围相邻，因此选择 Cyphers 并支付 2 Coin 取得容忍与 +1 Status。
+- Agency Crew XP Trigger 已锁定：成功执行核心调查业务；挑战高于自身地位的对手/局势；发展声望；体现组织目标、驱力、冲突或本质。按标准 Crew Advancement 的检查与结算规则执行。
+- Agency 已正式激活。工作名称暂用 Agency，正式名称以后可在游戏中命名。
+- 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
+- Crew Coin：2 起始 Coin 支付 Cyphers 2 Coin 后为 0；Lair Vault 容量 4。奥兰个人 Coin 3.7 不变。
+- 尚可在游戏中逐步处理：Lair 具体建筑、Public Office 实际地址、Crew 正式名称、伙伴是否正式加入及其职务、Claim Map。它们不阻碍 Crew 激活。
