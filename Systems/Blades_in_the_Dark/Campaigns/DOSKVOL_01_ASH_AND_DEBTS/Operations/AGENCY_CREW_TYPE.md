@@ -122,8 +122,8 @@ Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供
 
 | 派系 | Status 变化 | 原因 |
 |---|---:|---|
-| City Council | +2 | +1：协助取得追加升级；+1：Favorite Contact 洛克的友好派系 |
-| The Wraiths | -2 | 事务所建立专业客户名录与公开商业门面，削弱其依靠秘密信息与情报勒索形成的优势；替代原拟定的 Inspectors -2 |
+| City Council | +2 | +1：协助取得 Public Office；+1：Favorite Contact 洛克的友好派系 |
+| The Wraiths | -2 | Client Registry 建立专业客户情报网络，削弱其依靠秘密信息与情报勒索形成的优势；替代原拟定的 Inspectors -2 |
 | Spirit Wardens | -1 | Favorite Contact 洛克的敌对派系 |
 | Cyphers | +1 | Hunting Grounds 支付 2 Coin，换取其容忍与 +1 Status |
 | Inspectors | 无变化 | 用户决定不以官方督察机构作为建团敌对派系 |
