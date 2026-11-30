@@ -109,7 +109,25 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 - PC 个人 Coin 超过 4 时，应将超额存入个人 Stash，或按规则处理；Crew Vault 超额则花费或分配给成员。不要把 Vault 容量误当作整个组织的总财富上限。
 - 若使用 Patron，Tier Advancement 成本减半为 4 Coin；它降低总支出，而非单纯解决储存问题。
 
-### 4.3 Tier 1 晋层后的账面状态
+### 4.3 单人 Crew 的 Coin 分配演算
+
+以一个 PC 的 Crew 为例，按官方默认规则，不使用 Campaign 4:1 Stash 适配：
+
+| 时点 | Crew Vault | PC Coin | PC Stash | 说明 |
+|---|---:|---:|---:|---|
+| 起始 | 2 | 0 | 0 | 起始 Crew 资金 |
+| Score 1 后 | 4 | 4 | 0 | 6 Coin Payoff 分配：Crew Vault 存 2 至容量 4，另 4 分给 PC |
+| Score 2 后 | 4 | 4 | 6 | 再得 6 Coin；个人 Coin 超过 4 的部分进入 Stash（官方默认 1:1） |
+| Score 3 后（Assassins） | 4 | 4 | 12 | 再得 6 Coin；溢出进入 Stash |
+| Score 4 后（Assassins） | 4 | 4 | 18 | 再得 6 Coin；溢出进入 Stash |
+| Score 4 后（其他五类） | 4 | 4 | 22 | 第二 Claim 对 Score 3、4 各 +2 Coin，溢出进入 Stash |
+| Tier 1 Advancement 后 | 0 | 0 | 保留 | 由 Crew Vault 4 + PC Coin 4 支付标准 8 Coin；若有 Patron 则只需支付 4 Coin |
+
+这张账表只展示账户如何分配，不代表玩家必须采用这种分配方式。Crew Coin 与 PC Coin 仍分别记账，但官方规则允许 Score 收益分配给 PC，且 Coin 用途包括 Crew Tier Advancement；晋层时可从实际持有 Coin 的账户扣除，不必先存回 Vault。
+
+**Campaign 适配提醒：** 《灰烬与欠账》采用的 4 Coin → 1 Stash 是战役约定，不是本节的官方默认 1:1 Stash 存入规则。若在该战役使用本模拟，PC 超额 Coin 的 Stash 转换按战役 4:1 处理；但 Crew Vault 容量、Crew Coin 与 PC Coin 的分账、Tier Advancement 费用仍按各自规则记录。不得把 Crew Coin 直接按 4:1 转成 PC Stash，除非玩家明确进行分配并记录账户转移。
+
+### 4.4 Tier 1 晋层后的账面状态
 
 | 项目 | 标准晋层 | 拥有 Patron |
 |---|---:|---:|
@@ -226,7 +244,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 - 所有新 Claim 均从夺取 Score 结束后生效，没有追溯奖励。
 - Coin 模拟使用常规 Score Payoff 6 Coin；Payoff Claim 只在后续匹配 Score 中加 +2。
 - 0d 收入 Claim 已核对：Tier 0 不等于自动零收入。
-- Tier 0 → Tier 1 的标准成本 8 Coin；Patron 折半为 4 Coin。
+- Tier 0 → Tier 1 的标准成本 8 Coin；Patron 折半为 4 Coin。Coin 可以分配给 PC 并用于 Tier Advancement，不要求全部留在 Crew Vault。
 - Crew Vault 与 PC Coin 分账；Score Payoff 分配给 PC 后仍可用于 Tier Advancement，不需要先存回 Crew Vault。
 - 每次 Claim 夺取通常使其原控制派系 Status -2；本模拟采用两个不同的中立派系，因此最终分别为 -2。
 - 人工场景追踪 18/18 完成；自动化引擎验证与真人实战尚未执行。
