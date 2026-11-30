@@ -72,14 +72,14 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 
 ### BLD-CRW-HUNT-02｜六类 Crew 的经营领域与偏好业务
 
-| Crew Type | 经营领域 | 偏好活动 / 类别 |
-|---|---|---|
-| Assassins | Hunting Grounds | Accident、Disappearance、Murder、Ransom |
-| Bravos | Hunting Grounds | Battle、Extortion、Sabotage、Smash & Grab |
-| Cult | Sacred Site | Acquisition、Augury、Consecration、Sacrifice |
-| Hawkers | Market | Sale、Supply、Show of Force、Socialize |
-| Smugglers | Cargo Category | Arcane/Weird、Arms、Contraband、Passengers |
-| Shadows | Market | Burglary、Espionage、Robbery、Sabotage |
+| Crew Type | 经营领域 | 偏好活动 / 类别 | Crew XP Trigger |
+|---|---|---|---|
+| Assassins | Hunting Grounds | Accident、Disappearance、Murder、Ransom | 成功造成事故、失踪、谋杀或绑票 |
+| Bravos | Hunting Grounds | Battle、Extortion、Sabotage、Smash & Grab | 成功执行战斗、勒索、破坏或打砸抢 |
+| Cult | Sacred Site | Acquisition、Augury、Consecration、Sacrifice | 推进神明宏愿，或在行动中展现其戒律 |
+| Hawkers | Market | Sale、Supply、Show of Force、Socialize | 获得新供货来源、进行暗中销售，或获得新市场 |
+| Smugglers | Cargo Category | Arcane/Weird、Arms、Contraband、Passengers | 完成走私活动、获得新客户或新的货物来源 |
+| Shadows | Market | Burglary、Espionage、Robbery、Sabotage | 成功行窃、谍报、抢劫或破坏 |
 
 注意：只有 Assassins 与 Bravos 的领域名称是 Hunting Grounds。其余四类的经营领域不同，不应在状态表中误标为 Hunting Grounds。
 
