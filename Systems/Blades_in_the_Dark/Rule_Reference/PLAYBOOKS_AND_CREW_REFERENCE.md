@@ -301,5 +301,5 @@ active_abilities:
 - **Load**：用显眼6 / 谨慎4 替代旧 Light / Normal / Heavy 档位；5格显眼、7格拖累、最大9。详见 [DEEP_CUTS_V1_RUNTIME.md §4](./DEEP_CUTS_V1_RUNTIME.md#4-负载load)。
 - **Mule（骡子）**：本 Campaign 的能力数值改为显眼8、谨慎6；9格起拖累，最大10。替代本文件前文的 Light5 / Normal7 / Heavy8 数值。
 - **行动能力加值**：原本 Action Roll +1d 转为 Threat Dice +1d；原本 Resistance Roll +1d 转为对应 Push Yourself +1d，均保留原能力触发限制。
-- **Special Armor**：若能力允许用 Special Armor 代替 Push Yourself，勾选后不承受 Stress，也不掷该次 Push 骰；能力效果、触发与使用次数仍按原文。
+- **Special Armor**：若能力允许用 Special Armor 代替 Push Yourself，勾选后获得能力允许的一项正常 Push 收益，不承受 Stress，也不掷该次 Push 骰；能力效果、触发与使用次数仍按原文。
 - 其他 Campaign 不使用以上覆盖，仍按各自 Binding。
