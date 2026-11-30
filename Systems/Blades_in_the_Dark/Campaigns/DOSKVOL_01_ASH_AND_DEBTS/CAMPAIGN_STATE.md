@@ -35,8 +35,8 @@
 | 当前 Stress | 2/9（本轮 Indulge Vice 掷 2d，骰面 1、1，清除 1 Stress） |
 | Healing Clock | 0/4；Level 1「肋部挫伤」已治疗移除 |
 | 个人现金 | 3.6 Coin（原余额 3；本次分账 +0.6） |
-| Whisper Playbook XP | **2/8**（本次 Tempest 奥术力量应对挑战触发的 1 XP 已分配至 Whisper Playbook Track） |
-| 当前阶段 | Downtime 进行中；奥兰本轮 Recover 与 Indulge Vice 两项活动均已使用，正式活动余额 0 |
+| Whisper Playbook XP | **4/8**（最新状态；详见 Session Log 与 XP Ledger） |
+| 当前阶段 | **Free Play**；本轮 Downtime 已收束，奥兰四项正式活动与三位 L3 伙伴各一项活动均已完成 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
 
@@ -323,3 +323,17 @@
 - 本次研究不改变战役当前剧情、人物、资源、经济目标或规则绑定。
 
 - 运行时程序已完成 15 项情境回归自测并迭代至 v0.5；Crew 未成立阶段不虚构 Crew Status，避免 Score 重复结算，无合理信息渠道时不强行呈现，结果已确定时不强制掷骰。
+
+
+## 当前权威状态｜2026-11-30 · Downtime 收束
+
+> 本节为当前运行状态；较早的 Downtime 快照与过程记录保留为历史，不再覆盖本节数值。
+
+- **当前阶段：Free Play。** 本轮 Downtime 已正式收束；尚未开始新的 Score，也未启动维斯珀调查第二阶段。
+- **奥兰：** Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin **3.6**；Whisper Playbook XP **4/8**；本轮四项正式 Downtime Activity（基础 2 + 额外 2）全部使用，余额 0。
+- **《风暴的本质》：** 项目 8/8，已完成。成果仅为专注时察觉 Tempest 发动过程中的环境扰动顺序；没有主动区域感知、空气操纵或追踪移动物体能力。
+- **L3 伙伴活动：** 薇拉的夜市小酒馆牌骰局已完成；罗文的私人沙龙/商业晚宴与个人形象维护已完成；莉莎的射击场训练、枪械校准与技术交流已完成。没有新增资源、伤害、压力变化、债务或能力提升。
+- **关系：** 三人对奥兰及彼此的本轮暂时判断已记录在人物卡与 [NPC_RELATIONSHIP_NETWORK.md](./World/NPC_RELATIONSHIP_NETWORK.md)。仍是合作候选，均未正式加入 Crew。
+- **资源换算：** 4 Coin → 1 Stash；2 Stash → 1 Coin。奥兰当前 3.6 Coin，未执行兑换。
+- **当前任务事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。维斯珀仓库调查第一阶段完成；第二阶段调查格雷森及后续假交接方案尚未开始。燧石仅为待核实关联线索。
+- **继续战役的开场条件：** 等待玩家明确说“开始”；在此之前保持 Free Play 状态，不自动开场、不推进时间、不生成新委托或 Score。
