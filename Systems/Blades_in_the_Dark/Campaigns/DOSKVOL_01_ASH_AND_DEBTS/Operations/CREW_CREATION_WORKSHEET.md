@@ -170,7 +170,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 
 - Crew Type：Agency（自定义）；Preferred Operation：Investigation。
 - Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
-- Hunting Grounds：商业区概念范围；Cyphers 控制；已选支付 2 Coin 获得 +1 Status；具体街区边界待定。
+- Hunting Grounds：商业区概念范围；Nightmarket（夜市）是最符合地区描述的候选，尚待玩家确认；Cyphers（密送人行会，Tier II / Strong Hold）为所选局部控制派系；已选支付 2 Coin 获得 +1 Status；具体街区边界待定。
 - Special Ability：No Traces。
 - 四项升级：Insight Training、Documents Quality、Public Office、Client Registry。
 - Favorite Contact：洛克（Lord Scurlock）。
