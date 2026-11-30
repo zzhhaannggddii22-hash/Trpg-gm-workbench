@@ -60,15 +60,26 @@
 | CR-34 | Shadows Loyal Fence is owned, but Score is Espionage | No +2 Coin Payoff; Covert Drops is the Claim that covers Espionage / Sabotage. | PASS |
 | CR-35 | Smugglers Luxury Fence is owned, but target is not higher Tier | No +2 Coin Payoff. | PASS |
 
-## 5. Manual Review Record
+## 5. Claim Map Topology Extension
 
-- 35/35 cases traced against the local V1.3 rules reference excerpts and current runtime procedures (22 original + 13 economy extension).
+| ID | Scenario | Expected behavior | Review |
+|---|---|---|---|
+| CR-36 | Assassins attempts to seize Victim Trophies from Lair | Victim Trophies is reached through a connected Turf node; it is not a direct Lair neighbor. Fixer, Turf, and Envoy are direct Lair neighbors. | PASS |
+| CR-37 | Bravos attempts to seize Barracks from Lair | Barracks requires following the upper-left path through the connected Turf nodes; Terrorized Citizens, Street Fence, and adjacent Turf nodes are direct Lair neighbors. | PASS |
+| CR-38 | Cult attempts to seize Sanctuary or Cloister from Lair | Offertory, Sacred Nexus, and adjacent Turf are direct Lair neighbors; Sanctuary is reached via Sacred Nexus, while Cloister requires the left route via Turf and Vice Den. | PASS |
+| CR-39 | Hawkers attempts to seize Lookouts from Lair | Local Graft, Surplus Caches, and adjacent Turf are direct Lair neighbors; Lookouts is reached through Turf, and Informants follows Lookouts. | PASS |
+| CR-40 | Shadows attempts to seize a Claim from Lair | Loyal Fence, Informants, Covert Drops, and the adjacent Turf are direct Lair neighbors; preserve the map's connected routes for other Claims. | PASS |
+| CR-41 | Smugglers attempts to seize a Claim from Lair | Luxury Fence, Fleet, and adjacent Turf nodes are direct Lair neighbors; Side Business, Vice Den, and Secret Routes require following connected map paths. | PASS |
+
+## 6. Manual Review Record
+
+- 41/41 cases traced against the local V1.3 rules reference excerpts and current runtime procedures (22 original + 13 economy + 6 Claim Map topology).
 - Review type: same-session manual scenario trace and consistency review.
 - Not performed: automated code execution, independent external review, or live-play validation.
-- Historical core regression count remains 75/75; these 35 Crew-specific cases are a separate extension.
+- Historical core regression count remains 75/75; these 41 Crew-specific cases are a separate extension.
 - Any conflict between this summary and the locked Crew Sheet / rule text must be resolved in favor of the locked source, then reflected here.
 
-## 6. Runtime Documents
+## 7. Runtime Documents
 
 - [Crew Runtime Quick Reference](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md)
 - [Crew Creation Worksheet](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_CREATION_WORKSHEET.md)
