@@ -26,7 +26,7 @@
 2. 结算 Heat。
 3. 处理 Entanglements。
 4. 进入 Downtime。
-5. 恢复在规则明文规定 Downtime 开始时恢复的能力资源（例如 Whisper 的 Warded Special Armor）；不要将普通 Armor 与 Special Armor 的恢复时点混淆。
+5. 按核心 V1.3 恢复明确在 Downtime 开始时恢复的能力资源（例如 Whisper 的 Warded Special Armor）；普通 Armor / Heavy Armor 仍在下一次 Score 选择 Load 时恢复。另按已启用的 Deep Cuts Harm 模块，在 Downtime 开始时清除 PC 所有 1级伤害；这不等于治疗更高等级伤害，也不自动推进 Healing Clock。
 6. 建立本轮 PC 活动预算及已使用记录。
 7. 让玩家逐项选择 PC 活动；同时标记相关 L3 与世界行动为待处理，不抢先执行。
 
@@ -276,3 +276,9 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 - 记录项目方法、每次推进、遇到的阻力与角色变化。
 - 项目完成后立即兑现创伤状态与创伤格变化，并更新角色卡、Campaign State 与 XP/成长台账（若有 XP 变化）。
 - 创伤主动牵动不做每轮检查；只有玩家在叙事中主动让创伤造成有意义麻烦时，才按 Deep Cuts 运行手册记录 +1 XP（每 Session 最多一次）。
+
+### Deep Cuts 伤害与休整的边界
+
+- Downtime 开始时清除所有 1级伤害，是本 Campaign 已启用的 Harm 模块效果。
+- 不采用 Deep Cuts Downtime 模块中的“安全场所额外推进 Healing Clock 1格”、全体护甲在 Downtime 恢复、花 1 Coin 清除全部 Stress、以及其他整套恶棍阶段改动。
+- 2–4级 Harm 仍按本文件现有 Recover / Healing Clock 处理；伤害牵动与咬紧牙关按 [DEEP_CUTS_V1_RUNTIME.md](../../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §2 执行。
