@@ -20,8 +20,8 @@
 |---:|---|---|
 | 1 | Crew Type | 六选一；确认对应 Crew Sheet、XP Trigger、业务倾向、Crew Ability、专属升级与 Claim Map |
 | 2 | Reputation & Lair | 初始声望；巢穴地点、类型、出入口与实际条件 |
-| 3 | Hunting Grounds | 经营区域（通常约 3–4 个街区）；当前控制派系；选择支付/关系处理 |
-| 4 | Preferred Operation | 选择偏好业务；记录适用区域与准备奖励 |
+| 3 | 经营领域 | 按 Crew Type 记录 Hunting Grounds / Sacred Site / Market / Cargo Category；只有标准 Hunting Grounds 执行区域控制派系付费与 Status 处理 |
+| 4 | Preferred Operation / Category | 选择偏好活动或货物类别；不要把非 Hunting Grounds 领域误记为 Hunting Grounds |
 | 5 | Crew Special Ability | 选择一项起始组织能力；核对触发、效果、成本、次数与例外 |
 | 6 | Crew Upgrades | Crew Sheet 两项预选 + 玩家再选两项 = 四项起始升级；按 Cohort 创建规则处理 |
 | 7 | Upgrade Faction Changes | 一个受益派系、一个受损派系；结算 Status 与可选 Coin 调整 |
@@ -33,14 +33,14 @@
 
 ## 2. 六种 Crew Type 快速比较
 
-| 类型 | 核心业务倾向 | Hunting Grounds Preferred Operation |
-|---|---|---|
-| Assassins（刺客） | 暗杀、绑架、失踪、处理目标 | Accident / Disappearance / Murder / Ransom |
-| Bravos（勇士） | 武力、地盘、勒索、破坏 | Battle / Extortion / Sabotage / Smash & Grab |
-| Cult（邪教） | 奥术、仪式、神秘目标与崇拜 | Acquisition / Augury / Consecration / Sacrifice |
-| Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Sale / Supply / Show of Force / Socialize |
-| Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Arcane/Weird / Arms / Contraband / Passengers |
-| Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Burglary / Espionage / Robbery / Sabotage |
+| 类型 | 核心业务倾向 | 经营领域 | 偏好活动 / 类别 |
+|---|---|---|---|
+| Assassins（刺客） | 暗杀、绑架、失踪、处理目标 | Hunting Grounds | Accident / Disappearance / Murder / Ransom |
+| Bravos（勇士） | 武力、地盘、勒索、破坏 | Hunting Grounds | Battle / Extortion / Sabotage / Smash & Grab |
+| Cult（邪教） | 奥术、仪式、神秘目标与崇拜 | Sacred Site | Acquisition / Augury / Consecration / Sacrifice |
+| Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Market | Sale / Supply / Show of Force / Socialize |
+| Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Cargo Category | Arcane/Weird / Arms / Contraband / Passengers |
+| Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Market | Burglary / Espionage / Robbery / Sabotage |
 
 Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制 Crew 接其他类型的 Score。选择时比较：挣钱业务、行动风格（Ability/Upgrades）、城市痕迹（Reputation/Lair/Hunting Grounds）与 Claim Map 的长期发展。能力效果必须查实际卡面，不凭简介推测。
 
@@ -48,7 +48,9 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 
 ### 3.1 Hunting Grounds 控制派系
 
-先确定经营区域当前由哪个派系控制，再由玩家选择一项：
+本节只适用于 Assassins / Bravos 的标准 Hunting Grounds。Cult 的 Sacred Site、Hawkers / Shadows 的 Market、Smugglers 的 Cargo Category 不自动套用此区域付费规则。
+
+对标准 Hunting Grounds，先确定该区域当前由哪个派系控制，再由玩家选择一项：
 
 | 选择 | Coin 成本 | 对该派系 Status |
 |---|---:|---:|
@@ -74,6 +76,19 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 - 可按建团规则支付 Coin 调整关系强度；实际可选档位与成本在选择时对照 V1.3 原文确认。
 - Contact 与 PC 的私人关系、Contact 与 Crew 的组织关系分开记录；Crew 不自动继承 PC 的私人关系。
 
+## 3.3 六类 Crew 的起始领域与预设升级
+
+| Crew Type | 起始经营领域 | 两项预设升级 |
+|---|---|---|
+| Assassins | Hunting Grounds | Training: Insight；Training: Resolve |
+| Bravos | Hunting Grounds | Training: Prowess；Cohort：Gang / Thugs |
+| Cult | Sacred Site | Training: Resolve；Cohort：Gang / Adepts |
+| Hawkers | Market | Training: Resolve；Lair: Secure |
+| Smugglers | Cargo Category | Training: Prowess；Vehicle：Boat 或 Carriage |
+| Shadows | Market | Training: Prowess；Lair: Hidden |
+
+这两项属于 Crew Sheet 的起始预设升级；玩家仍需另选两项，总计四项起始升级。Bravos / Cult 的起始 Cohort 需按 Cohort 规则补齐其余字段。具体英文名称与效果以所选 V1.3 Crew Sheet 为准。
+
 ## 4. 建团起始状态
 
 标准起始基线（再按所选 Crew Sheet 明文核对）：
@@ -97,11 +112,11 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 
 ## 5. Hunting Grounds / Preferred Operation 奖励
 
-当且仅当这次 Score 同时满足：位于 Crew 自己的 Hunting Grounds，且业务类型符合所选 Preferred Operation，则：
+当且仅当 Score 同时满足：位于 Crew 自己的标准 Hunting Grounds，且业务类型符合所选 Preferred Operation，则：
 1. 与该 Score 准备相关的 Gather Information Rolls +1d；
 2. 获得一个免费的额外 Downtime Activity，且必须用于这次 Score 的准备。
 
-该活动不能挪去治疗、训练、沉溺 Vice 等无关事项；单独记录，不占通常活动预算，也不等同于支付 1 Coin / 1 Rep 购买额外活动。取得 Turf 后，按规则扩大 Hunting Grounds 区域和/或业务类型，并更新地图与区域控制派系。
+该活动不能挪去治疗、训练、沉溺 Vice 等无关事项；单独记录，不占通常活动预算，也不等同于支付 1 Coin / 1 Rep 购买额外活动。此奖励不自动适用于 Sacred Site、Market 或 Cargo Category。取得 Turf 后，Assassins / Bravos 按规则扩大 Hunting Grounds 区域和/或业务类型；其他类型按其领域规则处理。
 
 ## 6. Crew 经营与成长速查
 
