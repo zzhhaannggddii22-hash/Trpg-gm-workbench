@@ -604,7 +604,7 @@
 优先级按“能否增加不同类型的行动引擎”而非作品数量决定。
 
 - **优先补全文本核对**：The Hour of Chains、The Hour of Silk、Three Desperate Nights、Underground Maps & Passkeys、Darque's Ledger。
-- **优先补充实际游玩/设计复盘**：Gaddoc Rail、Charterhall University、Scurlock Manor、Spirit Warden Escape。
+- **优先补充实际游玩/设计复盘**：Charterhall University 已核对作者设计复盘与相关 Actual Play（仍未审读原始 Score PDF）；下一步重点补 Gaddoc Rail、Scurlock Manor、Spirit Warden Escape 的实际运行记录与玩家行动反馈。
 - **进一步研究长期结构**：Steelweaver's Rebellion、Broken Spire。
 - **待确认来源后再研究**：World of Blades。
 
