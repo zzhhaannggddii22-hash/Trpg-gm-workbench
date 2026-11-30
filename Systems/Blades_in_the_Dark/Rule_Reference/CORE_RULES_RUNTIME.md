@@ -5,7 +5,9 @@
 > 核心来源：用户提供《暗夜刀锋》中文版规则书 V1.3（英文原版版权页标注 2017 Digital Release v8.2）；中文 SRD 与官方 Full Player's Kit v8.2 用于补充交叉核验。  
 > 本文为原创运行摘要，不是规则书全文，也不替代 Campaign 锁定版本的原文。
 
-本文把常用规则整理成可触发执行的步骤。普通叙事不必逐项扫描；只有触发相应规则时才调用对应章节。
+本文把核心 V1.3 常用规则整理成可触发执行的步骤。普通叙事不必逐项扫描；只有触发相应规则时才调用对应章节。
+
+> **Campaign 覆盖提醒：**《灰烬与欠账》已启用 Deep Cuts v1.0 的部分模块。该 Campaign 的危险行动、伤害、创伤与负载运行以 [DEEP_CUTS_V1_RUNTIME.md](./DEEP_CUTS_V1_RUNTIME.md) 为准。本文 Action Roll / Resistance Roll、伤害固定惩罚与旧 Load 档位是 V1.3 基础规则参考，不得覆盖已启用模块；其他未启用 Deep Cuts 的 Campaign 仍按各自 Binding 执行。
 
 ---
 
