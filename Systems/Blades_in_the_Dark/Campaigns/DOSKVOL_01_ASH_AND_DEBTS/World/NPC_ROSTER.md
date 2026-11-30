@@ -1,6 +1,6 @@
 # NPC Roster｜战役人物名册
 
-> 本文件是本战役具名 NPC 的快速检索入口。长期人物卡放在 `CHARACTERS/`；场景路人不必建档。重要 NPC 的外在表演与反同质化规范见 [NPC_PERFORMANCE_RUNTIME.md](../NPC_PERFORMANCE_RUNTIME.md)。
+> 本文件是本战役具名 NPC 的快速检索入口。长期人物卡放在 `CHARACTERS/`；场景路人不必建档。重要 NPC 的外在表演与反同质化规范见 [NPC_PERFORMANCE_RUNTIME.md](./NPC_PERFORMANCE_RUNTIME.md)。
 
 ## 当前长期人物与候选成员
 

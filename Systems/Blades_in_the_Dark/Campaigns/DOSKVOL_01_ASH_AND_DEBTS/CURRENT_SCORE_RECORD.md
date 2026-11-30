@@ -1,7 +1,7 @@
 # Score Record｜维斯珀仓库失窃调查
 
 > 状态：**第一阶段已完成；第二阶段（调查格雷森）尚未开始。**
-> 本文件记录已确立事实与未知项；当前 Session 详见 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+> 本文件记录已确立事实与未知项；当前 Session 详见 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
 
 ## 委托与结算
 

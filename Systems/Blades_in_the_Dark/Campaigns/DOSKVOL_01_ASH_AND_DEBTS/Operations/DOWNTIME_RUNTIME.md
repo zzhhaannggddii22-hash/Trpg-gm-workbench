@@ -215,7 +215,7 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 1. 回读当前任务事实锚点与最新 Campaign State，确认当前任务是否已完成、失败、放弃，或仍有未解决阶段/承诺。
 2. **优先处理现有任务连续性。** 若当前 Score/委托仍有玩家认可的待办阶段，先基于现有事实准备该阶段的轻量 Scope；不要为了展示主动性而另造无关任务、覆盖当前目标或把未接受的后续方案当成既定计划。
 3. 若当前任务已关闭，扫描 PC 目标与关系、L3 伙伴自主行动、NPC/Faction 动态、债务与行动余波，判断是否自然产生新的 Score 机会。
-4. 发现值得追求的机会时，必须先读取系统级 [SCORE_DESIGN_SKILL.md](../../../SCORE_DESIGN_SKILL.md)，再结合战役 [SCORE_SEEDS.md](../SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](../SCORE_DESIGN_GUIDELINES.md) 与事实锚点完成准备。
+4. 发现值得追求的机会时，必须先读取系统级 [SCORE_DESIGN_SKILL.md](../../../SCORE_DESIGN_SKILL.md)，再结合战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点完成准备。
 5. 区分 GM-only 准备、角色可知信息与玩家已选择的目标。只向玩家呈现当前角色有资格察觉的机会、利益和风险；不替玩家接受委托、选择目标或决定行动方式。
 6. 若没有自然机会，明确允许本轮没有新 Score。不要机械生成任务，不要一次倾倒整个机会池。
 
@@ -223,7 +223,7 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 
 ## 13. 当前 Downtime 快照（执行后更新）
 
-> 当前快照依据最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](../SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)、[CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与 [CURRENT_SCORE_RECORD.md](../CURRENT_SCORE_RECORD.md)。若后续记录更新，以最新事实锚点为准。
+> 当前快照依据最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](../Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)、[CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与 [CURRENT_SCORE_RECORD.md](../CURRENT_SCORE_RECORD.md)。若后续记录更新，以最新事实锚点为准。
 
 - Score 03「维斯珀仓库失窃调查」第一阶段已完成；第二阶段（调查格雷森）尚未开始。第一阶段 Payoff 6 Coin 已按四名参与者平分：奥兰、罗文、薇拉、莉莎各得 1.5 Coin。
 - 无正式 Crew；不结算 Crew Rep、Crew Coin、Heat、Wanted 或 Entanglements，不创建个人替代轨道。

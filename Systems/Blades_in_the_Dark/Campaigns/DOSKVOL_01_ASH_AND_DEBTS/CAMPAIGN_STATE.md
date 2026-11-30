@@ -23,7 +23,7 @@
 - 住所：辉石区灰栎街17号，一幢小型两层联排住宅，附地下室、低矮阁楼与封闭小后院。
 - 居住条件体面舒适，但不是豪宅；无常住仆役、门房或护卫。
 - 房屋属于奥兰个人，不属于Crew，也不自动视为Lair。
-- 详细格局、环境与运行边界：[RESIDENCE_ORLAN.md](./RESIDENCE_ORLAN.md)。
+- 详细格局、环境与运行边界：[RESIDENCE_ORLAN.md](./World/RESIDENCE_ORLAN.md)。
 
 ## 玩家角色
 
@@ -144,7 +144,7 @@
 - 莉莎与薇拉、罗文已在本次讨论中初次正式见面。
 - 初步方向为 Transport / Route：薇拉倾向地面近身护卫；莉莎希望先查看射界、制高点与可移动观察位置；罗文负责厘清合同、费用和交接责任；奥兰负责协调与机动支援。所有分工均未锁定。
 - 现场踏勘、工资箱细节、车夫与出纳身份、两处交付点的人流/照明/视线、发薪具体时刻仍待确认。
-- 详细准备记录：[SCORE_02_FOUNDRY_PAYROLL_ESCORT.md](./SCORE_02_FOUNDRY_PAYROLL_ESCORT.md)。当前只是初步准备，尚未正式接受委托，未选 Load，未掷 Engagement Roll。
+- 详细准备记录：[SCORE_02_FOUNDRY_PAYROLL_ESCORT.md](./Operations/SCORE_02_FOUNDRY_PAYROLL_ESCORT.md)。当前只是初步准备，尚未正式接受委托，未选 Load，未掷 Engagement Roll。
 
 ### 莉莎打听｜尚无可靠委托
 - 莉莎向熟悉的枪匠与射击圈打听过，但目前听到的多是私人恩怨和没有明确报酬的临时邀约。她不愿把目标、付款方和风险都不清楚的流言当作正式工作介绍。
@@ -170,7 +170,7 @@
 - 奥兰明确不参与后续对袭击者的调查；已提醒其他三人避免把事情闹大或招致报复。其他人是否继续由他们自行决定，后续收入另行结算。
 - 本次 Score 不获得 XP（玩家明确决定）。
 - 本次 Downtime 两项活动原意为研究魔法并推进 Whisper Playbook 成长；玩家澄清并非训练 Attune。Training 不增加 Playbook XP，因此不记 Resolve XP，也不增加 Playbook XP。
-- XP：Whisper Playbook **2/8**；Insight、Prowess、Resolve 均为 **0/6**。本次 Score 不获得 XP，本轮 Downtime 也不直接增加 Playbook XP。详见 [XP_LEDGER.md](./XP_LEDGER.md)。
+- XP：Whisper Playbook **2/8**；Insight、Prowess、Resolve 均为 **0/6**。本次 Score 不获得 XP，本轮 Downtime 也不直接增加 Playbook XP。详见 [XP_LEDGER.md](./Sessions/XP_LEDGER.md)。
 - 当前状态：无 Harm；Stress 2/9；个人 Coin 4.1；本轮 Downtime 活动已用完。
 
 
@@ -208,7 +208,7 @@
 - **L3 伙伴：** 薇拉、罗文、莉莎均无已记录 Harm；本次 Score 结束后 Stress 按各自简化规则为 0/5。每人本轮最多 1 项正式 Downtime Activity，均尚未执行。伙伴之间及对奥兰的态度，待本轮 Downtime 结束时根据本次共同经历更新；能力评价、信任与继续合作意愿分开记录。
 - **当前可见的重要关系信息：** 奥兰已向三位伙伴说明宿敌燧石的身份与潜在关联风险；三人知道本案可能触及燧石的关系网，但没有证据表明燧石本人已经注意到奥兰。
 - **下一阶段：** Downtime 完成后，继续调查格雷森与 C-17，并准备维斯珀提出的假交接方案。当前未开始第二阶段 Score Prep。
-- **本次 Session 日志：** [SESSION_03_LOG_2026-11-30.md](./SESSION_03_LOG_2026-11-30.md)。
+- **本次 Session 日志：** [SESSION_03_LOG_2026-11-30.md](./Sessions/SESSION_03_LOG_2026-11-30.md)。
 - **当前任务事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。
 
 
@@ -226,7 +226,7 @@
 - 奥兰本轮正式活动余额：**0**。未进行 Recover、Indulge Vice 或 Training。
 - L3 伙伴活动与关系态度更新待处理；能力评价、信任和继续合作意愿分别判断。
 - 第二阶段仍未开始：后续调查格雷森、C-17，并在掌握情况后考虑假交接方案。
-- 最新 Session：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+- 最新 Session：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
 
 
 ## 最新状态覆盖｜2026-11-30 · Downtime 完成《风暴的本质》
@@ -240,7 +240,7 @@
 - 本项目完成不自动授予新能力、仪式、Action Rating 或 XP。
 - 奥兰本轮三项活动已全部使用；未进行 Recover、Indulge Vice 或 Training。
 - L3 伙伴各自一项活动及本轮关系态度更新仍待处理；本轮 Downtime 尚未正式收束。
-- 最新 Session：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+- 最新 Session：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
 
 
 ## 长期项目成果标准｜2026-11-30
@@ -267,4 +267,4 @@
 - 薇拉、罗文、莉莎各自最多一项正式 Downtime Activity 尚待处理；本轮关系态度更新也尚未完成。收束时分别评估能力评价、信任与继续合作意愿，不自动同步。
 - 《风场感知》仍只是可选研究构想，未开始、未建立项目钟。
 - 下一阶段方向仍为调查格雷森与 C-17，并在掌握情况后考虑假交接；第二阶段 Score 尚未开始。不得自动进入 Score。
-- 最新完整过程日志：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+- 最新完整过程日志：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
