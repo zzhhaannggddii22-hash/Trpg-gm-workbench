@@ -99,7 +99,7 @@
 - 运输方式、路线、时间与信息泄露点（如适用）：
 - 已存在的 Clocks（名称、当前进度、填满后果）：
 - 需要的资产 / Cohort / 特殊能力规则：
-- 每名 PC 负载档位、拟携带装备与 Load 计算（以 [标准物品与 Load 速查](../../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 为准；Playbook 专属物品回查人物卡）：
+- 每名 PC 负载风格（显眼6 / 谨慎4）、预选重物、拟携带装备与 Load 计算（以 [标准物品与 Load 速查](../../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 和 [Deep Cuts 运行手册](../../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 为准；Playbook 专属物品回查人物卡）：
 - 需要回查的原书页码或 Rule ID：
 - Engagement 前仍缺少的事实：
 - Scope 尺度：紧凑型 / 标准型 / 复杂型（按局势复杂度选择）：
@@ -151,4 +151,4 @@
 
 ## 9. 装备检索固定入口
 
-Score Setup 选择 Load 时，使用系统级单一参考表 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)。该文件包含完整 Standard Items、Load 档位、Coin 携带和 Armor Loadout 规则；不在战役模板中复制第二份表，也不凭 GM 记忆临时重写。Playbook 专属物品则从当前 PC 的角色卡读取。
+Score Setup 选择 Load 时，使用 [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 核对标准物品、护甲与 Coin 的 Load 数值，并按 [DEEP_CUTS_V1_RUNTIME.md](../../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 选择显眼6 / 谨慎4。显眼必须预选重物；谨慎不能携带重物。Playbook 专属物品从当前 PC 的角色卡读取。
