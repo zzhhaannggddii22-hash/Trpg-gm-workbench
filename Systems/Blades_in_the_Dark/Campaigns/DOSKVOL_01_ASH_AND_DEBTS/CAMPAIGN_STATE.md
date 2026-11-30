@@ -36,7 +36,7 @@
 | Healing Clock | 0/4；Level 1「肋部挫伤」已治疗移除 |
 | 个人现金 | **3.7 Coin**（维斯珀调查后续阶段分账 +0.9） |
 | Attribute XP | Insight 0/6；Prowess 0/6；Resolve 0/6（均已确认） |
-| Whisper Playbook XP | **6/8（暂按续接值运行）**；最近一次用户明确确认值为 4/8，后续 +2 待核对，详见 XP Ledger |
+| Whisper Playbook XP | **6/8**；新增 +2 已确认来自 Downtime 阶段投入 Downtime 时间，详见 XP Ledger |
 | 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency 已建立 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
@@ -333,7 +333,7 @@
 > 本节为后续 Score 收束前的历史状态；较早的 Downtime 快照与过程记录保留为历史，不再覆盖最新状态。
 
 - **当前阶段：Free Play。** 维斯珀仓库调查后续阶段已完成并由玩家关闭；目前没有进行中的 Score。
-- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP 暂按 **6/8**（后续 +2 待玩家核对）。上轮 Downtime 已收束；当前没有待结算的 Downtime 活动。
+- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**（新增 +2 来自 Downtime 阶段投入 Downtime 时间）。上轮 Downtime 已收束；当前没有待结算的 Downtime 活动。
 - **《风暴的本质》：** 项目 8/8，已完成。成果仅为专注时察觉 Tempest 发动过程中的环境扰动顺序；没有主动区域感知、空气操纵或追踪移动物体能力。
 - **L3 伙伴活动：** 薇拉的夜市小酒馆牌骰局已完成；罗文的私人沙龙/商业晚宴与个人形象维护已完成；莉莎的射击场训练、枪械校准与技术交流已完成。没有新增资源、伤害、压力变化、债务或能力提升。
 - **关系：** 三人对奥兰及彼此的本轮暂时判断已记录在人物卡与 [NPC_RELATIONSHIP_NETWORK.md](./World/NPC_RELATIONSHIP_NETWORK.md)。仍是合作候选，均未正式加入 Crew。
@@ -347,7 +347,7 @@
 > 本节为当前运行快照，覆盖此前“维斯珀第二阶段尚未开始”及“Crew 尚未讨论建立”的旧状态。历史记录保留，不再作为当前状态读取。
 
 - **当前阶段：Free Play。** 维斯珀仓库失窃调查后续阶段已经完成；玩家明确不再承接后续调查，剩余事项交由维斯珀自行处理。当前没有进行中的 Score，也不自动生成后续任务。
-- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Attribute XP 三轨均为 0/6；Whisper Playbook XP 暂按 **6/8** 运行，后续 +2 的归因待玩家核对。
+- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Attribute XP 三轨均为 0/6；Whisper Playbook XP **6/8**；新增 +2 已确认来自 Downtime 阶段投入 Downtime 时间。
 - **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
 - **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
