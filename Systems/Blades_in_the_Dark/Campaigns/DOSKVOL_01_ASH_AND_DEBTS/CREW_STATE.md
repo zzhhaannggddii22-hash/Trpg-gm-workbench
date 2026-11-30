@@ -87,7 +87,7 @@ Agency Crew XP Trigger 已锁定，见 Operations/AGENCY_CREW_TYPE.md 第 6 节�
 
 ## 7. 激活规则
 
-在 Hunting Grounds 范围完成确认前，状态保持 SETUP_IN_PROGRESS：
+在 Hunting Grounds 范围与 Agency Crew XP Trigger 完成确认前，状态保持 SETUP_IN_PROGRESS：
 - 不推进 Crew XP、Crew Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime。
 - 不将个人资产并入 Crew。
-- 已确认的创建选择、XP Trigger 与 Status 方案保留；激活时只需补齐区域边界并进行一次账目验收，不重新选择已锁定项目。
+- 已确认的创建选择与 Status 方案保留；XP Trigger 需经玩家确认，激活时补齐区域边界并进行一次账目验收，不重新选择其他已锁定项目。
