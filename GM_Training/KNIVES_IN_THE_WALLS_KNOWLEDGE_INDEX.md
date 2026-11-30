@@ -31,7 +31,7 @@
 | Deathlands | Fallen Crown | 8–13 | The Deadhead Line 14；The Drowned Reach 18；The Petrified Palace 22；The Salvager's Reckoning 26；The Sunken Sanctum 30 |
 | Deathlands | The Lost District | 34–39 | Old Aqueduct Tower 40；Ashmark Close 44；Cinderfen Works 48；Deadlight Spire 52；Devera Hall 56；Dunvil Plantation 60；Vesper Cathedral 64 |
 | Doskvol | Coalridge | 70–79 | Billhooks' Slaughterhouse & Lair 80；The Coalridge Crucible 84；Dunton Ironworks: Foundry 88；Dunvil's Number One Shaft 92；Garrison North Cantonment 96；The Lucky Drift 100；The Old Forge Tavern 104；The Old Rail Yard 108；The Sallies' Firehouse 112；Beckridge Hospital 116 |
-| Doskvol | Crow's Foot | 120–129 | 区域场景目录见原 PDF 第 2 页及章节正文；区域资料从 120 页开始 |
+| Doskvol | Crow's Foot | 120–129 | Bluecoat Precinct 130；The Crow's Nest 134；Lampblack Lair 138；The Leaky Bucket 142；Red Sashes Lair 146；Tangletown 150 |
 | Doskvol | Docks | 154–163 | Bloodletters 164；Docker's Guild Hall 168；IES Paragon 172；Kent Warehouse Rows 176；North Hook Company 180；Rack & Pinion 184；Rye's Menagerie Yard 188；Saltford's Private Bank 192；Widow's Wake 196 |
 | Doskvol | Silkshore | 200–209 | The Red Lamp 226；Spark Grounds 230；The Thorns at Fogcrest 234；其余场景见原 PDF 第 2 页目录及章节正文 |
 
