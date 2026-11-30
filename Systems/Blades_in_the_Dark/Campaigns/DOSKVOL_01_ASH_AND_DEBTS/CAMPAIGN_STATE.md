@@ -74,7 +74,7 @@
 | 核心成员候选 | 薇拉（L3 候选）、罗文·赛尔（试合作候选）、莉莎·芬（待合作试用）；均未正式加入 |
 | Crew Type / Name / Tier / Hold / Rep | Agency / 名称待定 / 预定 Tier 0 / Strong / Rep 0；待激活 |
 | Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair、商业区 Hunting Grounds 与四项起始升级已选；细节待补齐 |
-| Crew Coin / Vault / Heat / Wanted | 建团预算方案：2 Coin 起始资金支付 2 Coin 给 Cyphers 后余 0；Vault 容量 4；正式激活前不启用账本 |
+| Crew Coin / Vault / Heat / Wanted | 建团预算方案：起始 2 Coin 中已预留 2 Coin 给 Cyphers，激活时结算后余 0；Vault 容量 4；正式激活前不启用账本 |
 
 ## 活跃人物
 
@@ -279,7 +279,7 @@
 - 奥兰个人 Stash：**0 Stash 已确认**；第一阶段目标累计积攒并投入 6 Stash。
 - 本战役 Stash 兑换约定：**4 Coin 转为 1 Stash**。
 - 个人 Coin、Crew Coin、个人 Stash、已投资个人资产必须分开记录；不得将同一笔价值重复计入多个账目。
-- Agency 创建中但尚未激活：当前不启用 Crew Coin / Vault / Crew 资产账本；建团预算方案为起始 2 Coin 支付 2 Coin 后余额 0。
+- Agency 创建中但尚未激活：当前不启用 Crew Coin / Vault / Crew 资产账本；建团预算方案为起始 2 Coin 中预留 2 Coin 给 Cyphers，激活时结算后余额 0。
 - 第一阶段目标及三个叙事小目标、阶段完成效果、产业与未来 Crew 的关系，详见 [奥兰角色卡｜个人资产与经济独立目标](./CHARACTERS/ORLAN_PANDREN.md)。
 - 第一阶段产业的目标是覆盖奥兰当前生活开销，使其能够停止依赖家族供给；不产生固定 Downtime Coin 收入，也不提供可常规积攒的净盈余。
 
@@ -360,6 +360,6 @@
 - Agency：SETUP_IN_PROGRESS。选项为 Agency / Investigation / Professional / Charhollow / No Traces / Insight Training / Documents Quality / Public Office / Client Registry / 洛克 Favorite Contact。
 - Hunting Grounds：商业区概念区域已选，Nightmarket 仅为候选映射，具体 District 与街区边界未确认。
 - 派系 Status 创建方案：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
-- 建团预算：起始 2 Coin，支付 Cyphers 2 Coin 后余额 0；Vault 容量 4。未激活 Crew 账本。
+- 建团预算：起始 2 Coin，已选择激活时支付 Cyphers 2 Coin，结算后余额 0；Vault 容量 4。未激活 Crew 账本。
 - 维斯珀调查已关闭，后续净收益 3.6 Coin，四人各分 0.9；奥兰个人 Coin 3.7、Stress 0/9、Playbook XP 6/8。
 - XP 的 +2 新增来源明细未恢复；保留余额，待补证，不猜测触发。
