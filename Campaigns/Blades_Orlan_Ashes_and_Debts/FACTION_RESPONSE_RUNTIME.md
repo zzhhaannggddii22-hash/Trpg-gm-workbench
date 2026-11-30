@@ -37,10 +37,9 @@ CLASH 的公开说明确认了几个设计要点：选择与当前局势相关�
 本战役不采用的默认结构：
 - 不建立固定的 3–5 个活跃派系名单并定期轮转；
 - 不要求每个 Score 后完整执行一次 Faction Turn；
-- 不把 CLASH 的行动目录、资产规则、骰池或淘汰机制视为本战役已采用的规则；
-- 不在尚未取得并逐条核验完整 PDF 前，声称已确认其全部规则细节。
+- 不把 CLASH 的行动目录、资产规则、骰池或淘汰机制视为本战役已采用的规则。
 
-因此，本文件是一套独立的 Campaign Table Adaptation。它借鉴 CLASH 的“派系主动行动—局势变化—玩家内容”结构，但以事件触发取代固定轮次。
+完整 PDF 已于 2026-11-30 核验。具体原文规则、逐项评估与来源边界见 [CLASH_SOURCE_REVIEW.md](./CLASH_SOURCE_REVIEW.md)。因此，本文件仍是一套独立的 Campaign Table Adaptation：借鉴 CLASH 的派系行动可行性、后果方向与呈现入口，但以事件触发取代固定轮次。
 
 ## 2. 何时启动派系响应检查
 
@@ -264,15 +263,15 @@ CLASH 的公开说明确认了几个设计要点：选择与当前局势相关�
 
 ## 12. 来源与研究边界
 
+- CLASH 完整 PDF 已核验：私人源文件位于 `personal-context-archive/TRPG/SYSTEMS/Blades_in_the_Dark/CLASH Supplement [HIGH DEFINITION].pdf`；本仓库的逐项研究与适配摘要见 [CLASH_SOURCE_REVIEW.md](./CLASH_SOURCE_REVIEW.md)。
+- 原文核验覆盖 Faction Turn、Tier 对应 Stress Clock、行动顺序与次数、资产部署和耗竭、骰池上限、Overextend、Faction Roll 结果与六项后果、Clash / Development 行动、Faction Defeat、Fiction 提醒、Player Interference、Manifesting Turns 和示例。
 - CLASH 原始页面：https://gaa-txt.itch.io/clash
-  - 页面确认其新增 Faction Turn、活跃派系、Clash / Development 行动、使用派系资产、失败后果，以及将结果转化为传闻和玩家机会。
-  - 作者评论说明 RAW 可在 Score 结束后推进，或在玩家即将进入 Downtime 时推进；作者也明确允许根据桌面节奏调整。
-  - 本轮未取得完整 PDF，因此本文件不声称已逐条核对其具体行动表、资产规则、骰池、后果表和全部示例。
 - Blades in the Dark 官方 Faction Game：https://bladesinthedark.com/faction-game
   - Faction Tier / Hold、Status、Claims 等仍以原规则为准。
 - 本文件中的事件触发程序、行动者检查问题、呈现强度、意外分类和验收标准，均为本战役独立整理的 GM 工作方法，不是 CLASH 原文规则。
 
 ## 13. 版本记录
 
+- **v0.3｜2026-11-30：** 完整核验 CLASH 两页 PDF；将原文逐项规则与本战役适配评估独立整理至 `CLASH_SOURCE_REVIEW.md`；更新来源状态与运行时引用，不启用 CLASH 的新增数值系统。
 - **v0.2｜2026-11-30：** 增加场景验收测试，覆盖无关势力、信息边界、玩家介入、失败尺度、Crew 未成立及玩家主动搁置线索等关键边界。
 - **v0.1｜2026-11-30：** 建立事件驱动的派系响应程序；明确不采用固定轮次、全城模拟或新增派系数值系统；保留现有 V1.3 规则为唯一数值结算依据。
