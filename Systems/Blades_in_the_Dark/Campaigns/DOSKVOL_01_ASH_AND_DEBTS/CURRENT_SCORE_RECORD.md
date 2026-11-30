@@ -1,9 +1,11 @@
 # Score Record｜维斯珀仓库失窃调查
 
 > 状态：**维斯珀仓库调查已关闭；玩家明确不再承接后续，剩余事项交由维斯珀自行处理。**
-> 本文件记录已确立事实与未知项；当前 Session 详见 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+> 本文件记录已确立事实与未知项；最新收束记录详见 [SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](./Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)；第一阶段过程见 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
 
 ## 委托与结算
+
+> 下文第一阶段事实与第二阶段原计划均保留为历史记录；本文件末尾的“后续阶段收束记录”覆盖原计划状态。
 
 - 委托人：埃德蒙·维斯珀（Edmund Vesper）。
 - 机构：维斯珀精密贸易行。
