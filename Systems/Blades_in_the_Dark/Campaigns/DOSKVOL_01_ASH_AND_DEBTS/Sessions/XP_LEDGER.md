@@ -11,7 +11,7 @@
 | Insight | 历史值待核对 | 6 | 未知历史进度 |
 | Prowess | 历史值待核对 | 6 | 未知历史进度 |
 | Resolve | 0 | 6 | 已确认 |
-| Whisper Playbook | 3 | 8 | 已知：3/8 |
+| Whisper Playbook | 4 | 8 | 已知：4/8 |
 
 ### 轨道规则
 - Insight XP 推进行动组：Hunt、Study、Survey。
@@ -49,7 +49,7 @@
 
 ## 4. 当前确认结算
 
-- Whisper Playbook XP：**3/8**。维斯珀仓库调查第一阶段使用 Tempest 应对挑战，+1 XP。
+- Whisper Playbook XP：**4/8**。维斯珀仓库调查第一阶段使用 Tempest 应对挑战 +1；本轮第 4 项 Downtime Activity 训练 Whisper Playbook +1。
 - Resolve XP：**0/6**。玩家确认所有 Attribute XP 轨道此前均为 0；本轮两项 Downtime 原意为推进 Playbook 成长，不能记作 Resolve Training XP，因此撤销先前误记。
 - Insight XP：历史值待核对。
 - Prowess XP：历史值待核对。
@@ -68,7 +68,7 @@
 ## 最新结算｜2026-11-30 维斯珀仓库调查
 
 - Score 中奥兰使用 Tempest 奥术力量应对挑战，满足 Whisper Playbook Trigger：+1 Playbook XP。
-- Whisper Playbook：**3/8**。
+- Whisper Playbook：**3/8**（此处为 Score 结算后的历史值；之后本轮 Training 的 +1 见最新覆盖）。
 - 没有 Desperate Action Roll；Attribute XP 无新增。
 - 两项 Downtime 研究活动推进《风暴的本质》项目钟，不属于 Training，不增加 Attribute XP 或 Playbook XP。
 
@@ -87,3 +87,21 @@
 Deep Cuts 的伤害牵动与创伤叙事牵动原文均记为“+1 XP”，没有指定 Attribute 组；本 Campaign 将其作为角色扮演/Playbook 触发，默认记入 **Whisper Playbook XP**。严峻威胁骰则按所用 Action 对应的 Attribute XP 轨道记账。若未来出现特殊能力或扩展条款明确指定其他轨道，以明确条款为准。
 
 本适配只规定未来新增 XP 的归属，不追溯补发此前尚未采用该模块时的 XP，也不改变当前任何 XP 余额。
+
+
+## 最新状态覆盖｜2026-11-30 · Downtime 收束
+
+> 本节覆盖上文较早的当前余额与活动快照；历史 XP 来源仍保留。
+
+| 轨道 | 当前 XP | 满轨阈值 | 状态 |
+|---|---:|---:|---|
+| Insight | 历史值待核对 | 6 | 未知历史进度 |
+| Prowess | 历史值待核对 | 6 | 未知历史进度 |
+| Resolve | 0 | 6 | 已确认 |
+| Whisper Playbook | **4** | 8 | **4/8** |
+
+- 本轮第 4 项 Downtime Activity 为 Training，训练目标明确为 **Whisper Playbook**，获得 +1 Playbook XP。
+- Whisper Playbook XP：Score 结算后 3/8 → Training +1 → **4/8**。
+- 没有 Desperate Action Roll；没有新增 Attribute XP。研究项目推进不产生 XP。
+- 奥兰四项正式 Downtime Activity 全部使用；其中前三项推进并完成《风暴的本质》，第 4 项用于 Playbook Training。
+- 当前 PC 资源与阶段：Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin 3.6；当前阶段 Free Play。
