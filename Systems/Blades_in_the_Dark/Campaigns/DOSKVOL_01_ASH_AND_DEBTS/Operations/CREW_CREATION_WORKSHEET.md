@@ -21,6 +21,7 @@
 - [ ] Hawkers
 - [ ] Smugglers
 - [ ] Shadows
+- [x] Agency（Campaign Custom；详见 [AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)）
 
 记录：
 - 该类型的业务定位：
@@ -42,6 +43,7 @@
 按 Crew Type 只填写对应领域，不要把所有组织都记为 Hunting Grounds：
 
 - [ ] Hunting Grounds（Assassins / Bravos）：地区与约 3–4 个街区：
+- [x] Hunting Grounds（Agency Custom）：商业区概念范围；具体 District 与 3–4 个街区待定，Cyphers 为控制派系，支付 2 Coin 获得 +1 Status
 - [ ] Sacred Site（Cult）：圣地地点、性质与可用条件：
 - [ ] Market（Hawkers / Shadows）：市场地点、货物/服务与经营网络：
 - [ ] Cargo Category（Smugglers）：偏好货物类别与运输业务范围：
@@ -82,6 +84,7 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 | Hawkers | Training: Resolve | Lair: Secure |
 | Smugglers | Training: Prowess | Vehicle：Boat 或 Carriage |
 | Shadows | Training: Prowess | Lair: Hidden |
+| Agency（Custom） | Insight Training | Documents Quality |
 
 预设升级计入四项起始升级总数；不得把同伙、载具或巢穴升级遗漏，也不得把它们当作四项之外的额外赠品。若有 Cohort，继续补齐 Cohort 的 Edges / Flaws 与其他必要字段。
 
@@ -157,3 +160,18 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 - 建立少量真正相关的 NPC。
 - 根据已建立的利益冲突生成机会，而不是按 Crew Type 套固定剧情。
 - 完成 Campaign Preflight；若仍有关键规则或状态缺口，标记 READY_WITH_LIMITS 或 BLOCKED。
+
+
+## 12. 当前 Campaign 预填｜Agency（2026-11-30）
+
+已确认选择与当前状态统一记录于 [CREW_STATE.md](../CREW_STATE.md)。
+
+- Crew Type：Agency（自定义）；Preferred Operation：Investigation。
+- Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
+- Hunting Grounds：商业区概念范围；Cyphers 控制；已选支付 2 Coin 获得 +1 Status；具体街区边界待定。
+- Special Ability：No Traces。
+- 四项升级：Insight Training、Documents Quality、Public Office、Client Registry。
+- Favorite Contact：洛克（Lord Scurlock）。
+- 派系关系：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
+- 起始资金：2 Crew Coin − 2 Coin（Hunting Grounds）= 0；Vault 容量 4。与 PC 个人资产分账。
+- 当前状态：SETUP_IN_PROGRESS，尚未激活。未决项目见 Crew State 第 6 节。
