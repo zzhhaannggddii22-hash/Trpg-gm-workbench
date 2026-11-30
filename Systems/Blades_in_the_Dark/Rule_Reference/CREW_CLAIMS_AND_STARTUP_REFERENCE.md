@@ -27,8 +27,8 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
    - Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系 Status 规则；按对应 Crew Sheet 与具体地点事实记录。
 4. **Preferred Operation / Category**：从对应 Crew Sheet 的偏好活动列表中选择一项。Smugglers 选择偏好 Cargo Category；其他类型选择偏好 Operation。
 5. **Special Ability**：从 Crew Sheet 选择一项起始 Crew Ability。
-6. **Crew Upgrades**：Crew Type 已预选两项，玩家再选择两项，总计四项起始升级。若选择 Cohort，按 Cohort 创建程序补齐。
-7. **Upgrade Faction Changes**：GM 确定两个受影响派系：
+6. **Crew Upgrades**：Crew Type 已预设两项，玩家再额外选择两项，总计四项起始升级。若选择 Cohort，按 Cohort 创建程序补齐。
+7. **Upgrade Faction Changes**：针对玩家额外选择的两项升级，GM 确定受影响派系：
    - 一个派系帮助组织取得升级：+1 Status；可支付 1 Coin 提高为 +2。
    - 一个派系因升级利益受损：-2 Status；可支付 1 Coin 降低为 -1。
 8. **Favorite Contact**：从组织联系人中选一名亲近密友、长期盟友或犯罪伙伴。确定一个与联系人友好的派系（+1 Status）与一个敌对派系（-1 Status）；玩家还可选择这些派系是否会更关注该联系人，若是则关系改为 +2 / -2。此项是关注程度选择，不支付 Coin。
