@@ -204,7 +204,7 @@
 
 - **当前阶段：Downtime 初始化完成，活动尚未执行。** 本次仓库调查第一阶段作为 Score 03 结算；任务现场已离开，第一阶段汇报已完成，维斯珀支付 6 Coin。晚间聚餐属于 Free Play，不代替 Downtime。
 - **Score 03 Payoff：** 6 Coin 已收取；分配尚未由玩家决定。记录为未分配的本次合作收入，不计入奥兰个人 Coin，也不虚构 Crew Vault。罗文在会面中接收并整理了文件与信封，但未确立他个人占有这笔钱。
-- **Heat / Entanglements：** 正式 Crew 尚未成立，当前没有 Crew Heat、Wanted 或 Entanglement 账本；本轮不创建个人替代轨道，也不凭空生成数值或事件。若后续正式建立 Crew，再按规则接入团队账本。
+- **Heat / Entanglements：** Agency 创建方案已进入 SETUP_IN_PROGRESS，但 Crew 尚未激活；当前没有有效 Crew Heat、Wanted 或 Entanglement 账本。本轮不创建个人替代轨道，也不凭空生成数值或事件。正式激活后再按规则接入团队账本。
 - **奥兰：** Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin 3.6；Whisper Playbook XP 2/8。当前 PC Downtime Activity 预算 2 项，已使用 0，剩余 2。
 - **奥兰长期项目：**《风暴的本质》4/8，保持进行中；尚未选择本轮是否推进。
 - **L3 伙伴：** 薇拉、罗文、莉莎均无已记录 Harm；本次 Score 结束后 Stress 按各自简化规则为 0/5。每人本轮最多 1 项正式 Downtime Activity，均尚未执行。伙伴之间及对奥兰的态度，待本轮 Downtime 结束时根据本次共同经历更新；能力评价、信任与继续合作意愿分开记录。
