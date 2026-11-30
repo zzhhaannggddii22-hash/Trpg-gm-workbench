@@ -1,12 +1,12 @@
 # Campaign State｜当前状态
 
-> 当前状态：ACTIVE / Free Play。维斯珀仓库调查已由玩家正式关闭；Agency 自定义 Crew 的创建方案已确定主要项目，仍在补齐经营区域细节，尚未激活 Crew 级账本。
+> 当前状态：ACTIVE / Free Play。维斯珀仓库调查已关闭；Agency 已正式建立并启用 Crew 账本。当前没有进行中的 Score。
 
 ## 城市基线
 
 - 城市：多斯科沃（Doskvol）。
 - 默认世界背景：核心规则书 V1.3 所述的工业、阶级、帮派、幽灵与神秘力量交织的城市。
-- 当前地区：以奥兰当前工作与实际场景为准。Agency 创建方案已选 Charhollow 为 Lair 区域、商业区为 Hunting Grounds 概念范围；Nightmarket（夜市）是最符合描述的候选 District，尚待确认，精确街区边界待定，Crew 尚未激活。
+- 当前地区：以奥兰当前工作与实际场景为准。Agency Lair District 为 Charhollow；Hunting Grounds 已确认在 Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区，由 Cyphers 局部控制。
 - **战役时间基准：Suran（月），春季。** 以 Suran 作为战役开局月份；开场天气明确为下雨。
 - 不追踪精确日号或逐日历法。时间按场景、行动耗时、旅程与重要事件作宽松、连续的叙事推进；只在规则裁定或剧情确实需要时确定具体经过时间，不用现实日期替代游戏内日期。
 - 当前城市事件与流言：未抽取；流言不自动视为事实。
@@ -37,7 +37,7 @@
 | 个人现金 | **3.7 Coin**（维斯珀调查后续阶段分账 +0.9） |
 | Attribute XP | Insight 0/6；Prowess 0/6；Resolve 0/6（均已确认） |
 | Whisper Playbook XP | **6/8（暂按续接值运行）**；最近一次用户明确确认值为 4/8，后续 +2 待核对，详见 XP Ledger |
-| 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency 创建方案待最后细节确认 |
+| 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency 已建立 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
 
@@ -69,11 +69,11 @@
 
 | 字段 | 状态 |
 |---|---|
-| 正式 Crew | Agency 创建中；尚未激活 |
-| 当前工作方式 | 奥兰以独立行动者身份接活；合作伙伴按实际加入情况参与 |
+| 正式 Crew | Agency（已激活） |
+| 当前工作方式 | Agency Crew 已建立；具体 Score 与人员参与按玩家决定 |
 | 核心成员候选 | 薇拉（L3 候选）、罗文·赛尔（试合作候选）、莉莎·芬（待合作试用）；均未正式加入 |
-| Crew Type / Name / Tier / Hold / Rep | Agency / 名称待定 / 预定 Tier 0 / Strong / Rep 0；待激活 |
-| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair、商业区 Hunting Grounds 与四项起始升级已选；细节待补齐 |
+| Crew Type / Name / Tier / Hold / Rep | Agency / 工作名称 Agency / Tier 0 / Strong / Rep 0 |
+| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair（建筑待取得）；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds；Claims 0；四项升级已激活 |
 | Crew Coin / Vault / Heat / Wanted | 建团预算方案：起始 2 Coin 中已预留 2 Coin 给 Cyphers，激活时结算后余 0；Vault 容量 4；正式激活前不启用账本 |
 
 ## 活跃人物
@@ -363,3 +363,12 @@
 - 建团预算：起始 2 Coin，已选择激活时支付 Cyphers 2 Coin，结算后余额 0；Vault 容量 4。未激活 Crew 账本。
 - 维斯珀调查已关闭，后续净收益 3.6 Coin，四人各分 0.9；奥兰个人 Coin 3.7、Stress 0/9、Playbook XP 6/8。
 - XP 的 +2 新增来源明细未恢复；保留余额，待补证，不猜测触发。
+
+
+## Agency 激活记录｜2026-11-30
+
+- Agency 已正式激活；工作名称暂用 Agency，正式名称可在游戏中决定。
+- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；与 Cyphers 的局部活动范围相邻。此为此前已确认的选址，不是 Nightmarket。
+- Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
+- Crew Coin：起始 2 Coin 支付 2 Coin 给 Cyphers 后余额 0；Vault 容量 4。奥兰个人 Coin 3.7 独立不变。
+- Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
