@@ -192,9 +192,9 @@ Cohort 是 Gang 或 Expert，不等于核心 PC/L3 伙伴。
 - 创建时选择 1–2 个 Edges，并选择相同数量 Flaws；按实际行为体现，不自动换算为通用骰池加成。
 - **先核对 Type 是否匹配任务**：匹配时使用 Cohort Quality；不匹配时 Quality 视为 0。Gang 的 Type 从五类中选；Expert 记录具体专长领域。若有第二 Type，必须确实购买对应 Upgrade。
 - **独立派遣**：Cohort 自行完成目标时，以适用的 Quality 作 Fortune Roll；结果结合目标难度、对手质量/规模与虚构判断成败及代价。不要把 Fortune Roll 的 1–3 / 4–5 / 6 / Critical 直接当成自动成功等级，必须解释结果对当前目标的意义。
-- **PC 指挥**：PC 以 Command 进行 Action Roll；按 Position / Effect 与后果处理，不把 Cohort 当作自动成功的额外骰池。
-- **PC 与 Cohort 并肩行动**：PC 掷对应 Action；Cohort 按其 Quality 参与 Group Action。对手的质量与规模、双方处境会影响 Position / Effect。
-- Cohort 不能脱离虚构限制：任务超出其能力、Type 不匹配、规模不足或环境不利时，反映在骰池、Position、Effect 或可行性上；不以“派出去”自动获得一次成功。
+- **PC 指挥**：PC 以 Command 进行 Threat Dice；按预先说明的行动效果与威胁处理，不把 Cohort 当作自动成功的额外骰池。
+- **PC 与 Cohort 并肩行动**：PC 以对应 Action 掷 Threat Dice；Cohort 按其 Quality 与实际参与方式提供协助、掩护或同步支持。对手质量、规模与双方处境决定威胁内容和严重程度。
+- Cohort 不能脱离虚构限制：任务超出其能力、Type 不匹配、规模不足或环境不利时，反映在其可提供的支援、威胁数量/严重程度或可行性上；不以“派出去”自动获得一次成功。
 - Cohort Harm：Weakened（Effect 降低）→ Impaired（Quality -1）→ Broken（不能行动）→ Dead（摧毁）。
 - Downtime 中 Cohort 通常自动恢复 1 级 Harm；PC 花 1 项 Downtime Activity 帮助时可恢复 2 级。
 - 被摧毁的 Cohort 可替换：支付 Crew Tier + 2 Coin，并花 2 项 Downtime Activities 招募。
