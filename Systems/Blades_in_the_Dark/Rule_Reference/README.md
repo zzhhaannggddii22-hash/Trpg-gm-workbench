@@ -71,4 +71,4 @@
 - [CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md](./CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)：Crew Ability、Upgrade、Cohort、Claim 的交互审计与结算顺序。
 - [CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md](./CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)：六类 Crew Claim Map 的拓扑、路线、收益与主持负担分析。
 - [CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md](./CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)：六类 Crew 前两次 Claim、Rep/Coin 账目、Tier 0 → Tier 1 与单人账户分配模拟。
-- [../Testing/CREW_RUNTIME_REGRESSION.md](../Testing/CREW_RUNTIME_REGRESSION.md)：35 项 Crew 经营领域、Cohort、Claim 与经济专项人工场景检查。
+- [../Testing/CREW_RUNTIME_REGRESSION.md](../Testing/CREW_RUNTIME_REGRESSION.md)：41 项 Crew 经营领域、Cohort、Claim 与经济专项人工场景检查。
