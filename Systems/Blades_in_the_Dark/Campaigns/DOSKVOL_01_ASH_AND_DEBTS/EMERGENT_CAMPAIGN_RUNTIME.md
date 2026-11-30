@@ -43,6 +43,19 @@ Score 与 Free Play 的行动改变世界状态。后果可以产生新机会，
 
 向玩家呈现的是角色此刻能接触到的具体情况，而不是 GM 的完整备团清单。不要一次倾倒所有机会，也不要隐藏角色有资格知道的关键信息。
 
+### 3.1 GM 主动机会扫描与 Score Skill 调用
+
+这是 GM 的持续职责，不以玩家提出“给我一个任务”或“设计一个 Score”为触发前提。以下时点进行轻量扫描：
+- Free Play 中出现自然停顿，或 PC 的目标/关系发生变化；
+- 当前 Score 完成、失败、放弃或其局势发生根本变化；
+- NPC、派系或 L3 伙伴按自身目标采取了会影响 PC 的行动；
+- Downtime 结算与收束时；
+- 玩家提出一个目标，需要 GM 帮助寻找可行入口。
+
+扫描时只看与当前战役有因果关系的状态。发现一个值得追求的机会后，先读取系统级 [Score Design Skill](../../SCORE_DESIGN_SKILL.md)，再结合本战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点，完成轻量机会 Scope。机会尚未被玩家选择时，不必准备完整关卡；只准备其来源、利益、可见入口、主要风险和必要的 GM-only 因果。玩家选择后，再按 [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md) 补足可运行材料。
+
+主动扫描不等于每次都要生成机会。若没有自然因果，就保持空窗；若玩家拒绝或忽略机会，不把它强行转成当前 Score。未被选择的机会只作为潜在局势保存，不自动升级为 Campaign CANON。
+
 ## 4. 最小派系推进法
 
 每个活跃派系只维护：
