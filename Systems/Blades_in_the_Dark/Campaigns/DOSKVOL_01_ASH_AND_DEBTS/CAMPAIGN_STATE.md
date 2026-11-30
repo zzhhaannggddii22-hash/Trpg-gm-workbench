@@ -350,5 +350,5 @@
 - **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
 - **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
-- **Crew 激活边界：** Agency 的主要创建选择已锁定，但 Hunting Grounds 的具体 3–4 个街区尚未确定，Crew 名称与 Lair 实际建筑也未定。因此当前标记为 SETUP_IN_PROGRESS；不提前创建有效 Crew Heat、Wanted、Claim 或 Cohort 账本，不将个人 Coin 与 Crew Coin 混合。
+- **Crew 激活边界：** Agency 的主要创建选择已锁定，但 Hunting Grounds 的具体 3–4 个街区尚未确定，Crew 名称、Lair 实际建筑与 Agency Crew XP Trigger 最终确认也未完成。因此当前标记为 SETUP_IN_PROGRESS；不提前创建有效 Crew Heat、Wanted、Claim 或 Cohort 账本，不将个人 Coin 与 Crew Coin 混合。
 - **伙伴身份：** 罗文、薇拉、莉莎仍保有自主性。团队建设方向与合作安排已讨论，但尚未把他们自动转成 Cohort，也未替他们确定正式职务或无条件忠诚。
