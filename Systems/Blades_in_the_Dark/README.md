@@ -129,3 +129,7 @@ runtime_dispatch:
 7. 红水之城仍是预览版；义警与利维坦之歌仍需按各自版本完成规则交叉核验与模块测试。
 
 因此，当前已形成可供进一步测试的规则运行草案，但尚不标记 active，也不用于任何正式 Campaign。
+
+## Campaign 级 Deep Cuts 模块
+
+《灰烬与欠账》选择性启用用户提供的 Deep Cuts v1.0 模块。规则运行入口：[DEEP_CUTS_V1_RUNTIME.md](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。这不是系统全局默认规则，也不改变其他 Blades Campaign 的 Binding。
