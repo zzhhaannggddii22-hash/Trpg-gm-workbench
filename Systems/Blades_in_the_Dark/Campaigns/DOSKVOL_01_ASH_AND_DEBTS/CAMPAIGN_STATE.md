@@ -1,12 +1,12 @@
 # Campaign State｜当前状态
 
-> 当前状态：ACTIVE。战役已进入实际游玩；Crew 尚未正式成立，奥兰目前以独立行动者身份承接工作。
+> 当前状态：ACTIVE / Free Play。维斯珀仓库调查已由玩家正式关闭；Agency 自定义 Crew 的创建方案已确定主要项目，仍在补齐经营区域细节，尚未激活 Crew 级账本。
 
 ## 城市基线
 
 - 城市：多斯科沃（Doskvol）。
 - 默认世界背景：核心规则书 V1.3 所述的工业、阶级、帮派、幽灵与神秘力量交织的城市。
-- 当前地区：以奥兰当前工作与实际场景为准；Crew 的 Lair / Hunting Grounds 尚未建立。
+- 当前地区：以奥兰当前工作与实际场景为准。Agency 创建方案已选 Charhollow 为 Lair 区域、商业区为 Hunting Grounds 概念范围；精确街区边界待定，Crew 尚未激活。
 - **战役时间基准：Suran（月），春季。** 以 Suran 作为战役开局月份；开场天气明确为下雨。
 - 不追踪精确日号或逐日历法。时间按场景、行动耗时、旅程与重要事件作宽松、连续的叙事推进；只在规则裁定或剧情确实需要时确定具体经过时间，不用现实日期替代游戏内日期。
 - 当前城市事件与流言：未抽取；流言不自动视为事实。
@@ -68,12 +68,12 @@
 
 | 字段 | 状态 |
 |---|---|
-| 正式 Crew | 尚未成立 |
+| 正式 Crew | Agency 创建中；尚未激活 |
 | 当前工作方式 | 奥兰以独立行动者身份接活；合作伙伴按实际加入情况参与 |
 | 核心成员候选 | 薇拉（L3 候选）、罗文·赛尔（试合作候选）、莉莎·芬（待合作试用）；均未正式加入 |
-| Crew Type / Name / Tier / Hold / Rep | 未建立 |
-| Lair / Hunting Grounds / Claims / Upgrades | 未建立 |
-| Crew Coin / Vault / Heat / Wanted | 未建立 Crew 账本；不得将个人资产混入团队资产 |
+| Crew Type / Name / Tier / Hold / Rep | Agency / 名称待定 / 预定 Tier 0 / Strong / Rep 0；待激活 |
+| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair、商业区 Hunting Grounds 与四项起始升级已选；细节待补齐 |
+| Crew Coin / Vault / Heat / Wanted | 建团预算方案：2 Coin 起始资金支付 2 Coin 给 Cyphers 后余 0；Vault 容量 4；正式激活前不启用账本 |
 
 ## 活跃人物
 
@@ -285,7 +285,7 @@
 
 - Crew 尚未成立；此项是未来运行时提醒，不代表现在新增 Crew 规则。
 - **当正式成立 Crew、讨论 Crew 定位/Playbook/升级/Claims/Turf/Lair/Cohort，或发生重要派系关系、地区经营与社会地位变化时，GM 必须主动回看《The Unity of Skovlan》Chronicle × Ground 深入研究。**
-- 研究主文件：[CAMPAIGN_DIRECTION.md — D. Chronicle × Ground 深入研究](../../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md)（如相对路径无法解析，使用仓库路径 `Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md`）。
+- 研究主文件：[CAMPAIGN_DIRECTION.md — D. Chronicle × Ground 深入研究](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md)（如相对路径无法解析，使用仓库路径 `Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md`）。
 - 调用重点：Chronicle 的社会关系建立/维护/调用/投资；Ground 的地域 Presence、Access、Trust / Legitimacy、Leverage、Obligations；以及关系如何进入 Score、Downtime、Faction Game。
 - Crew 成长评估不能只看 Tier、Rep、Turf 和资产，还要判断社会网络、地区根基、互惠关系与新增义务是否发生变化。
 - 保持单人战役轻量化：只记录当前剧情真正触及的关键派系、社区、机构、联系人和 District；优先沿用现有 Faction Status / Tier、Progress Clock，不重复造关系分数。
@@ -329,11 +329,24 @@
 
 > 本节为当前运行状态；较早的 Downtime 快照与过程记录保留为历史，不再覆盖本节数值。
 
-- **当前阶段：Free Play。** 本轮 Downtime 已正式收束；尚未开始新的 Score，也未启动维斯珀调查第二阶段。
-- **奥兰：** Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin **3.6**；Whisper Playbook XP **4/8**；本轮四项正式 Downtime Activity（基础 2 + 额外 2）全部使用，余额 0。
+- **当前阶段：Free Play。** 维斯珀仓库调查后续阶段已完成并由玩家关闭；目前没有进行中的 Score。
+- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。上轮 Downtime 已收束；当前没有待结算的 Downtime 活动。
 - **《风暴的本质》：** 项目 8/8，已完成。成果仅为专注时察觉 Tempest 发动过程中的环境扰动顺序；没有主动区域感知、空气操纵或追踪移动物体能力。
 - **L3 伙伴活动：** 薇拉的夜市小酒馆牌骰局已完成；罗文的私人沙龙/商业晚宴与个人形象维护已完成；莉莎的射击场训练、枪械校准与技术交流已完成。没有新增资源、伤害、压力变化、债务或能力提升。
 - **关系：** 三人对奥兰及彼此的本轮暂时判断已记录在人物卡与 [NPC_RELATIONSHIP_NETWORK.md](./World/NPC_RELATIONSHIP_NETWORK.md)。仍是合作候选，均未正式加入 Crew。
 - **资源换算：** 4 Coin → 1 Stash；2 Stash → 1 Coin。奥兰当前 3.6 Coin，未执行兑换。
-- **当前任务事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。维斯珀仓库调查第一阶段完成；第二阶段调查格雷森及后续假交接方案尚未开始。燧石仅为待核实关联线索。
-- **继续战役的开场条件：** 等待玩家明确说“开始”；在此之前保持 Free Play 状态，不自动开场、不推进时间、不生成新委托或 Score。
+- **当前任务事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。维斯珀仓库调查已关闭；未解决的证据问题保留为未知，不再作为奥兰当前主动调查线。
+- **继续战役的开场条件：** 当前处于 Free Play；不自动接受委托或开启 Score。由玩家选择下一步行动。
+
+
+## 最新状态覆盖｜2026-11-30 · 维斯珀调查关闭与 Agency 创建
+
+> 本节为当前运行快照，覆盖此前“维斯珀第二阶段尚未开始”及“Crew 尚未讨论建立”的旧状态。历史记录保留，不再作为当前状态读取。
+
+- **当前阶段：Free Play。** 维斯珀仓库失窃调查后续阶段已经完成；玩家明确不再承接后续调查，剩余事项交由维斯珀自行处理。当前没有进行中的 Score，也不自动生成后续任务。
+- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。Attribute XP 仍按 XP Ledger 中的已确认/待核对状态记录。
+- **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
+- **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
+- **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
+- **Crew 激活边界：** Agency 的主要创建选择已锁定，但 Hunting Grounds 的具体 3–4 个街区尚未确定，Crew 名称与 Lair 实际建筑也未定。因此当前标记为 SETUP_IN_PROGRESS；不提前创建有效 Crew Heat、Wanted、Claim 或 Cohort 账本，不将个人 Coin 与 Crew Coin 混合。
+- **伙伴身份：** 罗文、薇拉、莉莎仍保有自主性。团队建设方向与合作安排已讨论，但尚未把他们自动转成 Cohort，也未替他们确定正式职务或无条件忠诚。
