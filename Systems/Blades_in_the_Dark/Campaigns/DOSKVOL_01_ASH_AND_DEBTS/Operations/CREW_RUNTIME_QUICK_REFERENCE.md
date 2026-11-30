@@ -2,13 +2,13 @@
 
 > Campaign: 灰烬与欠账 / Doskvol  
 > Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
-> Status: CREW_ACTIVE（Agency 已激活）  
+> Status: SETUP_IN_PROGRESS（Agency 创建选择已确定；尚未正式激活）  
 > 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
 
 ## 0. 当前战役状态
 
 - Agency 已进入创建阶段：Crew Type、Preferred Operation、Reputation、Lair 区域、Special Ability、四项升级、Favorite Contact 与主要派系 Status 已选定。
-- Agency 已激活。Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区，与 Cyphers 局部活动范围相邻。
+- Agency 创建选择已基本完成，尚未正式激活。Hunting Grounds 已确认：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为局部控制派系。
 - 初始账本：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort；Crew Coin 0，Vault 容量 4。
 - 罗文、薇拉、莉莎仍是自主 L3 合作者；不自动转化为 Cohort 或免费骰池。
 - Agency 自定义 Crew Type：[AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)；当前状态：[CREW_STATE.md](../CREW_STATE.md)。
@@ -348,4 +348,4 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 ## 当前 Agency Setup（2026-11-30）
 
-Agency 已确定主要创建项目，尚未激活。已选：Investigation；Professional；Charhollow；No Traces；Insight Training、Documents Quality、Public Office、Client Registry；Favorite Contact 洛克。Hunting Grounds 为商业区概念范围，Nightmarket 尚只是候选 District；Cyphers +1（已选激活时支付 2 Coin），激活后起始资金余额 0。派系关系方案：City Council +2、The Wraiths -2、Spirit Wardens -1、Cyphers +1、Inspectors 无变化。激活前只补齐精确区域边界与 XP Trigger 草案确认，其他细节可在游戏中逐步处理。详见 [CREW_STATE.md](../CREW_STATE.md)。
+Agency 已确定主要创建项目，尚未正式激活。已选：Investigation；Professional；Charhollow；No Traces；Insight Training、Documents Quality、Public Office、Client Registry；Favorite Contact 洛克。Hunting Grounds 已确认在 Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区，由 Cyphers 局部控制；激活时按已选方案支付 2 Coin，Crew Coin 余额为 0。派系关系方案：City Council +2、The Wraiths -2、Spirit Wardens -1、Cyphers +1、Inspectors 无变化。当前唯一待玩家确认的自定义规则项是 Agency XP Trigger；Crew 正式激活仍需玩家明确指令。详见 [CREW_STATE.md](../CREW_STATE.md)。
