@@ -1,0 +1,82 @@
+# Agency Crew State｜灰烬与欠账
+
+> 状态：**SETUP_IN_PROGRESS**（创建方案已确定主要选项，尚未激活 Crew 级运行账本）  
+> 权威设计： [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)  
+> 本文件区分玩家已确认选择、按规则推导的初始账目与尚待确定的细节。
+
+## 1. 身份与定位
+
+| 字段 | 当前记录 |
+|---|---|
+| Crew Type | Agency（自定义 Crew Type / Campaign Table Adaptation） |
+| Crew 名称 | 未命名 |
+| 组织定位 | 专业调查、情报、秘密行动与武装事务所 |
+| Reputation | Professional |
+| Preferred Operation | Investigation |
+| Operating Domain | Hunting Grounds（自定义 Agency 采用标准 Hunting Grounds 规则） |
+| Lair District | Charhollow |
+| Lair 形态 | 不起眼、隐蔽的场所；具体建筑待取得/确定 |
+| Special Ability | No Traces |
+| Favorite Contact | 洛克（Lord Scurlock） |
+
+## 2. 起始升级
+
+| 类型 | Upgrade | 状态 |
+|---|---|---|
+| Agency 预设 | Insight Training | 已选 |
+| Agency 预设 | Documents Quality | 已选 |
+| 玩家追加 | Public Office | 已选；小型公开办公室，具体地址待定 |
+| 玩家追加 | Client Registry | 已选；客户身份、联系方式、委托历史与引荐关系名录 |
+
+四项升级总数符合 Crew 创建规则；Public Office 与 Client Registry 各占一个 Upgrade 格。两项 Agency 预设升级不重复触发额外的建团派系关系结算。
+
+## 3. 经营区域与资金
+
+- Hunting Grounds 概念范围：商业区。
+- 具体 Doskvol District 与约 3–4 个街区：待确定；暂不把“商业区”擅自映射为 Nightmarket。
+- 区域控制派系：Cyphers（Tier II / Strong Hold）。
+- 已选处理方式：支付 2 Coin，换取 Cyphers 对活动区域的容忍，并取得 +1 Status。
+- 标准 Crew 起始资金：2 Coin；支付后 Crew Coin 余额 **0**。
+- 默认 Lair Vault 容量：4 Coin。
+- 正式激活后标准起始状态：Tier 0、Strong Hold、0 Rep、0 Turf；Heat / Wanted 按新 Crew 基线从 0 开始。
+- Crew Coin、Crew Vault 与奥兰个人 Coin / Stash 分账；本次 2 Coin 是 Crew 创建资金支出，不从奥兰个人 Coin 3.7 再扣一次。
+
+## 4. 创建时派系关系
+
+以下为 Crew 创建时的组织 Status 结果，按中立 0 起算；不代表奥兰个人关系变化。
+
+| Faction | Status | 来源 |
+|---|---:|---|
+| City Council | +2 | 升级帮助 +1；Favorite Contact 洛克的友好派系 +1 |
+| The Wraiths | -2 | 升级利益受损；替代原拟定的 Inspectors -2 |
+| Spirit Wardens | -1 | Favorite Contact 洛克的敌对派系 |
+| Cyphers | +1 | Hunting Grounds 支付 2 Coin |
+| Inspectors | 0 / 无变化 | 不再设为建团敌对派系 |
+
+City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付 Coin。Favorite Contact 采用标准 +1 / -1 强度，没有选择额外提高关注至 +2 / -2。
+
+## 5. 人员与治理
+
+- 奥兰：组织发起者与最终决策者；其个人 Coin、Stash 与个人资产不自动成为 Crew 资产。
+- 罗文：表达了愿意承担日常经营与账目工作；尚未正式任命。
+- 薇拉：表达了愿意参与根据地安全与实用建设；尚未正式任命。
+- 莉莎：表达了愿意参与装备管理与行动准备；尚未正式任命。
+- 三位 L3 合作者有独立生活、目标、判断、资源与拒绝权；不自动转化为 Cohort、免费骰池或从属员工。
+- 公开办公室与秘密 Lair 分离；文职人员不承担枪火风险，也不自动知悉秘密业务。
+
+## 6. 尚待确定
+
+1. Hunting Grounds 的具体 Doskvol District 与 3–4 个街区边界。
+2. Lair 的实际建筑、地址、入口与取得过程。
+3. Crew 正式名称。
+4. Public Office 的租赁地址、布局、人员与对外名义。
+5. 罗文、薇拉、莉莎的正式职务及其是否以核心成员身份入组。
+6. Agency Crew XP Trigger 草案是否按 Operations/AGENCY_CREW_TYPE.md 第 6 节锁定。
+7. Agency Claim Map 暂不制作，待实际成长需要时再做。
+
+## 7. 激活规则
+
+在上述核心地点信息与 XP Trigger 完成确认前，状态保持 SETUP_IN_PROGRESS：
+- 不推进 Crew XP、Crew Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime。
+- 不将个人资产并入 Crew。
+- 已确认的创建选择与 Status 方案保留；最终激活时只需补齐待定项并进行一次完整账目验收，不重新选择已锁定项目。
