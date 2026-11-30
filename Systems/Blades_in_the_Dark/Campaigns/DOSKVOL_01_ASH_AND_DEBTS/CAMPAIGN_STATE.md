@@ -311,3 +311,13 @@
 - 尚未启用：Deep Cuts 提升进度钟、整套 Downtime、新 Whisper 能力修订、新科技/派系与“另一个生命世界”催化剂。
 - 具体规则与冲突优先级见 [SYSTEM_BINDING.md](./SYSTEM_BINDING.md) 和 [DEEP_CUTS_V1_RUNTIME.md](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。
 - 本节只更新规则版本，不改写当前 PC 资源、Coin、XP、活动余额、剧情事实或历史结算；这些仍以各自最新状态记录为准。
+
+
+## CLASH 完整原文核验｜2026-11-30
+
+- CLASH 两页 PDF 已完成逐项核验；私人源文件位置：`personal-context-archive/TRPG/SYSTEMS/Blades_in_the_Dark/CLASH Supplement [HIGH DEFINITION].pdf`。
+- 完整规则摘要与本战役适配结论：[CLASH_SOURCE_REVIEW.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CLASH_SOURCE_REVIEW.md)。
+- 运行时程序已更新至 v0.3：[FACTION_RESPONSE_RUNTIME.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/FACTION_RESPONSE_RUNTIME.md)。
+- 适配只吸收 Fiction / 资产可行性检查、后果方向和玩家呈现渠道；不启用 CLASH 的额外 Stress Clock、资产耗竭账本、Overextend、派系专用骰池或 Hold + Stress Defeat。
+- Crew 尚未成立，CLASH 的 Player Interference（使用 Crew Tier 执行一次派系行动）当前不适用。不得建立个人替代 Crew Tier。
+- 本次研究不改变战役当前剧情、人物、资源、经济目标或规则绑定。
