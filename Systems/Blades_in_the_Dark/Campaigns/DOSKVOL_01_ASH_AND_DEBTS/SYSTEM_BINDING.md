@@ -39,11 +39,12 @@ campaign:
   module_id: null
   opening_score_id: null
   current_phase: FREE_PLAY
-  canon_started: false
+  canon_started: true
 players:
-  pc_count: null
-  player_count: null
-  pcs: []
+  pc_count: 1
+  player_count: 1
+  pcs:
+    - "Orlan Pandren"
 crew:
   type: null
   name: null
