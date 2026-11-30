@@ -123,3 +123,7 @@
 | 状态 | ACTIVE / OPTIONAL / CANDIDATE / DISABLED |
 
 **接入原则：** 新选项必须回答“花了什么、换来什么、什么时候兑现、会不会改变其他规则成本”。避免为每个生活行为都定价，也不要让 Coin 成为万能解锁钥匙。
+
+## Campaign 级行动系统提示
+
+《灰烬与欠账》危险行动使用 [Deep Cuts Threat Dice](./DEEP_CUTS_V1_RUNTIME.md#1-威胁骰threat-dice)，不再使用常规 Action Roll / Resistance Roll。此变化不自动改动本表的 Coin、Stash、Downtime Activity、Training 与项目支出约定。涉及装备携带时，负载风格使用显眼6 / 谨慎4。
