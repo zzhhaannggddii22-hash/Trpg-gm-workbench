@@ -16,7 +16,7 @@
 | 起始 Faction Status | Claim 控制派系均为 0 | 每次夺取不同派系控制的 Claim |
 | Score 目标 Tier | Tier 1 | 高于 Crew Tier 0，因此成功 Score 基础 Rep = 3 |
 | Score Payoff | 每次 6 Coin | 常规 Score；不计额外 Tithe |
-| Score 业务 | 与所选 Crew 的专长 / Claim 条件匹配 | 使 Claim Payoff 能力按条件生效 |
+| Score 业务 | 与所选 Crew 的专长 / Claim 条件匹配，且非完全静默 | 使 Claim Payoff 能力按条件生效；完全静默时默认 Rep 为 0，本轮不模拟 No Traces 等例外 |
 | Heat | 不影响本轮 Rep/Coin 基础演算；经营收入例子单独设 Heat 0 | 不把不同 Crew 的风险差异伪装成相同事实 |
 | War | 无 | War 会额外 +1 Score Heat，并使产生 Coin 的 Claim 收入减半 |
 | Claim | 先夺取 1 个 Turf，再夺取 1 个与该 Crew 发展路线匹配的专属 Claim | 两次普通 Score；第二个 Claim 在第二次 Score 结算后才生效 |
@@ -126,7 +126,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 
 这张账表只展示账户如何分配，不代表玩家必须采用这种分配方式。Crew Coin 与 PC Coin 仍分别记账，但官方规则允许 Score 收益分配给 PC，且 Coin 用途包括 Crew Tier Advancement；晋层时可从实际持有 Coin 的账户扣除，不必先存回 Vault。
 
-**Campaign 适配提醒：** 《灰烬与欠账》采用的 4 Coin → 1 Stash 是战役约定，不是本节的官方默认 1:1 Stash 存入规则。若在该战役使用本模拟，PC 超额 Coin 的 Stash 转换按战役 4:1 处理；但 Crew Vault 容量、Crew Coin 与 PC Coin 的分账、Tier Advancement 费用仍按各自规则记录。不得把 Crew Coin 直接按 4:1 转成 PC Stash，除非玩家明确进行分配并记录账户转移。
+**Campaign 适配提醒：** 《灰烬与欠账》采用的 4 Coin → 1 Stash 是战役约定，不是本节的官方默认 1:1 Stash 存入规则。若在该战役使用本模拟，PC 超额 Coin 的 Stash 转换按战役 4:1 处理；例如 6 Coin 溢出时，4 Coin 可换 1 Stash，剩余 2 Coin 仍须花掉或分配，不能按官方 1:1 全部存入 Stash。Crew Vault 容量、Crew Coin 与 PC Coin 的分账、Tier Advancement 费用仍按各自规则记录。不得把 Crew Coin 直接按 4:1 转成 PC Stash，除非玩家明确进行分配并记录账户转移。
 
 ### 4.4 Tier 1 晋层后的账面状态
 
@@ -138,7 +138,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 | Turf | 保留 1 | 保留 1 |
 | Tier | 0 → 1 | 0 → 1 |
 | Vault 默认容量 | 4（若无 Vault Upgrade） | 4 |
-| 额外要求 | 确保 8 Coin 可从合法账户支付 | 4 Coin 可由默认 Vault 容纳 |
+| 支付账户 | Crew Vault 4 + PC Coin 4；分账记录后直接支付 | Crew Vault 支付 4，PC Coin 可保留 |
 
 **规则边界：** Patron 只折扣 Tier 晋升成本，不折扣 Claim Score 成本、普通 Upgrade、Cohort 替换或其他 Coin 支出。Coin 可以由 Crew 金库或成员个人账户支付；记录出资人及对应账户即可。
 
@@ -147,10 +147,10 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 收入型 Claim 通常要求“掷等于 Crew Tier 数量的骰子，赚取等于最高骰结果减去 Heat 的 Coin”。
 
 - Tier 0：掷 0d。核心规则的 0d 处理是掷 2d、取较低结果，因此仍可能产生收入。
-- Tier 1：掷 1d，结果波动相对较大/较小取决于比较对象；Heat 会进一步减少实际收入。
+- Tier 1：掷 1d；Heat 会进一步减少实际收入。
 - War：产生 Coin 的 Claim 收入按 War 规则减半，向下取整。
 - 不能把 Tier 0 收入写成自动 0，也不能把 0d 偷换成 1d。
-- 若骰结果减去 Heat 后没有正收益，不应创造负 Coin；按规则文本和桌面采用的收入结算方式处理。
+- 若骰结果减去 Heat 后没有正收益，不应创造负 Coin；本地运行按 0 Coin 处理，不额外创造债务。
 
 例：Tier 0、Heat 0，0d 掷两枚骰取低值，若结果为 3，则该 Claim 产生 3 Coin；若 Crew 正处于 War，按收入减半规则向下取整为 1 Coin。例子只演示计算，不代表固定收益。
 
