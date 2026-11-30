@@ -35,7 +35,7 @@
 
 ## 2. 六类 Crew 的前两次 Claim 路线
 
-为尽量让六类路线可比较，本轮采用“一个 Turf + 一个与业务相符的专属 Claim”。具体路线仍以锁定 Crew Sheet 的地图连线为准；如要跳过地图连接路径，仍须先发现机会并承担额外难度。
+为尽量让六类路线可比较，本轮采用“一个 Turf + 一个与业务相符的专属 Claim”。Assassins 的 Victim Trophies 经 Turf 连接；Bravos 的 Terrorized Citizens、Cult 的 Offertory、Hawkers 的 Surplus Caches、Shadows 的 Loyal Fence、Smugglers 的 Luxury Fence 均为 Lair 直接邻接节点。具体路线仍以锁定 Crew Sheet 的地图连线为准；如要跳过地图连接路径，仍须先发现机会并承担额外难度。
 
 | Crew | Claim 1 | Claim 2 | 第二个 Claim 的效果 |
 |---|---|---|---|
