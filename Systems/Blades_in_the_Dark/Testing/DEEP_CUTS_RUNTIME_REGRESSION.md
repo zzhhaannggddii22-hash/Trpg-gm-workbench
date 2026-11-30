@@ -34,7 +34,7 @@
 | DC-P05 | 减轻伤害后果 | 使用与伤害/后果对应的Attribute组骰池；先说明可改变到何种程度 | PASS |
 | DC-P06 | 提高效果或激活能力 | 由GM预先说明最贴合虚构的Attribute组；不临时挑选最高属性 | PASS |
 | DC-P07 | 角色有可用Armor | 对同一后果选择Armor或Push Yourself，不重复获得两次完整解决 | PASS |
-| DC-P08 | 特殊能力允许Special Armor代替Push | 勾选Special Armor；不承受Stress，也不掷该次Push骰 | PASS |
+| DC-P08 | 特殊能力允许Special Armor代替Push | 勾选Special Armor并获得能力允许的一项正常Push收益；不承受Stress，也不掷该次Push骰 | PASS |
 | DC-P09 | 能力原本给予Action Roll +1d | 在本Campaign转换为对应Threat Dice +1d，保留原触发限制 | PASS |
 | DC-P10 | 能力原本给予Resistance +1d | 转换为对应Push Yourself +1d，保留原触发限制 | PASS |
 | DC-P11 | Devil's Bargain为代价 | 代价在接受时明确，按约定支付；不能掷后临时改价 | PASS |
