@@ -254,6 +254,8 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 
 > 以上按官方 v8.2 Crew Sheet 的 Claim 名称与短效果整理。不同版本、桌面设置和新增 Claim 可能不同；地图节点与路径必须以 Campaign 采用的 Crew Sheet 为准。
 
+Crew 运行时回归用例见 [CREW_RUNTIME_REGRESSION.md](../Testing/CREW_RUNTIME_REGRESSION.md)。该文件为独立的 Crew 专项补充，不改变历史 75/75 核心规则用例的统计口径。
+
 ## 8. 运行时 Claim / Crew State
 
 ```yaml
