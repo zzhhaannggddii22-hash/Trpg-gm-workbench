@@ -37,22 +37,31 @@
 - Lair 的实际环境与可用入口：
 - 由此直接关联的派系 / NPC：
 
-## 3. Hunting Grounds
+## 3. Operating Domain｜经营领域
 
-- Hunting Grounds 地区：
-- 该地区控制派系：
-- 玩家选择的处理方式：
+按 Crew Type 只填写对应领域，不要把所有组织都记为 Hunting Grounds：
+
+- [ ] Hunting Grounds（Assassins / Bravos）：地区与约 3–4 个街区：
+- [ ] Sacred Site（Cult）：圣地地点、性质与可用条件：
+- [ ] Market（Hawkers / Shadows）：市场地点、货物/服务与经营网络：
+- [ ] Cargo Category（Smugglers）：偏好货物类别与运输业务范围：
+
+**仅标准 Hunting Grounds 使用以下区域控制处理：**
+- 控制该区域的派系：
+- 玩家选择：
   - [ ] 支付 1 Coin 获得活动空间
   - [ ] 支付 2 Coin，与控制派系关系 +1
   - [ ] 不支付，关系 -1
 - 最终 Faction Status：
-- 该地区适合的业务与行动方式：
 
-## 4. Preferred Operation
+Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系 Status 规则；若实际地点涉及某派系控制，另按明确的事实与规则记录，不预设数值。
 
-- Preferred Operation：
+## 4. Preferred Operation / Cargo Category
+
+- Preferred Operation（Assassins / Bravos / Cult / Hawkers / Shadows）：
+- Preferred Cargo Category（Smugglers）：
 - 与 Crew 业务的联系：
-- 未来在 Hunting Grounds 内准备该类 Score 时，记录规则奖励：Gather Information +1d，以及专用于该 Score 准备的额外免费 Downtime Activity。
+- Hunting Grounds 奖励：只有标准 Hunting Grounds 内执行对应 Preferred Operation 时，才记录相关 Gather Information +1d 与专用于该 Score 准备的额外免费 Downtime Activity。其他经营领域不自动获得此奖励。
 
 ## 5. 起始 Crew Ability
 
@@ -63,7 +72,18 @@
 
 ## 6. Crew Upgrades
 
-先核对所选 Crew Sheet 的预选项，再由玩家完成选择。
+先按 Crew Type 核对两项起始预设升级，再由玩家另选两项。V1.3 起始包速查：
+
+| Crew Type | 预设升级 1 | 预设升级 2 |
+|---|---|---|
+| Assassins | Training: Insight | Training: Resolve |
+| Bravos | Training: Prowess | Cohort：Gang / Thugs |
+| Cult | Training: Resolve | Cohort：Gang / Adepts |
+| Hawkers | Training: Resolve | Lair: Secure |
+| Smugglers | Training: Prowess | Vehicle：Boat 或 Carriage |
+| Shadows | Training: Prowess | Lair: Hidden |
+
+预设升级计入四项起始升级总数；不得把同伙、载具或巢穴升级遗漏，也不得把它们当作四项之外的额外赠品。若有 Cohort，继续补齐 Cohort 的 Edges / Flaws 与其他必要字段。
 
 | 来源 | 升级 | 是否已核对规则文本 | 备注 |
 |---|---|---|---|
