@@ -1,7 +1,7 @@
 # 奥兰·潘德瑞恩（Orlan Pandren）
 
 > 系统：《暗夜刀锋》（Blades in the Dark）中文版 V1.3 + 本战役选择性启用 Deep Cuts v1.0。  
-> 运行规则：Threat Dice / Harm / Trauma（适配）/ Load 以 [Deep Cuts 运行手册](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 为准；其他规则仍以 V1.3 为准。  
+> 运行规则：Threat Dice / Harm / Trauma（适配）/ Load 以 [Deep Cuts 运行手册](../../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) 为准；其他规则仍以 V1.3 为准。  
 > 状态：原始建卡资料；本战役现行状态与资源以本文件末尾的战役更新区及 Campaign State 为准。
 
 ## 核心设定
