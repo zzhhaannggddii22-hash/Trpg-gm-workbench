@@ -106,9 +106,9 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 ## 当前战役状态更新（私人角色卡复制后在本战役维护）
 
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
-- 当前状态：无 Harm；Healing Clock 0/4；Stress 2/9；个人 Coin 3.6。
+- 当前状态：无 Harm；Healing Clock 0/4；Stress **0/9**；个人 Coin **3.7**。
 - Stress与Vice Roll结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；本轮 Score 中 Tempest 增加 2 Stress，随后本轮 Indulge Vice 掷骰 1、1，清除 1 Stress，最终 Stress 2/9；两次均无 Overindulgence。
-- XP：**Whisper Playbook Track 4/8**。当前值以最新 XP Ledger 与本卡末尾状态覆盖为准。
+- XP：**Whisper Playbook Track 6/8**。新增 +2 XP 的逐项触发来源待补证；当前余额以最新 XP Ledger 为准。
 - 本轮 Downtime：四项正式活动（基础 2 + 额外 2）均已使用，余额 0；详见本卡末尾最新状态覆盖。
 
 
@@ -200,9 +200,9 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 - **负载**：每次 Score 记录所选风格、Load 上限、已预选重物、当前 Load 与已勾选护甲。当前没有已声明的 Score 负载风格，不在 Free Play 预先占格。
 
 
-## 最新状态覆盖｜2026-11-30 · Downtime 收束
+## 历史状态快照｜2026-11-30 · Downtime 收束
 
-> 本节覆盖本卡前文中较早的 XP、Coin 与 Downtime 活动快照；历史事件记录保留，不再作为当前状态读取。
+> 本节记录维斯珀调查后续阶段之前的 Downtime 收束快照；后续当前状态见本文末尾的最新覆盖。
 
 - **Stress：** 2/9。
 - **Harm：** 无；Healing Clock 0/4。
