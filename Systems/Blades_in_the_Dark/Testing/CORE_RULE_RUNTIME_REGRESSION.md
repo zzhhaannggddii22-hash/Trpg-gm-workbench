@@ -99,3 +99,7 @@
 - 已建立六类 Crew 的创建、升级、Hunting Grounds 与 Claim 参考；但尚未对每种 Crew 的全部升级/Claim 收益做逐项合成回归，正式 Campaign 仍须按所选 Crew 卡面核验。
 - Doskvol 专有设定、官方 NPC、地区、地图和非 SRD 材料需要合法来源。
 - 中文 SRD 的修订号未明确，正式 Campaign 前必须锁定实际使用版本。
+
+## Campaign Overlay Note｜Deep Cuts v1.0
+
+本文件中的 Action Roll / Resistance Roll 用例仍是核心 V1.3 基础规则回归集，供其他未启用 Deep Cuts 的 Campaign 使用。对《灰烬与欠账》，危险行动、伤害、创伤与负载的现行回归测试以 [DEEP_CUTS_RUNTIME_REGRESSION.md](./DEEP_CUTS_RUNTIME_REGRESSION.md) 为准；不得把本文件旧 Action Roll 用例当成本战役当前流程。
