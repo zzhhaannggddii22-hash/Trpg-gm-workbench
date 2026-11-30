@@ -72,6 +72,7 @@ runtime_dispatch:
 - [Rule_Reference/PLAYBOOK_SHEETS_REFERENCE.md](./Rule_Reference/PLAYBOOK_SHEETS_REFERENCE.md)：角色卡/集团卡模板字段索引。
 - [Research/SOURCE_INTAKE_2026-11-28.md](./Research/SOURCE_INTAKE_2026-11-28.md)：本轮原始资料清单、版本基线与版权边界。
 - [Rule_Reference/ARCANE_AND_CRAFTING_RUNTIME.md](./Rule_Reference/ARCANE_AND_CRAFTING_RUNTIME.md)：Magnitude、Ritual、Invention、Crafting、Modification、Drawbacks 的完整触发式流程。
+- [Rule_Reference/LONG_TERM_PROJECT_REWARDS_RUNTIME.md](./Rule_Reference/LONG_TERM_PROJECT_REWARDS_RUNTIME.md)：长期项目成果兑现标准；研究必须产生可实际运用的机制权限、行动机会、资产或持续世界变化，并明确区分官方规则与战役桌面适配。
 - [Rule_Reference/RULE_ISSUES.md](./Rule_Reference/RULE_ISSUES.md)：翻译差异、版本疑点与待核规则。
 - [Rule_Reference/GLOSSARY.md](./Rule_Reference/GLOSSARY.md)：规则术语与译名对照。
 - [Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md](./Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md)：七种核心 PC Playbook 与六种 Crew 的能力目录与摘要。
