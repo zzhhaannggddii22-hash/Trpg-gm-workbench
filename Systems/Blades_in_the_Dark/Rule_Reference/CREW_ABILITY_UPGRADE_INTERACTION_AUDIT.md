@@ -155,6 +155,6 @@
 本审计表中的 Action Roll / Resistance Roll 分类仍适用于核心 V1.3 基础规则。若用于《灰烬与欠账》：
 - PC 危险行动改为 Threat Dice；所有原本作用于 Action Roll 的骰池修正，按原触发条件转为 Threat Dice 修正。
 - 原本作用于 Resistance Roll 的骰池修正，按原触发条件转为对应 Push Yourself 修正。
-- Special Armor 若被能力允许用于 Push Yourself，勾选后不承受 Stress，也不掷该次 Push 骰。
+- Special Armor 若被能力允许用于 Push Yourself，勾选后获得能力允许的一项正常 Push 收益，不承受 Stress，也不掷该次 Push 骰。
 - Load 相关升级按 Deep Cuts 负载风格重新核对，Mule 与装配的当前数值见 [PLAYBOOKS_AND_CREW_REFERENCE.md](./PLAYBOOKS_AND_CREW_REFERENCE.md) 的 Campaign Overlay。
 - Crew 尚未成立前，不授予任何 Crew Ability、Upgrade、Claim 或 Cohort 资源。
