@@ -39,8 +39,8 @@
 |---|---|---|
 | Agency 预设 | Insight Training | 已选；激活后生效 |
 | Agency 预设 | Documents Quality | 已选；激活后生效 |
-| 玩家追加 | Public Office | 已激活；实际办公室地址、租赁与人员待游戏中落实 |
-| 玩家追加 | Client Registry | 已激活；维护客户身份、联系方式、委托历史、专业领域与引荐关系 |
+| 玩家追加 | Public Office | 已选；激活后生效，实际办公室地址、租赁与人员待游戏中落实 |
+| 玩家追加 | Client Registry | 已选；激活后生效，维护客户身份、联系方式、委托历史、专业领域与引荐关系 |
 
 四项升级符合标准 Crew 创建数量。Public Office 与 Client Registry 各占一个 Upgrade 格；其自定义规则边界见 Agency Crew Type 文档。
 
@@ -55,7 +55,7 @@
 
 ## 5. 建团派系关系
 
-以下均为 Crew 组织 Status，不等同于奥兰个人关系：
+以下均为 Crew 组织 Status，不等同于奥兰个人关系；数值为建团时已选定、待 Crew 激活时写入的初始关系：
 
 | Faction | Crew Status | 来源 |
 |---|---:|---|
