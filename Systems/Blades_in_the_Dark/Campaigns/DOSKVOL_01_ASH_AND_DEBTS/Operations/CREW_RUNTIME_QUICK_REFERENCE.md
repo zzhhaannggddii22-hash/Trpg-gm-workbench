@@ -2,7 +2,7 @@
 
 > Campaign: 灰烬与欠账 / Doskvol  
 > Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
-> Status: SETUP_IN_PROGRESS（Agency 创建选择已确定；尚未正式激活）  
+> Status: CREW_ACTIVE（Agency 已正式激活）  
 > 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
 
 ## 0. 当前战役状态
@@ -348,4 +348,4 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 ## 当前 Agency Setup（2026-11-30）
 
-Agency 已确定主要创建项目，尚未正式激活。已选：Investigation；Professional；Charhollow；No Traces；Insight Training、Documents Quality、Public Office、Client Registry；Favorite Contact 洛克。Hunting Grounds 已确认在 Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区，由 Cyphers 局部控制；激活时按已选方案支付 2 Coin，Crew Coin 余额为 0。派系关系方案：City Council +2、The Wraiths -2、Spirit Wardens -1、Cyphers +1、Inspectors 无变化。当前唯一待玩家确认的自定义规则项是 Agency XP Trigger；Crew 正式激活仍需玩家明确指令。详见 [CREW_STATE.md](../CREW_STATE.md)。
+Agency 已正式激活。Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处约 3–4 个街区，Cyphers 局部控制。初始 Crew Coin 0，Vault 4；Agency XP Trigger 已锁定。完整状态见 [CREW_STATE.md](../CREW_STATE.md)。
