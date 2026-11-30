@@ -573,3 +573,14 @@ CLASH 页面确认其使用活跃派系、派系资产、Clash / Development 行
 每当玩家行动、Score 结果、Downtime 投入、重要 NPC 决策或已建立的期限，实质改变某个行动者的利益与选择时，GM 应回看 `FACTION_RESPONSE_RUNTIME.md` 并执行快速检查。若没有相关行动者、没有可靠信息来源、没有可行行动或没有有意义的后果，则不推进。
 
 该程序服务于 GM 的判断与呈现，不模拟完整世界。其成功标准是玩家能感受到行动带来的连贯反馈，并在合理意外中重新评估局势，而不是后台维护了多少派系状态。
+
+
+## F.1 CLASH 完整 PDF 核验补充｜2026-11-30
+
+- 已取得并逐项核验 CLASH 两页完整 PDF。原文规则覆盖 Faction Turn、按 Tier 分配 Stress Clock、派系行动顺序与次数、资产部署与耗竭、Tier 骰池上限、Overextend、Faction Roll 结果与六项后果、Clash / Development 行动、Faction Defeat、Fiction 提醒、Player Interference 与 Manifesting Turns。
+- 完整研究摘要与本战役逐项适配评估：[CLASH_SOURCE_REVIEW.md](./CLASH_SOURCE_REVIEW.md)。
+- **本次研究没有推翻事件驱动方向。** PDF 进一步强化了三项值得吸收的 GM 方法：行动必须受已确立 Fiction 与资产能力约束；失败后果应有多个方向而不只是行动失败；后台变化必须有进入玩家体验的渠道。
+- 特别值得保留的是 Manifesting Turns 的六种呈现入口：亲眼目睹、朋友闲聊、报纸、联系人简报、Vice 传闻、雇主委托。这些是呈现方式，不应机械化为随机事件表。
+- 资产部署与耗竭、Stress Clock、Overextend、Hold + Stress Defeat、资产数量骰池等完整机制不纳入当前常规运行。它们与原版 Faction Tier / Hold / Faction Clock / Faction Game 有重叠，会让单人战役增加维护账本。
+- Player Interference 的原文接口要求使用 Crew Tier。Crew 尚未正式成立，因此当前不适用；不得用奥兰个人数值替代 Crew Tier。
+- 本次更新只增强 GM 的行动可行性检查、后果构思和玩家呈现，不改变战役规则绑定、Crew 状态、经济目标或当前剧情事实。
