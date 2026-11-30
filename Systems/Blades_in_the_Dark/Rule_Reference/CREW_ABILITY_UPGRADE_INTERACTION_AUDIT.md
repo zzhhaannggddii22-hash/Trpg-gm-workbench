@@ -26,7 +26,7 @@
 | Cohort / Scale | Blood Brothers + Barracks Claim | Bravos 的 Cohort 因 Blood Brothers 获得 Thugs 后，符合条件的 Thugs Cohort 可应用 Barracks 的 +1 Scale | 先确认 Claim 有效且 Cohort 确有 Thugs Type；Scale 不等于 Quality |
 | Cohort / Scale | Cloister / Training Rooms + 对应 Cohort | Cloister 对 Adepts Cohort +1 Scale；Training Rooms 对 Skulks Cohort +1 Scale | 只作用于指定 Type；不增加 Quality、不增加 Type，也不作用于其他 Cohort |
 | Cohort / Quality | Hooked + Gang Cohort | 为 Gang 增加 Savage、Unreliable 或 Wild Flaw 之一，换取 +1 Quality | 能力特例；不得再额外要求按常规配平增加 Edge；记录所选 Flaw 与能力来源 |
-| Cohort / Quality | Elite Cohort Upgrade + Claim Scale | Elite 类升级影响 Cohort Quality；Claim 的 +1 Scale 仍独立作用于符合 Type 的 Cohort | Quality 与 Scale 分栏记录，不将 +1 Scale 写成 +1 Quality；升级效果以具体 Crew Sheet 版本核对 |
+| Cohort / Dice Pool / Scale | Elite Cohort Upgrade + Claim Scale | Elite 对应 Type 的 Cohort 在执行该 Type 相关行动时 +1d；Claim 的 +1 Scale 仍独立作用于符合 Type 的 Cohort | Elite 的 +1d 不是 +1 Quality；Claim 的 +1 Scale 也不是 Quality；三者分别记录 |
 | Cohort / 行动 | Zealotry + Cohort Type / Edge | Cohort 对信仰敌人行动时，按 Zealotry 获得 +1d；Type 匹配、Quality、Scale、Edge/Flaw 另按对应行动规则处理 | +1d 只在敌人确属信仰敌人时生效；不能泛化为所有 Cohort 行动 |
 | Cohort / Downtime | All Hands + Cohort | Downtime 中指定一个 Cohort 替 Crew 执行 Acquire Asset、Reduce Heat 或 Long-Term Project | 这是能力授予的额外 Cohort 工作权限；不等于 PC 多获得一个 Downtime Activity，也不自动继承 PC 的 Action bonus |
 | Vehicle / Cohort | Like Part of the Family + Reavers | 指定 Vehicle 成为 Quality = Crew Tier +1 的 Cohort；Reavers 再按其文本强化车辆冲突中的伤害/速度效果并赋予 Armor | 车辆 Cohort 的 Quality 与车辆 Armor 分开记录；不得将 Armor 视为 Cohort Harm 等级或 PC Armor |
