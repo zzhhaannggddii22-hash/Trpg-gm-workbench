@@ -144,7 +144,7 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 
 ### BLD-CRW-CLAIM-04｜收入型 Claim 的 Tier Roll
 
-部分 Claim 在 Downtime 期间以 Crew Tier 数量掷骰，并按最高骰结果减去 Crew Heat 计算 Coin 收入。Tier 0 时掷 0d；核心规则规定 0d 掷骰为掷 2d 取较低结果，因此 Tier 0 仍可能获得收入，不得记为自动 0 Coin，也不得擅自改成 1d。若 Crew 处于 War，产生 Coin 的 Claim 收入按 War 规则减半并向下取整。收入不得记为负 Coin；如骰结果减 Heat 后无正收益，按零收入处理。
+部分 Claim 在 Downtime 期间以 Crew Tier 数量掷骰，并按最高骰结果减去 Crew Heat 计算 Coin 收入。Tier 0 时掷 0d；核心规则规定 0d 掷骰为掷 2d 取较低结果，因此 Tier 0 仍可能获得收入，不得记为自动 0 Coin，也不得擅自改成 1d。若 Crew 处于 War，产生 Coin 的 Claim 收入按 War 规则减半并向下取整。若骰结果减 Heat 后无正收益，不产生正 Coin 收入；运行时按 0 Coin 处理，不额外创造债务（这是避免负余额的结算约定，不是额外 Claim 奖励）。
 
 ## 7. 六种核心 Crew 的 Claim 摘要（官方 v8.2）
 
@@ -319,6 +319,8 @@ Claim 事件最小记录：
 - Faction Status 变化；
 - 开始生效与失效时间；
 - Crew 当前可用收益。
+
+Tier 0 收入、前两次 Claim 与 Tier 0 → Tier 1 的统一数值模拟见 [CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md](./CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)。
 
 ## 9. 来源
 
