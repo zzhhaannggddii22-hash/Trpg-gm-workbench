@@ -116,7 +116,7 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 
 - 完整逐轨 XP、历史来源、行动评级映射与后续成长记录统一维护于 [XP_LEDGER.md](../Sessions/XP_LEDGER.md)。
 - 标准规则只有 Insight / Prowess / Resolve 三条 Attribute XP 轨道，以及独立 Playbook XP 轨道；不存在每个 Action 独立的 XP 轨道。
-- 本次 Downtime 的两项 Training 均用于研究魔法使用、训练 Attune：Resolve XP +2。历史 Resolve 总值尚待核对，因此暂记「历史值待核对，至少 2」，不猜测旧进度。
+- 更正：两项用于推进《风暴的本质》的 Downtime Activity 是长期项目研究，不是 Training，不增加 Resolve XP。额外购买的第四项 Training 明确用于 Whisper Playbook XP。Attribute XP 轨道以 XP Ledger 的已确认余额为准。
 
 
 ## 历史状态快照｜2026-11-30 · 维斯珀 Score 结算后
