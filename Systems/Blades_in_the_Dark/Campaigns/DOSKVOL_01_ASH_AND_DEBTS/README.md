@@ -24,6 +24,7 @@
 - **奥兰的私人住宅：** [RESIDENCE_ORLAN.md](./World/RESIDENCE_ORLAN.md)（地址、格局、居住条件与场景边界）
 - **薇拉人物卡（L3 候选 / 合作试用）：** [CHARACTERS/VERA.md](./CHARACTERS/VERA.md)
 - **罗文人物档案（核心成员候选 / 试合作）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
+- **重要 NPC 现场表现速查（每次续团/重要 NPC 出场时必须调用）：** [CHARACTERS/NPC_PERFORMANCE_RUNTIME.md](./CHARACTERS/NPC_PERFORMANCE_RUNTIME.md)
 - **莉莎人物卡（L3 候选 / 待合作试用）：** [CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)
 - **具名 NPC 快速索引：** [NPC_ROSTER.md](./World/NPC_ROSTER.md)
 - **当前会话/事件记录模板：** [SESSION_LOG_TEMPLATE.md](./Sessions/SESSION_LOG_TEMPLATE.md)
@@ -75,6 +76,7 @@
 - 不把所有城市派系都变成活跃模拟对象；只追踪与当前行动和既有因果有关的势力。
 - 原始规则书、完整商业文本与未授权工具包不复制到公开目录。
 - 人物卡中的已确立事实、GM 初始配置与未知项必须分开；没有来源的背景不补造。
+- 每次新 Session / 新对话续团时，除读取状态与最新 Session Log 外，必须读取 `CHARACTERS/NPC_PERFORMANCE_RUNTIME.md`；凡 L2/L3 人物进入持续互动，按其运行锚点生成，不得只依赖通用人物卡摘要。
 
 ## 当前规则版本覆盖
 
