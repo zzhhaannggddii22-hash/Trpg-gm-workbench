@@ -19,7 +19,7 @@
 
 | 顺序 | 项目 | 必须完成的记录 |
 |---:|---|---|
-| 1 | Crew Type | 六选一；确认对应 Crew Sheet、XP Trigger、业务倾向、Crew Ability、专属升级与 Claim Map |
+| 1 | Crew Type | 从六类官方 Crew Type 中选择，或使用已建立的 Campaign Custom Agency；确认 XP Trigger、业务倾向、Crew Ability、升级与 Claim Map |
 | 2 | Reputation & Lair | 初始声望；巢穴地点、类型、出入口与实际条件 |
 | 3 | 经营领域 | 按 Crew Type 记录 Hunting Grounds / Sacred Site / Market / Cargo Category；只有标准 Hunting Grounds 执行区域控制派系付费与 Status 处理 |
 | 4 | Preferred Operation / Category | 选择偏好活动或货物类别；不要把非 Hunting Grounds 领域误记为 Hunting Grounds |
@@ -34,7 +34,7 @@ Tier 0 → Tier 1 六类路线与 Coin/Rep 模拟：[Crew Tier 0 to Tier 1 Simul
 
 Agency 自定义规则：[Agency Crew Type](./AGENCY_CREW_TYPE.md)；当前创建状态：[CREW_STATE.md](../CREW_STATE.md)。标准规则入口：[Crew Claims & Startup Reference](../../../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)；能力触发与效果：[ABILITY_RUNTIME_MATRIX](../../../Rule_Reference/ABILITY_RUNTIME_MATRIX.md)；能力目录：[PLAYBOOKS_AND_CREW_REFERENCE](../../../Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md)；建团工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。 交互审计：[Crew Ability × Upgrade × Claim Audit](../../../Rule_Reference/CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)。 六类地图策略分析：[Crew Claim Map Scenario Analysis](../../../Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)。
 
-## 2. 六种 Crew Type 快速比较
+## 2. 官方 Crew Type 与 Campaign Custom Agency 快速比较
 
 | 类型 | 核心业务倾向 | 经营领域 | 偏好活动 / 类别 | Crew XP Trigger |
 |---|---|---|---|---|
