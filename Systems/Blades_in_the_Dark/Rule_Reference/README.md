@@ -60,3 +60,7 @@
 遇到规则问题时，先锁定当前 Campaign 的 `system_id` 和 `ruleset_version`，再进入本目录对应条目。规则摘要负责定位，不替代原文。涉及成本、触发条件、骰池、行动顺序、情势/效果、后果、持续时间、抵抗、例外或状态变更的裁定，应检查完整适用条文。
 
 系统已有 candidate 阶段的 Runtime Manual 与 Runtime Protocol；本索引只负责来源、版本和授权边界，不代表规则已通过真人跑团验收或系统已激活。
+
+## Deep Cuts 运行模块
+
+- [DEEP_CUTS_V1_RUNTIME.md](./DEEP_CUTS_V1_RUNTIME.md)：《灰烬与欠账》选择性启用的 Deep Cuts v1.0 模块运行手册。仅在 Campaign Binding 明确启用时调用，不是其他 Campaign 的默认规则。
