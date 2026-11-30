@@ -98,3 +98,5 @@ FREE PLAY
 | Load: Obvious / Subtle | [DEEP_CUTS_V1_RUNTIME.md §4](./DEEP_CUTS_V1_RUNTIME.md#4-负载load) | Score Setup 与 Score 中携带物品 |
 
 以上仅对 SYSTEM_BINDING 明确启用该模块的 Campaign 生效；不覆盖其他 Blades Campaign 的规则版本。
+
+> **Campaign 适用性提示：** 本索引前半部分保留核心 V1.3 的通用规则条目；《灰烬与欠账》的危险行动、伤害、创伤与负载按本页末尾的 Deep Cuts Campaign 级索引执行。
