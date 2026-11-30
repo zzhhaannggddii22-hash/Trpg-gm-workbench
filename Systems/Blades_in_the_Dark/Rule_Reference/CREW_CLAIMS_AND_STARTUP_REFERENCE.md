@@ -22,11 +22,10 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 
 1. **Choose Crew Type**：选择 Assassins、Bravos、Cult、Hawkers、Smugglers 或 Shadows。
 2. **Initial Reputation & Lair**：选择 Ambitious、Brutal、Daring、Honorable、Professional、Savvy、Subtle、Strange 之一，或自定义；确定巢穴地点与性质。
-3. **Hunting Grounds**：选择组织日常经营的约三至四个街区（可与巢穴不在同一地区）。确定目前控制该区的派系，并选择：
-   - 支付 1 Coin，换取活动空间；
-   - 支付 2 Coin，取得对方 +1 Status；
-   - 不支付，取得对方 -1 Status。
-4. **Preferred Operation**：从该 Crew Type 的 Hunting Grounds 业务列表中选择一个偏好业务。
+3. **经营领域（Operating Domain）**：按 Crew Sheet 确认本类型的领域名称与位置。只有 Assassins、Bravos 使用标准 Hunting Grounds（约三至四个街区）；Cult 使用 Sacred Site，Hawkers 与 Shadows 使用 Market，Smugglers 选择 Cargo Category。不要把所有类型都记录成 Hunting Grounds。
+   - 只有标准 Hunting Grounds 明确执行区域控制派系的建团处理：支付 1 Coin 换取活动空间；支付 2 Coin 获得该派系 +1 Status；不支付则 -1 Status。
+   - Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系 Status 规则；按对应 Crew Sheet 与具体地点事实记录。
+4. **Preferred Operation / Category**：从对应 Crew Sheet 的偏好活动列表中选择一项。Smugglers 选择偏好 Cargo Category；其他类型选择偏好 Operation。
 5. **Special Ability**：从 Crew Sheet 选择一项起始 Crew Ability。
 6. **Crew Upgrades**：Crew Type 已预选两项，玩家再选择两项，总计四项起始升级。若选择 Cohort，按 Cohort 创建程序补齐。
 7. **Upgrade Faction Changes**：GM 确定两个受影响派系：
@@ -34,6 +33,19 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
    - 一个派系因升级利益受损：-2 Status；可支付 1 Coin 降低为 -1。
 8. **Favorite Contact**：从组织联系人中选一名长期盟友/朋友/犯罪伙伴。确定一个与联系人友好的派系（+1 Status）与一个敌对派系（-1 Status）；可按规则将关系强度提高至 +2 / -2。
 9. **Initial Resources**：Tier 0、Strong Hold、0 Rep、2 Coin。组织专属起始升级、起始同伙、Crew Sheet 上已预选内容依所选版本核对。
+
+### BLD-CRW-START-00｜六类 Crew 的起始领域与预设升级
+
+| Crew Type | 起始经营领域 | 两项预设升级 |
+|---|---|---|
+| Assassins | Hunting Grounds；偏好活动：Accident / Disappearance / Murder / Ransom | Training: Insight；Training: Resolve |
+| Bravos | Hunting Grounds；偏好活动：Battle / Extortion / Sabotage / Smash & Grab | Training: Prowess；Cohort：Gang / Thugs |
+| Cult | Sacred Site；偏好活动：Acquisition / Augury / Consecration / Sacrifice | Training: Resolve；Cohort：Gang / Adepts |
+| Hawkers | Market；偏好活动：Sale / Supply / Show of Force / Socialize | Training: Resolve；Lair: Secure |
+| Smugglers | Cargo Category；偏好类别：Arcane/Weird / Arms / Contraband / Passengers | Training: Prowess；Vehicle：Boat 或 Carriage |
+| Shadows | Market；偏好活动：Burglary / Espionage / Robbery / Sabotage | Training: Prowess；Lair: Hidden |
+
+以上按《暗夜刀锋》V1.3 Crew Type 页面整理。预设升级是起始包的一部分；之后玩家另选两项，总计四项起始升级。Bravos 与 Cult 的预设 Cohort 仍须补齐 Cohort 规则要求的细节（Edges / Flaws 等）。
 
 ### BLD-CRW-START-01｜Crew 专属升级选项
 
@@ -52,22 +64,24 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 
 ### BLD-CRW-HUNT-01｜偏好业务奖励
 
-当 Crew 准备在自己的 Hunting Grounds 执行所选 Preferred Operation 时：
+当 Crew 在自己的标准 Hunting Grounds 内，为所选 Preferred Operation 做 Score 准备时：
 - 相关 Gather Information Rolls 获得 +1d；
-- 获得一个免费的额外 Downtime Activity，可专门为该行动作准备，例如发现机会、获取所需资产或寻找合适客户。
+- 获得一个免费的额外 Downtime Activity，且必须用于该次 Score 的准备。
 
-这个奖励与通常的每人 Downtime Activities 次数分开记录，不应漏掉，也不能挪作无关的其他活动。取得 Turf 后，Crew 可以扩大 Hunting Grounds 的区域和/或业务类型。
+这项奖励与通常的 Downtime Activity 预算分开记录，不能挪作无关活动。只有 Crew Sheet 确实使用 Hunting Grounds 的类型才能直接调用此规则；Cult 的 Sacred Site、Hawkers / Shadows 的 Market、Smugglers 的 Cargo Category 是不同经营领域，不得仅因存在偏好活动就自动套用 Hunting Grounds 奖励。若具体版本或明确能力另有说明，再按其文本处理。取得 Turf 后，只有实际拥有 Hunting Grounds 的 Crew 才按规则扩大其区域和/或业务类型；其他类型按其领域规则处理。
 
-### BLD-CRW-HUNT-02｜六类 Crew 的偏好业务
+### BLD-CRW-HUNT-02｜六类 Crew 的经营领域与偏好业务
 
-| Crew Type | Hunting Grounds 业务类型 |
-|---|---|
-| Assassins | Accident、Disappearance、Murder、Ransom |
-| Bravos | Battle、Extortion、Sabotage、Smash & Grab |
-| Cult | Acquisition、Augury、Consecration、Sacrifice |
-| Hawkers | Sale、Supply、Show of Force、Socialize |
-| Smugglers | Arcane/Weird、Arms、Contraband、Passengers |
-| Shadows | Burglary、Espionage、Robbery、Sabotage |
+| Crew Type | 经营领域 | 偏好活动 / 类别 |
+|---|---|---|
+| Assassins | Hunting Grounds | Accident、Disappearance、Murder、Ransom |
+| Bravos | Hunting Grounds | Battle、Extortion、Sabotage、Smash & Grab |
+| Cult | Sacred Site | Acquisition、Augury、Consecration、Sacrifice |
+| Hawkers | Market | Sale、Supply、Show of Force、Socialize |
+| Smugglers | Cargo Category | Arcane/Weird、Arms、Contraband、Passengers |
+| Shadows | Market | Burglary、Espionage、Robbery、Sabotage |
+
+注意：只有 Assassins 与 Bravos 的领域名称是 Hunting Grounds。其余四类的经营领域不同，不应在状态表中误标为 Hunting Grounds。
 
 ## 4. Generic Crew Upgrades
 
