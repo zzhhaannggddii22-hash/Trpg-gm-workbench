@@ -39,6 +39,9 @@
 | DC-P10 | 能力原本给予Resistance +1d | 转换为对应Push Yourself +1d，保留原触发限制 | PASS |
 | DC-P11 | Devil's Bargain为代价 | 代价在接受时明确，按约定支付；不能掷后临时改价 | PASS |
 | DC-P12 | Devil's Bargain为额外威胁 | 增加+1d，并在骰后分配骰面；威胁确实可能发生 | PASS |
+| DC-P13 | 奥兰只发动Tempest | 固定支付1 Stress；不掷Push Yourself；不自动获得额外Push收益 | PASS |
+| DC-P14 | 奥兰发动Tempest并选择额外Push收益 | 先支付固定1 Stress；再独立掷Push Yourself，额外支付0–3 Stress并获得一项正常Push收益 | PASS |
+| DC-P15 | 用普通Armor尝试抵消Tempest固定发动成本 | 不允许；普通Armor只处理适用的威胁/后果，不抵扣固定Stress成本 | PASS |
 
 ## 3. Information / Teamwork
 
@@ -68,6 +71,8 @@
 | DC-H10 | 普通创伤恢复项目完成 | 移除对应状态并擦除一格创伤；项目规模由双方事前确认 | PASS |
 | DC-H11 | 恢复项目试图清除奥兰死亡累计偏执 | 普通创伤项目不自动清除；若玩家希望处理偏执，须另建项目并事先确认可能改变的计数/阈值，不预设成功 | PASS |
 | DC-H12 | 玩家要求伤害防护道具 | 进入研究/制造/交易流程；必须明确适用范围、成本、次数与反制，不免费新增 | PASS |
+| DC-H13 | 角色遭受适用的身体伤害威胁 | 可选择标记普通Armor降低/避免该后果，或Push Yourself处理；同一后果不重复完整处理 | PASS |
+| DC-H14 | 角色面对警觉钟推进、身份暴露等非身体威胁 | 普通Armor仅在虚构上确实适用时才能介入；不默认抵消此类后果 | PASS |
 
 ## 5. Load
 
