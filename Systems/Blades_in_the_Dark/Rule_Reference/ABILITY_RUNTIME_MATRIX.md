@@ -261,7 +261,7 @@ Only the seven core PC Playbooks and six core Crew Types are included. Ghost/Hul
 
 - 原本给予 **Action Roll +1d** 的能力效果，改为 **Threat Dice +1d**，但仍受原能力触发条件限制。
 - 原本给予 **Resistance Roll +1d** 的能力效果，改为对应后果的 **Push Yourself +1d**。
-- 能以 Special Armor 代替一次 Push Yourself 的能力：勾选 Special Armor 后不承受 Stress，也不掷该次 Push Yourself；能力限定的后果类型、触发条件与次数不变。
+- 能以 Special Armor 代替一次 Push Yourself 的能力：勾选 Special Armor 并获得能力允许的一项正常 Push 收益；不承受 Stress，也不掷该次 Push Yourself；能力限定的后果类型、触发条件与次数不变。
 - **Tempest（奥兰）**：仍是“逼迫自我以释放闪电或召唤局部风暴”；在本战役用 Deep Cuts Push Yourself 方式启动，压力按 0–3 Stress 结果结算。能力启动本身不自动额外给 +1d / +1 Effect。
 - **Daredevil**：原本“Desperate Action +1d / 对该行动后果的 Resistance -1d”在本战役转为“严峻 Threat Dice +1d / 对该行动后果的 Push Yourself -1d”。
 - **Bodyguard / Iron Will / Anointed / Forged in the Fire** 等原本加值到 Resistance 的能力，改为对应情境的 Push Yourself +1d；不得泛化到所有 Push Yourself。
