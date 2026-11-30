@@ -303,3 +303,11 @@
 - 将后台变化转化为玩家可感知的传闻、联系人变化、机会、交易、阻碍或场景；只记录会影响未来选择与连续性的事实。
 - Crew 尚未成立，不建立 Crew 专属 Heat、Wanted、Vault、Rep、Hold 或替代派系账本。
 - 若没有可信的行动者、信息来源、行动能力或有意义的后果，本次不触发派系响应。
+
+## 规则运行状态｜2026-11-30
+
+- 核心规则基准：中文 V1.3。
+- 本战役新增启用：Deep Cuts v1.0 Threat Dice、Harm 伤害牵动、Trauma 长期项目恢复（战役适配）、Load 显眼6 / 谨慎4。
+- 尚未启用：Deep Cuts 提升进度钟、整套 Downtime、新 Whisper 能力修订、新科技/派系与“另一个生命世界”催化剂。
+- 具体规则与冲突优先级见 [SYSTEM_BINDING.md](./SYSTEM_BINDING.md) 和 [DEEP_CUTS_V1_RUNTIME.md](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。
+- 本节只更新规则版本，不改写当前 PC 资源、Coin、XP、活动余额、剧情事实或历史结算；这些仍以各自最新状态记录为准。
