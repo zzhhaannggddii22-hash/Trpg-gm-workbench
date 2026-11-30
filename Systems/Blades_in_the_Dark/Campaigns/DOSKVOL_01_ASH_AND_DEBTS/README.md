@@ -15,7 +15,7 @@
 
 - **当前战役状态：** [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)（历史状态基线；恢复时同时读取最新 Session Log）
 - **当前委托事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)（维斯珀仓库调查第一阶段已完成；第二阶段调查格雷森尚未开始）
-- **当前 Session 日志：** [SESSION_03_LOG_2026-11-30.md](./Sessions/SESSION_03_LOG_2026-11-30.md)。当前状态以 [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)、[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md) 与 [DOWNTIME_RUNTIME.md](./Operations/DOWNTIME_RUNTIME.md) 为准。
+- **当前 Session 日志：** [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)（最新 Downtime 收束记录）。当前状态以 [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)、[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md) 与 [DOWNTIME_RUNTIME.md](./Operations/DOWNTIME_RUNTIME.md) 为准。
 - **历史会话交接：** [SESSION_HANDOFF_2026-11-29_DOWNTIME.md](./Sessions/SESSION_HANDOFF_2026-11-29_DOWNTIME.md)（仅作历史参考，不作为当前续接入口）
 - **奥兰人物卡（PC）：** [CHARACTERS/ORLAN_PANDREN.md](./CHARACTERS/ORLAN_PANDREN.md)（复制自私人角色库，战役内维护）
 - **装备与 Load 速查：** [STANDARD_ITEMS_AND_LOAD_REFERENCE.md](../../Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)（标准物品、护甲与现金 Load 数值；本战役负载风格按 Deep Cuts 运行手册）
