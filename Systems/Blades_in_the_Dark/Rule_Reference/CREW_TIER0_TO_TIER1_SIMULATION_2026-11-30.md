@@ -20,6 +20,7 @@
 | Heat | 不影响本轮 Rep/Coin 基础演算；经营收入例子单独设 Heat 0 | 不把不同 Crew 的风险差异伪装成相同事实 |
 | War | 无 | War 会额外 +1 Score Heat，并使产生 Coin 的 Claim 收入减半 |
 | Claim | 先夺取 1 个 Turf，再夺取 1 个与该 Crew 发展路线匹配的专属 Claim | 两次普通 Score；第二个 Claim 在第二次 Score 结算后才生效 |
+| Claim 控制派系 | 两个 Claim 分别由不同的中立派系控制 | 每次成功夺取后，原控制派系通常 Status -2；不假设有受益敌对派系自动 +1 |
 | Tier Advancement | 达到 Rep 阈值后，按 Strong Hold 支付新 Tier × 8 Coin | Tier 0 → Tier 1 标准成本 8 Coin |
 
 不纳入骰子成败概率：表格假设两次 Claim Score 和后续 Score 均成功。它测试的是成功后的资源与成长结算，不预测 Score 是否能成功。
@@ -52,6 +53,8 @@
 - Bravos 的 Barracks、Cult 的 Cloister、Smugglers 的 Fleet 等组织能力 Claim 仍很重要，但本轮先把“经济晋层闭环”作为主路线；这些组织型 Claim 作为替代路线另行比较。
 
 ## 3. Rep 模拟：何时达到 Tier 1 门槛？
+
+两个 Claim 分别夺自不同的中立控制派系：Score 1 后派系 A 从 0 变为 -2；Score 2 后派系 B 从 0 变为 -2。若同一派系控制两项 Claim，或初始 Status 不是 0，应按真实派系账本逐次结算，不可直接套用本表。
 
 Tier 0 Crew 对 Tier 1 目标完成 Score，基础 Rep = 2 + 1 = 3。夺取 1 个 Turf 后，晋层门槛由 12 降为 11。
 
@@ -225,5 +228,6 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 - 0d 收入 Claim 已核对：Tier 0 不等于自动零收入。
 - Tier 0 → Tier 1 的标准成本 8 Coin；Patron 折半为 4 Coin。
 - Vault 4 Coin 与成员个人 Coin 的回存关系标为待核，不擅自补写规则。
+- 每次 Claim 夺取通常使其原控制派系 Status -2；本模拟采用两个不同的中立派系，因此最终分别为 -2。
 - 人工场景追踪 18/18 完成；自动化引擎验证与真人实战尚未执行。
 - 本文不改变任何正式 Campaign 的 Crew 状态；《灰烬与欠账》仍未建立 Crew。
