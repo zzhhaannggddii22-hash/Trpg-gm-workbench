@@ -352,3 +352,13 @@
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
 - **Crew 激活边界：** Agency 的主要创建选择已锁定，但 Hunting Grounds 的具体 3–4 个街区尚未确定，Hunting Grounds 的具体 District/街区与 Agency Crew XP Trigger 尚待确认；Crew 名称、Lair 实际建筑和办公室地址可在游戏中逐步确定，不阻碍激活。因此当前标记为 SETUP_IN_PROGRESS；不提前创建有效 Crew Heat、Wanted、Claim 或 Cohort 账本，不将个人 Coin 与 Crew Coin 混合。
 - **伙伴身份：** 罗文、薇拉、莉莎仍保有自主性。团队建设方向与合作安排已讨论，但尚未把他们自动转成 Cohort，也未替他们确定正式职务或无条件忠诚。
+
+
+## 权威状态核验覆盖｜2026-11-30
+
+- Agency：SETUP_IN_PROGRESS。选项为 Agency / Investigation / Professional / Charhollow / No Traces / Insight Training / Documents Quality / Public Office / Client Registry / 洛克 Favorite Contact。
+- Hunting Grounds：商业区概念区域已选，Nightmarket 仅为候选映射，具体 District 与街区边界未确认。
+- 派系 Status 创建方案：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
+- 建团预算：起始 2 Coin，支付 Cyphers 2 Coin 后余额 0；Vault 容量 4。未激活 Crew 账本。
+- 维斯珀调查已关闭，后续净收益 3.6 Coin，四人各分 0.9；奥兰个人 Coin 3.7、Stress 0/9、Playbook XP 6/8。
+- XP 的 +2 新增来源明细未恢复；保留余额，待补证，不猜测触发。
