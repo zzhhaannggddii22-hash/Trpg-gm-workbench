@@ -108,8 +108,8 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
 - 当前状态：无 Harm；Healing Clock 0/4；Stress 2/9；个人 Coin 3.6。
 - Stress与Vice Roll结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；本轮 Score 中 Tempest 增加 2 Stress，随后本轮 Indulge Vice 掷骰 1、1，清除 1 Stress，最终 Stress 2/9；两次均无 Overindulgence。
-- XP：**Whisper Playbook Track 2/8**。本次使用 Tempest 的奥术力量应对运输拦截挑战触发的 1 XP，已由玩家分配至 Whisper Playbook Track。此次 Attune 检定为 Controlled，不触发 Desperate Action 的属性 XP。
-- 本轮 Downtime：Recover 与 Indulge Vice 两项正式活动均已使用，余额 0；Recover 已移除 Level 1 Harm，Indulge Vice 清除 1 Stress。
+- XP：**Whisper Playbook Track 4/8**。当前值以最新 XP Ledger 与本卡末尾状态覆盖为准。
+- 本轮 Downtime：四项正式活动（基础 2 + 额外 2）均已使用，余额 0；详见本卡末尾最新状态覆盖。
 
 
 ## XP 台账索引（现行）
@@ -198,3 +198,16 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 - **创伤恢复**：普通创伤可建立个性化长期项目；时钟规模按具体情况评估，8格仅为参考基准。
 - **死亡关联偏执**：实际死亡增加的偏执累计仍受战役特别规则约束；普通创伤恢复项目不会自动清除该累计或改变彻底死亡阈值。若未来专门处理偏执，须单独设计项目并确认其可能影响；不预设免费移除或必然成功。
 - **负载**：每次 Score 记录所选风格、Load 上限、已预选重物、当前 Load 与已勾选护甲。当前没有已声明的 Score 负载风格，不在 Free Play 预先占格。
+
+
+## 最新状态覆盖｜2026-11-30 · Downtime 收束
+
+> 本节覆盖本卡前文中较早的 XP、Coin 与 Downtime 活动快照；历史事件记录保留，不再作为当前状态读取。
+
+- **Stress：** 2/9。
+- **Harm：** 无；Healing Clock 0/4。
+- **个人 Coin：** **3.6**。本轮两项额外 Downtime Activity 共支付 2 Coin；未执行 Coin / Stash 兑换。
+- **Whisper Playbook XP：****4/8**。维斯珀调查第一阶段 Tempest 应对挑战 +1；本轮第 4 项 Downtime Activity Training（Whisper Playbook）+1。没有新增 Attribute XP。
+- **本轮 Downtime：** 奥兰四项正式活动全部用完（基础 2 + 额外 2）；活动 1–3 推进并完成《风暴的本质》，活动 4 训练 Whisper Playbook。
+- **《风暴的本质》：** 8/8 完成。专注时可察觉 Tempest 发动过程中的环境扰动顺序；没有主动区域感知、空气操纵或追踪移动物体能力。未获得新能力、仪式或 Action Rating。
+- **当前阶段：Free Play。** Downtime 已收束；维斯珀仓库调查第二阶段尚未开始。
