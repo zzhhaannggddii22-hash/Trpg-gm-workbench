@@ -79,7 +79,8 @@ runtime_dispatch:
 - [Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)：六种 Crew 的创建、Hunting Grounds、起始升级、Claim Map 与专属 Claim 收益。
 - [Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)：核心装备、Load 与护甲携带规则速查。
 - [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play / Score / Downtime 的运行状态、调用步骤与持久化边界。
-- [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求。
+- [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求；自主设计 Score 时会调用专属创作 Skill。
+- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：Score 设计、局势构建、NPC/风险/时钟设计、开放路线与第二轮审查方法。
 - [PREFLIGHT.md](./PREFLIGHT.md)：未来新 Campaign / 新 Session 的启动核验。
 - [Testing/](./Testing/CANDIDATE_VALIDATION_MANIFEST.md)：Candidate 验证边界与回归测试矩阵。
 - [GM 行为回归案例](./Testing/GM_BEHAVIOR_REGRESSION_CASES.md)：18 个基于核心规则书 GM 指南设计的 AI 主持行为检查点，不是规则模拟器。
