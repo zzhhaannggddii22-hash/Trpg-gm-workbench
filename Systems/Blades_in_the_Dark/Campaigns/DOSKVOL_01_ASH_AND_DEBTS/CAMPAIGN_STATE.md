@@ -291,3 +291,15 @@
 - 保持单人战役轻量化：只记录当前剧情真正触及的关键派系、社区、机构、联系人和 District；优先沿用现有 Faction Status / Tier、Progress Clock，不重复造关系分数。
 - 研究成果必须转化为当前可玩的机会、限制、关系后果或明确说明本次没有触发变化；不得只留在研究文件中。
 - 现阶段不改变个人经济独立目标：第一阶段累计投入 6 Stash，产业仅覆盖奥兰当前生活水平，不产生固定 Downtime Coin 净盈余。
+
+
+## 派系响应程序｜2026-11-30
+
+- 战役级运行时工具：[FACTION_RESPONSE_RUNTIME.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/FACTION_RESPONSE_RUNTIME.md)。
+- 设计方向与研究结论：[CAMPAIGN_DIRECTION.md — F. CLASH 第二轮研究：派系响应程序落地](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md)。
+- 该程序是 GM 的事件驱动判断与呈现工具，不是城市模拟器，也不是新的玩家数值规则。
+- 只在玩家行动、Score 后果、Downtime 投入、重要 NPC 决策或既定期限实质改变行动者利益时触发；不按每次 Score / Downtime 自动推进全城派系。
+- 每次只处理有因果关联的少数行动者；优先使用现有 Faction Status / Tier / Hold / Progress Clock / Fortune Roll，不新增重复数值。
+- 将后台变化转化为玩家可感知的传闻、联系人变化、机会、交易、阻碍或场景；只记录会影响未来选择与连续性的事实。
+- Crew 尚未成立，不建立 Crew 专属 Heat、Wanted、Vault、Rep、Hold 或替代派系账本。
+- 若没有可信的行动者、信息来源、行动能力或有意义的后果，本次不触发派系响应。
