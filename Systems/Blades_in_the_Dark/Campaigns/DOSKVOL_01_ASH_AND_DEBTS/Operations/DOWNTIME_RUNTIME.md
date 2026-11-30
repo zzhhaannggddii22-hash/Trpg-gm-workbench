@@ -143,7 +143,7 @@
 
 - 这是 Crew Heat 机制；角色说明具体减少组织 Heat 的方法，再掷适用 Action。
 - 1–3：减少 1；4/5：减少 2；6：减少 3；Critical：减少 5。
-- **当前战役没有正式 Crew，也没有 Crew Heat 账本：** 不创建个人 Heat 替代规则，不执行该活动；先等组织建立或有明确规则来源。
+- **Agency Crew 仍处于 SETUP_IN_PROGRESS，尚未激活：** 在激活前不创建 Crew Heat 账本，不执行该活动；不为奥兰建立个人 Heat 替代规则。
 
 ## 8. Train｜训练
 
@@ -225,12 +225,13 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 
 > 当前权威状态见战役 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](../Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。此处只保留当前运行摘要，不复述历史过程。
 
-- 本轮 Downtime 已正式收束；当前阶段为 **Free Play**。
-- 奥兰：Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin **3.6**；Whisper Playbook XP **4/8**；四项正式活动（基础 2 + 额外 2）全部使用，余额 0。
+- 当前阶段为 **Free Play**；上轮 Downtime 已正式收束。
+- 奥兰：Stress **0/9**；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。当前无待结算 Downtime 活动。
 - 《风暴的本质》8/8 已完成；成果仅为专注时察觉 Tempest 发动过程中的环境扰动顺序，不授予主动区域感知、空气操纵或追踪移动物体能力。
 - 薇拉、罗文、莉莎各自一项 L3 Downtime Activity 均已完成；未记录新的资源、伤害、压力变化、债务或能力提升。
-- 三人的本轮关系判断已更新至人物卡与 [NPC_RELATIONSHIP_NETWORK.md](../World/NPC_RELATIONSHIP_NETWORK.md)；均仍为合作候选，未正式加入 Crew。
-- Score 03 维斯珀仓库调查第一阶段已完成；第二阶段尚未开始。继续调查格雷森、C-17 与旧排水渠的方向由玩家决定，不将燧石关联升级为事实。
+- 三人的关系判断已更新至人物卡与 [NPC_RELATIONSHIP_NETWORK.md](../World/NPC_RELATIONSHIP_NETWORK.md)；其自主性与成员身份边界保持不变。
+- 维斯珀仓库调查已关闭；玩家不再承接后续，未知事实保留但不自动重启。
+- Agency 创建状态为 SETUP_IN_PROGRESS；激活前不启用 Crew 级 Downtime、Heat 或其他账本。详见 [CREW_STATE.md](../CREW_STATE.md)。
 
 ## 14. 长期项目成果兑现规范
 
@@ -242,10 +243,10 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 本节为当前状态的最终覆盖。旧版第 13 节与本节曾记录活动尚未收束、Coin 4.6、Whisper XP 3/8 等过程快照；这些均已被后续 Session Log 与 Campaign State 更新，现不再作为当前状态使用。
 
 - Downtime 已收束，当前阶段 **Free Play**。
-- 奥兰：Coin **3.6**；Whisper Playbook XP **4/8**；Stress 2/9；无 Harm；Healing Clock 0/4；四项正式活动全部用完。
+- 奥兰：Coin **3.7**；Whisper Playbook XP **6/8**；Stress 0/9；无 Harm；Healing Clock 0/4。
 - 《风暴的本质》8/8 完成；成果及能力边界以 Campaign State 为准。
 - 薇拉、罗文、莉莎的本轮 L3 活动均已完成，关系评估已落档。
-- 不自动开启 Score。维斯珀调查第二阶段仍未开始，等待玩家明确指令。
+- 维斯珀调查已关闭；不自动重启或生成后续 Score。Agency 创建仍待最后细节确认。
 
 ## 10. Trauma Recovery｜Deep Cuts 战役适配
 
