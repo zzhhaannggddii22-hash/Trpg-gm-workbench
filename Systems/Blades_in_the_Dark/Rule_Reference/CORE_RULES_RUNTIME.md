@@ -494,7 +494,7 @@ Crew Creation 的状态输入不可遗漏：
 3. 按 Crew Sheet 确定经营领域：Assassins / Bravos 使用 Hunting Grounds；Cult 使用 Sacred Site；Hawkers / Shadows 使用 Market；Smugglers 选择 Cargo Category。
 4. **只有标准 Hunting Grounds** 执行区域控制派系处理：支付 1 Coin 换取活动空间；支付 2 Coin 获得 +1 Status；或不付钱并承受 -1 Status。Sacred Site、Market、Cargo Category 不自动套用这项区域付费规则。
 5. 选择 Preferred Operation / Preferred Cargo Category 与 Crew Special Ability。
-6. Crew Sheet 已预设两项起始升级，再选择两项，总计四项；按升级影响记录一个帮助派系（+1 Status，可付 1 Coin 改为 +2）和一个受损派系（-2 Status，可付 1 Coin 改为 -1）。
+6. Crew Sheet 已预设两项起始升级，再额外选择两项，总计四项；针对玩家额外选择的两项升级，记录一个帮助派系（+1 Status，可付 1 Coin 改为 +2）和一个受损派系（-2 Status，可付 1 Coin 改为 -1）。
 7. 选择 Favorite Contact；记录一个友好派系 +1 Status、一个敌对派系 -1 Status；可按规则改为 +2/-2。
 8. 确认起始 Cohort、专属升级、Coin/Vault 与 Claim Map 节点。各类型两项预设升级详见 [CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./CREW_CLAIMS_AND_STARTUP_REFERENCE.md#bld-crw-start-00六类-crew-的起始领域与预设升级)。
 
