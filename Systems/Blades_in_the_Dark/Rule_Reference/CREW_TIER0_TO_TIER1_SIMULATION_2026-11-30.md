@@ -78,7 +78,7 @@ Tier 0 Crew 对 Tier 1 目标完成 Score，基础 Rep = 2 + 1 = 3。夺取 1 �
 | Score 3：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 9 | 11 |
 | Score 4：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 11（达到门槛；超出部分不继续累计） | 11 |
 
-**模拟结果：** 在目标均为 Tier 1、每次 Score 都成功的假设下，六类 Crew 都在第 4 次 Score 达到 Tier 1 的 Rep 门槛。Assassins 的 Rep Claim 在第 3 次 Score 后把累计推至 10，仍差 1；不能误判为第 3 次就晋层。
+**模拟结果：** 在目标均为 Tier 1、每次 Score 都成功的假设下，六类 Crew 都在第 4 次 Score 达到 Tier 1 的 Rep 门槛。Assassins 的 Victim Trophies 在第 3 次 Score 后把累计推至 10，仍差 1；因此在这组高于 Crew 一 Tier 的目标假设下，它没有让首次晋层少打一场 Score，只减少最后一次 Score 需要补足的 Rep。不能把 +1 Rep 自动等同于少一次 Score。
 
 若目标与 Crew 同为 Tier 0，每次 Score 只有 2 Rep；拥有 1 Turf 后门槛仍为 11，普通路线至少需要 6 次成功 Score。Assassins 在 Victim Trophies 生效后每次 +1 Rep：Score 1–2 累计 4，Score 3–4 累计 10，Score 5 增加 3 Rep 达到门槛 11（超出部分不保留），因此需要 5 次成功 Score。
 
@@ -218,6 +218,11 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 ### Finding F-05｜Assassins 的 Rep Claim 不是立即加速夺取它的 Score
 - **发现：** 若 Victim Trophies 在第二次 Score 结束后取得，不能把 +1 Rep 回填到第二次 Score。
 - **修正：** 从下一次 Score 开始生效；本模拟因此仍需第四次 Score 才到 11 Rep。
+
+### Finding F-06｜Victim Trophies 是否缩短晋层周期取决于目标 Tier
+- **发现：** 对 Tier 1 目标，基础每次 +3 Rep，拥有 1 Turf 后 11 Rep 即可晋层；四次 Score 本来就能达标，Victim Trophies 不会把四次缩短为三次。
+- **对照：** 对 Tier 0 目标，基础每次 +2 Rep；普通路线需要 6 次 Score，而 Victim Trophies 从取得后的下一次 Score 起 +1 Rep，模拟可在第 5 次达标。
+- **修正：** 不把 Victim Trophies 宣传为无条件缩短晋层时间。目标层级较低、Rep 获取偏慢时价值更高；面对高于自身 Tier 的目标时，Fixer / Envoy 的 Coin 路线可能更有吸引力。
 
 ## 8. 回归用例
 
