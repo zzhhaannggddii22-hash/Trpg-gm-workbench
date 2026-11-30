@@ -33,16 +33,16 @@
 
 ## 2. 六种 Crew Type 快速比较
 
-| 类型 | 核心业务倾向 | 经营领域 | 偏好活动 / 类别 |
-|---|---|---|---|
-| Assassins（刺客） | 暗杀、绑架、失踪、处理目标 | Hunting Grounds | Accident / Disappearance / Murder / Ransom |
-| Bravos（勇士） | 武力、地盘、勒索、破坏 | Hunting Grounds | Battle / Extortion / Sabotage / Smash & Grab |
-| Cult（邪教） | 奥术、仪式、神秘目标与崇拜 | Sacred Site | Acquisition / Augury / Consecration / Sacrifice |
-| Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Market | Sale / Supply / Show of Force / Socialize |
-| Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Cargo Category | Arcane/Weird / Arms / Contraband / Passengers |
-| Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Market | Burglary / Espionage / Robbery / Sabotage |
+| 类型 | 核心业务倾向 | 经营领域 | 偏好活动 / 类别 | Crew XP Trigger |
+|---|---|---|---|---|
+| Assassins（刺客） | 暗杀、绑架、失踪、处理目标 | Hunting Grounds | Accident / Disappearance / Murder / Ransom | 成功造成事故、失踪、谋杀或绑票 |
+| Bravos（勇士） | 武力、地盘、勒索、破坏 | Hunting Grounds | Battle / Extortion / Sabotage / Smash & Grab | 成功执行战斗、勒索、破坏或打砸抢 |
+| Cult（邪教） | 奥术、仪式、神秘目标与崇拜 | Sacred Site | Acquisition / Augury / Consecration / Sacrifice | 推进神明宏愿，或在行动中展现其戒律 |
+| Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Market | Sale / Supply / Show of Force / Socialize | 获得新供货来源、进行暗中销售，或获得新市场 |
+| Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Cargo Category | Arcane/Weird / Arms / Contraband / Passengers | 完成走私活动、获得新客户或新的货物来源 |
+| Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Market | Burglary / Espionage / Robbery / Sabotage | 成功行窃、谍报、抢劫或破坏 |
 
-Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制 Crew 接其他类型的 Score。选择时比较：挣钱业务、行动风格（Ability/Upgrades）、城市痕迹（Reputation/Lair/Hunting Grounds）与 Claim Map 的长期发展。能力效果必须查实际卡面，不凭简介推测。
+Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制 Crew 接其他类型的 Score。选择时比较：挣钱业务、行动风格（Ability/Upgrades）、城市痕迹（Reputation/Lair/经营领域）与 Claim Map 的长期发展。能力效果必须查实际卡面，不凭简介推测。
 
 ## 3. 建团时的 Coin 与派系关系
 
