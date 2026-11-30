@@ -223,7 +223,7 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 
 ## 13. 当前 Downtime 快照（执行后更新）
 
-> 当前权威状态见战役 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](../Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。此处只保留当前运行摘要，不复述历史过程。
+> 当前权威状态见战役 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与最新 [SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](../Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)。此处只保留当前运行摘要，不复述历史过程。
 
 - 当前阶段为 **Free Play**；上轮 Downtime 已正式收束。
 - 奥兰：Stress **0/9**；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。当前无待结算 Downtime 活动。
