@@ -76,7 +76,7 @@ Tier 0 Crew 对 Tier 1 目标完成 Score，基础 Rep = 2 + 1 = 3。夺取 1 �
 | Score 1：夺取 Turf | +3 | 无 | 3 | 11 |
 | Score 2：夺取专属 Payoff Claim | +3 | 无 | 6 | 11 |
 | Score 3：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 9 | 11 |
-| Score 4：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 12（达标时停止继续累积） | 11 |
+| Score 4：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 11（达到门槛；超出部分不继续累计） | 11 |
 
 **模拟结果：** 在目标均为 Tier 1、每次 Score 都成功的假设下，六类 Crew 都在第 4 次 Score 达到 Tier 1 的 Rep 门槛。Assassins 的 Rep Claim 在第 3 次 Score 后把累计推至 10，仍差 1；不能误判为第 3 次就晋层。
 
@@ -229,7 +229,7 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 | CT1-04 | Score 成功夺取 +2 Coin Payoff Claim | 当前 Score 不获得新 Claim 的 +2；后续匹配 Score 才生效 |
 | CT1-05 | Score 成功夺取 Victim Trophies | 当前 Score 不获得 +1 Rep；后续 Score 才获得 |
 | CT1-06 | Crew Tier 0、Rep 10、Turf 1，成功完成 Tier 1 目标 Score | 基础 +3 Rep 后达到门槛 11；触发晋层选择 |
-| CT1-07 | Crew Tier 0、Rep 9、Turf 1，完成 Tier 1 目标 Score | 达到 12 的上限/晋层门槛；不能重复累计超额 Rep |
+| CT1-07 | Crew Tier 0、Rep 9、Turf 1，完成 Tier 1 目标 Score | 获得 +3 Rep，达到 11 Rep 晋层门槛；多出的 Rep 不继续累计 |
 | CT1-08 | Tier 0 Strong Hold 晋 Tier 1 | 支付 8 Coin；Rep 清零；Hold 变 Weak |
 | CT1-09 | Tier 0 Strong Hold 拥有 Patron 晋 Tier 1 | 成本减半为 4 Coin；其他支出不折扣 |
 | CT1-10 | Tier 0 默认 Vault 4，Crew Coin 超过 4 | 处理超额：花费或分配给 Crew 成员；不得无记录保留超额 Crew Coin |
