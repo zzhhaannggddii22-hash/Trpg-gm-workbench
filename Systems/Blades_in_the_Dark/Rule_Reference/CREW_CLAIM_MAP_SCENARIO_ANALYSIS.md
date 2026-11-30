@@ -32,15 +32,17 @@
 
 <text>地图来源：核心规则书第 107 页。</text>
 
-**Lair 邻接的首批方向**
+**Lair 直接邻接的首批方向**
+- **Fixer（调解人）**：低阶层客户 Score Payoff +2 Coin。
+- **Turf（地盘）**：左右各有一块；增加 Turf，降低晋升 Rep 阈值，并扩展 Hunting Grounds。
+- **Envoy（特使）**：高阶层客户 Score Payoff +2 Coin。
+
+**经 Turf 可继续取得**
 - **Victim Trophies（尸首奖杯）**：持有期间每次后续 Score +1 Rep；夺取它的 Score 已在 Claim 转移前完成 Payoff，不追溯获得这 +1 Rep。
-- **Turf（地盘）**：增加 Turf，降低晋升 Rep 阈值，并扩展 Hunting Grounds。
-- **Fixer（调解人）**：低阶层目标 Score Payoff +2 Coin。
-- **Envoy（特使）**：高阶层目标 Score Payoff +2 Coin。
 
 **模拟路线 A：成长导向**
-1. Lair → Victim Trophies：每次 Score 固定增加 Rep，能直接加速第一次晋升。
-2. → 邻近 Turf：降低未来晋升阈值，并扩展 Hunting Grounds。
+1. Lair → Turf：先取得实际 Turf，降低未来晋升阈值并扩展 Hunting Grounds。
+2. → Victim Trophies：之后的每次 Score +1 Rep；这是沿 Turf 连接的下一步，不是 Lair 直连 Claim。
 3. → Cover Operation：每次 Score -2 Heat，适合高频行动、需要长期压低执法压力的路线。
 
 **模拟路线 B：经济导向**
@@ -88,11 +90,14 @@
 
 <text>地图来源：核心规则书第 115 页。</text>
 
-**Lair 邻接的首批方向**
+**Lair 直接邻接的首批方向**
 - **Offertory（献金）**：涉及超凡活动的 Score Payoff +2 Coin。
-- **Sanctuary（圣殿）**：在此地点 Command / Sway +1d。
 - **Turf（地盘）**：增加 Turf。
-- 沿 Offertory 方向可进一步到达 **Ancient Obelisk（远古方尖碑）**：使用神秘力量和举行仪式的 Stress 成本 -1。
+- **Sacred Nexus（神圣纽带）**：Healing Roll +1d。
+
+**沿连接路径继续取得**
+- Lair → Offertory → **Ancient Obelisk（远古方尖碑）**：使用神秘力量和举行仪式的 Stress 成本 -1。
+- Lair → Sacred Nexus → **Sanctuary（圣殿）**：在该地点 Command / Sway +1d。
 
 **模拟路线 A：仪式经济**
 1. Lair → Offertory：当主要 Score 围绕超凡活动时，增加 Payoff。
@@ -100,9 +105,9 @@
 3. → Ancient Tower：在地点内与神秘实体 Consort +1d，强化超自然关系与资源路线。
 
 **模拟路线 B：信徒与场所**
-1. Lair → Sanctuary：在该地点 Command / Sway +1d。
-2. → Turf：降低晋升 Rep 门槛。
-3. → Cloister：Adepts Cohort +1 Scale；与预设 Adepts Gang 有直接协同。
+1. Lair → Sacred Nexus：取得治疗 +1d 的地点收益。
+2. → Sanctuary：沿底部连接取得 Command / Sway +1d 的地点收益。
+3. 另一条组织路线可从 Lair → Turf，再沿左侧连接推进至 Cloister；Cloister 使 Adepts Cohort +1 Scale。
 
 **关键判断**
 - Cult 的领域是 Sacred Site，没有标准 Hunting Grounds 的建团付费流程和 Preferred Operation 免费 Downtime Activity。
@@ -116,11 +121,14 @@
 
 <text>地图来源：核心规则书第 119 页。</text>
 
-**Lair 邻接的首批方向**
-- **Lookouts（瞭望台）**：在 Crew 自己 Turf 上 Hunt / Survey +1d。
+**Lair 直接邻接的首批方向**
+- **Local Graft（本地贿金）**：Show of Force / Socialize Score Payoff +2 Coin。
+- **Turf（地盘）**：左右各有一块；增加实际 Turf。
 - **Surplus Caches（盈余）**：Sale / Supply Score Payoff +2 Coin。
-- **Turf（地盘）**：增加实际 Turf。
-- 进一步可沿路线取得 **Informants（眼线）**：Score Gather Information +1d。
+
+**沿 Turf 路线继续取得**
+- **Lookouts（瞭望台）**：在 Crew 自己 Turf 上 Hunt / Survey +1d；它不是 Lair 的直接邻接节点。
+- **Informants（眼线）**：Score Gather Information +1d。
 
 **模拟路线 A：销售与供应**
 1. Lair → Surplus Caches：主要从事 Sale / Supply 时提高 Payoff。
@@ -128,7 +136,7 @@
 3. → Cover Operation：每次 Score -2 Heat，帮助维持销售网络不被执法压力吞没。
 
 **模拟路线 B：市场情报**
-1. Lair → Lookouts：在已拥有 Turf 上 Hunt / Survey +1d。
+1. Lair → Turf → Lookouts：在已拥有 Turf 上 Hunt / Survey +1d。
 2. → Informants：Score Gather Information +1d。
 3. → Foreign Market / Vice Den：建立 Downtime 收入来源。
 
