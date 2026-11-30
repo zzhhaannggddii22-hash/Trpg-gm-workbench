@@ -72,3 +72,8 @@
 - [CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md](./CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)：六类 Crew Claim Map 的拓扑、路线、收益与主持负担分析。
 - [CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md](./CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)：六类 Crew 前两次 Claim、Rep/Coin 账目、Tier 0 → Tier 1 与单人账户分配模拟。
 - [../Testing/CREW_RUNTIME_REGRESSION.md](../Testing/CREW_RUNTIME_REGRESSION.md)：41 项 Crew 经营领域、Cohort、Claim 与经济专项人工场景检查。
+
+## Deep Cuts 研究与测试
+
+- [采用决策与后续设计记录](../Research/DEEP_CUTS_ADOPTION_AND_DESIGN_LOG_2026-11-30.md)：记录启用边界、体验预期、休整期适配与未来成长/道具研究。
+- [Deep Cuts 运行回归测试](../Testing/DEEP_CUTS_RUNTIME_REGRESSION.md)：本战役 Threat Dice、Harm、Trauma、Load 与单人适配的测试用例。
