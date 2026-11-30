@@ -75,9 +75,10 @@ City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付
 
 ## 6. 激活前仅需确认的事项
 
-1. Hunting Grounds 的具体 3–4 个街区边界；商业区概念区域已选，Nightmarket 是候选 District，但尚未作为最终 District 确认。
+1. Hunting Grounds 的具体 District 与 3–4 个街区边界；商业区概念区域已选，Nightmarket 是候选 District，但尚未作为最终 District 确认。
+2. Agency Crew XP Trigger 草案待玩家确认，见 Operations/AGENCY_CREW_TYPE.md 第 6 节。
 
-Agency Crew XP Trigger 已锁定，见 Operations/AGENCY_CREW_TYPE.md 第 6 节。边界确定后即可进行 Crew 激活验收。以下事项**不阻碍激活**，可在游戏中逐步落实：
+两项确认后即可进行 Crew 激活验收。以下事项**不阻碍激活**，可在游戏中逐步落实：
 
 - Crew 正式名称（暂以 Agency 作为工作名称）。
 - Charhollow Lair 的具体建筑、地址、入口与取得过程；Lair 区域和隐蔽性质已经选定。
