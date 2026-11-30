@@ -332,3 +332,13 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 - Crew 候选成员不是 Cohort；L3 伙伴不是免费骰池。
 - Crew 的组织声望、派系关系、PC 私人关系不合并。
 - 不为单人玩家改变原版团队规则；只按已锁定的 Campaign 约定管理状态。
+
+## 14. Deep Cuts 规则兼容
+
+本 Campaign 已采用 Deep Cuts v1.0 的 Threat Dice、Harm、Trauma（适配）与 Load；若未来正式成立 Crew，本文件的 Crew 经营、Claims、Tier、Faction Status、Cohort 规则继续沿用核心 V1.3，除非 Deep Cuts 某项已启用模块明确覆盖。
+
+- **PC 与 Cohort 并肩行动 / PC 指挥：** 本战役危险行动使用 Threat Dice，不再使用 Action Roll / Position / Effect 六步流程。Cohort 参与的方式、Quality、Scale、Type 匹配和 Harm 仍按其 V1.3 规则；Cohort 不因此成为 PC。
+- **Cohort 自主行动：** 若结果独立于 PC 当前行动且确实不确定，使用适用 Fortune Roll；不得用 Cohort Quality 替 PC 掷 Threat Dice。
+- **Crew 负载升级：** Deep Cuts 的“装配”只有在 Crew 实际购买/获得后，才允许指定类别 2 Load 物品免费携带且仍保持谨慎。未拥有前不生效。
+- **负载与装备：** Crew 升级不会自动改变显眼6 / 谨慎4 的基准，除非升级原文明确修改。
+- **未启用项：** Deep Cuts 的 Crew 提升进度钟、整套 Downtime、罪熵与回报调整均未启用。Crew 成立时不得默认导入。
