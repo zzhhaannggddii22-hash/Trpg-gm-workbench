@@ -2,7 +2,7 @@
 
 > 规则基准：中文《暗夜刀锋》V1.3 / 英文 v8.2 Crew Sheets。  
 > 原始地图核验：核心规则书 PDF 第 107、111、115、119、123、127 页（各 Crew 的 Claim Map）。  
-> 本文是策略分析与模拟，不是规则原文，也不是对任何尚未成立 Crew 的预设。地图路径是默认成长路线；玩家可以选择其他 Claim，但偏离地图连接路径时需要额外调查/发现，且行动会更困难。  
+> 本文是策略分析与模拟，不是规则原文，也不是对任何尚未成立 Crew 的预设。地图路径是默认成长路线；玩家可以选择其他 Claim，但偏离地图连接路径时需要额外调查/发现，且行动会更困难。 二次复核已按原始地图的实际连线修正直接邻接节点：Assassins 的 Victim Trophies 经 Turf 到达；Cult 的 Lair 直连 Sacred Nexus 而非 Sanctuary；Hawkers 的 Lair 直连 Local Graft 而非 Lookouts。  
 > 规则摘要：[CREW_CLAIMS_AND_STARTUP_REFERENCE.md](./CREW_CLAIMS_AND_STARTUP_REFERENCE.md)。交互边界：[CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md](./CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)。
 
 ## 1. 模拟口径
