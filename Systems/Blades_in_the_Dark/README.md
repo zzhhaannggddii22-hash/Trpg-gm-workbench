@@ -87,7 +87,11 @@ runtime_dispatch:
 - [Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)：核心装备、Load 与护甲携带规则速查。
 - [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play / Score / Downtime 的运行状态、调用步骤与持久化边界。
 - [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求；自主设计 Score 时会调用专属创作 Skill。
-- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：Score 设计、局势构建、NPC/风险/时钟设计、开放路线与第二轮审查方法。
+- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：Score 设计、局势构建、主题模块与 Scope 组装流程；包含多斯科沃世界观/技术准入检查。
+- [SCORE_MODULE_REFERENCE.md](./SCORE_MODULE_REFERENCE.md)：Score 模组、Actual Play 与官方规则研究素材；跨版本案例标注可迁移结构和不可直接移植设定。
+- [SCORE_DESIGN_LAB.md](./SCORE_DESIGN_LAB.md)：SANDBOX / NOT CANON 的 Score 设计实验。
+- [Campaign 01 Score Prep Template](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/SCORE_PREP_TEMPLATE.md)：实战备团模板；包含世界观准入、主题模块选择和运行卡。
+- [Research/SCORE_DESIGN_SELF_AUDIT_2026-11-30.md](./Research/SCORE_DESIGN_SELF_AUDIT_2026-11-30.md)：Score 设计研究自审、世界观纠正与 Scope 流程验收。
 - [PREFLIGHT.md](./PREFLIGHT.md)：未来新 Campaign / 新 Session 的启动核验。
 - [Testing/](./Testing/CANDIDATE_VALIDATION_MANIFEST.md)：Candidate 验证边界与回归测试矩阵。
 - [GM 行为回归案例](./Testing/GM_BEHAVIOR_REGRESSION_CASES.md)：18 个基于核心规则书 GM 指南设计的 AI 主持行为检查点，不是规则模拟器。
