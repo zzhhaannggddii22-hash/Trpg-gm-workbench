@@ -580,7 +580,7 @@ Cohort 有四级 Harm 状态：
 2. **Impaired**：Quality 降低 1（-1d）。
 3. **Broken**：恢复前不能行动。
 4. **Dead**：Cohort 被摧毁。
-Cohort Sheet 上如有独立 Armor 标记，按对应表单/升级使用；Armor 不是额外的第五级 Harm。
+Cohort 的四级 Harm 不等同于 PC 的 Harm 轨；按 Cohort 自身的 Harm 状态处理，不要套用 PC Armor / Healing Clock 程序。
 
 - 所有 Cohort 在 Downtime 都会恢复；若条件允许，每个 Cohort 自动移除 1 级 Harm。
 - 若 PC 花费 1 个 Downtime Activity 帮助某 Cohort 恢复，该 Cohort 本次可移除 2 级 Harm，而不是 1 级。
