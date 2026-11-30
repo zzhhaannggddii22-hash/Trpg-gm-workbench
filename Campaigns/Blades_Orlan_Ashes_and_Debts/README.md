@@ -9,6 +9,7 @@
 - 规则预演目录 `TEST_ONLY_Blades_Orlan_Solo_Preflight` 仅作测试，不是本战役正史。
 
 ## 当前记录
+- [Campaign Direction｜战役级设计方向](./CAMPAIGN_DIRECTION.md)
 - [Campaign State](./CAMPAIGN_STATE.md)
 - [Session 03｜维斯珀仓库调查](./SESSION_03.md)
 
