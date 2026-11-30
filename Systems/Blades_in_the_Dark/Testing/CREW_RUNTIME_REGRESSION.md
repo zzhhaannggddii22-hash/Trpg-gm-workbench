@@ -54,7 +54,7 @@
 | CR-28 | Tier 0 Strong Hold Crew advances to Tier 1 | Pay 8 Coin; Rep resets to 0; Hold becomes Weak; Turf remains. | PASS |
 | CR-29 | Tier 0 Crew with Patron advances to Tier 1 | Apply Patron's half-cost to Tier Advancement only: 4 Coin; do not discount other expenditures. | PASS |
 | CR-30 | Crew Coin exceeds current Vault capacity | Spend the excess or distribute it to Crew members before next Score; do not retain untracked excess Crew Coin. | PASS |
-| CR-31 | PC personal Coin is offered toward Crew Tier Advancement | Do not merge personal and Crew accounts automatically; record any contribution/transfer under an explicit supported rule. | PASS |
+| CR-31 | PC holds Coin distributed from Score Payoff and contributes it to Crew Tier Advancement | Coin can be spent on Tier Advancement; keep PC and Crew accounts separately recorded and deduct from the actual contributor. It need not be deposited into Crew Vault first. | PASS |
 | CR-32 | Bravos Terrorized Citizens is owned, but Score is Sabotage | No +2 Coin Payoff; only Battle / Extortion qualifies. | PASS |
 | CR-33 | Hawkers Surplus Caches is owned, but Score is Show of Force | No +2 Coin Payoff; check Local Graft separately if owned. | PASS |
 | CR-34 | Shadows Loyal Fence is owned, but Score is Espionage | No +2 Coin Payoff; Covert Drops is the Claim that covers Espionage / Sabotage. | PASS |
