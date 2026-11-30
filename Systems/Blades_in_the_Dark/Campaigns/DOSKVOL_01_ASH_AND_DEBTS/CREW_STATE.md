@@ -33,7 +33,7 @@
 ## 3. 经营区域与资金
 
 - Hunting Grounds：**Charterhall 南侧—Charhollow 北缘交界处**，约 3–4 个相邻街区。此区域已由玩家确认；它是 Charterhall / Charhollow 的边界地带，不是 Nightmarket。
-- 具体 Doskvol District 与约 3–4 个街区：待确定。按战役地区索引，“夜市（Nightmarket）”是商业市场、新富阶层与地下俱乐部集中区，最符合“商业区”的描述；当前列为**首选映射建议，尚未视为玩家确认**。
+- 具体区域：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；该边界与 Cyphers 的局部活动范围相邻。此前已确认，不是 Nightmarket。
 - 区域控制派系：Cyphers（密送人行会，Tier II / Strong Hold；城市信使行会，宣称以誓言保密消息内容与客户身份）。本 Campaign 选择其作为该局部区域控制派系；不推断其控制整个 District。
 - 已选处理方式：Crew 激活时从起始 2 Coin 中支付 2 Coin，换取 Cyphers 对活动区域的容忍，并取得 +1 Status。
 - 标准 Crew 起始资金：2 Coin；按已选方案在激活时支付后，Crew Coin 余额为 **0**。
@@ -88,7 +88,9 @@ City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付
 
 ## 7. 激活后初始账本
 
-在 Hunting Grounds 范围与 Agency Crew XP Trigger 完成确认前，状态保持 SETUP_IN_PROGRESS：
-- 不推进 Crew XP、Crew Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime。
-- 不将个人资产并入 Crew。
-- 已确认的创建选择与 Status 方案保留；XP Trigger 需经玩家确认，激活时补齐区域边界并进行一次账目验收，不重新选择其他已锁定项目。
+Agency 已激活，初始状态如下：
+- Tier 0；Hold Strong；Rep 0；Turf 0；Crew XP 0/8。
+- Heat 0；Wanted Level 0；Claims 0；无 Cohort。
+- Crew Coin 0；Lair Vault 容量 4 Coin。
+- Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；Cyphers +1。
+- 个人资产不并入 Crew；奥兰个人 Coin 3.7 保持独立。
