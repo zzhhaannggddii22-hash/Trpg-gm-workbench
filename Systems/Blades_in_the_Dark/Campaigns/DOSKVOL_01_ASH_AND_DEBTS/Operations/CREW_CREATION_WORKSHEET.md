@@ -49,28 +49,28 @@
 - [ ] Cargo Category（Smugglers）：偏好货物类别与运输业务范围：
 
 **标准 Hunting Grounds，以及明确采用该规则的 Campaign Custom Hunting Grounds（本战役 Agency），使用以下区域控制处理：**
-- 控制该区域的派系：
+- 控制该区域的派系：**Cyphers**
 - 玩家选择：
   - [ ] 支付 1 Coin 获得活动空间
-  - [ ] 支付 2 Coin，与控制派系关系 +1
+  - [x] 支付 2 Coin，与控制派系关系 +1
   - [ ] 不支付，关系 -1
-- 最终 Faction Status：
+- 最终 Faction Status：**Cyphers +1**
 
 Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系 Status 规则；Agency 因自定义类型明确采用 Hunting Grounds 模型。
 
 ## 4. Preferred Operation / Cargo Category
 
-- Preferred Operation（Assassins / Bravos / Cult / Hawkers / Shadows / Agency Custom）：
-- Preferred Cargo Category（Smugglers）：
-- 与 Crew 业务的联系：
+- Preferred Operation（Assassins / Bravos / Cult / Hawkers / Shadows / Agency Custom）：**Investigation**
+- Preferred Cargo Category（Smugglers）：不适用
+- 与 Crew 业务的联系：Agency 以调查、情报搜集、追踪、寻人与专业秘密委托为核心业务
 - Hunting Grounds 奖励：只有标准或明确采用该机制的自定义 Hunting Grounds 内执行对应 Preferred Operation 时，才记录相关 Gather Information +1d 与专用于该 Score 准备的额外免费 Downtime Activity。其他经营领域不自动获得此奖励。
 
 ## 5. 起始 Crew Ability
 
-- 玩家选择：
-- 规则文本核对：
-- 实际触发条件：
-- 运行时注意事项：
+- 玩家选择：**No Traces**
+- 规则文本核对：沿用 Assassins Crew Ability 原规则；悄无声息的行动获得原本 Rep 的一半（向上取整），Downtime 结束时 Heat 为 0 额外 +1 Rep。
+- 实际触发条件：行动完全低调、无人知晓；以及 Downtime 结束时 Crew Heat 为 0。
+- 运行时注意事项：当前 Crew 尚未激活，因此能力尚未实际触发；No Traces 不提供免除 Heat 或自动隐藏证据的效果。
 
 ## 6. Crew Upgrades
 
@@ -90,10 +90,10 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 
 | 来源 | 升级 | 是否已核对规则文本 | 备注 |
 |---|---|---|---|
-| Crew Sheet 预选 1 |  |  |  |
-| Crew Sheet 预选 2 |  |  |  |
-| 玩家选择 1 |  |  |  |
-| 玩家选择 2 |  |  |  |
+| Crew Sheet 预选 1 | Insight Training | 已核对通用 Training 规则 | Agency 自定义预设 |
+| Crew Sheet 预选 2 | Documents Quality | 已核对通用 Quality 规则 | Agency 自定义预设 |
+| 玩家选择 1 | Public Office | 自定义 Upgrade v0.1 | 小型公开营业办公室；不自动提供员工或官方保护 |
+| 玩家选择 2 | Client Registry | 自定义 Upgrade v0.1 | 客户名录与委托历史；不额外提供固定 +1d |
 
 - Cohort（如适用）：
 - Cohort 类型、Quality/Scale、Edges/Flaws：
@@ -105,35 +105,37 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 
 | 派系 | 影响来源 | 基础 Status 变化 | Coin 调整 | 最终 Status |
 |---|---|---:|---:|---:|
-| 受益派系 |  | +1 |  |  |
-| 受损派系 |  | -2 |  |  |
+| City Council | 协助取得追加升级 | +1 | 无 | +1（升级帮助） |
+| The Wraiths | 追加升级使其业务利益受损 | -2 | 无 | -2 |
+
+Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 节。
 
 不得漏掉受影响派系，也不得将同一影响重复结算。
 
 ## 8. Favorite Contact
 
-- Favorite Contact：
-- 其身份、目标与可用资源：
-- 对应友好派系：
-- 对应敌对派系：
-- 是否选择让相关派系更关注该联系人（默认 +1 / -1；更高关注为 +2 / -2，不支付 Coin）：
-- PC 与该 Contact 的个人关系是否另有区别：
+- Favorite Contact：**洛克（Lord Scurlock）**
+- 其身份、目标与可用资源：神秘贵族联系人；详细背景与资源按 NPC/Faction 资料处理，不自动成为 Crew 赞助人。
+- 对应友好派系：**City Council +1**
+- 对应敌对派系：**Spirit Wardens -1**
+- 是否选择让相关派系更关注该联系人：**否**；采用标准 +1 / -1，不提升至 +2 / -2。
+- PC 与该 Contact 的个人关系是否另有区别：奥兰与洛克的私人关系单独记录；Crew Status 依建团规则另行记账。
 
 ## 9. 起始资源与最终核对
 
 以锁定版本的 Crew Sheet 和规则书为准，核对：
-- Tier：
-- Hold：
-- Rep：
-- Turf：
-- Coin：
-- Vault 容量：
-- Heat：
-- Wanted Level：
-- Claims：
-- Upgrades：
-- Crew Ability：
-- Faction Status 全表：
+- Tier：**0（激活时）**
+- Hold：**Strong（激活时）**
+- Rep：**0（激活时）**
+- Turf：**0（激活时）**
+- Coin：**0（起始 2 Coin，已选支付 2 Coin 给 Cyphers）**
+- Vault 容量：**4**
+- Heat：**0（激活基线；激活前不运行）**
+- Wanted Level：**0（激活基线；激活前不运行）**
+- Claims：**0；Agency Claim Map 暂缓，不预设已拥有 Claim**
+- Upgrades：**Insight Training、Documents Quality、Public Office、Client Registry**
+- Crew Ability：**No Traces**
+- Faction Status 全表：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - Lair：
 - Operating Domain（Hunting Grounds / Sacred Site / Market / Cargo Category）：
 - Preferred Operation / Cargo Category：
