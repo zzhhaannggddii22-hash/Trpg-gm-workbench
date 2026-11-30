@@ -269,11 +269,12 @@ crew:
   lair:
     location: "<district>"
     status: active
-  hunting_grounds:
-    district: "<district>"
-    methods: []
-    preferred_operation: "<one type>"
-    controlling_faction: "<faction_id>"
+  operating_domain:
+    kind: "hunting_grounds | sacred_site | market | cargo_category"
+    location_or_category: "<district / site / market / cargo category>"
+    details: []
+    controlling_faction: "<faction_id or null; only when applicable>"
+    preferred_operation: "<operation or null>"
   abilities: []
   upgrades: []
   contacts:
@@ -282,9 +283,22 @@ crew:
     - claim_id: "<claim>"
       holder: crew
       location: "<place>"
-      original_faction: "<faction_id>"
+      controlling_faction: "<faction_id>"
+      seized_by_score: "<score_id>"
       benefits: []
-  cohorts: []
+      active: true
+  cohorts:
+    - cohort_id: "<cohort_id>"
+      kind: "gang | expert"
+      name: "<name>"
+      types: ["<type or specialty>", "<optional second type>"]
+      quality: 0
+      scale: 0
+      edges: []
+      flaws: []
+      harm: []
+      status: "active | broken | destroyed"
+      notes: []
 faction_status:
   - faction_id: "<id>"
     status: 0
