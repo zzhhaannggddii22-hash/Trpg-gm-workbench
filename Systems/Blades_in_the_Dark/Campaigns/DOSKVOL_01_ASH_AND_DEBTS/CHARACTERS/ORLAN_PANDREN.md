@@ -217,7 +217,7 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 
 - Stress：**0/9**；Harm：无；Healing Clock：0/4。
 - 个人 Coin：**3.7**。维斯珀调查后续阶段净收益 3.6 Coin，四人平分，每人 +0.9；奥兰本次前余额 2.8。
-- Whisper Playbook XP：**6/8**。后续 +2 XP 的逐项触发证据尚未在本次可回读的记录中拆分；XP Ledger 记录当前余额与来源缺口，不倒推触发。
+- Whisper Playbook XP：续接记录为 **6/8**；最近一次用户明确确认的余额为 4/8。旧助手将后续 +2 归因为 Score 使用 Tempest +1 与 Downtime Training（Whisper Playbook）+1，但尚无用户明确确认，暂按 6/8 运行并标记待核对。
 - 维斯珀仓库调查已关闭；玩家不再承接后续，剩余事项交由维斯珀处理。
 - Agency 创建方案已选定主要选项，尚未激活；奥兰个人 Coin / Stash 与 Crew 资金保持分账。
 
