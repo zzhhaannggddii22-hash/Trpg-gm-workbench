@@ -206,3 +206,121 @@ Stash 应从单一的“退休财富计量”扩展为战役内可持续投入�
 - 对压力、偏执、异常力量的理解、管理与逐步掌控。
 
 不要把“克制”误读为被动或软弱。奥兰仍可以果断、强硬，必要时也可以采取暴力行动；区别在于他会主动权衡手段，而不是被黑帮题材惯性推向不断升级的暴力循环。
+
+### C. The Unity of Skovlan — 第二轮研究：长期传承、资源取舍与共同体机制
+
+> 本节补充第一轮评估。依据作者公开的项目说明、设计文章索引，以及 2025-09-17 更新的 Unity War / Fractured Unity Playsheets。尚未逐页核对 180 页主书全部条文；以下区分已核实的速查表机制与作者公开阐述的设计意图。
+
+#### 1. 项目结构：三种尺度互相承接
+
+- **The Unity War：** 七名固定士兵组成 Alx Squad，玩家共同拥有并轮换扮演士兵。战役跨越 36 年，分为三个 Period、共 11 个 Mission。小队无法赢得战争，重点是他们在注定失败的历史进程中实际完成了什么。
+- **The Legacy of Stonetable：** 通过一名战后 Charhollow Mend 的日常生活，呈现战争结束后普通人如何继续生活、修复和维持社区。
+- **Fractured Unity：** 回到多斯科沃的 Charhollow，以 Echoes Crew 和 Chronicle、Ground、Mend 三个新 Playbook，表现战后社群如何组织起来并采取行动。
+- 三部分不是简单合集：战争行动留下的 Legacy 会成为后续 Crew 的可用资产；短篇则提供从宏观历史转向日常生活的情感与社会尺度。
+
+#### 2. The Unity War：Period / Mission 结构
+
+- 三个 Period 各自代表战争局势的阶段变化；每个 Period 有若干可选 Mission，但只有一个推进到下一 Period 的必经 Mission。
+- 总计 11 个 Mission。每个 Mission 包含 Briefing、Opposition、Primary Objectives、Optional Objectives、4–5 个 Areas，以及主持建议。
+- 每个 Mission 有两个 Primary Objectives：一个回应任务简报的主要目标；另一个随 Period 变化，反映小队生还价值在战争中的递减。
+- 每个 Mission 另有 5 个 Optional Objectives。它们把额外信息、局势改善、战术条件和高风险收益转化成可见的选择，而不是把任务压缩为单一成功/失败判定。
+- 大部分非必经 Mission 需要花费 Valor 才能执行；玩家需要判断任务收益是否值得投入、伤亡和后续恢复成本。
+- 一个 Period 内，士兵不会在 Mission 之间自动恢复。Stress / Harm 恢复要花 Valor；Stress 耗尽会使士兵进入 Unfit，通常要等到 Period 更替才能恢复。Period 更替会刷新可选 Mission 与 Legacy，Weary 士兵恢复，Unfit 士兵则可付出较高 Valor 代价复归。
+- 设计效果：Period 提供宏观局势与阶段性刷新，Mission 提供具体行动，Objectives 提供任务内多条可追求路径，Valor 把短期表现与长期取舍连接起来。
+
+#### 3. Valor：把多条成长轨道压缩为一个团队资源
+
+作者明确将 Valor 描述为融合 XP、Coin 与 Rep 的资源，由整个桌面共同持有和分配。主要来源包括：
+- Desperate Action：每次产生 1 Valor。
+- 完成 Mission 后，若士兵满足个人 Valor Clause，则获得 1 Valor。
+- 完成 Mission Objective：按各目标规定获得 Valor。
+
+主要用途包括：
+- 支付部分 Mission 的启动成本；
+- 以 2 Valor 发起 Stress 恢复或 Harm 治疗检定；
+- 以 3 Valor 购买士兵或小队 Ability；
+- 以新 Action Rating +1 的成本提高士兵 Action Rating；
+- 购买各 Period 专属的 Legacy；
+- Period 更替时以 6 Valor 恢复 Unfit 士兵（特定 Playbook 可降低成本）。
+
+设计意图与限制：
+- 玩家必须在恢复当前战力、提升个体能力、强化整个小队、购买未来 Legacy、以及是否接新 Mission 之间作取舍。
+- 个人 Valor Clause 类似经验触发器，奖励角色体现自身主题，但收益有限，不应强迫玩家每次都按角色标签行事。
+- Valor 是为固定士兵轮换与战争任务结构量身设计的团队资源。它并非可直接替代本战役 Coin / Stash 的通用货币；若移植，会把 Crew 资金、个人资产、成长和任务启动成本混成一个池，破坏本战役已建立的经济边界。
+
+#### 4. Legacy：跨阶段解锁的持久资产
+
+- 每个 Period 提供当期可购买的 3–4 项 Legacy；过去 Period 的 Legacy 不再开放购买，但已取得的 Legacy 可以继续使用。
+- Legacy 是整个 Squad 共享的独特装备，任务中由一名士兵携带，使用时消耗 Load；每项具有独特的当期效果。
+- 每项 Legacy 还具有独立的 Doskvol 效果，战争战役结束后会成为后续 Echoes 或其他 Crew 的起始优势。
+- Legacy 可能被永久损毁或失去；作者明确认为这种风险是其价值的一部分，不应为了保护它们而让它们变成没有风险的永久属性。
+- 例子：
+  - Heartstone Medal：在战争阶段增加生存/承压能力；在 Doskvol 转化为一次性的派系关系优势。
+  - 30 Rounds of Void Ammo：战争中是高危险度弹药；进入 Doskvol 后转化为隐蔽处决与幽灵后续风险的工具。弹药数量有限，前一阶段使用会消耗后续可用数量。
+  - Sealed Reliquary of Stonetable：战争中提供极强的死亡保护，但同时降低 Position；在 Doskvol 阶段显著改变多个主要敌对派系的 Tier。强力效果伴随高昂成本和明确的局势改变。
+- Legacy 同时承担四种功能：机械奖励、世界观道具、前后战役的连续性、玩家对历史遗产的共同创作。
+- 它不是简单的永久升级：它是有来历、有使用条件、有稀缺性、有风险，并能在不同历史阶段产生不同效果的资产。
+
+#### 5. Fractured Unity：Crew 与三种 Playbook 的社会机制
+
+**Echoes Crew**
+- 组织定位为仍在进行抵抗的 Skovlander 社群组织，Crew Sheet 以 Support 为声望方向，记录大量 Charhollow 及其他地区的派系关系。
+- 特殊能力包括：改善与特定社区/工会/流亡者派系的关系；强化 Wreck / Sway / Command；Downtime 双重 Training；以 Heat 替代成员 Stress 的特定 Score 机制；把敌对关系转化为其他派系关系收益；亲自领导 Cohort 时提升其规模并移除 Flaw，但 Cohort 失控会使领导者承受 Level 2 Harm。
+- 专属升级包括 Agitators、Skulks、Solidarity（提升 Charhollow Tier）、Jaded（额外 Trauma 格）等；通用升级仍包含 Lair、Quality、Training、Cohort。
+- Crew XP 触发器紧扣组织主题：追求公义/报偿或强化共同体、面对高于自身地位的挑战、发展声望、表现组织目标与内在冲突。
+- 设计重点：共同体关系不只是背景描述，而是 Crew 的资源、升级方向、派系状态、行动条件和经验触发器。
+
+**Chronicle：共同体建设者与领导者**
+- Oral Tradition：可在 Skovlan 传说中设置 Flashback，且相关行动获得额外骰。
+- Artifacts：取得一组文化遗物装备，并允许围绕遗物建立无压力的托付 Flashback。
+- Intertwined：Downtime 提升与 Tier 不高于自己的一个派系的关系。
+- Negotiator：进行长期项目、改善友好派系关系或削弱敌对派系时，选择 +1d 或提升效果。
+- Sponsor：Downtime 可花费最多 2 Stash，以等量提升 Crew Rep。
+- XP 触发器关注运用记忆/共同体协助解决挑战、表达信念与身份、处理 Vice 或 Trauma。
+- 与本战役关系最直接的是 Sponsor：它证明 Stash 可以被某种 Playbook 能力转化为组织声望。但它是特定角色能力，不能直接推广成所有角色都能自由用 Stash 买 Rep；若未来研究社会资本机制，应把投资对象、可获得的关系/声望、使用边界与长期义务分别设计。
+
+**Ground：地方灵性与地域关系**
+- Grounding 让角色免疫电浆毒性，并可通过 Attune 短暂固化/显现幽灵场。
+- The Legacy 让角色与多斯科沃各 District 的 genius loci 建立 Pact；每个 District 有对应效果。
+- Pact 不是免费奖励：作者说明地方灵体会要求回报，可能是持续义务；若未履行，角色会失去相应 Legacy 效果，需要重新建立关系。
+- 这套设计把探索不同地区与建立地方关系直接绑定，使 Crew 不必只围绕 Charhollow 活动。
+- 可迁移的抽象原则：关系/影响力可以按地域逐步建立，每个地点给予不同便利，同时带来持续责任；不应变成只需付钱便永久获得的全城通行证。
+
+**Mend：修复者与社区服务**
+- Preservation：Downtime 花费等同于被治疗最高 Harm 等级的 Coin，并经过相应天数工作，移除该 Harm。
+- Busy：额外 Downtime 行动，但 Stress 不能低于 1。
+- Charitable：免费提供重要服务时，提高服务对象所属派系的关系。
+- Psychometry：Study 物品或人物时，可 Push Yourself 尝试从其视角建立 Flashback。
+- Well-Equipped：消耗 Special Armor，恢复 Crew 成员的 Load 或改善未使用装备的品质。
+- XP 触发器要求把共同体需求置于个人身份或目标之前。
+- 可迁移的原则：服务可以转化为关系资本，但应由具体服务对象、实际价值和社会关系承接；修复与治疗则可以把 Coin、时间、专业能力连接起来，而不是无条件恢复。
+
+#### 6. 对《灰烬与欠账》的适配结论
+
+**值得吸收的设计理念**
+1. **跨阶段资产：** 某项资产在取得时有当前用途，未来阶段还能以不同方式发挥作用。奥兰的第一项产业可先解决生活独立，后续再成为 Crew 的公开业务身份；但产权、经营权、资金和风险必须分账。
+2. **有代价的社会资本：** Sponsor、Intertwined、Negotiator 展示了财富、时间、专业能力与派系关系之间的不同连接方式。未来可让投资或服务带来具体关系机会，但要明确谁欠谁、关系能做什么、需要持续付出什么。
+3. **共同体作为实际资源：** Echoes 把社区关系写进 Crew 升级、派系状态、Crew XP 和行动能力。未来 Crew 可以通过可靠服务、就业、贸易、保护或调停建立社会根基；社区关系同时带来义务、期望和潜在冲突。
+4. **地域关系：** Ground 的 District Pact 让关系与地点绑定，提供不同便利和持续义务。可作为未来经营商业网点、行业渠道或地方联系人网络的结构参考。
+5. **阶段性成长：** Period / Mission 结构把长线变化拆成清楚的阶段，每阶段开放不同机会；本战役可借鉴“完成当前阶段后再定义下一阶段”，而不是预先设计整套财富成长树。
+
+**不应直接采用**
+- Valor 资源池：与本战役 Coin、Crew 资金、个人 Stash 的独立账目冲突。
+- 七名士兵轮换、伤害累积与 Period 结算：专为战争战役设计，和奥兰单人长期经营战役不匹配。
+- Echoes 的革命组织目标、特定派系关系、专属 Playbook 能力：题材与价值立场并非奥兰战役的默认方向。
+- Ground 的地方灵体 Pact、Mend 的具体治疗规则：只作结构参考，不直接加入。
+- Legacy 的具体物品与效果：Skovlan 历史文化专属，不可直接搬进奥兰的世界线。
+
+**当前决策**
+- 只保留设计参考，不新增战役规则，不改变 6 Stash 第一阶段目标。
+- 第一阶段产业仍以经济独立为目标：覆盖现有生活水平，不提供固定 Downtime Coin 净盈余。
+- 产业未来可能成为 Crew 的明面身份，但只有在玩家决定成立 Crew、并明确产权/经营权/资金关系后才发生。
+- Stash 用于长期个人发展资本；社会声望或派系关系可以成为未来投资方向，但不能照搬 Sponsor 的直接兑换数值。
+- 未来若设计阶段性成长，优先借鉴 Period 的阶段门槛与 Legacy 的跨阶段价值，不借用 Valor 的统一资源池。
+
+#### 7. 来源与研究边界
+
+- 作者项目总览、35 篇以上设计文章索引与授权说明：https://www.logbook-project.com/the-unity-of-skovlan
+- itch.io 当前下载页与 2025-09-17 更新文件清单：https://thelogbookproject.itch.io/the-unity-of-skovlan
+- 作者关于 Periods / Missions、Valor、Legacies 的公开设计文章可从项目总览的第 5、6、7 篇进入。
+- 本轮核对了作者公开文章摘录、2025-09-17 版 Soldier Playsheets 与 Fractured Unity Playsheets；未逐页核对 180 页主书全文。若未来需要精确移植某条规则，仍应回到上传的完整 PDF 逐条核对。
