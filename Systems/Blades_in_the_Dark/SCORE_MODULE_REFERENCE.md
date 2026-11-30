@@ -1371,3 +1371,76 @@
 5. 可重复使用的事件应有稳定识别点、变化槽位和战役状态三层；重复举办不等于重播。
 6. 单人桌优先追踪少量前景人物，其他人物只保留足以在被接触时展开的特征。
 7. 公共事件结束后，只呈现对玩家有因果影响的后续；不需要完整模拟所有宾客的生活。
+
+
+### 2.45 超自然环境与规则发现｜Ghost Field、Ghost Echoes 与仪式
+
+**研究状态：** 现行公开 SRD 的 Attune、Magnitude、Ritual 与 Clocks 规则段落核对；Ghost Field 的解释参考规则原文摘录及二手分析文章；不把二手文章当作规则权威。
+
+**规则层面的设计空间**
+- Ghost Field 包含近期事件的回声、灵体存在的媒介与异常能量；规则刻意保留一定模糊性，但明确 Attune 是主动接触危险力量，不是安全的万能侦测。
+- 所有 PC 都能 Attune；角色不必拥有 Whisper 能力才能接触鬼魂领域。Attune 可以感知近期回声或视线之外的事物，但 Survey 通常更适合普通地点观察。
+- Shadows 的 Ghost Echoes 能力进一步允许 Crew 看见并与鬼魂领域中的建筑、街道和物件互动，例如现实中已坍塌的古建筑回声、运河中的幽灵宝藏、古代鬼门。
+- Magnitude 可用于判断超自然力量的规模、范围、持续时间、射程与强度；当效果不明显或不确定时，可用其作为 Fortune Roll 的骰池。
+- Ritual 需要玩家与 GM 共同定义效果、怪异之处、执行条件与代价；施展可能需要时间、Stress、稀有材料、牺牲或推进危险 Clock。仪式每次施展都可能是独特事件，规则明确提醒不要把深渊力量当作可靠工具。
+
+**设计价值**
+1. **空间叠层：** 现实空间与 Ghost Field 回声空间可以提供不同路线、入口和资源；异常改变的不只是气氛，也可能改变玩家能采取的行动。
+2. **感知与操纵分离：** 感知到灵体/回声不等于控制它或安全穿越；这保留了调查、准备与能力使用的区别。
+3. **规则可模糊，边界仍可讨论：** 世界起源和超自然本质可以未知，但一旦某个现象在当前 Score 中表现出可重复条件，GM 应尊重已建立的规律。
+4. **代价是玩法的一部分：** 仪式的代价、持续时间和危险进程都能成为行动决策，而不是只用一次检定决定“成功/失败”。
+5. **环境威胁可用现有机制表达：** Position/Effect 描述当下风险与成果，Magnitude 评估超自然力量，Clock 追踪真实进程；不需要新建一套环境战斗子系统。
+
+**证据边界**
+- SRD 是规则依据；Ghost Field 的世界观解释存在刻意模糊，二手文章只能辅助理解，不能替规则补写绝对定义。
+- 《Spirit Warden Escape》是完整可读的单页 Score 设计素材，但尚无对应完整 Actual Play；它展示了超自然设施、被囚禁恶魔、实验装置和逃脱压力的组合，不足以证明某种环境规则已经实战成功。
+- Teylen 的 Actual Play 是早期 Quickstart 版本的记忆重建记录，不是现行规则的完整实录；它可用于观察超自然计划在桌面上如何发生意外与改道。
+
+**来源**
+- Blades in the Dark SRD｜The Basics / Actions / Clocks / Magnitude / Rituals：https://github.com/Andonome/blades-in-the-dark/blob/main/Blades-in-the-Dark-SRD.md
+- Blades in the Dark｜Player Kit v8.2：https://bladesinthedark.com/sites/default/files/blades_playerkit_v8_2.pdf
+- Sean Nittner｜The Score: Spirit Warden Escape：https://files.spawningpool.net/docs/Vault2.0.-.TTRPG-Gamebooks/Blades%20in%20the%20Dark%20%28PbtA%29%20%5Bmulti%5D/Forged%20in%20the%20Dark%20%28Games%20built%20from%20BitD%29/Sean%20Nittner%20Content/The%20Score%20-%20Spirit%20Warden%20Escape.pdf
+- Teylen's RPG Corner｜Actual Play Report: Blades in the Dark：https://teylen.blog/2015/03/22/actual-play-report-blades-in-the-dark/
+- Geecko on the Wall｜Blades in the Dark: Ghost keys, ghost doors, ghost field：https://www.geeckoonthewall.eu/2018/11/blades-in-the-dark-ghost-keys-ghost-doors-ghost-field/
+
+### 2.46 Actual Play｜Teylen：灵体附身与计划意外改道
+
+**研究状态：** 玩家/GM事后重建的完整文字报告可读；2015 Quickstart 早期版本。证据等级低于逐回合录音转录，但包含关键行动、后果与 GM 复盘。
+
+**Score 结构**
+- 玩家接受委托，从 Lampblacks 手中盗取一幅以灵质墨水制作的独特画作。
+- 初步情报认为画作在废弃灯塔下方的洞穴金库；玩家绑架一名日班守卫，计划让 Whisper 的幽灵联系人附身守卫，再由守卫盗画。
+- 附身过程在 Controlled 情况下仍然失控：守卫的身体抵抗，Whisper 冒险加大控制力度，自己濒临昏厥。
+- Slide 使用香水试图唤醒 Whisper，却意外唤起幽灵生前记忆；幽灵从守卫身体中退出，转而扑向 Slide。
+- 玩家根据现场变化调整方法，最终让幽灵重新进入守卫身体，并使 Whisper 恢复。
+- 守卫提供新情报：画作其实在灯塔二楼 Baz 的卧室，而不是地下洞穴。玩家随后调整计划，改从海侧攀爬灯塔，Slide 则负责分散 Baz 注意。
+- Whisper 最终解除符文和灵质安保，取得画作并撤离。
+
+**设计价值**
+1. **超自然行动会引入自主意志：** 附身不是玩家按下按钮就得到的稳定工具；幽灵有自己的记忆、欲望与反应。
+2. **意外必须改变局势：** 香水没有按玩家预期发挥作用，却揭示了幽灵的个人记忆，并改变了附身对象。
+3. **新信息可以重构空间目标：** 画作位置改变后，旧路线不再必要；玩家改用灯塔外墙与社交分散注意力。
+4. **Clock 只服务具体压力：** GM 记录守卫、附身和救助 Whisper 的小型 Clocks，而不是把所有超自然未知都塞进一个谜题 Clock。
+5. **非预设行动能成为解决方案：** 玩家用香水、对话和现场判断处理了原计划之外的问题。
+
+**局限**
+- 该报告是 GM 记忆重建；其早期 Quickstart 规则与当前版本存在差异。
+- 这是超自然角色/灵体介入的 Score，不是严格意义上由环境规律主导的 Score。
+- GM 自己承认曾担心玩家真的让守卫去偷画时不知道如何处理；说明设计者也需要准备 NPC 行动的后果边界，而不是只准备玩家计划成功的路径。
+
+### 2.47 超自然 Score 设计综合
+
+| 资料 | 主要观察 | 可复用价值 |
+|---|---|---|
+| Ghost Field / Ghost Echoes | 现实与回声空间并存 | 让环境改变空间、信息与路线 |
+| Magnitude / Ritual | 超自然力量有规模、时间、代价与不确定性 | 用现有机制处理危险与成本 |
+| Spirit Warden Escape | 超自然设施、囚禁实体、实验与逃脱压力 | 超自然地点可由设施和利益构成，不必只靠怪物袭击 |
+| Teylen Actual Play | 附身对象抵抗、幽灵记忆引发意外、计划改道 | 超自然行动者拥有自身欲望，玩家优势必须在具体条件下兑现 |
+
+**阶段性结论**
+1. 超自然的本质可以保持神秘，但玩家当前面对的异常规则需要可观察、可试探。
+2. “能感知”与“能操纵”是不同权限；不能让一次 Attune 自动解决空间、灵体与物理障碍。
+3. 一旦规律被验证，玩家就应能利用它；GM 不得临时改变规则保护预设剧情。
+4. 超自然存在有欲望、限制与代价，不能作为没有行动逻辑的环境特效。
+5. Clocks 追踪异常进程或实际危险，不追踪玩家是否猜中谜底。
+6. 环境 Score 不一定需要超自然敌人；空间结构、时间窗口、重复现象和可利用的异常规则本身就能构成主要挑战。
