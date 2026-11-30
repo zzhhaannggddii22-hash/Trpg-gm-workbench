@@ -2,14 +2,14 @@
 
 > Campaign: 灰烬与欠账 / Doskvol  
 > Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
-> Status: CREW_ACTIVE（Agency 已正式激活）  
+> Status: SETUP_IN_PROGRESS（Agency 创建方案已确定主要选择；尚未正式激活）  
 > 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
 
 ## 0. 当前战役状态
 
 - Agency 已进入创建阶段：Crew Type、Preferred Operation、Reputation、Lair 区域、Special Ability、四项升级、Favorite Contact 与主要派系 Status 已选定。
 - Agency 创建选择已基本完成，尚未正式激活。Hunting Grounds 已确认：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为局部控制派系。
-- 初始账本：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort；Crew Coin 0，Vault 容量 4。
+- 激活时的预设基线：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort；Crew Coin 0，Vault 容量 4。Crew 尚未激活，以上账本不运行。
 - 罗文、薇拉、莉莎仍是自主 L3 合作者；不自动转化为 Cohort 或免费骰池。
 - Agency 自定义 Crew Type：[AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)；当前状态：[CREW_STATE.md](../CREW_STATE.md)。
 
@@ -348,4 +348,4 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 ## 当前 Agency Setup（2026-11-30）
 
-Agency 已正式激活。Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处约 3–4 个街区，Cyphers 局部控制。初始 Crew Coin 0，Vault 4；Agency XP Trigger 已锁定。完整状态见 [CREW_STATE.md](../CREW_STATE.md)。
+Agency 创建方案已基本确定，尚未正式激活。Hunting Grounds 已确认：Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，Cyphers 局部控制。激活时按已选方案支付 2 Coin，Crew Coin 余额 0，Vault 容量 4。Agency XP Trigger 草案待玩家确认；正式激活须由玩家明确决定。完整状态见 [CREW_STATE.md](../CREW_STATE.md)。
