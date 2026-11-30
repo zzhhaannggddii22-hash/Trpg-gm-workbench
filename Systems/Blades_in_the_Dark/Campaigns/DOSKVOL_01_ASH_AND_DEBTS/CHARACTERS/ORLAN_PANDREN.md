@@ -116,3 +116,15 @@
 - 完整逐轨 XP、历史来源、行动评级映射与后续成长记录统一维护于 [XP_LEDGER.md](../XP_LEDGER.md)。
 - 标准规则只有 Insight / Prowess / Resolve 三条 Attribute XP 轨道，以及独立 Playbook XP 轨道；不存在每个 Action 独立的 XP 轨道。
 - 本次 Downtime 的两项 Training 均用于研究魔法使用、训练 Attune：Resolve XP +2。历史 Resolve 总值尚待核对，因此暂记「历史值待核对，至少 2」，不猜测旧进度。
+
+
+## 最新战役状态覆盖｜2026-11-30
+
+> 当前资源以此节及 Campaign State 为准；上方原始建卡更新保留历史。
+
+- Stress：**2/9**；Harm：无；Healing Clock：0/4。
+- 个人 Coin：**5.6**（维斯珀仓库调查报酬 1.5 Coin 已计入）。
+- Whisper Playbook XP：**3/8**。维斯珀仓库调查中使用 Tempest 应对挑战 +1；无 Desperate Action，因此无 Attribute XP。
+- 本轮 Downtime：两项正式活动均投入长期项目《风暴的本质》，已全部使用。
+- 《风暴的本质》：**7/8**。两次 Attune（2d）结果：2、5（4/5，+2 格）；3、2（1–3，+1 格）。研究项目进度不产生 XP；未获得新能力或仪式。
+- 下一轮研究仍需根据本轮观察确定具体测试方法；项目尚差 1 格。
