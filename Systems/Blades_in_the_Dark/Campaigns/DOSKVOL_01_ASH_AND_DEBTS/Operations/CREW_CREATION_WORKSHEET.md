@@ -140,8 +140,8 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 
 - [ ] Crew Type 与对应 Crew Sheet 已确认。
 - [ ] Initial Reputation 与 Lair 已确定。
-- [ ] Hunting Grounds、控制派系与 Status 处理已完成。
-- [ ] Preferred Operation 已确定。
+- [ ] 对应经营领域已建立；若为 Hunting Grounds，控制派系与 Status 处理已完成。
+- [ ] Preferred Operation / Preferred Cargo Category 已确定。
 - [ ] Crew Ability 已选择并核对。
 - [ ] Crew Sheet 预选升级与玩家升级选择已完成。
 - [ ] 升级影响的派系 Status 已结算。
@@ -152,7 +152,7 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 
 ## 11. 建团后 GM 工作（玩家无需预先填写）
 
-- 从 Crew 的 Lair、Hunting Grounds、Claims、Contacts 和 PC 关系中筛选活跃派系。
+- 从 Crew 的 Lair、经营领域、Claims、Contacts 和 PC 关系中筛选活跃派系。
 - 回查这些派系的完整原书条目。
 - 建立少量真正相关的 NPC。
 - 根据已建立的利益冲突生成机会，而不是按 Crew Type 套固定剧情。
