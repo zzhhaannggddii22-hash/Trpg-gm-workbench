@@ -2,7 +2,7 @@
 
 > Campaign Table Adaptation · 灰烬与欠账专用  
 > 版本：v0.1  
-> 状态：主要创建选项已选；Crew XP Trigger 草案待玩家确认；Claim Map 暂缓。  
+> 状态：创建选项已锁定；Crew XP Trigger 已锁定；Claim Map 暂缓。  
 > 本文件不是官方 Crew Type，不得用于其他 Campaign，除非另行适配。
 
 ## 1. 组织定位
@@ -99,19 +99,18 @@ Downtime 期间，一名 Crew Cohort 可替 Crew 执行一项 Acquire Asset、Re
 
 Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供支持的赞助关系；Favorite Contact 洛克不会自动让 Crew 获得此能力。Agency 当前未选择 Patron。
 
-## 6. Crew XP Trigger｜待确认草案
+## 6. Crew XP Trigger｜已锁定
 
-以下是 Agency 的建议触发文本。它沿用标准 Crew Advancement 的四项结构，只将 Crew-specific operation 改为 Agency 的核心业务：
+Agency 使用标准 Crew Advancement 的四项检查结构；第一项业务触发按 Agency 的核心业务定义：
 
-1. **成功执行调查行动：** 当 Crew 成功完成以调查、情报搜集、追踪、寻人、秘密调查或专业私人调查为核心的 Score 时，获得 Crew XP。此业务触发不要求 Score 位于 Hunting Grounds；Hunting Grounds 的额外 Gather Information 与准备活动奖励仍只在该领域内执行 Investigation 时生效。
+1. **执行适合 Agency 的业务：** 当 Crew 成功完成以调查、情报搜集、追踪、寻人、秘密调查或专业私人调查为核心的 Score 时，获得 Crew XP。此业务触发不要求 Score 位于 Hunting Grounds；Hunting Grounds 的额外 Gather Information 与准备活动奖励仍只在该领域内执行 Investigation 时生效。
 2. **挑战更高地位：** 与高于 Crew 当前 Tier / 地位的挑战或更危险的对手周旋时，获得 Crew XP。
 3. **发展声望：** 巩固 Crew 的既有声望，或建立新的组织声望时，获得 Crew XP。
 4. **体现组织本质：** 在行动中展现 Agency 的目标、驱力、内部冲突或组织核心特质时，获得 Crew XP。
 
-每项触发按标准 Crew Advancement 规则结算：发生一次记 1 XP；多次发生或以重大方式发生记 2 XP。仅仅赚到 Coin 不触发第一项；合法、灰色或黑色也不是 XP 判断标准，核心在于 Score 是否体现 Agency 的调查业务。纯战斗或纯护卫委托若没有调查/情报核心，不触发第一项业务 XP。
+每项触发按标准 Crew Advancement 规则结算：发生一次记 1 XP；多次发生或以重大方式发生记 2 XP。仅仅赚到 Coin 不触发第一项；合法、灰色或黑色不是 XP 判断标准，核心在于 Score 是否体现 Agency 的调查业务。纯战斗或纯护卫委托若没有调查/情报核心，不触发第一项业务 XP。
 
-玩家确认前，本节保持为待定草案，不提前运行 Crew XP。
-
+本规则是本 Campaign 对自定义 Agency Crew Type 的锁定适配；不改变标准 Crew 的 XP 结算时点、进度阈值或其他升级规则。
 ## 7. Claim Map 与后续成长
 
 - Agency 没有官方 Claim Map；当前不预先制作完整地图。
@@ -135,10 +134,10 @@ Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供
 
 - Agency 创建状态：**SETUP_IN_PROGRESS**；尚未标记 CREW_ACTIVE。
 - Crew 工作名称暂用 Agency；正式名称可在游戏中决定，不阻碍激活。
-- Hunting Grounds：商业区概念范围已选；Nightmarket 是首选 District 候选，仍待玩家确认；3–4 个街区边界待定，是激活前必需确认项。
+- Hunting Grounds：已选 Charterhall 南侧—Charhollow 北缘交界处，范围约 3–4 个相邻街区；Cyphers 为该局部区域控制派系。此为已确认选址，不再待选 District。
 - Lair：Charhollow 与隐蔽、不起眼的性质已选；具体建筑与地址可在游戏中确定，不阻碍激活。
 - Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员可在游戏中确定，不阻碍激活。
 - Favorite Contact：洛克（Lord Scurlock）；不自动等于 Patron Ability。
 - 正式核心成员与职务：尚未任命；罗文、薇拉、莉莎保留自主性。
-- Crew XP Trigger：第 6 节草案待玩家确认。
+- Crew XP Trigger：第 6 节已锁定。
 - Crew Claim Map：暂缓，按实际成长需要逐步建立。
