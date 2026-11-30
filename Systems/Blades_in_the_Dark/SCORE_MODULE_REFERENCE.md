@@ -720,6 +720,9 @@
 - Sean Nittner｜Blades in the Dark Scores and Playsets：https://seannittner.com/blades-in-the-dark/
 - Sean Nittner｜Actual Play: The Strangers：https://seannittner.com/actual-play-the-strangers-6172016/
 - Sean Nittner｜Actual Play: We're the Specialists：https://seannittner.com/actual-play-were-the-specialists/
+- Sean Nittner｜Actual Play: Stepping up to Scurlock：https://seannittner.com/actual-play-stepping-up-to-scurlock-7312015/
+- Sean Nittner｜Actual Play: A New Path（Scurlock 后续与 Downtime 派系推进）：https://seannittner.com/actual-play-a-new-path-1112016/
+- Sean Nittner｜Actual Play: Out of a jail cell, into Scurlock manor：https://seannittner.com/actual-play-out-of-a-jail-cell-into-scurlock-manor-10252016/
 - Sean Nittner｜Actual Play: Go Devil Hunters, Go!（Charterhall University）：https://seannittner.com/actual-play-go-devil-hunters-go-792016/
 - Spirit Warden Escape PDF：https://files.spawningpool.net/docs/Vault2.0.-.TTRPG-Gamebooks/Blades%20in%20the%20Dark%20%28PbtA%29%20%5Bmulti%5D/Forged%20in%20the%20Dark%20%28Games%20built%20from%20BitD%29/Sean%20Nittner%20Content/The%20Score%20-%20Spirit%20Warden%20Escape.pdf
 - Steelweaver's Rebellion：https://mabelharper.itch.io/steelweavers-rebellion
