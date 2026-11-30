@@ -1,6 +1,6 @@
 # Agency Crew State｜灰烬与欠账
 
-> **状态：CREW_ACTIVE**  
+> **状态：SETUP_IN_PROGRESS**（创建选项已基本确定；尚未正式激活）  
 > 工作名称：Agency（正式名称可在游戏中命名）  
 > 规则：Blades in the Dark V1.3 + Campaign 已启用的 Deep Cuts 适配  
 > 设计规则：[AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)
@@ -11,14 +11,14 @@
 |---|---|
 | Crew Type | Agency（Campaign Custom） |
 | Crew Name | Agency（工作名称） |
-| Tier | 0 |
-| Hold | Strong |
-| Rep | 0 |
-| Turf | 0 |
-| Crew XP | 0/8 |
-| Heat | 0 |
-| Wanted Level | 0 |
-| Claims | 0 |
+| Tier | 0（激活基线） |
+| Hold | Strong（激活基线） |
+| Rep | 0（激活基线） |
+| Turf | 0（激活基线） |
+| Crew XP | 0/8（激活基线；XP Trigger 待确认） |
+| Heat | 0（激活基线；未启用） |
+| Wanted Level | 0（激活基线；未启用） |
+| Claims | 0（激活基线） |
 | Cohort | 无 |
 | Reputation | Professional |
 | Preferred Operation | Investigation |
@@ -30,15 +30,15 @@
 - **Lair District：Charhollow。** 选择不起眼、隐蔽的场所；具体建筑、地址、出入口和取得过程留待游戏中确定。
 - **Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区。** 这是玩家此前已确认的选址，与 Cyphers 的局部活动范围相邻。不是 Nightmarket，也不是待重新选择的商业区候选。
 - **区域控制派系：Cyphers（密送人行会，Tier II / Strong Hold）。**
-- **建团处理：** 支付 2 Coin，换取 Cyphers 对该 Hunting Grounds 的容忍，并获得 +1 Status。
+- **建团处理：** 已选择在 Crew 激活时支付起始 2 Coin，换取 Cyphers 对该 Hunting Grounds 的容忍，并获得 +1 Status。
 - 本区域按标准 Hunting Grounds 规则运作；Agency 的 Preferred Operation 为 Investigation。仅当 Score 位于此 Hunting Grounds 且业务属于 Investigation 时，相关 Gather Information +1d，并获得一项专用于该 Score 准备的免费 Downtime Activity。
 
 ## 3. 起始 Upgrades
 
 | 来源 | Upgrade | 状态 |
 |---|---|---|
-| Agency 预设 | Insight Training | 已激活 |
-| Agency 预设 | Documents Quality | 已激活 |
+| Agency 预设 | Insight Training | 已选；激活后生效 |
+| Agency 预设 | Documents Quality | 已选；激活后生效 |
 | 玩家追加 | Public Office | 已激活；实际办公室地址、租赁与人员待游戏中落实 |
 | 玩家追加 | Client Registry | 已激活；维护客户身份、联系方式、委托历史、专业领域与引荐关系 |
 
@@ -47,8 +47,8 @@
 ## 4. 起始资金与资产边界
 
 - 标准起始 Crew Coin：2。
-- 已支付 Cyphers：2 Coin。
-- **当前 Crew Coin：0。**
+- 已选定激活时支付 Cyphers：2 Coin。
+- **激活后 Crew Coin 余额：0。** 当前尚未启用 Crew 金库账本。
 - Lair Vault 容量：4 Coin。
 - 奥兰个人 Coin：3.7，完全独立；不从个人账户支付上述 2 Coin，也不把个人余额并入 Crew。
 - 个人资产、个人 Stash 与 Crew Coin / Vault 分账。个人垫付、借款、报销或注资必须单独记账。
@@ -69,7 +69,7 @@
 
 ## 6. Agency XP Trigger
 
-已锁定，按标准 Crew Advancement 的四项检查结构：
+草案待玩家确认；建议沿用标准 Crew Advancement 的四项检查结构：
 
 1. 成功执行 Agency 擅长的业务：以调查、情报搜集、追踪、寻人、秘密调查或专业私人调查为核心的 Score。
 2. 挑战更高地位：与高于 Crew 当前 Tier / 地位的挑战或更危险的对手周旋。
@@ -103,4 +103,4 @@
 - 罗文、薇拉、莉莎是否正式加入，以及各自职务。
 - Claim Map：暂不预制，随实际业务、客户网络、社会关系与组织成长逐步设计。
 
-这些事项不影响当前 CREW_ACTIVE 状态。
+Agency 尚未正式激活。当前唯一待玩家确认的自定义规则项是 Agency XP Trigger；用户没有明确下达正式激活指令，因此不提前运行 Crew 级账本。上述其余事项不阻碍后续激活。
