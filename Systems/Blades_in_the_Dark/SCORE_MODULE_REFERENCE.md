@@ -459,6 +459,24 @@
 - 竞标、展览、演出、慈善晚宴、婚礼、私人俱乐部、行业评审等公开/半公开场合。
 - 设计时不要将“高社会”简化成社交检定；身份、名誉、时间窗口、物件控制权、公开目击和私人空间都可以成为杠杆。
 
+### 2.16A Academics / Doskvol Academia｜Sean Nittner
+
+**研究状态：官方 Fan Creations 页面与作者页面简介核对；PDF 正文尚未审读。**
+
+- 官方 Fan Creations 页面将 Academics 列为完成作品，描述其核心舞台为 Doskvol 的大学与学术机构：从 Whitecrown 的高墙学院到 Charterhall 的商人阶层行会。
+- 作者页面使用 Academia 名称，并提供《Doskvol Academia》PDF 下载。简介强调谜题、哲学与设计研究都可能成为学生的日常工作。
+- 现阶段可确认它是一个学术机构/校园主题的 Playset 或情境材料，不足以声称其内部具体 Score 结构、调查流程或 NPC 设计已经被拆解。
+
+**可研究的设计问题（待正文验证）**
+- 学术调查如何在 Gather Information、Long-Term Project 与具体 Score 之间切换？
+- 学术声誉、课程/学会资格、导师关系、研究资源与知识产权，能否形成不依赖盗窃/潜入的行动杠杆？
+- 校园中的竞争、学术评议、实验事故与机构程序，如何产生玩家可介入的即时目标？
+- 是否能设计出“解决谜题/完成研究”之外的行动目标，例如保护研究者、阻止研究被垄断、交换实验资源或公开研究成果？
+
+**来源**
+- 官方 Fan Creations：https://bladesinthedark.com/fan-creations
+- Sean Nittner｜Blades in the Dark：https://seannittner.com/blades-in-the-dark/
+
 ### 2.17 官方规则对三类设计方向的边界
 
 以下不是额外的自创机制，而是对官方规则中已有结构的设计层解读。
@@ -467,6 +485,12 @@
 - 官方将 Score 定义为一个有明确目标的单次行动，常见来源包括 Crew 犯罪活动、夺取 Claim，以及玩家自己确定的特殊目标。
 - Score 可以很短，也可以很复杂，不要求填满一个 Session。
 - 因此，玩法分类应服务于目标与行动空间，而不是变成限制玩家的任务职业表。
+
+**调查、Gather Information 与 Long-Term Project**
+- 官方 Gather Information 规则区分即时问题与复杂调查：常识可直接回答；存在障碍时使用 Action Roll；没有障碍但信息不易获得时使用 Fortune Roll。GM 必须诚实回答，信息细节取决于 Effect。
+- 一次 Gather Information 尝试会消耗时间；机会可能稍纵即逝，不保证同一个问题可以无限重试。
+- 过于复杂、无法由一次 Gather Information 回答的问题，可以成为 Downtime Long-Term Project，以 Progress Clock 追踪；Clock 填满后，角色获得足以针对调查对象提出多个问题的证据，按 Great Effect 处理。
+- 设计层面的区分：调查是一种目标/活动，不自动等于 Score。单个问题可用 Gather Information；长期知识积累可用 Long-Term Project；当玩家选择执行一项有明确结果边界的具体行动时，才形成 Score。三者可以衔接，但不要互相替代或为了凑足任务规模而膨胀。
 
 **NPC 与场景**
 - 官方 Progress Clock 指导强调 Clock 应追踪障碍或世界进程，而不是玩家使用的方法；同一障碍可以被多种行动方式解决。
