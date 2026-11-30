@@ -70,14 +70,17 @@
 - 因此 Crew 创建预算的最终余额为 **0 Coin**；默认 Lair Vault 容量为 4 Coin。
 - Crew Coin 与奥兰个人 Coin 3.7 完全分账；不从个人账户重复扣除，也不把个人余额加进 Crew 金库。
 
-## 5. 未完成但不阻碍当前记录的事项
+## 5. 建团待确认与可延后事项
 
-- Hunting Grounds 的具体 Doskvol District 与 3–4 个街区边界：待确定。地区索引中的 Nightmarket（夜市）是最符合商业市场、新富阶层与地下俱乐部的候选，但尚未作为玩家决定锁定。
-- Lair 的具体建筑、地址与入口：待在游戏中取得/确定。
-- Public Office 的实际租赁地址、房间布局与日常人员：待在游戏中确定；该升级不自动提供员工、官方保护或额外安全。
-- Crew 正式名称：待命名。
-- 罗文、薇拉、莉莎的正式职务与成员身份：待进一步确认；当前只记录其表达过的意愿与建议。
-- Agency Crew XP Trigger：工作草案见 Operations/AGENCY_CREW_TYPE.md，尚待玩家最终确认。
+**激活前需要确认：**
+- Hunting Grounds 的具体 Doskvol District 与 3–4 个街区边界。Nightmarket（夜市）最符合商业市场、新富阶层与地下俱乐部的地区描述，是首选候选，但尚未由玩家锁定。
+- Agency Crew XP Trigger：草案见 Operations/AGENCY_CREW_TYPE.md 第 6 节，尚待玩家最终确认。
+
+**可在游戏中逐步确定，不阻碍激活：**
+- Lair 的具体建筑、地址与入口；Charhollow 区域和隐蔽性质已经选定。
+- Public Office 的实际租赁地址、房间布局与日常人员；该升级不自动提供员工、官方保护或额外安全。
+- Crew 正式名称；当前暂以 Agency 作为工作名称。
+- 罗文、薇拉、莉莎的正式职务与成员身份；当前只记录其表达过的意愿与建议。
 - Agency Claim Map：暂不提前制作；随实际经营与成长需要再逐步设计。
 
 ## 6. 当前运行状态
