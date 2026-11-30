@@ -2,7 +2,7 @@
 
 > system_id: `blades_in_the_dark`  
 > 适用 Campaign：`bitd_doskvol_01_ash_and_debts`（《灰烬与欠账》）  
-> 来源：用户提供的《暗夜刀锋：深度切割 Deep Cuts v1.0》中文文本。  
+> 来源：用户提供的《暗夜刀锋：深度切割 Deep Cuts v1.0》中文文本（原文件：`粘贴的文本 (1)(20261130-025857).txt`，保存在用户资料库）。公开工作台只保存原创整理与运行适配，不复制整份原文。  
 > 状态：ACTIVE（仅限下列明确启用的模块）  
 > 版本策略：核心规则书 V1.3 仍是基础规则；本文件只覆盖明确列出的条款，不代表整本 Deep Cuts 全盘启用。
 
@@ -85,7 +85,7 @@ Deep Cuts 将抵抗与逼迫自我整合。面对后果时，使用与该后果�
 
 - 逼迫自我可用于：避免/减轻威胁后果、提高行动效果、激活角色特殊能力。
 - 核心能力中原本给予 Action Roll +1d 的效果，在本战役改为 Threat Dice +1d；原本给予 Resistance Roll +1d 的效果，改为对应 Push Yourself +1d。
-- 若某项特殊能力允许标记 Special Armor 来执行一次 Push Yourself，则勾选 Special Armor 后不承受 Stress，也无需掷 Push Yourself 骰；能力的适用范围与使用次数仍按原文。
+- 若某项特殊能力允许标记 Special Armor 来执行一次 Push Yourself，则勾选 Special Armor 后选择该能力允许的一项正常 Push 收益；不承受 Stress，也无需掷 Push Yourself 骰。能力的适用范围与使用次数仍按原文。
 - 处理后果时，GM 必须先说明逼迫自我能把后果改变到什么程度，再由玩家决定是否掷。
 - Insight 对应误判、混淆、迷失、怀疑等；Prowess 对应身体危险、劳累、速度、力量、耐力等；Resolve 对应恐惧、诱惑、自控、意志与勇气等。
 - 若不是为了处理具体后果，而是为了提高效果或激活能力，来源没有规定统一属性映射；本战役采用**最贴合该行动/能力虚构基础的 Attribute 组**，由 GM 在掷骰前说明，玩家可提出异议。
