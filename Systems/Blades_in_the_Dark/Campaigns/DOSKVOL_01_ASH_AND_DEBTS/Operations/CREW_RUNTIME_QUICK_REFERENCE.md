@@ -44,6 +44,7 @@ Agency 自定义规则：[Agency Crew Type](./AGENCY_CREW_TYPE.md)；当前创�
 | Hawkers（掮客） | 商品、服务、供应、场所与社交网络 | Market | Sale / Supply / Show of Force / Socialize | 获得新供货来源、进行暗中销售，或获得新市场 |
 | Smugglers（走私者） | 运输、违禁品、武器、乘客与异常货物 | Cargo Category | Arcane/Weird / Arms / Contraband / Passengers | 完成走私活动、获得新客户或新的货物来源 |
 | Shadows（暗影） | 窃盗、潜入、情报、抢劫与破坏 | Market | Burglary / Espionage / Robbery / Sabotage | 成功行窃、谍报、抢劫或破坏 |
+| Agency（Campaign Custom） | 调查、情报、追踪、寻人与专业秘密委托 | Hunting Grounds（自定义采用标准规则） | Investigation | 草案：成功完成核心调查业务；其他标准 Crew XP Trigger 仍适用 |
 
 Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制 Crew 接其他类型的 Score。选择时比较：挣钱业务、行动风格（Ability/Upgrades）、城市痕迹（Reputation/Lair/经营领域）与 Claim Map 的长期发展。能力效果必须查实际卡面，不凭简介推测。
 
@@ -51,7 +52,7 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 
 ### 3.1 Hunting Grounds 控制派系
 
-本节只适用于 Assassins / Bravos 的标准 Hunting Grounds。Cult 的 Sacred Site、Hawkers / Shadows 的 Market、Smugglers 的 Cargo Category 不自动套用此区域付费规则。
+本节适用于 Assassins / Bravos 的标准 Hunting Grounds，以及明确采用该规则的 Campaign Custom Crew Type（本战役 Agency）。Cult 的 Sacred Site、Hawkers / Shadows 的 Market、Smugglers 的 Cargo Category 不自动套用此区域付费规则。
 
 对标准 Hunting Grounds，先确定该区域当前由哪个派系控制，再由玩家选择一项：
 
