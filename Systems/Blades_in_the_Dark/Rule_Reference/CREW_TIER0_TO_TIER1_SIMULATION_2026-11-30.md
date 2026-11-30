@@ -154,7 +154,11 @@ Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin 
 
 例：Tier 0、Heat 0，0d 掷两枚骰取低值，若结果为 3，则该 Claim 产生 3 Coin；若 Crew 正处于 War，按收入减半规则向下取整为 1 Coin。例子只演示计算，不代表固定收益。
 
+**Tier 0 的期望值比较（模型估算）：** Heat 0 时，0d = 2d 取低的期望值为 91/36 ≈ 2.53 Coin；Tier 1 的 1d 期望值为 3.5 Coin。若每轮 Downtime 都能使用一次收入 Claim，Tier 0 的平均收益略高于“每次匹配 Score +2 Coin”的 Claim；但收入 Claim 会随 Heat 下降，并在 War 中减半，Payoff Claim 则在符合业务条件的 Score 中给出固定 +2。此比较假设每次 Score 后都有 Downtime、每次收入 Claim 可用一次、Heat 0、无 War，不是保证收益。
+
 **策略影响：** 收入型 Claim 在 Tier 0 仍有现金价值；但它们的收入受到 0d 低值规则、Heat 与 War 的影响，不能当作稳定工资。Payoff +2 Coin Claim 则只在匹配业务的 Score 中产生收益，两类 Claim 的现金流时点不同。
+
+常见收入 Claim 入口：Assassins（Vice Den / Protection Racket）、Bravos（Fighting Pits / Protection Racket）、Cult（Vice Den）、Hawkers（Foreign Market / Vice Den）、Shadows（Gambling Den / Drug Den）、Smugglers（Side Business / Vice Den）。具体是否能在当前路线取得，仍按 Claim Map 连接路径判断。
 
 ## 6. 六种 Crew 的路线自查结果
 
