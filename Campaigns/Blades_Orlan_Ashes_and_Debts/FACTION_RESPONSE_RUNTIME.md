@@ -310,7 +310,7 @@ CLASH 的公开说明确认了几个设计要点：选择与当前局势相关�
 
 ### 自测发现与修订
 
-1. **Faction Status 的适用对象需要更精确。** Blades 的 Faction Status 以 Crew 关系为核心。Crew 尚未成立时，不能把个人与组织的复杂关系强行记为 Crew Status。规则分工表已修正：先按具体 Fiction 记录个人关系，Crew 成立后再接入正式 Status。
+1. **Faction Status 的适用对象需要更精确。** Blades 的 Faction Status 以 Crew 关系为核心。Agency 尚处于 SETUP_IN_PROGRESS、尚未激活时，不能把个人与组织的复杂关系强行记为 Crew Status。先按具体 Fiction 记录个人关系；Crew 正式激活后，再启用本次已确认的建团 Status 并接入正式派系账本。
 2. **必须防止重复结算。** 一次 Score 已按规则改变某派系状态或推进目标时，派系响应检查不能再把同一结果重复推进一次。若 Score 后仍有新的独立回应，才处理新增行动或后果。
 3. **后台事实不等于玩家信息。** 没有合理渠道时，宁可暂不呈现，也不为完成反馈流程而强行安排报纸、联系人或传闻。
 4. **不确定性不是掷骰义务。** 结果已由事实决定时直接裁定；只有重要且真实不确定的结果才调用 Fortune Roll / Clock。
