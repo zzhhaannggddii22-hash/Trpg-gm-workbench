@@ -2,9 +2,11 @@
 
 > 仅在玩家选择了具体目标，或当前局势已经形成可追求的 Score 时使用。
 > 本模板用于准备可响应玩家行动的局势，不是预制关卡。无需填满每个字段；没有意义的部分留空。
-> 委托设计与经济合理性细则见 [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)。
+> Score 创作方法必须先调用系统级 [SCORE_DESIGN_SKILL.md](../../SCORE_DESIGN_SKILL.md)；本战役委托利益、经济合理性与风险因果细则见 [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)。
 
 ## 0. 事实锁定（进入任何 Score Prep 前先完成）
+
+**调用顺序：** 读取系统级 `SCORE_DESIGN_SKILL.md` → 核对 Campaign 事实锚点与本战役设计规范 → 再填写本模板。不要用模板字段代替局势设计，也不要把尚未选择的机会直接扩写成完整任务。
 
 - 事实锚点文件 / 来源：
 - 玩家明确提出的目标（原意，不改写成 GM 目标）：
@@ -111,6 +113,7 @@
 - [ ] 成功会兑现已承诺的成果。
 - [ ] 不把未确定的幕后设想当成既定事实。
 - [ ] 只准备必要材料，不为填表而增加内容。
+- [ ] 已按系统级 Score Design Skill 完成第二轮审查；未选择的潜在机会没有被误写为当前任务或 Campaign CANON。
 
 
 ## 9. 装备检索固定入口
