@@ -1,7 +1,7 @@
 # Downtime Runtime｜幕间阶段快速运行手册
 
 > Campaign: 灰烬与欠账 / Doskvol  
-> Rules:《暗夜刀锋》核心规则书 V1.3（对应英文 2017 Digital Release v8.2）  
+> Rules:《暗夜刀锋》核心规则书 V1.3（对应英文 2017 Digital Release v8.2）+ 本 Campaign 选择性启用 Deep Cuts v1.0 模块  
 > Purpose: 将每次 Downtime 的规则调用、活动预算、状态更新和叙事输出固定为可复用流程。本文件是运行流程，不新增官方规则；单人无 Crew 时的接口会明确标注为战役主持约定。
 
 ## 0. 主持总原则
