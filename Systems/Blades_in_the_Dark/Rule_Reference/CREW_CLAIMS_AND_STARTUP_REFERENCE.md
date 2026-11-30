@@ -281,10 +281,11 @@ crew:
     favorite: "<npc_id>"
   claims:
     - claim_id: "<claim>"
-      holder: crew
+      holder: "crew | faction_id"
       location: "<place>"
-      controlling_faction: "<faction_id>"
-      seized_by_score: "<score_id>"
+      original_controller: "<faction_id>"
+      current_controller: "crew | faction_id"
+      seized_by_score: "<score_id or null>"
       benefits: []
       active: true
   cohorts:
@@ -292,7 +293,8 @@ crew:
       kind: "gang | expert"
       name: "<name>"
       types: ["<type or specialty>", "<optional second type>"]
-      quality: 0
+      base_quality: 0
+      current_quality: 0
       scale: 0
       edges: []
       flaws: []
