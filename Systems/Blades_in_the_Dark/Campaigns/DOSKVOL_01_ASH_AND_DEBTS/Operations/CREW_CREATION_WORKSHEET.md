@@ -136,10 +136,10 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Upgrades：**Insight Training、Documents Quality、Public Office、Client Registry**
 - Crew Ability：**No Traces**
 - Faction Status 全表：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
-- Lair：
-- Operating Domain（Hunting Grounds / Sacred Site / Market / Cargo Category）：
-- Preferred Operation / Cargo Category：
-- Cohort：
+- Lair：**Charhollow**；隐蔽、不起眼；具体建筑与地址可在游戏中确定。
+- Operating Domain：**Hunting Grounds（Agency Campaign Custom）**；商业区概念范围，具体 District 与 3–4 个街区待确认；Cyphers 已选为局部控制派系并支付 2 Coin 换 +1 Status。
+- Preferred Operation：**Investigation**。
+- Cohort：**无**；罗文、薇拉、莉莎均不自动视为 Cohort。
 
 ## 10. 建团完成验收｜当前 Agency 状态
 
