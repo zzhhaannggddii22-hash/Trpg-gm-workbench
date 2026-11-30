@@ -11,6 +11,7 @@
 - [Daggerheart™ Compatible /《匕首心》](./Daggerheart/README.md) — `system_id: daggerheart`；默认规则集 Daggerheart Core Set；SRD 2.0 混合收录 Core 与 Hope & Fear，已分库并默认关闭扩展；当前为 candidate。
 - [Worlds Without Number（WWN）](./Worlds_Without_Number/README.md) — `system_id: worlds_without_number`；英文核心规则与 SRD 1.0 作为研究基线；独立研究中，当前为 candidate，尚未开放正式运行。
 - [Mothership / 母舰](./Mothership/README.md) — `system_id: mothership`；Mothership 1E；规则与模组运行准备中，当前为 candidate。
+- [Wildsea / 树海](./Wildsea/README.md) — `system_id: wildsea`；The Wildsea Core Rules Yewtide 1.3，Wild Words SRD v1.0 作为底层机制参考；研究专用 candidate，未接入正式运行。
 
 ```yaml
 systems:
@@ -39,6 +40,11 @@ systems:
     system_entry: Systems/Mothership/README.md
     ruleset_versions: ["Mothership 1E"]
     status: candidate
+  - system_id: wildsea
+    system_entry: Systems/Wildsea/README.md
+    ruleset_versions: ["The Wildsea Core Rules Yewtide 1.3", "Wild Words SRD v1.0 (engine reference)"]
+    status: candidate
+    scope: research_only
 ```
 
 ## 跨系统规则运行集成
@@ -56,3 +62,7 @@ systems:
 ## Cairn 接入状态
 
 Cairn 已建立独立系统入口、规则索引、专属 GM Skill、Preflight、规范化运行手册与测试夹具。状态继续保持 candidate。允许独立合成回归及用户明确授权的 TEST_ONLY_NON_CANON 短团验证；正式 Campaign 裁定仍须等官方来源核验、正反例与跨系统隔离测试、Preflight 和 1–2 次真实短团复盘后再评估。详见 [Cairn 接入研究](./Cairn/Research/INITIAL_RESEARCH.md)。
+
+## Wildsea 研究状态
+
+Wildsea 当前仅作为研究专用 candidate。已建立独立研究入口与第一轮研究记录；不创建正式 Campaign、不启用 Runtime/Skill/Preflight。详见 [Wildsea 初步研究](./Wildsea/Research/INITIAL_RESEARCH.md)。
