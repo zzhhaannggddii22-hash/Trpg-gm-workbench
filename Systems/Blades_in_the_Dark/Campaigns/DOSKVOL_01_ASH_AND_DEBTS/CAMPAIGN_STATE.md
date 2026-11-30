@@ -317,7 +317,9 @@
 
 - CLASH 两页 PDF 已完成逐项核验；私人源文件位置：`personal-context-archive/TRPG/SYSTEMS/Blades_in_the_Dark/CLASH Supplement [HIGH DEFINITION].pdf`。
 - 完整规则摘要与本战役适配结论：[CLASH_SOURCE_REVIEW.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CLASH_SOURCE_REVIEW.md)。
-- 运行时程序已更新至 v0.4：[FACTION_RESPONSE_RUNTIME.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/FACTION_RESPONSE_RUNTIME.md)。
+- 运行时程序已更新至 v0.5：[FACTION_RESPONSE_RUNTIME.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/FACTION_RESPONSE_RUNTIME.md)。
 - 适配只吸收 Fiction / 资产可行性检查、后果方向和玩家呈现渠道；不启用 CLASH 的额外 Stress Clock、资产耗竭账本、Overextend、派系专用骰池或 Hold + Stress Defeat。
 - Crew 尚未成立，CLASH 的 Player Interference（使用 Crew Tier 执行一次派系行动）当前不适用。不得建立个人替代 Crew Tier。
 - 本次研究不改变战役当前剧情、人物、资源、经济目标或规则绑定。
+
+- 运行时程序已完成 15 项情境回归自测并迭代至 v0.5；Crew 未成立阶段不虚构 Crew Status，避免 Score 重复结算，无合理信息渠道时不强行呈现，结果已确定时不强制掷骰。
