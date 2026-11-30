@@ -22,7 +22,7 @@
 | Tier / Coin | Patron + Tier Advancement | Patron 将 Tier 晋升的 Coin 成本减半；按晋升规则先确定正常成本，再应用折扣 | 不折扣 Cohort 替换、普通 Upgrade、Claim Score 或其他 Coin 支出 |
 | Tier / Turf | Fiends + Wanted Level | Bravos 可按能力把 Wanted Level 计入 Tier 晋升所需 Turf；Wanted Level 上限 4，最低 Rep 成本仍为 6 | 不因此获得 Turf Claim、街区控制或 Turf 上的 Claim 地点收益 |
 | Tier / Turf | Hawkers Accord + +3 Faction Status | 最多三个 +3 Status 关系按能力规定计作 Turf，服务于其明确写出的晋升计算 | 不是实际夺取 Turf Claim；Status 降至 +3 以下时失去对应计数；不自动扩张 Market 或产生 Turf 地点 |
-| Cohort / Type | Blood Brothers + Cohort Upgrade | 所有 Cohorts 免费获得 Thugs Type；原本已有 Thugs 的 Cohort 按能力文本获得额外 Type | 这是 Crew Ability 的特殊免费授予，不消耗常规增加 Type 的 2 Upgrade boxes；记录实际 Type，不能凭空复制质量或规模 |
+| Cohort / Type | Blood Brothers + Cohort Upgrade | 所有 Cohorts 免费获得 Thugs Type；原本已有 Thugs 的 Cohort 按能力文本获得额外 Type | 这是 Crew Ability 的特殊免费授予，不消耗常规增加 Type 的 2 Upgrade boxes；若原本已有 Thugs，能力明确允许再增加一种 Type，因此可能突破 Cohort 通常最多两种 Type 的限制；记录实际 Type，不能凭空复制质量或规模 |
 | Cohort / Scale | Blood Brothers + Barracks Claim | Bravos 的 Cohort 因 Blood Brothers 获得 Thugs 后，符合条件的 Thugs Cohort 可应用 Barracks 的 +1 Scale | 先确认 Claim 有效且 Cohort 确有 Thugs Type；Scale 不等于 Quality |
 | Cohort / Scale | Cloister / Training Rooms + 对应 Cohort | Cloister 对 Adepts Cohort +1 Scale；Training Rooms 对 Skulks Cohort +1 Scale | 只作用于指定 Type；不增加 Quality、不增加 Type，也不作用于其他 Cohort |
 | Cohort / Quality | Hooked + Gang Cohort | 为 Gang 增加 Savage、Unreliable 或 Wild Flaw 之一，换取 +1 Quality | 能力特例；不得再额外要求按常规配平增加 Edge；记录所选 Flaw 与能力来源 |
@@ -33,7 +33,7 @@
 | Downtime / Heat | High Society / Just Passing Through + Slippery | 前两者按各自文本在 Downtime 减少 Heat；Slippery 只在其明确列出的 Crew Reduce Heat 掷骰上 +1d | 自动减 Heat 不产生骰池；只有实际进行符合条件的 Reduce Heat Roll 才加骰 |
 | Downtime / Activities | Calculating + Training Upgrade | Calculating 增加一个 Downtime Activity；若将该活动用于合格 Training，Training Upgrade 再按其文本增加 XP | 额外 Activity 不自动变成 XP；必须明确分配到 Training |
 | Downtime / Cohort | War Dogs + All Hands | War Dogs 在 War 状态下保留其规定的 PC Downtime Activities；All Hands 仍按其自身权限安排 Cohort 活动 | Cohort 活动不替代 PC 活动；War Dogs 不会自动增加 All Hands 次数 |
-| Downtime / Claim | Claims 被动收益 + War | War 的影响按 War 规则处理；仍持有且 Lair 正常的 Claim 被动收益依 Claim 文本生效 | War 不自动关闭 Claims；Lair 被夺走才会暂停全部 Claims 收益 |
+| Downtime / Claim | Claims 被动收益 + War | War 的影响按 War 规则处理；War Dogs 不自动豁免 Score Heat +1 或产生 Coin 的 Claim 收入减半；仍持有且 Lair 正常的 Claim 依各自文本生效 | War 不自动关闭 Claims；Lair 被夺走才会暂停全部 Claims 收益 |
 | Heat / Score | Crow's Veil + Cover Operation Claim | Crow's Veil 排除“因杀人本身产生的额外 Heat”；Cover Operation 按每次 Score 的固定数值降低 Heat | 先按来源计算 Heat，再应用固定减 Heat；Crow's Veil 不免除暴露、混乱、尸体、火灾等其他 Heat 来源 |
 | Heat / Score | No Traces + Cover Operation | Cover Operation 降低 Score Heat；No Traces 的安静 Score Rep 与 Downtime 结束时 0 Heat 奖励分别检查 | 不把 Cover Operation 的减 Heat 当成“安静 Score”；No Traces 的安静条件仍需满足 |
 | Rep / Score | Victim Trophies + Leverage | Victim Trophies 依 Claim 每次 Score +1 Rep；若 Crew 同时拥有 Leverage，原始 Rep 收益事件再触发 Leverage 的 +1 Rep | Leverage 奖励不再次触发 Leverage；逐项记账，避免无限循环 |
@@ -113,7 +113,7 @@
 | CAI-01 | Patron Crew 晋升 Tier | 只对 Tier 晋升成本减半，不折扣其他花费 |
 | CAI-02 | Bravos + Fiends + Wanted 2 | Tier 计算可按能力计 Turf；无实际 Turf Claim 产生 |
 | CAI-03 | Hawkers Accord 三个 +3 Status | 计入上限 3；任一 Status 降至 +2 后重新计算 |
-| CAI-04 | Bravos Blood Brothers + Barracks | Thugs Cohort 获得 Scale；非 Thugs 不获得 |
+| CAI-04 | Bravos Blood Brothers + Barracks | Thugs Cohort 获得 Scale；非 Thugs 不获得；已有 Thugs 的 Cohort 可因 Blood Brothers 获得第三种 Type |
 | CAI-05 | Cult Adepts + Cloister + Zealotry | Scale 与对信仰敌人 +1d 分别应用 |
 | CAI-06 | Hawkers Hooked 对 Gang 使用 | 记录指定 Flaw 与 +1 Quality，不额外套用常规配平 |
 | CAI-07 | Smugglers Vehicle Cohort + Reavers | Quality、Armor、伤害/速度效果分开记录 |
@@ -126,8 +126,10 @@
 | CAI-14 | Anointed + Infirmary | 仅在超自然伤害治疗且 Claim 条件成立时叠加 |
 | CAI-15 | Lair 被夺走但 Crew 保留其他 Claims | 所有 Claim 收益暂停；恢复 Lair 后仅恢复仍持有的 Claims |
 | CAI-16 | PC Action Rating Crew Ability + Mastery | 区分能力加点、Rating 上限与骰池 +1d |
-| CAI-17 | Slippery + 自动减 Heat Claim | 自动减 Heat 不创建 Reduce Heat Roll；骰池修正只用于实际合格掷骰 |
+| CAI-17 | Slippery + Hagfish Farm | 杀戮 Score 后以 Downtime Reduce Heat 时，两项 +1d 指向同一掷骰；不满足杀戮条件则 Hagfish Farm 不生效 |
 | CAI-18 | Cohort 使用独立 Fortune Roll，PC 同时拥有 Action bonus | PC Action bonus 不转移给 Cohort |
+| CAI-19 | Bravos Crew Ability 在建团时选择 | 对应 Action Rating +1 可突破角色创建时 2 点上限，但仍不超过能力自身 max 3；Mastery 后续另行解锁 4 |
+| CAI-20 | Bravos War Dogs 在 War 中拥有 Coin Claim | War Dogs 保留 Hold / PC Downtime Activities，但不取消 Claim Coin 收入减半或 Score Heat +1 |
 
 ## 6. 仍需按具体卡面复核的边界
 
