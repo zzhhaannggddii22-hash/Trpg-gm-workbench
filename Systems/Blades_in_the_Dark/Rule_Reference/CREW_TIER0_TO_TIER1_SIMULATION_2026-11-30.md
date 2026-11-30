@@ -1,0 +1,229 @@
+# Crew Tier 0 → Tier 1｜六类 Crew 前两次 Claim 与晋层模拟
+
+> 日期：2026-11-30  
+> 规则基准：中文《暗夜刀锋》V1.3 / 英文 Full Player's Kit v8.2。  
+> 本文为规则压力测试，不是官方规则补充，不代表《灰烬与欠账》已经建立 Crew。  
+> 本轮目标：用统一的 Score 收益假设，检查六类 Crew 的前两次 Claim、Rep/Turf、Coin、Vault、Faction Status 与第一次 Tier Advancement 是否能闭环。
+
+## 1. 模拟边界与统一假设
+
+为了比较不同 Crew，固定以下输入：
+
+| 输入 | 本轮假设 | 说明 |
+|---|---|---|
+| 起始 Crew | Tier 0 / Strong Hold / Rep 0 / Turf 0 / Coin 2 | 规则起始基线 |
+| 起始 Vault | 容量 4 Coin | 不默认购买 Vault Upgrade |
+| 起始 Faction Status | Claim 控制派系均为 0 | 每次夺取不同派系控制的 Claim |
+| Score 目标 Tier | Tier 1 | 高于 Crew Tier 0，因此成功 Score 基础 Rep = 3 |
+| Score Payoff | 每次 6 Coin | 常规 Score；不计额外 Tithe |
+| Score 业务 | 与所选 Crew 的专长 / Claim 条件匹配 | 使 Claim Payoff 能力按条件生效 |
+| Heat | 不影响本轮 Rep/Coin 基础演算；经营收入例子单独设 Heat 0 | 不把不同 Crew 的风险差异伪装成相同事实 |
+| War | 无 | War 会额外 +1 Score Heat，并使产生 Coin 的 Claim 收入减半 |
+| Claim | 先夺取 1 个 Turf，再夺取 1 个与该 Crew 发展路线匹配的专属 Claim | 两次普通 Score；第二个 Claim 在第二次 Score 结算后才生效 |
+| Tier Advancement | 达到 Rep 阈值后，按 Strong Hold 支付新 Tier × 8 Coin | Tier 0 → Tier 1 标准成本 8 Coin |
+
+不纳入骰子成败概率：表格假设两次 Claim Score 和后续 Score 均成功。它测试的是成功后的资源与成长结算，不预测 Score 是否能成功。
+
+**重要规则顺序：**
+1. 每次 Score 先按目标 Tier 计算基础 Rep 与 Payoff。
+2. 结算在 Score 开始前已持有的 Claim / Ability。
+3. 成功夺取的 Claim 在该 Score 结束后才生效，不追溯加成刚完成的 Score。
+4. Turf 只在 Turf Claim 成功转移后改变 Rep 晋升阈值。
+5. Rep 达阈值后，Strong Hold 可支付 Coin 晋 Tier；晋层后 Rep 清零、Hold 变 Weak。
+6. Claim Coin Payoff、Downtime 收入、Crew Coin 容量与 PC 个人 Coin 分开记账。
+
+## 2. 六类 Crew 的前两次 Claim 路线
+
+为尽量让六类路线可比较，本轮采用“一个 Turf + 一个与业务相符的专属 Claim”。具体路线仍以锁定 Crew Sheet 的地图连线为准；如要跳过地图连接路径，仍须先发现机会并承担额外难度。
+
+| Crew | Claim 1 | Claim 2 | 第二个 Claim 的效果 |
+|---|---|---|---|
+| Assassins | Turf | Victim Trophies | 每次后续 Score +1 Rep |
+| Bravos | Turf | Terrorized Citizens | Battle / Extortion Score Payoff +2 Coin |
+| Cult | Turf | Offertory | Occult Score Payoff +2 Coin |
+| Hawkers | Turf | Surplus Caches | Sale / Supply Score Payoff +2 Coin |
+| Shadows | Turf | Loyal Fence | Burglary / Robbery Score Payoff +2 Coin |
+| Smugglers | Turf | Luxury Fence | 高阶层目标 Score Payoff +2 Coin |
+
+选择依据：
+- Turf 提供实际地盘标记，直接降低晋层所需 Rep。
+- Assassins 的 Victim Trophies 是 Rep 加速型 Claim，能检验 Rep 收益的触发时点。
+- 其余五类选择可与各自业务匹配的 Payoff Claim，检验“先夺取、后生效”与额外 Coin 结算。
+- Bravos 的 Barracks、Cult 的 Cloister、Smugglers 的 Fleet 等组织能力 Claim 仍很重要，但本轮先把“经济晋层闭环”作为主路线；这些组织型 Claim 作为替代路线另行比较。
+
+## 3. Rep 模拟：何时达到 Tier 1 门槛？
+
+Tier 0 Crew 对 Tier 1 目标完成 Score，基础 Rep = 2 + 1 = 3。夺取 1 个 Turf 后，晋层门槛由 12 降为 11。
+
+### Assassins：Turf + Victim Trophies
+
+| 事件 | 基础 Rep | 已持有 Claim 奖励 | 累计 Rep | 阈值 |
+|---|---:|---:|---:|---:|
+| Score 1：夺取 Turf | +3 | 无 | 3 | 11 |
+| Score 2：夺取 Victim Trophies | +3 | Turf 已有；Victim Trophies 尚未生效 | 6 | 11 |
+| Score 3：普通 Murder / 相关 Score | +3 | Victim Trophies +1 | 10 | 11 |
+| Score 4：普通合格 Score | +3 | Victim Trophies +1 | 12（达标时停止继续累积） | 11 |
+
+注意：这里的累计在 Score 3 后为 10，不是 11；Assassins 仍需要第 4 次成功 Score 才能达到 11。Victim Trophies 从取得后的下一次 Score 才生效，因此本轮 4 次 Score 达标。
+
+### 其他五类：Turf + Payoff Claim
+
+| 事件 | 基础 Rep | 已持有 Claim Rep 奖励 | 累计 Rep | 阈值 |
+|---|---:|---:|---:|---:|
+| Score 1：夺取 Turf | +3 | 无 | 3 | 11 |
+| Score 2：夺取专属 Payoff Claim | +3 | 无 | 6 | 11 |
+| Score 3：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 9 | 11 |
+| Score 4：匹配业务的 Score | +3 | Payoff Claim 不增加 Rep | 12（达标时停止继续累积） | 11 |
+
+**模拟结果：** 在目标均为 Tier 1、每次 Score 都成功的假设下，六类 Crew 都在第 4 次 Score 达到 Tier 1 的 Rep 门槛。Assassins 的 Rep Claim 在第 3 次 Score 后把累计推至 10，仍差 1；不能误判为第 3 次就晋层。
+
+若目标与 Crew 同为 Tier 0，每次 Score 只有 2 Rep；拥有 1 Turf 后门槛仍为 11，普通路线至少需要 6 次成功 Score。Assassins 在 Victim Trophies 生效后每次 +1 Rep，所需次数会减少，但仍要按取得时点逐次计算。
+
+## 4. Coin 模拟：Payoff Claim 与 Vault 容量
+
+### 4.1 统一现金流
+
+不计 Tithe、Downtime 经营收入、额外资产成本与玩家主动支出：
+
+| 时点 | Assassins（无 Coin Payoff Claim） | 其他五类（第二 Claim 已取得后的匹配 Score） |
+|---|---:|---:|
+| 起始 | 2 | 2 |
+| Score 1：Turf Claim | +6 | +6 |
+| Score 2：专属 Claim | +6 | +6 |
+| Score 3：匹配业务 | +6 | +8 |
+| Score 4：匹配业务 | +6 | +8 |
+| 晋层前累计可支配 Coin | 26 | 30 |
+
+Assassins 选择 Victim Trophies 而非 Fixer / Envoy，因此牺牲了 +2 Coin Payoff，换取每次 Score +1 Rep。若选择 Fixer / Envoy 并持续满足客户层级条件，则可改用经济路线：每次符合条件的后续 Score +2 Coin，但不获得 Victim Trophies 的 Rep 加速。
+
+### 4.2 Vault 容量不是可忽略字段
+
+- Crew 起始 Coin 为 2；Crew Treasury / Vault 默认容量为 4。
+- 超过容量的 Coin 必须在下一次 Score 前花费，或按规则分发给 Crew 成员；不能让 Crew Coin 账面无限堆积。
+- Vault Upgrade 将 Crew Coin 储存容量提高至 8，再次升级提高至 16。
+- PC 个人 Coin 与 Crew Coin 是不同账户；不能未经记录自动合并。
+- Tier 0 → Tier 1 的标准晋层成本为 8 Coin。若只从 Crew Treasury 支付且不考虑成员分配/回存，需要 Vault 容量 8 才能稳定保存足额 Coin。
+- 若选择 Patron，Tier Advancement 成本减半为 4 Coin，正好等于默认 Vault 容量；这使 Patron 不只是长期折扣，也能解决第一次晋层时的存储压力。
+- 若未选 Patron / Vault，必须在实际战役中明确：分发给 PC 的 Coin 是否以及如何重新投入 Crew Treasury。当前摘要资料没有把“成员 Coin 回存 Crew”写成一个明确的自动程序；不得默认个人 Coin 会自动并入组织资金。
+
+### 4.3 Tier 1 晋层后的账面状态
+
+| 项目 | 标准晋层 | 拥有 Patron |
+|---|---:|---:|
+| Tier Advancement 成本 | 8 Coin | 4 Coin |
+| Rep | 清零 | 清零 |
+| Hold | Strong → Weak | Strong → Weak |
+| Turf | 保留 1 | 保留 1 |
+| Tier | 0 → 1 | 0 → 1 |
+| Vault 默认容量 | 4（若无 Vault Upgrade） | 4 |
+| 额外要求 | 确保 8 Coin 可从合法账户支付 | 4 Coin 可由默认 Vault 容纳 |
+
+**规则边界：** Patron 只折扣 Tier 晋升成本，不折扣 Claim Score 成本、普通 Upgrade、Cohort 替换或其他 Coin 支出。
+
+## 5. Tier 0 的 Downtime Claim 收入：0d 不等于 0 Coin
+
+收入型 Claim 通常要求“掷等于 Crew Tier 数量的骰子，赚取等于最高骰结果减去 Heat 的 Coin”。
+
+- Tier 0：掷 0d。核心规则的 0d 处理是掷 2d、取较低结果，因此仍可能产生收入。
+- Tier 1：掷 1d，结果波动相对较大/较小取决于比较对象；Heat 会进一步减少实际收入。
+- War：产生 Coin 的 Claim 收入按 War 规则减半，向下取整。
+- 不能把 Tier 0 收入写成自动 0，也不能把 0d 偷换成 1d。
+- 若骰结果减去 Heat 后没有正收益，不应创造负 Coin；按规则文本和桌面采用的收入结算方式处理。
+
+例：Tier 0、Heat 0，0d 掷两枚骰取低值，若结果为 3，则该 Claim 产生 3 Coin；若 Crew 正处于 War，按收入减半规则向下取整为 1 Coin。例子只演示计算，不代表固定收益。
+
+**策略影响：** 收入型 Claim 在 Tier 0 仍有现金价值；但它们的收入受到 0d 低值规则、Heat 与 War 的影响，不能当作稳定工资。Payoff +2 Coin Claim 则只在匹配业务的 Score 中产生收益，两类 Claim 的现金流时点不同。
+
+## 6. 六种 Crew 的路线自查结果
+
+### Assassins
+- Turf + Victim Trophies 是 Rep 成长路线，不是现金路线。
+- Victim Trophies 在取得后的下一次 Score 才加 Rep；不能追溯给夺取它的 Score。
+- Fixer / Envoy 是替代经济路线，必须持续满足目标客户层级条件。
+- 需在 Crew Sheet 上明确选择“Rep 加速”还是“客户 Payoff”作为早期 Claim 方向。
+
+### Bravos
+- Turf + Terrorized Citizens 适合 Battle / Extortion 业务；只有符合条件的 Score 才 +2 Coin。
+- 若主要执行 Sabotage / Smash & Grab，Terrorized Citizens 不会自动提高所有业务的 Payoff；可考虑 Street Fence、Warehouses 或 Cohort 路线。
+- Barracks 是组织能力路线：Thugs Cohort +1 Scale；Blood Brothers 可赋予 Thugs Type，但不会自动把 Claim 变成现金收益。
+
+### Cult
+- Turf + Offertory 只在 Occult Score 中兑现 +2 Coin。
+- 若主要 Score 是普通 Acquisition / Consecration，Offertory 可能长期无法兑现；应评估 Cloister、Sanctuary 或其他场所 Claim。
+- Ancient Obelisk 的 Stress 减免是持续成本优势，不应与 Coin Payoff 直接等价。
+
+### Hawkers
+- Turf + Surplus Caches 只在 Sale / Supply Score 中 +2 Coin。
+- Show of Force / Socialize 是 Crew 的其他偏好业务，但 Surplus Caches 的收益文字并不覆盖它们；Local Graft 才针对 Show of Force / Socialize。
+- Market 与 Accord 的虚拟 Turf 计数不能代替真实 Turf Claim 的地理收益。
+
+### Shadows
+- Turf + Loyal Fence 只在 Burglary / Robbery Score 中 +2 Coin。
+- 若 Crew 主要跑 Espionage / Sabotage，应优先考虑 Covert Drops；不能因为 Shadow 的 XP Trigger 覆盖四类业务，就假定同一个 Fence 覆盖全部。
+- Informants 的 Gather Information +1d 是准备效率，不是直接 Coin 收入；它能间接降低 Score 信息成本与不确定性。
+
+### Smugglers
+- Turf + Luxury Fence 只在涉及高阶层目标的 Score 中 +2 Coin；普通底层目标不适用。
+- 货物类别影响业务和 XP Trigger，但不能替代 Luxury Fence 的目标层级条件。
+- Fleet 提供 Cohort 载具，改变组织运输能力；它的价值不直接体现在 Coin 收支表中。
+
+## 7. 规则问题、修正与运行时优化
+
+### Finding F-01｜Tier 0 收入型 Claim 被误读为“没有收入”
+- **发现：** 简化速查表只写“Tier Roll”，容易让 GM 把 Tier 0 误当作 0 个结果/0 Coin。
+- **核验：** 核心规则明确 0d 时掷 2d 取较低结果；Claim 的收入公式仍可结算。
+- **修正：** 在 Claim Reference、Campaign Quick Reference 与回归测试中加入 0d 处理提示。
+
+### Finding F-02｜Claim 收益时点容易追溯错误
+- **发现：** 如果 Score 本身夺取一个 +2 Coin / +1 Rep Claim，容易错误地把收益加在夺取该 Claim 的 Score 上。
+- **核验：** Claim 在 Score 成功后才由 Crew 持有，收益从持有后适用。
+- **修正：** 将“先结算当前 Score Payoff，再转移 Claim，再启用收益”加入标准流程。
+
+### Finding F-03｜Tier Advancement 的 8 Coin 与 Vault 容量之间存在运行接口缺口
+- **发现：** 起始 Vault 容量 4，第一次 Tier Advancement 需要 8；超额 Coin 需分发给成员或花掉。简化速查未明确说明分发给成员的个人 Coin 是否可直接回存为 Crew Coin。
+- **核验：** 官方规则明确储存上限、超额处理与 Vault 升级；当前整理资料未找到明确的自动回存程序。
+- **修正：** 不自行假定 PC Coin 自动成为 Crew Coin。建团时应把 Patron / Vault 作为现金流策略考虑；若玩家希望个人出资，明确记录转移事件并核对所用规则版本。
+- **待核：** 个人 Coin 重新投入 Crew Treasury 的完整程序，需要对照完整规则书原文或官方裁定确认；在确认前不把它设为自动步骤。
+
+### Finding F-04｜Payoff Claim 的业务条件需要写进 Score 结算表
+- **发现：** Claim 摘要只列“+2 Coin”，容易在不匹配的 Score 上误加。
+- **修正：** 每次 Score 结算前按 Claim 的业务类型、目标阶层和触发条件检查；不满足时不加 Coin。
+
+### Finding F-05｜Assassins 的 Rep Claim 不是立即加速夺取它的 Score
+- **发现：** 若 Victim Trophies 在第二次 Score 结束后取得，不能把 +1 Rep 回填到第二次 Score。
+- **修正：** 从下一次 Score 开始生效；本模拟因此仍需第四次 Score 才到 11 Rep。
+
+## 8. 回归用例
+
+| ID | 输入 | 预期 |
+|---|---|---|
+| CT1-01 | Tier 0 拥有 income Claim，进行 Tier Roll | 0d → 2d 取低；不是自动 0 Coin |
+| CT1-02 | Tier 0 income Claim，2d 结果 5 / 3，Heat 0 | 取 3，按 Claim 收入公式结算 |
+| CT1-03 | Tier 0 income Claim，0d 结果结算后处于 War | 先按 Claim 公式计算收入，再按 War 规则减半并向下取整 |
+| CT1-04 | Score 成功夺取 +2 Coin Payoff Claim | 当前 Score 不获得新 Claim 的 +2；后续匹配 Score 才生效 |
+| CT1-05 | Score 成功夺取 Victim Trophies | 当前 Score 不获得 +1 Rep；后续 Score 才获得 |
+| CT1-06 | Crew Tier 0、Rep 10、Turf 1，成功完成 Tier 1 目标 Score | 基础 +3 Rep 后达到门槛 11；触发晋层选择 |
+| CT1-07 | Crew Tier 0、Rep 9、Turf 1，完成 Tier 1 目标 Score | 达到 12 的上限/晋层门槛；不能重复累计超额 Rep |
+| CT1-08 | Tier 0 Strong Hold 晋 Tier 1 | 支付 8 Coin；Rep 清零；Hold 变 Weak |
+| CT1-09 | Tier 0 Strong Hold 拥有 Patron 晋 Tier 1 | 成本减半为 4 Coin；其他支出不折扣 |
+| CT1-10 | Tier 0 默认 Vault 4，Crew Coin 超过 4 | 处理超额：花费或分配给 Crew 成员；不得无记录保留超额 Crew Coin |
+| CT1-11 | PC 个人 Coin 与 Crew Coin 混合支付 Tier Advancement | 不自动合并账户；任何个人出资都要有明确转移记录和合法规则依据 |
+| CT1-12 | Bravos Terrorized Citizens，执行 Sabotage Score | 不获得该 Claim 的 +2 Coin |
+| CT1-13 | Hawkers Surplus Caches，执行 Show of Force Score | 不获得该 Claim 的 +2 Coin；若持有 Local Graft 再按其条件判断 |
+| CT1-14 | Shadows Loyal Fence，执行 Espionage Score | 不获得该 Claim 的 +2 Coin；Covert Drops 才覆盖 Espionage / Sabotage |
+| CT1-15 | Smugglers Luxury Fence，目标为同阶或低阶 | 不获得高阶层目标的 +2 Coin |
+| CT1-16 | Assassins Victim Trophies 已持有，完成后续 Score | +1 Rep；若刚取得则不追溯当前 Score |
+| CT1-17 | Crew 持有 Turf Claim 与普通 Claim | Turf 增加 Turf 并降低 Rep 阈值；普通 Claim 只提供自身收益 |
+| CT1-18 | Score 夺取 Claim，原控制派系 Status 0 | 按 Claim 夺取规则通常 -2 Status；只对明确受益的敌对派系考虑 +1 |
+
+## 9. 本轮验收
+
+- 六种 Crew 均完成统一输入的前两次 Claim 与 Tier 0 → Tier 1 成长模拟。
+- Rep 计算已按“目标 Tier 比 Crew 高 1 → 每次成功 Score +3 Rep”执行。
+- 所有新 Claim 均从夺取 Score 结束后生效，没有追溯奖励。
+- Coin 模拟使用常规 Score Payoff 6 Coin；Payoff Claim 只在后续匹配 Score 中加 +2。
+- 0d 收入 Claim 已核对：Tier 0 不等于自动零收入。
+- Tier 0 → Tier 1 的标准成本 8 Coin；Patron 折半为 4 Coin。
+- Vault 4 Coin 与成员个人 Coin 的回存关系标为待核，不擅自补写规则。
+- 人工场景追踪 18/18 完成；自动化引擎验证与真人实战尚未执行。
+- 本文不改变任何正式 Campaign 的 Crew 状态；《灰烬与欠账》仍未建立 Crew。
