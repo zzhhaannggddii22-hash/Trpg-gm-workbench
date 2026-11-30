@@ -254,3 +254,16 @@ active_abilities:
 - [Crew Playbook](https://bladesinthedark.com/crew-playbook): Crew ability examples and Claim/upgrade structure.
 
 Only the seven core PC Playbooks and six core Crew Types are included. Ghost/Hull/Vampire, community Playbooks, optional Crew, and third-party abilities remain excluded until explicitly added and versioned. Exact effects, restrictions, and exceptions must be checked against the active sheet.
+
+## Campaign Overlay｜Deep Cuts v1.0（仅《灰烬与欠账》）
+
+本战役启用 Deep Cuts 的 Threat Dice / Push Yourself，能力矩阵中的核心 V1.3 掷骰术语需作以下转换；其他 Campaign 仍按其 Binding：
+
+- 原本给予 **Action Roll +1d** 的能力效果，改为 **Threat Dice +1d**，但仍受原能力触发条件限制。
+- 原本给予 **Resistance Roll +1d** 的能力效果，改为对应后果的 **Push Yourself +1d**。
+- 能以 Special Armor 代替一次 Push Yourself 的能力：勾选 Special Armor 后不承受 Stress，也不掷该次 Push Yourself；能力限定的后果类型、触发条件与次数不变。
+- **Tempest（奥兰）**：仍是“逼迫自我以释放闪电或召唤局部风暴”；在本战役用 Deep Cuts Push Yourself 方式启动，压力按 0–3 Stress 结果结算。能力启动本身不自动额外给 +1d / +1 Effect。
+- **Daredevil**：原本“Desperate Action +1d / 对该行动后果的 Resistance -1d”在本战役转为“严峻 Threat Dice +1d / 对该行动后果的 Push Yourself -1d”。
+- **Bodyguard / Iron Will / Anointed / Forged in the Fire** 等原本加值到 Resistance 的能力，改为对应情境的 Push Yourself +1d；不得泛化到所有 Push Yourself。
+- **Mule**：Deep Cuts 负载数值优先：显眼8、谨慎6；9格时才拖累，最大10。替代本矩阵旧版 Load 档位数值。
+- 其他能力的 +1 Effect、Potency、Quality、Scale、特殊权限与触发条件仍按原文，不因骰型替换而自动改变。
