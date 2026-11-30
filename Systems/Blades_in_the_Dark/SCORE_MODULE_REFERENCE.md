@@ -488,6 +488,94 @@
 - Research Grant Applications：https://seannittner.com/actual-play-research-grant-applications-3122017/
 - Charterhall University Score 及作者页面：https://seannittner.com/blades-in-the-dark/
 
+### 2.16C Gaddoc Rail Station｜封锁车站与危机中途开场
+
+**研究状态：** Sean Nittner 的作者复盘与一次实际游玩记录核对；一页 Score PDF 链接可见，但 Dropbox 页面当前无法读取正文，因此以下结论不冒充全文分析。
+
+**起始局势**
+- 一列名为 Argonaut 的列车抵达后，Gaddoc Rail Station 一夜之间无人离站。某个 Crow’s Foot 帮派希望取得随车抵达的包裹，并雇佣 PC 执行。
+- 开场直接置于“事情已经失控”的车站内部，而不是从接委托、赶路、进入车站的常规准备开始。
+- 包裹内容、委托人、竞争者和车站内部究竟发生了什么，由 Score Sheet 上的 Patron、Score、Complications 选择共同确定；GM 另有一个隐藏问题：“车站里到底发生了什么？”
+
+**作者复盘中的有效修订**
+- 初版允许玩家在 Score 类别里同时选多个选项，导致问题数量过多、准备组合膨胀；作者后来改为每类选一个，并把“危险、贵重、非法”设为任务的既定基调，让玩家选择它“尤其在哪方面”突出。
+- 增加 GM 专属的“车站里发生了什么”问题，避免玩家选择只定义委托与目标，却没有建立局势引擎。
+- 实际游玩中，玩家并未只靠战斗夺取目标：他们发现 Bluecoat Lewitt 的非正式秘密安排，利用其名义伪装成专业人员，直接驾车到正门进入。作者特别认可这次 Command / Deceive 风格的社会性解决。
+- 角色间争论是否离开车站调查信息，GM 将其作为行动处理，却没有先确认所有受影响玩家是否同意把分歧交给骰子；作者复盘认为应先获得全体 buy-in，再启动会影响其他角色的机制。
+- 作者也指出 Group Action 与多人各自行动的边界不清：全员共同潜入可能是 Group Action；只有部分角色想搬运重箱时，不应默认其他人也被卷入同一机制。
+
+**设计价值**
+- **中途开场不是省略因果：** 直接从局势最有张力的时刻开始，但 GM 仍须知道“为什么现在变成这样”。
+- **少量选择优于组合爆炸：** 每个选择应建立不同关键事实，不要让玩家同时选一堆相互组合的问题。
+- **GM-only 问题不可缺席：** 玩家选择建立他们知道/关心的目标，GM 仍需建立隐藏局势的真实原因与行动者逻辑。
+- **让障碍允许身份、谈判与欺骗：** 封锁空间不等于只有潜入/战斗；制度人员、工作流程和名义授权都可能成为入口。
+- **桌上机制要先确认参与边界：** 角色意见冲突不自动等于所有玩家同意进行对抗性行动；Group Action 也不能把未参与者自动绑进来。
+
+**来源**
+- Actual Play – We’re the Specialists：https://seannittner.com/actual-play-were-the-specialists/
+- Gaddoc Rail PDF（Dropbox 原始链接）：https://www.dropbox.com/s/2a8kpuoqy8fa4lg/the%20score%20-%20gaddoc%20rail.pdf?dl=0
+
+### 2.16D Scurlock Manor｜目标反噬、强者议价与跨 Downtime 演化
+
+**研究状态：** Sean Nittner 的首次实战复盘、后续战役记录及作者页面简介核对；原始 Score PDF 链接可见但正文当前无法读取。后续战役记录不是同一场 Score 的连续逐回合复盘，使用时应区分不同时间点。
+
+**Score 的起始设计**
+- 任务原本是受雇绕过 Scurlock Manor 外部防御，进入宅邸并取得目标；但成功突破防御后，“真正的麻烦”才开始。
+- 玩家从三个变化来源中选择：Lord Scurlock 本人、吸血鬼、魔法附身/附魔，或“被盗的 Score 本身开始反抗”（原作者列为不同的出错方向）。
+- 本次选择 Scurlock。GM 明确把他当作独立的 Tier 3 势力：他在力量与魔法上远胜 PC，但玩家必须同时拥有一条绕过正面对抗的谈判路径。
+- 玩家定义了他的压倒性力量与宅邸魔法结界；同时提供筹码：关于 Lyssa 的信息，以及她与 Crows Foot 的关系。
+- 玩家最终没有交出 Lyssa，而是说服 Scurlock 接受他们作为有能力的窃贼为他工作。行动结果从“偷取目标”转为“建立危险合作”，并产生两个新 Clock：证明自己值得 Scurlock 雇佣、以及向 Bazso Baz 解释/掩饰这段合作。
+
+**后续战役记录揭示的长期处理**
+- GM 让 Scurlock 的 Clock 在 Downtime 之间继续通过 Fortune Roll 推进；数轮 Downtime 后，他的多个项目已先后完成/进入下一阶段。这是世界行动，不要求 PC 每次都在场。
+- 角色与 Scurlock 的关系不是简单敌对：Elke 对他有家族仇恨，却对其研究抱有强烈好奇；Scurlock 通过礼貌邀请、独特知识和研究合作机会影响她。
+- 另一角色 Harland 在 Downtime 中推进自己的长期项目、招募分裂教团成员，同时遭遇派系派出的刺客；这些行动与 Scurlock 的个人线并行，不需要合并成同一个 Score。
+- 作者在复盘中承认曾忘记核对 Scurlock 的既定描述，并担心当前同时存在的派系压力超过桌面带宽；这是重要的负面经验：世界可以有多个在推进的压力，但 GM 必须选择当前真正影响角色的部分呈现。
+
+**设计价值**
+- **强者不是不可互动：** 给玩家一个清楚的“正面对抗代价”与一个可操作的谈判杠杆；不要把强者写成只能打败或只能服从。
+- **成功可以改变目标性质：** 玩家拿到目标、却面对新的权力关系时，允许任务从夺取转为交易、服务、威胁或结盟；不要坚持原先的任务标签。
+- **谈判结果要改变关系结构：** 新合作会带来承诺、风险与第三方解释成本，而不是单纯“NPC 变友好”。
+- **Clock 推进应体现行动者自身进程：** PC 不在场时，相关 NPC/派系仍可行动；但只关注会影响当前局势的项目，避免把所有背景时钟都变成每场 Downtime 的负担。
+- **角色关系可以同时容纳厌恶与吸引：** 关系不必二元化；知识、机会、家族历史和现实需求可以同时拉扯角色。
+- **保持 NPC 设定一致：** 作者对自己未核对 Scurlock 描述的反思，提醒 GM 不能为了戏剧性随意改写 NPC 的稳定特征。
+
+**来源**
+- Actual Play – Stepping up to Scurlock：https://seannittner.com/actual-play-stepping-up-to-scurlock-7312015/
+- Actual Play – A New Path：https://seannittner.com/actual-play-a-new-path-1112016/
+- Actual Play – Out of a jail cell, into Scurlock manor：https://seannittner.com/actual-play-out-of-a-jail-cell-into-scurlock-manor-10252016/
+- Sean Nittner｜Blades in the Dark Scores and Playsets：https://seannittner.com/blades-in-the-dark/
+
+### 2.16E Spirit Warden Escape｜限时营救与外部 Patron 交易
+
+**研究状态：** PDF 正文可读并已核对；目前未找到该 Score 的对应 Actual Play，因此以下是模组结构分析，不作为实战验证。
+
+**起始危机**
+- Leviathan’s Blight 疫病使大量 Spirit Wardens 被调离 Bellweather Crematorium，机构防御出现机会窗口，多方势力盯上设施。
+- 一名 PC 已经死亡并被 Spirit Wardens 捕获，正在接受审讯与实验。外部强大组织承诺帮助营救，但要求 PC 以某种成果作为代价。
+- 开场不是“是否接受营救任务”，而是从灵魂牢笼的电力开始耗尽、警报响起的瞬间切入。
+
+**可配置的三组核心变量**
+- **Patron：** Lord Scurlock、Harvale Brogan、Alayne 等；每个 Patron 都带来不同的政治/派系利益、援助方式和债务。
+- **Score 目标：** 从设施中取得 Setarra、原型 Sparkwright 发明或某项关于 Spirit Warden 仪式的情报。目标不是统一的“救人成功”附属奖励，而是 Patron 要求交付的具体筹码。
+- **Complication：** 追猎实验体、趁乱牟利的敌对帮派、怀疑 PC 的 Spirit Warden。它们分别带来追逐威胁、第三方竞争与出口封锁。
+
+**地点材料**
+- Bellweather Crematorium 的地点表同时列出人物、地点与 occult 元素：例如电浆焚化炉、灵学图书馆、囚禁的吸血鬼、建造中的 Hull 等。
+- 这些材料更像可调用的空间/事件提示，而非明确的房间顺序；玩家路线仍需由实际行动决定。
+
+**设计价值与风险**
+- **救援目标与委托目标分离：** “救出同伴”是玩家直接关心的目标；Patron 需要的成果是交换条件。两者可冲突，形成真正的优先级选择。
+- **限时开场建立立即行动感：** 从牢笼开始断电、警报响起切入，省略没有决策价值的接近过程。
+- **外部援助并非免费便利：** Patron 提供资源与支持，同时要求可交付的利益；任务结束后还有未付清的债务与额外威胁。
+- **Complication 类型彼此不同：** 追猎者、竞争者、内部怀疑者不能全部用“更多守卫”替代。
+- **潜在缺陷：** 同时配置 Patron、Score 目标和 Complication 的多项选择，可能再次产生选择组合过多的问题。正式运行前应控制每一类选择的数量，并明确哪些由 GM 设定、哪些由玩家决定。
+- **实战证据缺口：** 未找到可核对的 Actual Play，不推断其 Clocks、地图或行动节奏在桌上表现良好。
+
+**来源**
+- Spirit Warden Escape PDF：https://files.spawningpool.net/docs/Vault2.0.-.TTRPG-Gamebooks/Blades%20in%20the%20Dark%20%28PbtA%29%20%5Bmulti%5D/Forged%20in%20the%20Dark%20%28Games%20built%20from%20BitD%29/Sean%20Nittner%20Content/The%20Score%20-%20Spirit%20Warden%20Escape.pdf
+- Official Fan Creations：https://bladesinthedark.com/fan-creations
+
 ### 2.16A Academics / Doskvol Academia｜Sean Nittner
 
 **研究状态：官方 Fan Creations 页面与作者页面简介核对；PDF 正文尚未审读。**
@@ -604,7 +692,7 @@
 优先级按“能否增加不同类型的行动引擎”而非作品数量决定。
 
 - **优先补全文本核对**：The Hour of Chains、The Hour of Silk、Three Desperate Nights、Underground Maps & Passkeys、Darque's Ledger。
-- **优先补充实际游玩/设计复盘**：Charterhall University 已核对作者设计复盘与相关 Actual Play（仍未审读原始 Score PDF）；下一步重点补 Gaddoc Rail、Scurlock Manor、Spirit Warden Escape 的实际运行记录与玩家行动反馈。
+- **优先补充实际游玩/设计复盘**：Charterhall University、Gaddoc Rail、Scurlock Manor 已核对作者设计复盘/实际游玩记录（均未审读前两者的原始 Score PDF；Spirit Warden Escape 目前仅核对 PDF 结构，尚未找到对应 Actual Play）。下一步重点寻找 Spirit Warden Escape 的实战记录，并继续补 Gaddoc/Scurlock 的原始材料。
 - **进一步研究长期结构**：Steelweaver's Rebellion、Broken Spire。
 - **待确认来源后再研究**：World of Blades。
 
