@@ -241,3 +241,11 @@
 - 奥兰本轮三项活动已全部使用；未进行 Recover、Indulge Vice 或 Training。
 - L3 伙伴各自一项活动及本轮关系态度更新仍待处理；本轮 Downtime 尚未正式收束。
 - 最新 Session：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+
+
+## 长期项目成果标准｜2026-11-30
+
+- 玩家确认采用系统级 [LONG_TERM_PROJECT_REWARDS_RUNTIME.md](../../Rule_Reference/LONG_TERM_PROJECT_REWARDS_RUNTIME.md)：今后所有长期项目在开始前说明预期机制/战役收益轮廓、前提与边界；完成后必须兑现为可实际运用的能力应用、行动权限、资产、Score 机会或持续世界变化，不以纯叙事知识作为默认唯一成果。
+- 项目研究产生的自定义应用权限须明确边界，并标注 Campaign Table Adaptation；不得绕过 Playbook Advancement、Ritual、Invention/Crafting 等正式规则。
+- 奥兰《风暴的本质》已完成，其成果仅为识别 Tempest 意志响应时的环境扰动顺序；目前尚无主动区域感知、空气操纵或追踪移动物体能力。
+- **《风场感知》仅为可选后续研究构想，尚未开始、未建立项目钟、未投入 Downtime。** 若玩家未来选择研究，项目开始时需明确范围、精度、环境限制、误报与反制，并以可在游戏中调用的区域动态感知权限为预期目标。
