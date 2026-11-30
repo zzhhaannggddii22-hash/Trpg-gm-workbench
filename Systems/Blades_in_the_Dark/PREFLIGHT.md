@@ -32,7 +32,8 @@
 - [ ] XP tracks、Stash、装备清单和 Load 规则。
 
 Crew：
-- [ ] Crew Type、声望、Lair、Hunting Grounds、Favored Operation。
+- [ ] Crew Type、声望、Lair 与对应经营领域：Assassins / Bravos = Hunting Grounds；Cult = Sacred Site；Hawkers / Shadows = Market；Smugglers = Cargo Category。
+- [ ] Preferred Operation / Preferred Cargo Category 已按对应 Crew Sheet 选择；只有标准 Hunting Grounds 才执行其区域控制派系付费与 Status 处理及对应准备奖励。
 - [ ] Tier、Hold、Rep、Turf、Claims。
 - [ ] Special Ability、Upgrades、Cohorts 与其 Edges/Flaws。
 - [ ] Coin/Vault、Heat、Wanted Level、Faction Status。
