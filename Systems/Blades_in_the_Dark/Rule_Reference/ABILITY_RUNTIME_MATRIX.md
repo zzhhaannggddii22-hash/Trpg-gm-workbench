@@ -198,7 +198,7 @@
 ## 4. Ability interaction and adjudication rules
 
 ### 4.1 Action rating increases
-- Crew abilities such as Deadly/Dangerous/Chosen/Silver Tongues/Renegades/Everyone Steals add +1 Action rating to a listed Action, with max 3. They do not grant +1d and do not increase the rating above 3. If Deadly is selected during initial character/Crew creation, its official text says it supersedes the normal starting Action rating limit.
+- Crew abilities such as Deadly/Dangerous/Chosen/Silver Tongues/Renegades/Everyone Steals add +1 Action rating to a listed Action, with max 3. They do not grant +1d and do not increase the rating above 3. Their Crew Sheet text states that when selected during initial PC and Crew creation, the bonus may exceed the normal starting Action rating limit of 2; this does not remove the ability's own max-3 limit. Mastery is a separate later Upgrade that raises the general Action Rating cap to 4.
 - Apply the Crew ability when setting up PC ratings/advancement state, not as a temporary die bonus on every roll.
 - If multiple sources affect the same rating, follow the full sheet's stacking/cap language; never exceed the stated max 3 unless another explicit rule (e.g. Mastery) permits it.
 
