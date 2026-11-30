@@ -38,6 +38,7 @@
 
 ## 文件入口
 
+- **系统级 Score 创作方法：** [SCORE_DESIGN_SKILL.md](../../SCORE_DESIGN_SKILL.md)（所有自主生成/完善 Score 机会时先调用；本战役规范在此基础上追加约束）
 - **委托设计规范：** [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)
 - **当前行动准备：** [SCORE_01_WAREHOUSE_TRANSFER.md](./SCORE_01_WAREHOUSE_TRANSFER.md)
 - **罗文人物档案（核心成员候选）：** [CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)
