@@ -100,6 +100,7 @@ runtime_dispatch:
 - [Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28.md](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28.md)、[第二轮报告](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28_R2.md)、[第三轮报告](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28_R3.md) 与 [第四轮报告](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28_R4.md)：四轮共 75 个固定输入合成用例的执行记录；不等同于自动化测试或真人跑团验收。
 - [Research/CHINESE_SRD_SOURCE_REVIEW_2026-11-28.md](./Research/CHINESE_SRD_SOURCE_REVIEW_2026-11-28.md)：中文 SRD 来源审查。
 - [Research/EXTERNAL_RESOURCES.md](./Research/EXTERNAL_RESOURCES.md)：官方免费资料、社区扩展与额外资料入口。
+- [Research/DUSKWALL_DAILY_LIFE_AND_FOOD_CULTURE_2026-11-30.md](./Research/DUSKWALL_DAILY_LIFE_AND_FOOD_CULTURE_2026-11-30.md)：《来自薄暮壁垒的食谱》摘要、饮食/阶级/犯罪网络/地方生态观察，以及可用于日常场景与 Score Scope 的主持笔记。
 
 ## Campaign
 
