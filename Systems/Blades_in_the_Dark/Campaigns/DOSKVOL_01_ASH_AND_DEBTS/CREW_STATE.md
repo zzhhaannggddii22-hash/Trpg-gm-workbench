@@ -38,7 +38,7 @@
 - 已选处理方式：Crew 激活时从起始 2 Coin 中支付 2 Coin，换取 Cyphers 对活动区域的容忍，并取得 +1 Status。
 - 标准 Crew 起始资金：2 Coin；按已选方案在激活时支付后，Crew Coin 余额为 **0**。
 - 默认 Lair Vault 容量：4 Coin。
-- 正式激活后标准起始状态：Tier 0、Strong Hold、0 Rep、0 Turf、Crew XP 0/8；Heat / Wanted 按新 Crew 基线从 0 开始。Claims 为 0、没有 Cohort。
+- 初始状态：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
 - Crew Coin、Crew Vault 与奥兰个人 Coin / Stash 分账；本次 2 Coin 是 Crew 创建资金支出，不从奥兰个人 Coin 3.7 再扣一次。
 
 ## 4. 创建时派系关系
