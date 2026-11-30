@@ -31,5 +31,5 @@
 - 罗文、薇拉、莉莎是具有自主生活、目标与拒绝权的 L3 合作者；不得自动视为 Cohort、免费骰池或服从性员工。
 - 公开办公室与秘密 Lair 分离；公开文职人员不承担枪火风险，也不自动知悉秘密业务。
 - 维斯珀调查已由玩家关闭；不得自动重启。
-- Agency 已激活；Crew 账本从当前初始状态开始运行。
+- Agency 尚未正式激活；Crew 级账本不运行，待 Agency Crew XP Trigger 确认后再进行激活验收。
 - 每次新 Session / 新对话续团，读取 Campaign State、最新 Session Log、Crew State、NPC Performance Runtime 与当前 Score 事实锚点。
