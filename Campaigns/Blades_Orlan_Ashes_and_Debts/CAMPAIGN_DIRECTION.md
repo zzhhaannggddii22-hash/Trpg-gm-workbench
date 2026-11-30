@@ -597,7 +597,7 @@ CLASH 页面确认其使用活跃派系、派系资产、Clash / Development 行
 
 ## F.3 Knives in the Walls：城市生活感与微观反馈研究｜2026-11-30
 
-- 已重新读取用户上传的 *Knives in the Walls: The Doskvol Heist Atlas* v3.0.2 digital（238 页），按区域概况、Downtime、派系与领袖、Setting 结构及场景细节提炼。
+- 已重新打开用户上传的 *Knives in the Walls: The Doskvol Heist Atlas* v3.0.2 digital（238 页），核对导言与使用说明、六个区域的地图/概况与 Downtime 页面，并抽查派系及 Setting 页面以归纳结构和场景细节类型。公开索引列出全部 44 个 Setting 名称与起始页，但不声称已逐一摘要全部 Setting 内容。
 - 来源索引与六个区域的摘要：[KNIVES_IN_THE_WALLS_KNOWLEDGE_INDEX.md](../../GM_Training/KNIVES_IN_THE_WALLS_KNOWLEDGE_INDEX.md)。
 - 通用 GM 方法：[WORLD_LIFE_SIMULATION_GUIDE.md](../../GM_Training/WORLD_LIFE_SIMULATION_GUIDE.md)。
 - 重点价值不是增加城市后台模拟，而是将城市经济、制度、职业、服务网络、地方习俗、环境条件和日常活动转化为玩家能观察、询问、利用并感受到反馈的细节。
@@ -605,3 +605,12 @@ CLASH 页面确认其使用活跃派系、派系资产、Clash / Development 行
 - 采用方法：以场景生活化、NPC 日常存在感、地点运行逻辑、微观意外和玩家行为反馈五个方面提升 GM 表现；不把原书原创 NPC、派系和事件写入战役 CANON。
 - 资料边界：公开仓库只保存摘要、改述、索引和独立方法，不复制原书完整文本、随机表或插图；原书非官方内容不作为规则权威。
 - 本次更新是知识库与通用 GM 参考资料建设，不改变《灰烬与欠账》的当前剧情、人物、规则、Crew 状态或资源事实。实际运行效果留待真实场景观察，不以文档完成代替能力验收。
+
+
+### F.4 自审与轻量化修订｜2026-11-30
+
+- 自审发现初版指南的“运行时快速检查卡”容易被误用为每个场景的强制表单；已明确它只是按需调用的心智提示，不要求逐项完成。
+- 将重要 NPC 的设计要求改为按戏份与接触深度逐步补充，避免把生活细节变成所有 NPC 的额外建档负担。
+- 知识索引补充了实际核读范围：已核对导言/使用说明及六个区域概况与 Downtime 页面，并抽查派系和 Setting 页面；明确 44 个 Setting 目前是目录级索引，不伪称逐个完成内容摘要。
+- 六个区域的原文页码和 Setting 起始页已对照 PDF 目录核对。索引保留来源内容与通用方法的分层，不将同人资料误作官方规则或战役 CANON。
+- 本轮修订未新增数值、时钟、账本或自动运行步骤；指南继续遵循事件驱动、按需呈现、只记录有持续影响事实的原则。
