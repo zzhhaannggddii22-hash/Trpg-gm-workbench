@@ -584,3 +584,12 @@ CLASH 页面确认其使用活跃派系、派系资产、Clash / Development 行
 - 资产部署与耗竭、Stress Clock、Overextend、Hold + Stress Defeat、资产数量骰池等完整机制不纳入当前常规运行。它们与原版 Faction Tier / Hold / Faction Clock / Faction Game 有重叠，会让单人战役增加维护账本。
 - Player Interference 的原文接口要求使用 Crew Tier。Crew 尚未正式成立，因此当前不适用；不得用奥兰个人数值替代 Crew Tier。
 - 本次更新只增强 GM 的行动可行性检查、后果构思和玩家呈现，不改变战役规则绑定、Crew 状态、经济目标或当前剧情事实。
+
+
+## F.2 派系响应程序自测迭代｜2026-11-30
+
+- 运行时程序完成 15 项情境回归测试，覆盖无关事件、信息隔离、真实利益变化、玩家介入、失败尺度、Crew 未成立、玩家搁置线索、行动能力不足、后果过度、呈现渠道缺失、Score 重复结算、已确定结果、重大不确定性、多方牵连与事实/猜测边界。
+- 自测发现并修正 Faction Status 的适用对象：Crew 未成立时不将个人关系伪装为 Crew Status，先按具体 Fiction 记录。
+- 新增明确约束：Score 已结算的同一影响不得重复推进；没有角色可接触的信息渠道时不强行呈现；结果已由事实确定时不为后台行动强制掷骰。
+- 运行时程序更新至 v0.5：[FACTION_RESPONSE_RUNTIME.md](./FACTION_RESPONSE_RUNTIME.md)，内含 Q1–Q15 测试记录。
+- 自测均通过。它们是 GM 工作流程的桌面推演，不是游戏内掷骰，也不代表可以免除每次实际运行中的事实核对。
