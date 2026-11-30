@@ -18,6 +18,6 @@
 
 ## 历史副本处理
 
-- 原 CAMPAIGN_STATE.md 与 SESSION_03.md 是目录重组前的旧快照，已原样保存在 [Archive](./Archive/)。
+- 原 README.md、CAMPAIGN_STATE.md 与 SESSION_03.md 是目录重组前的旧快照，已原样保存在 [Archive](./Archive/)。
 - 同名文件现在仅作为迁移提示，不是当前状态来源。
 - 后续只更新 Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/ 下的权威 Campaign State 与 Session Logs，避免双写分叉。
