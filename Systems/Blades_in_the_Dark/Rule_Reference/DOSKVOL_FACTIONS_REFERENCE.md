@@ -59,7 +59,7 @@ p.288–290 还列出或简述了以下组织/群体。它们可作为城市背�
 - 城市信使行会；其成员宣称遵守神圣誓言，不泄露信件内容或客户身份。
 - 核心规则书将其列入派系总表，但本索引的 pp.291–303 详细派系条目范围没有单独展开其完整 NPC、地盘、资产与进度钟。
 - 本 Campaign 选其作为 Agency Hunting Grounds 的局部控制派系，并记录建团时 +1 Status；不要据此推断其控制整个夜市区。
-- 来源：官方 Full Player's Kit v8.2《Factions of Doskvol》；Quickstart 派系说明。
+- 来源：官方 [Full Player's Kit v8.2](https://bladesinthedark.com/sites/default/files/blades_playerkit_v8_2.pdf) 的《Factions of Doskvol》总表（Tier II / Strong Hold）；核心规则书 p.292 的派系简述（信使行会与保密誓言）。
 
 ## 3. 详细派系记录字段
 
