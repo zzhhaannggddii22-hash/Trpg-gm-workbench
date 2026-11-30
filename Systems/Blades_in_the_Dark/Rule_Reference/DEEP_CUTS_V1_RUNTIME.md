@@ -84,6 +84,8 @@ Deep Cuts 将抵抗与逼迫自我整合。面对后果时，使用与该后果�
 | 1–3 | 3 |
 
 - 逼迫自我可用于：避免/减轻威胁后果、提高行动效果、激活角色特殊能力。
+- 核心能力中原本给予 Action Roll +1d 的效果，在本战役改为 Threat Dice +1d；原本给予 Resistance Roll +1d 的效果，改为对应 Push Yourself +1d。
+- 若某项特殊能力允许标记 Special Armor 来执行一次 Push Yourself，则勾选 Special Armor 后不承受 Stress，也无需掷 Push Yourself 骰；能力的适用范围与使用次数仍按原文。
 - 处理后果时，GM 必须先说明逼迫自我能把后果改变到什么程度，再由玩家决定是否掷。
 - Insight 对应误判、混淆、迷失、怀疑等；Prowess 对应身体危险、劳累、速度、力量、耐力等；Resolve 对应恐惧、诱惑、自控、意志与勇气等。
 - 若不是为了处理具体后果，而是为了提高效果或激活能力，来源没有规定统一属性映射；本战役采用**最贴合该行动/能力虚构基础的 Attribute 组**，由 GM 在掷骰前说明，玩家可提出异议。
@@ -148,6 +150,7 @@ Deep Cuts 的三类协作方式：
 
 ### 2.5 护甲与伤害规避
 - Armor / Heavy Armor / Special Armor 的资格、Load、使用格与恢复时点继续按核心 V1.3 及角色能力文本处理；护甲可用于处理适用威胁，但同一后果不能重复享受 Armor 与逼迫自我的完整解决。
+- 特殊能力原本给予 Action Roll / Resistance Roll 的骰池加值，按 §1.7 的转换映射处理；能以 Special Armor 替代 Push Yourself 的能力，勾选 Special Armor 后不承受压力，也不掷该次 Push Yourself。
 - 由于 Deep Cuts 将 Resistance 并入 Push Yourself，当前战役中同一伤害后果的选择为：**可用护甲处理，或掷对应 Attribute 的逼迫自我**；除非某项能力明确允许额外处理，否则不重复结算。
 - 未来研究得到的护具、药剂、护符或其他伤害规避道具，必须通过项目/制造/资产流程建立，写明可防范的伤害类型、使用次数、成本、失效条件与反制；当前没有免费新增装备。
 
