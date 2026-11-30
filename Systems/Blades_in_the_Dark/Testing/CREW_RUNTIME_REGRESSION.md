@@ -86,3 +86,7 @@
 - [Crew Claims and Startup Reference](../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)
 - [Tier 0 to Tier 1 Simulation](../Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)
 - [Core Rules Runtime](../Rule_Reference/CORE_RULES_RUNTIME.md)
+
+## Campaign Overlay Note｜Deep Cuts v1.0
+
+本文件中的 PC Command Action Roll、Position / Effect 与旧版 Group Action 用例保留为核心 V1.3 基础规则测试，供其他未启用 Deep Cuts 的 Campaign 使用。《灰烬与欠账》若未来建立 Crew，PC 的危险行动与团队合作按 [DEEP_CUTS_V1_RUNTIME.md](../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1 和 [CREW_RUNTIME_QUICK_REFERENCE.md](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md) 的兼容说明执行。
