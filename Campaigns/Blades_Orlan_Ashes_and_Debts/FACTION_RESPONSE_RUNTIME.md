@@ -22,7 +22,7 @@
 - 为全城持续更新资源、时钟、资产和势力排名；
 - 将每个背景变化都转换成玩家必须处理的麻烦。
 
-本程序不替代、不改写 Blades in the Dark V1.3 的 Faction Status、Tier、Hold、Faction Clock、Faction Game、Score、Downtime、Entanglements 或其他规则。Crew 尚未成立时，不创建 Crew 专属的 Heat、Wanted、Vault、Rep、Hold 或派系关系账本。
+本程序不替代、不改写 Blades in the Dark V1.3 的 Faction Status、Tier、Hold、Faction Clock、Faction Game、Score、Downtime、Entanglements 或其他规则。Agency 创建方案已进入 SETUP_IN_PROGRESS；在 Crew 正式激活前，不创建或推进 Crew 专属的 Heat、Wanted、Vault、Rep、Hold、Claims 或 Cohort 账本。
 
 ## 1. 与 CLASH 的关系：借结构，不照搬轮次
 
@@ -215,7 +215,7 @@ CLASH 的公开说明确认了几个设计要点：选择与当前局势相关�
 
 ## 7. 单人战役与当前阶段约束
 
-- 奥兰当前尚未正式成立 Crew。不得创建 Crew 级派系行动账本或替代团队机制。
+- Agency 当前处于 SETUP_IN_PROGRESS，尚未标记 CREW_ACTIVE。创建方案见战役 CREW_STATE.md；激活前不得推进 Crew 级派系行动账本或替代团队机制。
 - 伙伴有自己的判断、关系、风险承受能力与生活目标；他们不是奥兰的派系资产，也不是组织行动的自动执行器。
 - 奥兰希望通过谈判、交易、调查、斡旋、制度渠道和有限合作处理问题。GM 应让这些方式拥有真实作用，同时保留其成本、限制和失败可能。
 - 官方机构不是默认敌人；商业组织、社区、联系人和犯罪势力也不自动归为敌对阵营。
