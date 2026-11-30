@@ -105,8 +105,8 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 
 | 派系 | 影响来源 | 基础 Status 变化 | Coin 调整 | 最终 Status |
 |---|---|---:|---:|---:|
-| City Council | 协助取得追加升级 | +1 | 无 | +1（升级帮助） |
-| The Wraiths | 追加升级使其业务利益受损 | -2 | 无 | -2 |
+| City Council | 协助取得 Public Office | +1 | 无 | +1（升级帮助） |
+| The Wraiths | Client Registry 削弱其秘密情报与勒索优势 | -2 | 无 | -2 |
 
 Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 节。
 
