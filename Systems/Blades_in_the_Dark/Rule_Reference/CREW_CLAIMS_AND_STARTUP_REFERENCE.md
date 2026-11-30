@@ -31,7 +31,7 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 7. **Upgrade Faction Changes**：GM 确定两个受影响派系：
    - 一个派系帮助组织取得升级：+1 Status；可支付 1 Coin 提高为 +2。
    - 一个派系因升级利益受损：-2 Status；可支付 1 Coin 降低为 -1。
-8. **Favorite Contact**：从组织联系人中选一名长期盟友/朋友/犯罪伙伴。确定一个与联系人友好的派系（+1 Status）与一个敌对派系（-1 Status）；可按规则将关系强度提高至 +2 / -2。
+8. **Favorite Contact**：从组织联系人中选一名亲近密友、长期盟友或犯罪伙伴。确定一个与联系人友好的派系（+1 Status）与一个敌对派系（-1 Status）；玩家还可选择这些派系是否会更关注该联系人，若是则关系改为 +2 / -2。此项是关注程度选择，不支付 Coin。
 9. **Initial Resources**：Tier 0、Strong Hold、0 Rep、2 Coin。组织专属起始升级、起始同伙、Crew Sheet 上已预选内容依所选版本核对。
 
 ### BLD-CRW-START-00｜六类 Crew 的起始领域与预设升级
