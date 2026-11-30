@@ -73,4 +73,4 @@ runtime:
 
 ## 当前战役运行模块
 
-本 Campaign 的运行时规则入口为 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。核心 V1.3 仍作为基础规则来源；Deep Cuts 只覆盖手册启用清单中明确列出的规则。不得将整本扩展视为全部启用，也不得把其他 Campaign 的规则状态套用到本战役。
+本 Campaign 的运行时规则入口为 [Deep Cuts v1.0 运行手册](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。核心 V1.3 仍作为基础规则来源；Deep Cuts 只覆盖手册启用清单中明确列出的规则。不得将整本扩展视为全部启用，也不得把其他 Campaign 的规则状态套用到本战役。
