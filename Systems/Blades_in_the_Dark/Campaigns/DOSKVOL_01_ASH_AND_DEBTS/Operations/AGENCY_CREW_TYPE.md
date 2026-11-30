@@ -2,7 +2,7 @@
 
 > Campaign Table Adaptation · 灰烬与欠账专用  
 > 版本：v0.1  
-> 状态：创建选项已锁定；Crew XP Trigger 草案待玩家确认；Claim Map 暂缓。  
+> 状态：创建选项已锁定；Crew XP Trigger 已锁定；Claim Map 暂缓。  
 > 本文件不是官方 Crew Type，不得用于其他 Campaign，除非另行适配。
 
 ## 1. 组织定位
@@ -43,7 +43,7 @@
 
 ### Hunting Grounds 领域适配
 
-Agency 是自定义 Crew Type，采用标准 Hunting Grounds 模型：约三至四个城市街区。当前已选“商业区”作为概念区域，并选 Cyphers 为区域控制派系。按地区索引，Nightmarket（夜市）是最符合商业市场、新富阶层与地下俱乐部的候选 District；此映射仍待玩家确认，3–4 个街区边界也尚未确定。Cyphers 为 Tier II / Strong Hold 的城市信使行会，Crew 选择其作为局部区域控制派系，不代表其控制整个 District。
+Agency 是自定义 Crew Type，采用标准 Hunting Grounds 模型：约三至四个城市街区。**已确认区域为 Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区**；该区域与 Cyphers 的局部活动范围相邻。此选址是既有玩家决定，不是 Nightmarket。Cyphers 为 Tier II / Strong Hold 的城市信使行会，Crew 选择其作为该局部区域控制派系，不代表其控制整个 District。
 
 创建时已选择在 Crew 激活时支付 2 Coin，取得 Cyphers +1 Status。标准 Crew 起始 2 Coin 扣除此项后，激活时 Crew Coin 余额为 0。
 
@@ -132,9 +132,9 @@ Agency 使用标准 Crew Advancement 的四项检查结构；第一项业务触�
 
 ## 9. 当前状态与待定项
 
-- Agency 创建状态：**SETUP_IN_PROGRESS**；尚未标记 CREW_ACTIVE。
+- Agency 创建状态：**CREW_ACTIVE**。
 - Crew 工作名称暂用 Agency；正式名称可在游戏中决定，不阻碍激活。
-- Hunting Grounds：已选 Charterhall 南侧—Charhollow 北缘交界处，范围约 3–4 个相邻街区；Cyphers 为该局部区域控制派系。此为已确认选址，不再待选 District。
+- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为该局部区域控制派系。已确认。
 - Lair：Charhollow 与隐蔽、不起眼的性质已选；具体建筑与地址可在游戏中确定，不阻碍激活。
 - Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员可在游戏中确定，不阻碍激活。
 - Favorite Contact：洛克（Lord Scurlock）；不自动等于 Patron Ability。
