@@ -63,3 +63,7 @@ runtime_impact: ""
 current_handling: ""
 status: OPEN
 ```
+
+## Campaign Overlay｜Deep Cuts 0d Threat Dice
+
+《灰烬与欠账》采用 Deep Cuts 威胁骰时，0d 的基础处理沿用 V1.3 0d 规则：掷 2d6 取低值，不产生 Critical；若存在额外威胁，每项额外威胁仍额外提供 1d。该处理是本 Campaign 的版本兼容约定，不改变其他 Campaign 的骰型。
