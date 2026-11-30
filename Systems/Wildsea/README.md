@@ -5,7 +5,7 @@
 - 底层机制参考：Wild Words SRD v1.0
 - 状态：`candidate`（研究中）
 - 运行权限：研究专用；未接入正式 GM Runtime，未绑定 Campaign，禁止将本目录内容视为正式战役规则。
-- 研究入口：[INITIAL_RESEARCH.md](./Research/INITIAL_RESEARCH.md)
+- 研究入口：[INITIAL_RESEARCH.md](./Research/INITIAL_RESEARCH.md)；[Journey 与探索沙盒分析](./Research/JOURNEY_AND_SANDBOX_ANALYSIS.md)
 
 ## 系统定位
 
