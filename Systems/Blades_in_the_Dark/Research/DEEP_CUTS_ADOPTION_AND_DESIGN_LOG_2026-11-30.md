@@ -26,6 +26,7 @@
 - Threat Dice 把注意力从“行动能否成功”转向“角色如何避免危险后果”。
 - GM 在骰前描述行动效果与可能威胁；额外威胁每项 +1d，骰后必须给每项威胁分配一个骰面。
 - 6 避免；4/5 减轻或 Push Yourself 避免；1–3 承受或 Push Yourself 减轻。
+- **Tempest 兼容性调整**：发动闪电或局部风暴固定支付 1 Stress，不进行 Push Yourself；如需普通 Push 收益，再独立 Push，额外支付 0–3 Stress。此为奥兰能力的战役适配，不改变通用 Push 规则。普通 Armor 不抵消固定发动成本。
 - Push Yourself 与 Resistance 合并，按相关 Attribute 骰池掷骰，压力成本为 0–3。
 - Devil's Bargain 可以随时以代价或威胁换取目标；Gather Information 被并入常规虚构流程；Teamwork 改为协助、掩护、同步三种策略。
 
