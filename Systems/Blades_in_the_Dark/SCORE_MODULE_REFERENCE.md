@@ -459,6 +459,35 @@
 - 竞标、展览、演出、慈善晚宴、婚礼、私人俱乐部、行业评审等公开/半公开场合。
 - 设计时不要将“高社会”简化成社交检定；身份、名誉、时间窗口、物件控制权、公开目击和私人空间都可以成为杠杆。
 
+### 2.16B Sean Nittner｜Academia 相关 Actual Play：机构危机、学生关系与行动涌现
+
+**研究状态：作者本人 Actual Play 复盘与设计反思核对；属于具体桌上案例，不等同于模组全文或通用成功公式。**
+
+**Charterhall University / Go Devil Hunters, Go!**
+- 起始危机：Noble Order of Crows 被指控参与违禁药物使用与分发，成员遭 Bluecoats 逮捕；幕后推动者 Lady Drake 希望迅速、低调地办成此事。
+- 玩家与 GM 共同填充设定：NOC 被解释成 Devil Hunters 的体育队支持组织；由此产生街头橄榄球、对手学校、球队经理/队医/会计等具体关系。这个转化来自玩家对设定文字的意外理解，GM 接住后才让世界细节成形。
+- 冲突不是单纯“对抗坏人”：玩家需要让自己的团队脱离危机；他们利用与对手队长 Wester 的共同罪责和把柄，尝试让他反过来处理 Lady Drake。
+- NPC 有多层动机：Lady Drake 的行动还与她希望儿子进入 Whitecrown 精英圈有关；Wester 虽然傲慢，却也是精明谈判者，并非只承担反派功能。
+- 作者复盘指出，两个选项“敲诈对手”和“揭露腐败”在实际效果上过于相似；“再做最后一票”则把注意力从眼前危机移开，要求玩家另想一场 Score，可能增加无谓的认知负担。
+
+**设计价值**
+- **自救型 Score：** Score 的目标可以是摆脱指控、解除威胁或保住组织，而不一定是从外部目标身上夺取财物。
+- **玩家解释创造世界：** 有辨识度的设定提示能触发玩家联想；GM 可以承接并扩展，但不应预先把所有细节写死。
+- **机构危机的杠杆：** 声誉、资格、赞助、竞争关系、丑闻、把柄和第三方利益都能成为行动资源。
+- **选择必须真正不同：** 提示若只是同一策略的近义词，就没有增加真实决策；若要求玩家跳出当前问题另造任务，也可能破坏当前危机的焦点。
+- **NPC 的复杂性要服务于行动：** 让对手有自身利益与可谈判空间，比单纯增加一层“幕后黑手”更有用。
+
+**相关案例：Anatomy 101 与后续游玩**
+- Anatomy 101 的核心行动是将两名古老幽灵从码头船只运送到大学，避开海关检查与 Spirit Wardens；这是运输/护送行动，而非学术调查本身。
+- 之后玩家在 Downtime 中研究附身现象、推进教职资格长期项目；另一次 Free Play 中，玩家为寻找场地势力而向 Lampblacks 打听，意外撞见伤员并选择救治，随后与 Dimmer Sisters 的利益发生摩擦。
+- 这些事件说明：Score、Downtime Long-Term Project 与 Free Play 可以在同一主题环境中互相提供机会，但不需要全部合并为一个大型 Score。一个任务结束后，玩家也可以认为“没有下一场任务”，而 GM 不应强行续接。
+
+**相关来源**
+- Go Devil Hunters, Go!：https://seannittner.com/actual-play-go-devil-hunters-go-792016/
+- Anatomy 101：https://seannittner.com/actual-play-score-anatomy-101-5172016/
+- Research Grant Applications：https://seannittner.com/actual-play-research-grant-applications-3122017/
+- Charterhall University Score 及作者页面：https://seannittner.com/blades-in-the-dark/
+
 ### 2.16A Academics / Doskvol Academia｜Sean Nittner
 
 **研究状态：官方 Fan Creations 页面与作者页面简介核对；PDF 正文尚未审读。**
