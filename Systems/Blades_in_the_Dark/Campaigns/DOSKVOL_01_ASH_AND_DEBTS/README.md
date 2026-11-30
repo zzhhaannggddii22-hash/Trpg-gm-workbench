@@ -53,6 +53,7 @@
 - [DOWNTIME_RUNTIME.md](./DOWNTIME_RUNTIME.md)：Downtime 活动、治疗、消压、L3 与世界推进的流程化运行手册。
 - [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md)：选定目标后的 Score 准备模板。
 - [CREW_CREATION_WORKSHEET.md](./CREW_CREATION_WORKSHEET.md)：未来正式成立 Crew 时使用的建团工作表。
+- [CREW_RUNTIME_QUICK_REFERENCE.md](./CREW_RUNTIME_QUICK_REFERENCE.md)：建团顺序、六类 Crew、派系关系、经营成长、Claims、Cohorts、经济与运行时结算速查。
 - [SESSION_01_PREP.md](./SESSION_01_PREP.md)：首次游戏准备与开场流程参考。
 - [SESSION_LOG_TEMPLATE.md](./SESSION_LOG_TEMPLATE.md)：会话日志模板。
 - [PREP_AUDIT_2026-11-28.md](./PREP_AUDIT_2026-11-28.md)：战役框架自审、规则依赖核查与未完成事项。
