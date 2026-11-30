@@ -73,19 +73,22 @@ City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付
 - 个人 Coin、个人 Stash、个人资产与 Crew Coin / Vault 严格分账；个人垫付、借款、报销或注资必须单独记账，不自动视为捐赠。
 - 核心成员共享团队成长所取得的组织资源与工作条件，但组织资产仍属于 Crew，不自动变为个人财产；具体使用按职责、任务需要与团队约定执行。
 
-## 6. 尚待确定
+## 6. 激活前仅需确认的事项
 
 1. 确认商业区是否映射为 Nightmarket（当前首选建议），并确定 Hunting Grounds 的具体 3–4 个街区边界。
-2. Lair 的实际建筑、地址、入口与取得过程。
-3. Crew 正式名称。
-4. Public Office 的租赁地址、布局、人员与对外名义。
-5. 罗文、薇拉、莉莎的正式职务及其是否以核心成员身份入组。
-6. Agency Crew XP Trigger 草案是否按 Operations/AGENCY_CREW_TYPE.md 第 6 节锁定。
-7. Agency Claim Map 暂不制作，待实际成长需要时再做。
+2. 确认是否采用 Operations/AGENCY_CREW_TYPE.md 第 6 节的 Agency Crew XP Trigger 草案。
+
+这两项确认后即可激活 Crew。以下事项**不阻碍激活**，可在游戏中逐步落实：
+
+- Crew 正式名称（暂以 Agency 作为工作名称）。
+- Charhollow Lair 的具体建筑、地址、入口与取得过程；Lair 区域和隐蔽性质已经选定。
+- Public Office 的租赁地址、布局、人员与对外名义；Upgrade 已选定，具体场景细节可在建立办公室时确定。
+- 罗文、薇拉、莉莎的正式职务及其是否以核心成员身份入组；在任命前继续按自主 L3 合作者运行。
+- Agency Claim Map 暂不制作，待实际成长需要时再做。
 
 ## 7. 激活规则
 
-在上述核心地点信息与 XP Trigger 完成确认前，状态保持 SETUP_IN_PROGRESS：
+在 Hunting Grounds 范围与 Agency Crew XP Trigger 完成确认前，状态保持 SETUP_IN_PROGRESS：
 - 不推进 Crew XP、Crew Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime。
 - 不将个人资产并入 Crew。
-- 已确认的创建选择与 Status 方案保留；最终激活时只需补齐待定项并进行一次完整账目验收，不重新选择已锁定项目。
+- 已确认的创建选择与 Status 方案保留；激活时只需补齐两项确认并进行一次账目验收，不重新选择已锁定项目。
