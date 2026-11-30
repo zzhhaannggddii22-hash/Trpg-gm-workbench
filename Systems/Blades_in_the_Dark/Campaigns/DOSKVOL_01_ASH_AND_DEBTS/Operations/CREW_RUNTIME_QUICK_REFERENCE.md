@@ -109,7 +109,7 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 - 起始升级总计四项：两项由 Crew Sheet 预选，两项由玩家选择。
 - 起始 Crew Ability 一项。
 - Lair、Hunting Grounds、Preferred Operation、Reputation、Favorite Contact 与 Faction Status 必须全部落档。
-- Crew Coin 与 PC 个人 Coin、PC Stash 是不同账户。建团资金不得重复记入奥兰个人余额。
+- Crew Coin 与 PC 个人 Coin、PC Stash 是不同账户。建团资金不得重复记入奥兰个人余额；但 Score Payoff 可分配给 PC，分配后的 Coin 仍可用于 Crew Tier Advancement，支付时记录出资账户即可，无须先存回 Crew Vault。PC Stash 仍不是 Coin，取现按锁定规则处理。
 - 不要把整张 Crew 专属升级列表都当作免费升级；只记录实际拥有的项目。
 
 ## 5. Hunting Grounds / Preferred Operation 奖励
