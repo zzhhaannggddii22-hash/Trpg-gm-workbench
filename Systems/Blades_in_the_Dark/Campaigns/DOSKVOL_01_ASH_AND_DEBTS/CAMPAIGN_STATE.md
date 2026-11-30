@@ -268,8 +268,8 @@
 - **资源换算规则：4 Coin → 1 Stash；2 Stash → 1 Coin。** 两个方向比例不同。奥兰当前 3.6 Coin，尚未执行换算；没有建立 Crew Vault。
 - 薇拉、罗文、莉莎各自最多一项正式 Downtime Activity 尚待处理；本轮关系态度更新也尚未完成。收束时分别评估能力评价、信任与继续合作意愿，不自动同步。
 - 《风场感知》仍只是可选研究构想，未开始、未建立项目钟。
-- 下一阶段方向仍为调查格雷森与 C-17，并在掌握情况后考虑假交接；第二阶段 Score 尚未开始。不得自动进入 Score。
-- 最新完整过程日志：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+- 上述调查格雷森、C-17 与假交接方向仅是当时计划，后续已完成并由玩家关闭；不得自动重启。
+- 第一阶段过程日志：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)；最新收束记录：[SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](./Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)。
 
 
 ## 个人资产成长目标与经济账目边界｜2026-11-30
