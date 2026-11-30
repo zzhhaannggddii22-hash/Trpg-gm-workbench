@@ -593,3 +593,15 @@ CLASH 页面确认其使用活跃派系、派系资产、Clash / Development 行
 - 新增明确约束：Score 已结算的同一影响不得重复推进；没有角色可接触的信息渠道时不强行呈现；结果已由事实确定时不为后台行动强制掷骰。
 - 运行时程序更新至 v0.5：[FACTION_RESPONSE_RUNTIME.md](./FACTION_RESPONSE_RUNTIME.md)，内含 Q1–Q15 测试记录。
 - 自测均通过。它们是 GM 工作流程的桌面推演，不是游戏内掷骰，也不代表可以免除每次实际运行中的事实核对。
+
+
+## F.3 Knives in the Walls：城市生活感与微观反馈研究｜2026-11-30
+
+- 已重新读取用户上传的 *Knives in the Walls: The Doskvol Heist Atlas* v3.0.2 digital（238 页），按区域概况、Downtime、派系与领袖、Setting 结构及场景细节提炼。
+- 来源索引与六个区域的摘要：[KNIVES_IN_THE_WALLS_KNOWLEDGE_INDEX.md](../../GM_Training/KNIVES_IN_THE_WALLS_KNOWLEDGE_INDEX.md)。
+- 通用 GM 方法：[WORLD_LIFE_SIMULATION_GUIDE.md](../../GM_Training/WORLD_LIFE_SIMULATION_GUIDE.md)。
+- 重点价值不是增加城市后台模拟，而是将城市经济、制度、职业、服务网络、地方习俗、环境条件和日常活动转化为玩家能观察、询问、利用并感受到反馈的细节。
+- 优先提炼的区域：Coalridge（劳动、债务、工会与产业）、Crow's Foot（街区控制、帮派规矩与地方关系）、Docks（物流、货运文书与劳动网络）、Silkshore（匿名、社交礼仪、服务行业与秘密）。Fallen Crown / The Lost District 的内容更适合 Deathlands 或特殊探索环境。
+- 采用方法：以场景生活化、NPC 日常存在感、地点运行逻辑、微观意外和玩家行为反馈五个方面提升 GM 表现；不把原书原创 NPC、派系和事件写入战役 CANON。
+- 资料边界：公开仓库只保存摘要、改述、索引和独立方法，不复制原书完整文本、随机表或插图；原书非官方内容不作为规则权威。
+- 本次更新是知识库与通用 GM 参考资料建设，不改变《灰烬与欠账》的当前剧情、人物、规则、Crew 状态或资源事实。实际运行效果留待真实场景观察，不以文档完成代替能力验收。
