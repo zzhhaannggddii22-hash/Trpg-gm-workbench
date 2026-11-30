@@ -56,8 +56,8 @@
 
 ### 派系关系（创建时）
 
-- City Council：+1（升级帮助）与 +1（洛克关系），合计 **+2**。
-- The Wraiths：**-2**（升级利益受损；替代原先不合适的 Inspectors -2）。
+- City Council：+1（协助取得 Public Office）与 +1（洛克关系），合计 **+2**。
+- The Wraiths：**-2**（Client Registry 建立专业客户情报网络，削弱其秘密情报与勒索优势；替代原先不合适的 Inspectors -2）。
 - Spirit Wardens：**-1**（洛克的敌对关系）。
 - Cyphers：**+1**（Hunting Grounds 支付 2 Coin）。
 - Inspectors：不再承受创建时负面调整；保持无变更。
