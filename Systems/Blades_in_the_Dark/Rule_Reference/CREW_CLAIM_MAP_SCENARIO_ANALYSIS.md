@@ -70,7 +70,7 @@
 
 **模拟路线 A：暴力收益**
 1. Lair → Terrorized Citizens：若主要接 Battle / Extortion 业务，直接提升 Payoff。
-2. → Turf → Barracks：与起始 Gang / Thugs Cohort 以及 Blood Brothers 的 Thugs Type 形成协同。
+2. → 第一块 Turf → 第二块 Turf → Barracks：Barracks 需要沿左上连接继续推进；第二块 Turf 也会再降低 1 点 Rep 晋升阈值。取得后与起始 Gang / Thugs Cohort 以及 Blood Brothers 的 Thugs Type 形成协同。
 3. → Bluecoat Intimidation：每次 Score -2 Heat，减少暴力业务带来的执法压力。
 
 **模拟路线 B：底层掠夺**
@@ -107,7 +107,7 @@
 **模拟路线 B：信徒与场所**
 1. Lair → Sacred Nexus：取得治疗 +1d 的地点收益。
 2. → Sanctuary：沿底部连接取得 Command / Sway +1d 的地点收益。
-3. 另一条组织路线可从 Lair → Turf，再沿左侧连接推进至 Cloister；Cloister 使 Adepts Cohort +1 Scale。
+3. 另一条组织路线可从 Lair → Turf → Vice Den → Cloister；Cloister 使 Adepts Cohort +1 Scale。
 
 **关键判断**
 - Cult 的领域是 Sacred Site，没有标准 Hunting Grounds 的建团付费流程和 Preferred Operation 免费 Downtime Activity。
