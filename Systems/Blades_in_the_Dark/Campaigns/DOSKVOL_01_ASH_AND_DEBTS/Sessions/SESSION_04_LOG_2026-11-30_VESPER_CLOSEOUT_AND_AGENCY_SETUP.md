@@ -45,7 +45,7 @@
 | Preferred Operation | Investigation |
 | Operating Domain | Hunting Grounds（自定义类型采用标准 Hunting Grounds 机制） |
 | Hunting Grounds 概念区域 | 商业区；具体 3–4 个街区尚未确定 |
-| 区域控制派系 / 处理 | Cyphers；支付 2 Coin，取得 +1 Status |
+| 区域控制派系 / 处理 | Cyphers；已选定支付 2 Coin，取得 +1 Status（激活时结算） |
 | Reputation | Professional |
 | Lair | Charhollow；不起眼、隐蔽的场所；具体建筑未确定 |
 | Special Ability | No Traces |
@@ -59,14 +59,14 @@
 - City Council：+1（协助取得 Public Office）与 +1（洛克关系），合计 **+2**。
 - The Wraiths：**-2**（Client Registry 建立专业客户情报网络，削弱其秘密情报与勒索优势；替代原先不合适的 Inspectors -2）。
 - Spirit Wardens：**-1**（洛克的敌对关系）。
-- Cyphers：**+1**（Hunting Grounds 支付 2 Coin）。
+- Cyphers：**+1**（Hunting Grounds 选择支付 2 Coin，激活时结算）。
 - Inspectors：不再承受创建时负面调整；保持无变更。
 - 以上为 Crew 创建时的组织关系，不与奥兰个人私人关系混记。
 
 ### 起始资金
 
 - 标准 Crew 起始资金：2 Coin。
-- Hunting Grounds 选择已确定支付 2 Coin 给 Cyphers，以换取 +1 Status。
+- Hunting Grounds 已选择支付 2 Coin 给 Cyphers，以换取 +1 Status；Crew 尚未激活，故将该支出列入建团预算，激活时结算。
 - 因此 Crew 创建预算的最终余额为 **0 Coin**；默认 Lair Vault 容量为 4 Coin。
 - Crew Coin 与奥兰个人 Coin 3.7 完全分账；不从个人账户重复扣除，也不把个人余额加进 Crew 金库。
 
