@@ -70,7 +70,7 @@ Sacred Site / Market / Cargo Category 不自动套用上述区域付费与派系
 - 玩家选择：**No Traces**
 - 规则文本核对：沿用 Assassins Crew Ability 原规则；悄无声息的行动获得原本 Rep 的一半（向上取整），Downtime 结束时 Heat 为 0 额外 +1 Rep。
 - 实际触发条件：行动完全低调、无人知晓；以及 Downtime 结束时 Crew Heat 为 0。
-- 运行时注意事项：当前 Crew 尚未激活，因此能力尚未实际触发；No Traces 不提供免除 Heat 或自动隐藏证据的效果。
+- 运行时注意事项：Crew 刚刚激活，因此能力尚未实际触发；No Traces 不提供免除 Heat 或自动隐藏证据的效果。
 
 ## 6. Crew Upgrades
 
@@ -137,7 +137,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Crew Ability：**No Traces**
 - Faction Status 全表：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - Lair：**Charhollow**；隐蔽、不起眼；具体建筑与地址可在游戏中确定。
-- Operating Domain：**Hunting Grounds（Agency Campaign Custom）**；商业区概念范围，具体 District 与 3–4 个街区待确认；Cyphers 已选为局部控制派系；激活时按已选方案支付 2 Coin 换 +1 Status。
+- Operating Domain：**Hunting Grounds（Agency Campaign Custom）**；Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为局部控制派系，已支付 2 Coin 换 +1 Status。
 - Preferred Operation：**Investigation**。
 - Cohort：**无**；罗文、薇拉、莉莎均不自动视为 Cohort。
 
@@ -146,7 +146,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - [x] Crew Type：Agency（Campaign Custom）已确定。
 - [x] Initial Reputation：Professional。
 - [x] Lair District：Charhollow；隐蔽、不起眼的性质已确定，具体建筑留待游戏中取得。
-- [ ] Hunting Grounds：商业区概念范围已确定；Charterhall 南侧—Charhollow 北缘交界处、约 3–4 个街区，已确认。
+- [x] Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区。
 - [x] 区域控制派系与 Status 处理：Cyphers；已选支付 2 Coin，激活时结算 Crew Status +1。
 - [x] Preferred Operation：Investigation。
 - [x] Crew Ability：No Traces。
@@ -175,10 +175,10 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 
 - Crew Type：Agency（自定义）；Preferred Operation：Investigation。
 - Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
-- Hunting Grounds：商业区概念范围；已确认 Charterhall 南侧—Charhollow 北缘交界处，不是 Nightmarket；Cyphers（密送人行会，Tier II / Strong Hold）为所选局部控制派系；已选定激活时支付 2 Coin 获得 +1 Status；具体街区边界待定。
+- Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers（密送人行会，Tier II / Strong Hold）为局部控制派系；已支付 2 Coin 获得 +1 Status。
 - Special Ability：No Traces。
 - 四项升级：Insight Training、Documents Quality、Public Office、Client Registry。
 - Favorite Contact：洛克（Lord Scurlock）。
 - 派系关系：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - 起始资金：2 Crew Coin − 2 Coin（Hunting Grounds）= 0；Vault 容量 4。与 PC 个人资产分账。
-- 当前状态：SETUP_IN_PROGRESS，尚未激活。未决项目见 Crew State 第 6 节。
+- 当前状态：CREW_ACTIVE。Crew 正式激活；名称、据点建筑、办公室地址与人员职务可在游戏中逐步落实。
