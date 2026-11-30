@@ -207,7 +207,7 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 - **Stress：** 2/9。
 - **Harm：** 无；Healing Clock 0/4。
 - **个人 Coin：** **3.6**。本轮两项额外 Downtime Activity 共支付 2 Coin；未执行 Coin / Stash 兑换。
-- **Whisper Playbook XP：****4/8**。维斯珀调查第一阶段 Tempest 应对挑战 +1；本轮第 4 项 Downtime Activity Training（Whisper Playbook）+1。没有新增 Attribute XP。
+- **Whisper Playbook XP：4/8**。维斯珀调查第一阶段 Tempest 应对挑战 +1；本轮第 4 项 Downtime Activity Training（Whisper Playbook）+1。没有新增 Attribute XP。
 - **本轮 Downtime：** 奥兰四项正式活动全部用完（基础 2 + 额外 2）；活动 1–3 推进并完成《风暴的本质》，活动 4 训练 Whisper Playbook。
 - **《风暴的本质》：** 8/8 完成。专注时可察觉 Tempest 发动过程中的环境扰动顺序；没有主动区域感知、空气操纵或追踪移动物体能力。未获得新能力、仪式或 Action Rating。
 - **当前阶段：Free Play。** Downtime 已收束；维斯珀仓库调查第二阶段尚未开始。
