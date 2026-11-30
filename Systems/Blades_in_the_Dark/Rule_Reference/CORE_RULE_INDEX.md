@@ -85,3 +85,16 @@ FREE PLAY
 - 关键裁定须回到 Campaign 指定版本的完整原文核对条件、成本、时序、例外和状态变化。
 - 任何规则缺口应记录到 [RULE_ISSUES.md](./RULE_ISSUES.md)，不借用其他 TRPG 机制填补。
 - 社区 Playbook、Crew、Score 或扩展规则必须显式标记为 OPTIONAL / FAN-MADE，并在 Campaign Binding 中批准后才使用。
+
+## Campaign 级 Deep Cuts 索引
+
+《灰烬与欠账》已启用以下覆盖模块：
+
+| 规则主题 | 运行规则 | 触发 |
+|---|---|---|
+| Threat Dice / Push Yourself / Blade | [DEEP_CUTS_V1_RUNTIME.md §1](./DEEP_CUTS_V1_RUNTIME.md#1-威胁骰threat-dice) | 危险行动、后果处理、额外威胁、魔鬼交易 |
+| Harm / Grit Teeth / Scars | [DEEP_CUTS_V1_RUNTIME.md §2](./DEEP_CUTS_V1_RUNTIME.md#2-伤害harm) | 伤害造成麻烦、玩家拒绝伤害牵动、致命伤稳定 |
+| Trauma recovery adaptation | [DEEP_CUTS_V1_RUNTIME.md §3](./DEEP_CUTS_V1_RUNTIME.md#3-创伤trauma战役适配) | 压力耗尽、创伤叙事牵动、长期项目恢复 |
+| Load: Obvious / Subtle | [DEEP_CUTS_V1_RUNTIME.md §4](./DEEP_CUTS_V1_RUNTIME.md#4-负载load) | Score Setup 与 Score 中携带物品 |
+
+以上仅对 SYSTEM_BINDING 明确启用该模块的 Campaign 生效；不覆盖其他 Blades Campaign 的规则版本。
