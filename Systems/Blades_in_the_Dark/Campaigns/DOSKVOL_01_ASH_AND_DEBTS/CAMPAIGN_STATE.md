@@ -60,7 +60,7 @@
 - 罗文已与奥兰面谈并交换联络方式；双方同意先以一笔具体工作试合作，尚未正式入伙。
 - 薇拉、罗文、莉莎已共同讨论正式建立事务所；三人认可组织的基本经营方向，并提出各自愿意承担的工作领域。正式职务与成员身份尚未任命。
 - 莫尔已进行正式任务简报：警告来自独立货运代理行的账房文书；两名陌生人曾试图购买这批货的出库日期、车夫与路线信息。货物运输注意事项包括防潮、避热、避免撞击，且轴承组件不应有电流穿过滚动接触面。
-- 当前合作阵容：奥兰、薇拉、罗文、莉莎。Agency 已正式激活；Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；正式名称与伙伴职务可在游戏中确定。
+- 当前合作阵容：奥兰、薇拉、罗文、莉莎。Agency 创建方案已确定主要项目，尚未正式激活；Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；正式名称与伙伴职务可在游戏中确定。
 - 薇拉仍是合作试用候选，未因这份委托自动形成正式隶属或长期忠诚。
 - 罗文已建立 L3 简化人物卡，采用 Slide 取向；当前为试合作候选，尚未正式加入。人物卡：[CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)。
 - 莉莎·芬（Lysa Fenn）是自由枪手，采用 Hound 取向的 L3 简化卡，擅长远距离精准射击，兼具观察、压制火力与条件性的破障能力。她已与奥兰及其他伙伴会面并参与事务所建设讨论；明确拒绝把队友当诱饵或牺牲品。她仍保有自主性，正式成员身份与职责尚未确定。人物卡：[CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)。
@@ -69,11 +69,11 @@
 
 | 字段 | 状态 |
 |---|---|
-| 正式 Crew | Agency（已激活） |
-| 当前工作方式 | Agency Crew 已建立；具体 Score 与人员参与按玩家决定 |
+| 正式 Crew | Agency 创建中（SETUP_IN_PROGRESS；尚未激活） |
+| 当前工作方式 | Agency 创建方案已确定；Crew 账本尚未启用 |
 | 核心成员候选 | 薇拉（L3 候选）、罗文·赛尔（试合作候选）、莉莎·芬（待合作试用）；均未正式加入 |
-| Crew Type / Name / Tier / Hold / Rep | Agency / 工作名称 Agency / Tier 0 / Strong / Rep 0 |
-| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair（建筑待取得）；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds（约 3–4 个相邻街区）；Claims 0；四项起始升级已激活 |
+| Crew Type / Name / Tier / Hold / Rep | Agency / 工作名称 Agency / 预设 Tier 0 / Strong / Rep 0（激活基线） |
+| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair（建筑待取得）；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds（约 3–4 个相邻街区）；Claims 0；四项起始升级已选，待 Crew 激活 |
 | Crew Coin / Vault / Heat / Wanted | 建团预算方案：起始 2 Coin 中已预留 2 Coin 给 Cyphers，激活时结算后余 0；Vault 容量 4；正式激活前不启用账本 |
 
 ## 活跃人物
@@ -205,7 +205,7 @@
 
 - **当前阶段：Downtime 初始化完成，活动尚未执行。** 本次仓库调查第一阶段作为 Score 03 结算；任务现场已离开，第一阶段汇报已完成，维斯珀支付 6 Coin。晚间聚餐属于 Free Play，不代替 Downtime。
 - **Score 03 Payoff：** 6 Coin 已收取；分配尚未由玩家决定。记录为未分配的本次合作收入，不计入奥兰个人 Coin，也不虚构 Crew Vault。罗文在会面中接收并整理了文件与信封，但未确立他个人占有这笔钱。
-- **Heat / Entanglements：** Agency 已激活；当前 Crew Heat 0、Wanted 0。按标准 Crew 规则处理后续 Heat / Entanglements，不创建个人替代轨道。
+- **Heat / Entanglements：** Agency 尚未激活；当前不运行 Crew Heat、Wanted 或 Entanglements 账本。激活时按标准 Crew 规则从基线开始，不创建个人替代轨道。
 - **奥兰：** Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin 3.6；Whisper Playbook XP 2/8。当前 PC Downtime Activity 预算 2 项，已使用 0，剩余 2。
 - **奥兰长期项目：**《风暴的本质》4/8，保持进行中；尚未选择本轮是否推进。
 - **L3 伙伴：** 薇拉、罗文、莉莎均无已记录 Harm；本次 Score 结束后 Stress 按各自简化规则为 0/5。每人本轮最多 1 项正式 Downtime Activity，均尚未执行。伙伴之间及对奥兰的态度，待本轮 Downtime 结束时根据本次共同经历更新；能力评价、信任与继续合作意愿分开记录。
@@ -279,14 +279,14 @@
 - 奥兰个人 Stash：**0 Stash 已确认**；第一阶段目标累计积攒并投入 6 Stash。
 - 本战役 Stash 兑换约定：**4 Coin 转为 1 Stash**。
 - 个人 Coin、Crew Coin、个人 Stash、已投资个人资产必须分开记录；不得将同一笔价值重复计入多个账目。
-- Agency 已激活：Crew Coin 0、Vault 容量 4；起始 2 Coin 已支付 2 Coin 给 Cyphers。个人资产与 Crew 资产分账。
+- Agency 尚未激活：建团预算预留起始 2 Coin 中的 2 Coin 给 Cyphers，激活时结算后余额 0；Vault 容量基线 4。当前不启用 Crew 资产账本，个人资产与 Crew 资产分账。
 - 第一阶段目标及三个叙事小目标、阶段完成效果、产业与未来 Crew 的关系，详见 [奥兰角色卡｜个人资产与经济独立目标](./CHARACTERS/ORLAN_PANDREN.md)。
 - 第一阶段产业的目标是覆盖奥兰当前生活开销，使其能够停止依赖家族供给；不产生固定 Downtime Coin 收入，也不提供可常规积攒的净盈余。
 
 
 ## 未来 Crew 成长的强制研究调用提醒｜2026-11-30
 
-- Agency 已激活；此项按正式 Crew 规则运行。
+- Agency 尚未激活；正式激活后，此项按 Crew 规则运行。
 - **当正式成立 Crew、讨论 Crew 定位/Playbook/升级/Claims/Turf/Lair/Cohort，或发生重要派系关系、地区经营与社会地位变化时，GM 必须主动回看《The Unity of Skovlan》Chronicle × Ground 深入研究。**
 - 研究主文件：[CAMPAIGN_DIRECTION.md — D. Chronicle × Ground 深入研究](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md)（如相对路径无法解析，使用仓库路径 `Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md`）。
 - 调用重点：Chronicle 的社会关系建立/维护/调用/投资；Ground 的地域 Presence、Access、Trust / Legitimacy、Leverage、Obligations；以及关系如何进入 Score、Downtime、Faction Game。
@@ -304,7 +304,7 @@
 - 只在玩家行动、Score 后果、Downtime 投入、重要 NPC 决策或既定期限实质改变行动者利益时触发；不按每次 Score / Downtime 自动推进全城派系。
 - 每次只处理有因果关联的少数行动者；优先使用现有 Faction Status / Tier / Hold / Progress Clock / Fortune Roll，不新增重复数值。
 - 将后台变化转化为玩家可感知的传闻、联系人变化、机会、交易、阻碍或场景；只记录会影响未来选择与连续性的事实。
-- Agency 已激活；Crew 专属 Heat、Wanted、Vault、Rep、Hold 账本均启用。
+- Agency 尚未激活；Crew 专属 Heat、Wanted、Vault、Rep、Hold 账本尚未启用。
 - 若没有可信的行动者、信息来源、行动能力或有意义的后果，本次不触发派系响应。
 
 ## 规则运行状态｜2026-11-30
@@ -322,7 +322,7 @@
 - 完整规则摘要与本战役适配结论：[CLASH_SOURCE_REVIEW.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CLASH_SOURCE_REVIEW.md)。
 - 运行时程序已更新至 v0.5：[FACTION_RESPONSE_RUNTIME.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/FACTION_RESPONSE_RUNTIME.md)。
 - 适配只吸收 Fiction / 资产可行性检查、后果方向和玩家呈现渠道；不启用 CLASH 的额外 Stress Clock、资产耗竭账本、Overextend、派系专用骰池或 Hold + Stress Defeat。
-- Agency 已激活，CLASH 的 Player Interference 可按 Crew Tier 0 规则使用；不得建立个人替代 Crew Tier。
+- Agency 尚未激活；CLASH 的 Player Interference（使用 Crew Tier 执行派系行动）当前不适用；不得建立个人替代 Crew Tier。
 - 本次研究不改变战役当前剧情、人物、资源、经济目标或规则绑定。
 
 - 运行时程序已完成 15 项情境回归自测并迭代至 v0.5；Agency 正式激活前不虚构 Crew Status，避免 Score 重复结算，无合理信息渠道时不强行呈现，结果已确定时不强制掷骰。
@@ -351,13 +351,13 @@
 - **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
 - **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
-- **Crew 激活状态：** Agency 已激活。Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，由 Cyphers 局部控制。Agency Crew XP Trigger 已锁定。Crew 名称、Lair 实际建筑、办公室地址与伙伴职务可在游戏中逐步确定。Crew 账本已启用；个人 Coin 与 Crew Coin 严格分账。
+- **Crew 激活状态：** Agency 仍为 SETUP_IN_PROGRESS，尚未正式激活。Hunting Grounds 已确认在 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，由 Cyphers 局部控制。Agency Crew XP Trigger 草案待玩家确认。Crew 名称、Lair 实际建筑、办公室地址与伙伴职务可在游戏中逐步确定；Crew 账本尚未启用，个人 Coin 与 Crew Coin 严格分账。
 - **伙伴身份：** 罗文、薇拉、莉莎仍保有自主性。团队建设方向与合作安排已讨论，但尚未把他们自动转成 Cohort，也未替他们确定正式职务或无条件忠诚。
 
 
 ## 权威状态核验覆盖｜2026-11-30
 
-- Agency：CREW_ACTIVE。选项为 Agency / Investigation / Professional / Charhollow / No Traces / Insight Training / Documents Quality / Public Office / Client Registry / 洛克 Favorite Contact。
+- Agency：SETUP_IN_PROGRESS。选项为 Agency / Investigation / Professional / Charhollow / No Traces / Insight Training / Documents Quality / Public Office / Client Registry / 洛克 Favorite Contact。
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 局部控制。此为已确认选址，不是 Nightmarket。
 - 派系 Status 创建方案：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - 建团预算：起始 2 Coin，已选择激活时支付 Cyphers 2 Coin，结算后余额 0；Vault 容量 4。未激活 Crew 账本。
@@ -368,7 +368,7 @@
 ## Agency 创建选址校正｜2026-11-30
 
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；由 Cyphers 局部控制。此为此前已确认的选址，不是 Nightmarket。
-- Agency 已正式激活；Crew XP Trigger 已锁定，Crew 级运行账本启用。
+- Agency 尚未正式激活；Crew XP Trigger 草案待玩家确认，Crew 级运行账本尚未启用。
 - Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
 - Crew Coin：起始 2 Coin 支付 2 Coin 给 Cyphers 后余额 0；Vault 容量 4。奥兰个人 Coin 3.7 独立不变。
 - Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
