@@ -4,7 +4,16 @@
 > 通用方法、运行入口和验收标准以 `GM_Training/CHARACTER_SIMULATION_SKILL.md §9.5`、`GM_Training/NARRATIVE_PRESENTATION_SKILL.md §0.2`、`GM_Training/SKILL.md §3.2-B` 及既有 `L3_NPC_PERSONALITY_RUNTIME_REGRESSION_v1` 为准。
 > 不在 Campaign 层复制通用叙事方法或另建测试体系。
 
-## 1. 使用边界
+## 1. 行动代号索引
+
+- 守密人 → 奥兰·潘德瑞恩（团队日常称呼：老板）
+- 诗人 → 罗文·赛尔
+- 术士 → 莉莎·芬
+- 骑士 → 薇拉
+
+玩家使用代号时直接解析到对应人物卡，不得当作新人物或职务。详细声音、关系与运行约束以同目录 `../CHARACTERS/NPC_PERFORMANCE_RUNTIME.md` 为准。
+
+## 2. 使用边界
 
 - 只在重要 NPC 实际发言、行动或持续参与场景时调用对应锚点；没有自然介入机会时，沉默、休息或继续手头事务都有效。
 - 每次选取少数符合当前情境的表现，不要求一次展示全部特点。
