@@ -1,6 +1,6 @@
 # Agency Crew State｜灰烬与欠账
 
-> 状态：**CREW_ACTIVE**（Agency 创建完成；名称暂用 Agency，后续可在游戏中命名）  
+> 状态：**SETUP_IN_PROGRESS**（主要创建选择已确定；尚未正式激活）  
 > 权威设计： [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)  
 > 本文件区分玩家已确认选择、按规则推导的初始账目与尚待确定的细节。
 
@@ -33,13 +33,13 @@
 ## 3. 经营区域与资金
 
 - Hunting Grounds：**Charterhall 南侧—Charhollow 北缘交界处**，约 3–4 个相邻街区。此区域已由玩家确认；它是 Charterhall / Charhollow 的边界地带，不是 Nightmarket。
-- 具体区域：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；该边界与 Cyphers 的局部活动范围相邻。此前已确认，不是 Nightmarket。
+- 区域记录：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；此前已确认，不是 Nightmarket。具体街道名称不补造，后续如需精确地图标注再以场景/地图资料为准。
 - 区域控制派系：Cyphers（密送人行会，Tier II / Strong Hold；城市信使行会，宣称以誓言保密消息内容与客户身份）。本 Campaign 选择其作为该局部区域控制派系；不推断其控制整个 District。
 - 已选处理方式：Crew 激活时从起始 2 Coin 中支付 2 Coin，换取 Cyphers 对活动区域的容忍，并取得 +1 Status。
 - 标准 Crew 起始资金：2 Coin；按已选方案在激活时支付后，Crew Coin 余额为 **0**。
 - 默认 Lair Vault 容量：4 Coin。
-- 初始状态：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
-- Crew Coin、Crew Vault 与奥兰个人 Coin / Stash 分账；本次 2 Coin 是 Crew 创建资金支出，不从奥兰个人 Coin 3.7 再扣一次。
+- 激活时的标准初始基线：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。Crew 尚未激活，不运行这些账本。
+- Crew Coin、Crew Vault 与奥兰个人 Coin / Stash 分账；已选择从 Crew 起始 2 Coin 中支付 2 Coin，作为激活预算预留，激活后余额为 0；不从奥兰个人 Coin 3.7 再扣一次。
 
 ## 4. 创建时派系关系
 
@@ -75,10 +75,9 @@ City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付
 
 ## 6. 激活前仅需确认的事项
 
-1. Hunting Grounds 的具体 District 与 3–4 个街区边界；商业区概念区域已选，Nightmarket 是候选 District，但尚未作为最终 District 确认。
-2. Agency Crew XP Trigger 草案待玩家确认，见 Operations/AGENCY_CREW_TYPE.md 第 6 节。
+1. Agency Crew XP Trigger 草案待玩家确认，见 Operations/AGENCY_CREW_TYPE.md 第 6 节。
 
-两项确认后即可进行 Crew 激活验收。以下事项**不阻碍激活**，可在游戏中逐步落实：
+Hunting Grounds 已确定为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，Cyphers 为局部控制派系；不再将 Nightmarket 作为候选。Crew XP Trigger 确认后，可进行 Crew 激活验收。以下事项**不阻碍激活**，可在游戏中逐步落实：
 
 - Crew 正式名称（暂以 Agency 作为工作名称，之后可在游戏中命名）。
 - Charhollow Lair 的具体建筑、地址、入口与取得过程；Lair 区域和隐蔽性质已经选定。
@@ -86,11 +85,11 @@ City Council 的两次 +1 来自不同规则来源，合计 +2；不重复支付
 - 罗文、薇拉、莉莎的正式职务及其是否以核心成员身份入组；在任命前继续按自主 L3 合作者运行。
 - Agency Claim Map 暂不制作，待实际成长需要时再做。
 
-## 7. 激活后初始账本
+## 7. 激活时初始账本（预设基线；尚未启用）
 
-Agency 已激活，初始状态如下：
+Crew 正式激活后，初始状态应为：
 - Tier 0；Hold Strong；Rep 0；Turf 0；Crew XP 0/8。
 - Heat 0；Wanted Level 0；Claims 0；无 Cohort。
 - Crew Coin 0；Lair Vault 容量 4 Coin。
-- Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；Cyphers +1。
+- Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区；Cyphers +1（按已选 2 Coin 支出方案激活时结算）。
 - 个人资产不并入 Crew；奥兰个人 Coin 3.7 保持独立。
