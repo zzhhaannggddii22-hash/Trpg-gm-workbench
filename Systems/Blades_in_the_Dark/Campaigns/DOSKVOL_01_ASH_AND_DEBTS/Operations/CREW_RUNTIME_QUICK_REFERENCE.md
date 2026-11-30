@@ -348,4 +348,4 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 ## 当前 Agency Setup（2026-11-30）
 
-Agency 已确定主要创建项目，尚未激活。已选：Investigation；Professional；Charhollow；No Traces；Insight Training、Documents Quality、Public Office、Client Registry；Favorite Contact 洛克。Hunting Grounds 为商业区概念范围，Nightmarket 尚只是候选 District；Cyphers +1（已支付 2 Coin），起始资金余额 0。派系关系方案：City Council +2、The Wraiths -2、Spirit Wardens -1、Cyphers +1、Inspectors 无变化。激活前只补齐精确区域边界与 XP Trigger 草案确认，其他细节可在游戏中逐步处理。详见 [CREW_STATE.md](../CREW_STATE.md)。
+Agency 已确定主要创建项目，尚未激活。已选：Investigation；Professional；Charhollow；No Traces；Insight Training、Documents Quality、Public Office、Client Registry；Favorite Contact 洛克。Hunting Grounds 为商业区概念范围，Nightmarket 尚只是候选 District；Cyphers +1（已选激活时支付 2 Coin），激活后起始资金余额 0。派系关系方案：City Council +2、The Wraiths -2、Spirit Wardens -1、Cyphers +1、Inspectors 无变化。激活前只补齐精确区域边界与 XP Trigger 草案确认，其他细节可在游戏中逐步处理。详见 [CREW_STATE.md](../CREW_STATE.md)。
