@@ -8,7 +8,7 @@
 ## 0. 当前战役状态
 
 - Agency 已进入创建阶段：Crew Type、Preferred Operation、Reputation、Lair 区域、Special Ability、四项升级、Favorite Contact 与主要派系 Status 已选定。
-- 当前仍为 SETUP_IN_PROGRESS：商业区 Hunting Grounds 的具体 3–4 个街区、Lair 实际建筑、Crew 名称与 XP Trigger 最终确认尚待完成。
+- 当前仍为 SETUP_IN_PROGRESS：激活前只需确认 Hunting Grounds 的具体 District 与 3–4 个街区、Agency Crew XP Trigger。Lair 建筑、Crew 正式名称、办公室地址与伙伴职务可在游戏中逐步确定。
 - 在正式激活前，不推进 Crew XP、Heat、Wanted、Rep、Claims、Cohort 或 Crew Downtime；已选的起始资金与派系变化只作为创建方案记录。
 - 罗文、薇拉、莉莎仍是自主 L3 合作者；不自动转化为 Cohort 或免费骰池。
 - Agency 自定义 Crew Type：[AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)；当前状态：[CREW_STATE.md](../CREW_STATE.md)。
