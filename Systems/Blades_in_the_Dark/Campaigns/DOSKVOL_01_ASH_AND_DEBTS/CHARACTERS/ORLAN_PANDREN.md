@@ -108,7 +108,7 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 - 当前行动点配置仍按上表；行动点分组 Attribute：Insight 3、Prowess 2、Resolve 2（按Action点分组计算）。
 - 当前状态：无 Harm；Healing Clock 0/4；Stress **0/9**；个人 Coin **3.7**。
 - 历史 Stress / Vice Roll 结算：上一轮 Indulge Vice 骰面 4、3，清除 4 Stress；当时 Score 中 Tempest 增加 2 Stress，随后 Indulge Vice 掷骰 1、1，清除 1 Stress，那个阶段结束时 Stress 为 2/9；两次均无 Overindulgence。后续最新状态已更新为 Stress 0/9，见本卡末尾最新覆盖。
-- XP：**Whisper Playbook Track 6/8**。新增 +2 XP 的逐项触发来源待补证；当前余额以最新 XP Ledger 为准。
+- XP：**Whisper Playbook Track 6/8**。新增 +2 XP 已确认来自 Downtime 阶段投入 Downtime 时间；不是 Score 中使用 Tempest 获得。
 - 历史 Downtime：当时四项正式活动（基础 2 + 额外 2）均已使用，余额 0；后续当前状态以本卡末尾最新覆盖为准。
 
 
@@ -217,11 +217,11 @@ Score 前按 Deep Cuts 负载风格选择显眼6或谨慎4。显眼必须预选�
 
 - Stress：**0/9**；Harm：无；Healing Clock：0/4。
 - 个人 Coin：**3.7**。维斯珀调查后续阶段净收益 3.6 Coin，四人平分，每人 +0.9；奥兰本次前余额 2.8。
-- Whisper Playbook XP：续接记录为 **6/8**；最近一次用户明确确认的余额为 4/8。旧助手将后续 +2 归因为 Score 使用 Tempest +1 与 Downtime Training（Whisper Playbook）+1，但尚无用户明确确认，暂按 6/8 运行并标记待核对。
+- Whisper Playbook XP：**6/8**；新增 +2 已确认来自 Downtime 阶段投入 Downtime 时间，不来自 Score 中使用 Tempest。
 - 维斯珀仓库调查已关闭；玩家不再承接后续，剩余事项交由维斯珀处理。
 - Agency 创建方案已选定主要选项，尚未激活；奥兰个人 Coin / Stash 与 Crew 资金保持分账。
 
 
 ## 当前状态校正｜2026-11-30
 
-当前值优先于前述历史快照：Stress **0/9**；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。维斯珀仓库调查已关闭，后续阶段净收益 3.6 Coin，四人分账各 0.9；玩家不再接手后续调查。Agency 创建方案已选定主要选项，尚未激活 Crew。XP 6/8 的新增 +2 来源明细待补证，见 XP Ledger。
+当前值优先于前述历史快照：Stress **0/9**；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。新增 +2 已确认来自 Downtime 阶段投入 Downtime 时间。维斯珀仓库调查已关闭，后续阶段净收益 3.6 Coin，四人分账各 0.9；玩家不再接手后续调查。Agency 创建方案已选定主要选项，尚未激活 Crew。
