@@ -7,13 +7,13 @@
 - 城市：多斯科沃（Doskvol）。
 - 默认世界背景：核心规则书 V1.3 所述的工业、阶级、帮派、幽灵与神秘力量交织的城市。
 - 当前地区：以奥兰当前工作与实际场景为准。Agency Lair District 为 Charhollow；Hunting Grounds 已确认在 Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区，由 Cyphers 局部控制。
-- **战役时间基准：Suran（月），春季。** 以 Suran 作为战役开局月份；开场天气明确为下雨。
+- **战役开局时间基准：Suran（月），春季。** 开场天气明确为下雨；当前时间已推进至下半年初秋。
 - 不追踪精确日号或逐日历法。时间按场景、行动耗时、旅程与重要事件作宽松、连续的叙事推进；只在规则裁定或剧情确实需要时确定具体经过时间，不用现实日期替代游戏内日期。
 - 当前城市事件与流言：未抽取；流言不自动视为事实。
 
 ## 游戏时间与季节
 
-- 当前时间基准：**Suran（月），春季**。
+- 开局时间基准：**Suran（月），春季**；当前时间：**下半年初秋**，从春季起已推进数月。
 - 战役开场时下雨；这是已经提及的开场天气事实。之后天气随季节与场景自然变化，不要求持续降雨。
 - 游戏内日期不做精确日号追踪。时间以宽松、连贯的方式推进，依据场景、行动耗时、旅程与重要事件判断；需要规则裁定时再确定具体经过时间。
 - 不将现实日期直接映射为游戏内日期，也不为日常活动进行不必要的日历计算。
@@ -37,7 +37,7 @@
 | 个人现金 | **3.7 Coin**（维斯珀调查后续阶段分账 +0.9） |
 | Attribute XP | Insight 0/6；Prowess 0/6；Resolve 0/6（均已确认） |
 | Whisper Playbook XP | **6/8**；新增 +2 已确认来自 Downtime 阶段投入 Downtime 时间，详见 XP Ledger |
-| 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency Crew 已建立并启用 |
+| 当前阶段 | **Free Play**；时间已推进至下半年初秋；Agency 已完成数月建团并开始营业 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
 
@@ -69,12 +69,12 @@
 
 | 字段 | 状态 |
 |---|---|
-| 正式 Crew | Agency 创建中（SETUP_IN_PROGRESS；尚未激活） |
-| 当前工作方式 | Agency 创建方案已确定；Crew 账本尚未启用 |
-| 核心成员候选 | 薇拉（L3 候选）、罗文·赛尔（试合作候选）、莉莎·芬（待合作试用）；均未正式加入 |
-| Crew Type / Name / Tier / Hold / Rep | Agency / 工作名称 Agency / 预设 Tier 0 / Strong / Rep 0（激活基线） |
-| Lair / Hunting Grounds / Claims / Upgrades | Charhollow Lair（建筑待取得）；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds（约 3–4 个相邻街区）；Claims 0；四项起始升级已选，待 Crew 激活 |
-| Crew Coin / Vault / Heat / Wanted | 建团预算方案：起始 2 Coin 中已预留 2 Coin 给 Cyphers，激活时结算后余 0；Vault 容量 4；正式激活前不启用账本 |
+| 正式 Crew | Agency（CREW_ACTIVE） |
+| 当前工作方式 | 已对外营业；Crew 账本正常运行 |
+| 创始成员 | 奥兰、罗文·赛尔、薇拉、莉莎·芬 |
+| Crew Type / Name / Tier / Hold / Rep | Agency / 工作名称 Agency / Tier 0 / Strong / Rep 0 |
+| Lair / Hunting Grounds / Claims / Upgrades | Charhollow 旧制桶作坊后部秘密据点；Charterhall 南侧—Charhollow 北缘交界处 Hunting Grounds；Claims 0；四项起始升级已启用 |
+| Crew Coin / Vault / Heat / Wanted | Crew Coin 0；Vault 容量 4；Heat 0；Wanted 0 |
 
 ## 活跃人物
 
@@ -372,3 +372,15 @@
 - Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
 - Crew Coin 预算：起始 2 Coin；已选择在激活时支付 2 Coin 给 Cyphers，结算后余额 0；Vault 容量 4。Crew 尚未激活，奥兰个人 Coin 3.7 独立不变。
 - Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
+
+
+## 当前状态覆盖｜下半年初秋 · Agency 建团数月后
+
+- **时间：** 从春季开局推进数月，现为下半年初秋。期间没有自动生成或结算新的 Score；维斯珀仓库调查仍保持关闭。
+- **创始成员：** 奥兰、罗文·赛尔、薇拉、莉莎·芬，四人共同创立 Agency。奥兰是老板与最终决策者；三位伙伴分别承担商务经营与账目、安全与现场保护、装备与行动准备等主要工作，同时保有独立判断与拒绝权。
+- **公开办公室：** Charterhall 南侧商业街的一间小型二层办公室，已租用并开始营业；前室接待客户，后室用于文书、档案和账目。门面朴素专业。
+- **秘密 Lair：** Charhollow 一处旧制桶作坊后部空间，内院通道与地下储藏室已整理为秘密据点，与公开办公室分离。
+- **经营进展：** 数月用于租赁场所、布置办公室、整理档案、建立 Client Registry、准备装备与建立基本经营流程。事务所已能接待客户，但仍是小规模新机构，没有稳定大客户流或可观盈余。
+- **Crew 账本：** Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort；Crew Coin 0，Vault 容量 4。起始 2 Coin 已用于 Cyphers Hunting Grounds 关系。
+- **PC：** 奥兰个人状态沿用最近权威快照：3.7 Coin、Stress 0/9、无 Harm、Healing Clock 0/4、Whisper Playbook XP 6/8；本次时间推进不虚构个人收入、花费、XP 或伤害变化。
+- **当前阶段：** Free Play；没有进行中的 Score。事务所已营业，后续由玩家决定日常行动或是否接受委托。
