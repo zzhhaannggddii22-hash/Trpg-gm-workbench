@@ -43,7 +43,7 @@
 按 Crew Type 只填写对应领域，不要把所有组织都记为 Hunting Grounds：
 
 - [ ] Hunting Grounds（Assassins / Bravos）：地区与约 3–4 个街区：
-- [x] Hunting Grounds（Agency Custom）：商业区概念范围；具体 District 与 3–4 个街区待定，Cyphers 为控制派系，支付 2 Coin 获得 +1 Status
+- [x] Hunting Grounds（Agency Custom）：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为局部控制派系，支付 2 Coin 获得 +1 Status
 - [ ] Sacred Site（Cult）：圣地地点、性质与可用条件：
 - [ ] Market（Hawkers / Shadows）：市场地点、货物/服务与经营网络：
 - [ ] Cargo Category（Smugglers）：偏好货物类别与运输业务范围：
@@ -146,7 +146,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - [x] Crew Type：Agency（Campaign Custom）已确定。
 - [x] Initial Reputation：Professional。
 - [x] Lair District：Charhollow；隐蔽、不起眼的性质已确定，具体建筑留待游戏中取得。
-- [ ] Hunting Grounds：商业区概念范围已确定；具体 District 与 3–4 个街区边界待玩家确认。
+- [ ] Hunting Grounds：商业区概念范围已确定；Charterhall 南侧—Charhollow 北缘交界处、约 3–4 个街区，已确认。
 - [x] 区域控制派系与 Status 处理：Cyphers；支付 2 Coin，Crew Status +1。
 - [x] Preferred Operation：Investigation。
 - [x] Crew Ability：No Traces。
@@ -155,10 +155,10 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - [x] Favorite Contact：洛克；City Council +1、Spirit Wardens -1；采用标准关系强度。
 - [x] 起始资源预算：2 Coin 起始资金 − 2 Coin 区域支出 = 0；Vault 容量 4；Tier 0 / Strong Hold / Rep 0 / Turf 0 / Claims 0 / 无 Cohort。
 - [x] Crew State、Agency Crew Type 与本工作表已建立并相互链接。
-- [ ] Agency Crew XP Trigger：草案已写入，待玩家确认后正式锁定。
+- [ ] Agency Crew XP Trigger：已锁定。
 - [x] 重要选择与未决项已分开记录；未把 GM 推测写成玩家决定。
 
-**当前结论：** Crew 创建方案已完成绝大部分项目，仍处于 SETUP_IN_PROGRESS。阻止正式激活的只有 Hunting Grounds 的具体街区边界与 Agency Crew XP Trigger 的最终确认。
+**当前结论：** Crew 创建方案已完成，Agency 已激活。具体街道名称、Lair 建筑、公开办公室地址与核心成员职务均可在游戏中逐步确定。
 
 ## 11. 建团后 GM 工作（玩家无需预先填写）
 
@@ -175,7 +175,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 
 - Crew Type：Agency（自定义）；Preferred Operation：Investigation。
 - Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
-- Hunting Grounds：商业区概念范围；Nightmarket（夜市）是一个符合商业市场特征的候选 District，但玩家尚未选择；Cyphers（密送人行会，Tier II / Strong Hold）为所选局部控制派系；已选支付 2 Coin 获得 +1 Status；具体街区边界待定。
+- Hunting Grounds：商业区概念范围；已确认 Charterhall 南侧—Charhollow 北缘交界处，不是 Nightmarket；Cyphers（密送人行会，Tier II / Strong Hold）为所选局部控制派系；已选支付 2 Coin 获得 +1 Status；具体街区边界待定。
 - Special Ability：No Traces。
 - 四项升级：Insight Training、Documents Quality、Public Office、Client Registry。
 - Favorite Contact：洛克（Lord Scurlock）。
