@@ -133,10 +133,10 @@ Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供
 ## 9. 当前状态与待定项
 
 - Agency 创建状态：**SETUP_IN_PROGRESS**；尚未标记 CREW_ACTIVE。
-- Crew 名称：未命名。
-- Hunting Grounds：商业区概念范围已选；具体 District 与 3–4 个街区边界待定。
-- Lair：Charhollow 已选；具体建筑与地址待定。
-- Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员待游戏中确定。
+- Crew 工作名称暂用 Agency；正式名称可在游戏中决定，不阻碍激活。
+- Hunting Grounds：商业区概念范围已选；Nightmarket 是首选 District 候选，仍待玩家确认；3–4 个街区边界待定，是激活前必需确认项。
+- Lair：Charhollow 与隐蔽、不起眼的性质已选；具体建筑与地址可在游戏中确定，不阻碍激活。
+- Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员可在游戏中确定，不阻碍激活。
 - Favorite Contact：洛克（Lord Scurlock）；不自动等于 Patron Ability。
 - 正式核心成员与职务：尚未任命；罗文、薇拉、莉莎保留自主性。
 - Crew XP Trigger：第 6 节为待确认草案。
