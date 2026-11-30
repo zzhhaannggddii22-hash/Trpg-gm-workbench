@@ -98,9 +98,10 @@ Crew 保存：
 2. 如果是常识或对角色可直接获知的信息，直接回答。
 3. 若玩家主动获取信息，按 Gather Information 分流：常识直答；危险障碍用 Action Roll；无直接危险但结果不确定用 Fortune Roll；复杂长期调查才建 Project Clock。
 4. 若 NPC/Faction 采取行动，必须由既有目标、利益、资源、机会及世界状态支持。
-5. 当出现值得追求的任务目标或玩家明确选择行动，进入 Score Setup。
+5. 当玩家明确选择一个目标，或当前局势已经形成值得追求的机会时，进入 Score Setup。
+6. **GM 主动机会扫描（持续职责）：** 在 Free Play 的自然停顿、重要关系/派系变化、当前任务关闭或 Downtime 收束时，主动检查是否有新的机会正在形成。检查依据是 PC 目标与关系、L3 伙伴自主行动、当前任务后果、NPC/Faction 的动机与资源、城市中可观察的变化。若出现值得介入的机会，GM 自行调用系统级 [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md) 形成轻量 Scope / GM-only 准备，再以角色能接触到的方式呈现；不等待玩家说“设计一个 Score”。
 
-Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前先完成一套“任务准备清单”。
+Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前先完成一套“任务准备清单”。主动生成机会不等于强迫玩家接单：可以没有新机会；可以只呈现一个正在发生的局势；玩家也可以拒绝、忽略或提出自己的目标。未被玩家选择的机会保持为潜在局势，不自动成为当前 Score 或 Campaign CANON。
 
 ## 4-A. Crew / Claim 经营触发
 
@@ -196,7 +197,7 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 5. 需要时花 Coin 提升结果档位。
 6. 记录 Coin/Rep 支出、Stress、Harm、Heat、项目钟、资源或能力状态变化。
 7. 正式活动次数用完后，仍可继续普通 Free Play 行动。
-8. Downtime 结束时，处理当前相关派系变化及新机会，回到 Free Play。
+8. Downtime 结束前，完成一次主动机会扫描：结合 PC 近期目标、L3 伙伴自主行动、NPC/Faction 动态、关系债务与刚结算的行动后果，判断是否自然形成新机会。若有，调用系统级 [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md) 做必要的 Scope 准备；若无则不制造事件。将玩家角色有资格察觉的机会带入 Free Play，不倾倒 GM-only 资料，也不替玩家选择。
 9. 若 PC 拥有 Ritual / Alchemist / Artificer / Strange Methods 等能力，只有在对应仪式、发明或打造事件触发时才加载 [ARCANE_AND_CRAFTING_RUNTIME.md](./Rule_Reference/ARCANE_AND_CRAFTING_RUNTIME.md)。
 
 Downtime Activity 选择项：
@@ -241,6 +242,7 @@ Downtime Activity 选择项：
 ## 12. GM 行为调用
 
 - Free Play：优先呈现机遇、询问角色目标、让 NPC 按自身动机回应；不强迫每个场景进入掷骰。
+- **主动 Scope 职责：** GM 必须主动观察战役状态并判断何时需要创造/完善 Score 机会。出现可追求机会时，先读取系统级 SCORE_DESIGN_SKILL.md，再按 Campaign 的事实锚点、机会池和专属约束准备；不得等玩家发出“请设计 Score”的指令。此调用是 GM 内部准备，不代表机会自动成为玩家接受的任务。
 - Score：聚焦当前障碍与玩家行动；一次行动处理一个有意义的目标及其风险，不拆成无意义的微动作。
 - 任何行动骰前：按 GM Skill 检查目标、Action、Position、Effect、风险和可能后果。
 - 骰后：落实成果与后果，把改变写回当前状态，并交还玩家主动权。
