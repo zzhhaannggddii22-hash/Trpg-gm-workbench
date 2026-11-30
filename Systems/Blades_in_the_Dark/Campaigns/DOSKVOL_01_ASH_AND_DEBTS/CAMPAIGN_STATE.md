@@ -32,11 +32,11 @@
 | PC 数量 | 1 |
 | PC | 奥兰·潘德瑞恩（Orlan Pandren） |
 | 当前伤害 | 无 |
-| 当前 Stress | 2/9（本轮 Indulge Vice 掷 2d，骰面 1、1，清除 1 Stress） |
+| 当前 Stress | **0/9** |
 | Healing Clock | 0/4；Level 1「肋部挫伤」已治疗移除 |
-| 个人现金 | 3.6 Coin（原余额 3；本次分账 +0.6） |
-| Whisper Playbook XP | **4/8**（最新状态；详见 Session Log 与 XP Ledger） |
-| 当前阶段 | **Free Play**；本轮 Downtime 已收束，奥兰四项正式活动与三位 L3 伙伴各一项活动均已完成 |
+| 个人现金 | **3.7 Coin**（维斯珀调查后续阶段分账 +0.9） |
+| Whisper Playbook XP | **6/8**（最新状态；新增 +2 的逐项触发来源待补证，详见 XP Ledger） |
+| 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency 创建方案待最后细节确认 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
 
@@ -59,7 +59,7 @@
 - 罗文已与奥兰面谈并交换联络方式；双方同意先以一笔具体工作试合作，尚未正式入伙。
 - 薇拉与罗文已完成初次正式见面，了解彼此的能力边界，并同意先通过当前委托检验合作。莉莎尚未与两人正式见面。
 - 莫尔已进行正式任务简报：警告来自独立货运代理行的账房文书；两名陌生人曾试图购买这批货的出库日期、车夫与路线信息。货物运输注意事项包括防潮、避热、避免撞击，且轴承组件不应有电流穿过滚动接触面。
-- 当前三人工作阵容：奥兰、薇拉、罗文。正式 Crew 尚未成立；团队是否正式组建、名称、业务范围与长期成员关系仍由玩家决定。
+- 当前合作阵容：奥兰、薇拉、罗文、莉莎。Agency 创建方案已进入 SETUP_IN_PROGRESS；Crew 尚未激活，名称、具体经营区域和正式成员职务仍待确定。
 - 薇拉仍是合作试用候选，未因这份委托自动形成正式隶属或长期忠诚。
 - 罗文已建立 L3 简化人物卡，采用 Slide 取向；当前为试合作候选，尚未正式加入。人物卡：[CHARACTERS/ROWAN_SAYE.md](./CHARACTERS/ROWAN_SAYE.md)。
 - 莉莎·芬（Lysa Fenn）由罗文引荐。她是自由枪手，采用 Hound 取向的 L3 简化卡，擅长远距离精准射击，兼具观察、压制火力与条件性的破障能力。她已与奥兰初次面谈，愿意考虑一至两次有报酬的合作；明确拒绝把队友当诱饵或牺牲品，尚未正式加入 Crew。人物卡：[CHARACTERS/LYSA_FENN.md](./CHARACTERS/LYSA_FENN.md)。
@@ -334,8 +334,8 @@
 - **《风暴的本质》：** 项目 8/8，已完成。成果仅为专注时察觉 Tempest 发动过程中的环境扰动顺序；没有主动区域感知、空气操纵或追踪移动物体能力。
 - **L3 伙伴活动：** 薇拉的夜市小酒馆牌骰局已完成；罗文的私人沙龙/商业晚宴与个人形象维护已完成；莉莎的射击场训练、枪械校准与技术交流已完成。没有新增资源、伤害、压力变化、债务或能力提升。
 - **关系：** 三人对奥兰及彼此的本轮暂时判断已记录在人物卡与 [NPC_RELATIONSHIP_NETWORK.md](./World/NPC_RELATIONSHIP_NETWORK.md)。仍是合作候选，均未正式加入 Crew。
-- **资源换算：** 4 Coin → 1 Stash；2 Stash → 1 Coin。奥兰当前 3.6 Coin，未执行兑换。
-- **当前任务事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。维斯珀仓库调查已关闭；未解决的证据问题保留为未知，不再作为奥兰当前主动调查线。
+- **资源换算：** 4 Coin → 1 Stash；2 Stash → 1 Coin。奥兰当前 3.7 Coin，未执行兑换。
+- **当前任务事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。维斯珀仓库调查已关闭；未解决的证据问题保留为未知，不再作为奥兰当前主动调查线。最新收束记录见 [SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](./Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)。
 - **继续战役的开场条件：** 当前处于 Free Play；不自动接受委托或开启 Score。由玩家选择下一步行动。
 
 
