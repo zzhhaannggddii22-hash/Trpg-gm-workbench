@@ -139,5 +139,5 @@ Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供
 - Public Office：已选为起始 Upgrade；实际地址、租赁细节与日常人员可在游戏中确定，不阻碍激活。
 - Favorite Contact：洛克（Lord Scurlock）；不自动等于 Patron Ability。
 - 正式核心成员与职务：尚未任命；罗文、薇拉、莉莎保留自主性。
-- Crew XP Trigger：第 6 节为待确认草案。
+- Crew XP Trigger：第 6 节已锁定。
 - Crew Claim Map：暂缓，按实际成长需要逐步建立。
