@@ -101,3 +101,15 @@
 - 本轮共使用三项 Downtime Activity，均投入该长期项目；没有 Recover、Indulge Vice 或 Training。
 - 完成成果（操作层面）：奥兰确认 Tempest 的表现存在一个可重复观察的响应顺序：意志聚焦时，周围空气先出现细微扰动，随后力量以电光/风暴形式显现；环境变化不是单纯由放电造成的附带现象，而是 Tempest 发动过程中的伴随响应。该顺序可以在专注状态下被奥兰察觉，但环境扰动的幅度与形式仍不稳定，不能独立控制或拆分成另一项能力。
 - 尚未解决：力量的最终来源、它与灵质/灵体/幽灵力量的本体关系，以及为何奥兰能够承载它。研究没有授予新能力、仪式、Action Rating 或 XP。
+
+
+## Session 收束补记｜2026-11-30 · Playbook Training
+
+- 在《风暴的本质》完成后，奥兰再次支付 **1 Coin**，购买第 4 项额外 Downtime Activity。
+- 活动四：Training，训练 **Whisper Playbook**。按本战役已确认的 Training 处理方式，获得 1 点对应 Playbook XP。
+- Whisper Playbook XP：**3/8 → 4/8**。本次不增加 Attribute XP；不直接获得新能力。
+- Coin：4.6 → **3.6**。奥兰本轮共支付 2 Coin 购买两项额外活动；本轮共使用 4 项正式 Downtime Activity（基础 2 项 + 额外 2 项），全部用完。
+- 资源换算规则再次确认并纳入速查：**4 Coin → 1 Stash；2 Stash → 1 Coin**。两种方向的换算比例不同，不可混淆。当前奥兰 3.6 Coin，尚未进行 Coin / Stash 转换。
+- 当前 PC 状态：Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin **3.6**；Whisper Playbook XP **4/8**。
+- 《风暴的本质》已完成，成果与边界见上文；《风场感知》仍仅为可选构想，尚未开始。
+- Downtime 尚未正式收束：薇拉、罗文、莉莎各自最多一项正式活动仍待处理；三人对奥兰及彼此的关系态度也待本轮收束时分别更新。完成后再由玩家决定下一阶段，不自动开启第二阶段 Score。
