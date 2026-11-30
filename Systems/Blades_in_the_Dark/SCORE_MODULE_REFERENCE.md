@@ -1444,3 +1444,83 @@
 4. 超自然存在有欲望、限制与代价，不能作为没有行动逻辑的环境特效。
 5. Clocks 追踪异常进程或实际危险，不追踪玩家是否猜中谜底。
 6. 环境 Score 不一定需要超自然敌人；空间结构、时间窗口、重复现象和可利用的异常规则本身就能构成主要挑战。
+
+
+### 2.48 Actual Play｜Sword Kids：保护对象拒绝把安全放在第一位
+
+**来源：** Sean Nittner，《Actual Play – Sword Kids (6/17/2017)》，Doskvol Riots Score。完整文字记录可读，属于实际游玩与 GM 事后复盘。
+
+**局势**
+- Bell Brogan 是放弃贵族生活、加入矿工组织的活动者，正在领导工人抵抗。
+- 雇主雇佣刺客准备杀死 Bell。
+- 玩家通过 Flashback 提前警告 Bell。
+- Bell 希望继续领导抵抗，而不是简单躲起来。
+- 玩家需要花费行动与她沟通，最终才说服她暂时避险。
+- Bell 还有可能发现玩家曾参与烧毁矿工住所的纵火行动。
+
+**实际游玩中值得保留的细节**
+1. 玩家没有把 Bell 当作等待救援的任务物品；她的政治目标持续影响她的决定。
+2. 保护她与她的事业并非同一个目标。玩家可以让她暂时避险，却不能因此宣称她的事业问题已经解决。
+3. “Assassinate Bell” Clock 已推进到 3/4 时，玩家使用 Flashback 警告她；GM 允许这个行动改变威胁局势，Clock 被回退/削减。
+4. Bell 与玩家之间存在过去纵火的关系风险；保护她并不会自动修复信任。
+5. GM 使用不同进程追踪群众是否被安抚、Bell 是否遭刺杀，以及 Bell 是否发现玩家过去的行为。
+
+**设计价值**
+- 保护对象自主性可以成为主要决策，而非附属角色性格描述。
+- 保护成功可以改变危险窗口，却不必解决目标的长期事业。
+- NPC 对 PC 的信任应由真实经历决定，不因 PC 当前正在帮忙就自动转好。
+- 不同 Clock 追踪不同真实进程；不要把所有压力合并成一个“保护对象安全”总进度。
+
+**局限**
+- 这是多人桌实战，单人桌需要减少同时前景化的行动者。
+- 该 Score 的主要目标不是传统撤离；它证明的是保护对象自主性和多条压力线如何交织。
+- GM 自己指出对 Skannon 与 Brace 的角色钩子不足，说明多人桌中不能只把情感与关系戏集中在一个角色身上；单人桌则应把唯一 PC 与目标之间的关系准备得更具体。
+
+### 2.49 Score 模组｜Spirit Warden Escape：救援目标与委托目标分离
+
+**来源：** Benjamin Herder 编写、Sean Nittner 排版编辑的单页 Score；原 PDF 正文可读。尚无已确认的完整 Actual Play。
+
+**局势**
+- 一名 PC 已经死亡，其灵体被 Spirit Wardens 捕获，用于审讯与实验。
+- 强大 Patron 帮助 Crew 营救，但要求支付代价。
+- 开场直接从幽灵牢笼断电、警报响起开始。
+- Patron 可由 Lord Scurlock、Harvale Brogan 或 Alayne 担任。
+- Patron 需要的交付物可以是恶魔 Setarra、原型 Sparkwright 发明，或 Spirit Warden 仪式情报。
+- 额外复杂情况可来自游荡实验体、竞争帮派或怀疑 PC 的 Spirit Warden。
+
+**设计价值**
+1. **救援对象与委托目标分离：** 救出 PC 是一件事，向 Patron 交付所需物是另一件事。
+2. **外部援助有债务：** 救援不是免费解决，Patron 对后续结果仍有要求。
+3. **救援之后还有压力：** GM 被明确要求思考行动完成后还会出现什么额外威胁。
+4. **开场从危机中开始：** 不必把潜入、调查和准备过程全部演出；当它们没有新的决策价值时，可以从牢笼失效的瞬间开始。
+
+**局限**
+- 被救援者是玩家角色，不是自主 NPC；不能直接用来证明 NPC 拒绝撤离或自主行动的设计。
+- 该 Score 是一页式情境框架，不是完整流程模组。
+- 没有实际游玩记录支持其 Clock 数量、撤离节奏或单人桌表现。
+
+### 2.50 官方规则对保护型 Score 的边界
+
+1. 官方 Score 定义允许玩家自定特殊任务，Score 可以短小或复杂，不需要占满整个 Session。
+2. 官方 Progress Clock 原则要求 Clock 描述障碍而非方法；玩家可以用不同方法处理同一个威胁。
+3. Mission Clock 追踪真实的机会窗口；Racing Clock 可以表示逃脱与追捕等对抗进程。
+4. Teamwork 的 Protect 是 PC 替队友承担后果的团队动作。规则没有把它定义成保护任意 NPC 的专用动作。保护 NPC 应根据具体行动和虚构情境决定 Action Roll，而不是把 Protect 规则机械扩展。
+5. 给 NPC 设定目标、手段与偏好，是 GM 原则；NPC 的自主性来自其具体欲望和行动逻辑，不来自额外的 NPC 行动子系统。
+
+**来源**
+- Sword Kids Actual Play：https://seannittner.com/actual-play-sword-kids-6172017/
+- Spirit Warden Escape PDF：https://files.spawningpool.net/docs/Vault2.0.-.TTRPG-Gamebooks/Blades%20in%20the%20Dark%20%28PbtA%29%20%5Bmulti%5D/Forged%20in%20the%20Dark%20%28Games%20built%20from%20BitD%29/Sean%20Nittner%20Content/The%20Score%20-%20Spirit%20Warden%20Escape.pdf
+- Official Score：https://bladesinthedark.com/score
+- Official Progress Clocks：https://bladesinthedark.com/index.php/node/5
+- Official Teamwork：https://bladesinthedark.com/teamwork
+
+### 2.51 保护、救援与撤离型 Score 综合
+
+1. 保护对象的自主目标必须进入 Scope；目标不是护送物品。
+2. 即时生存、持续安全、自主目标、关系信任是不同结果，可能分别成功或失败。
+3. 撤离只是保护手段之一；玩家可以原地保护、改变威胁条件、谈判、公开行动、转移追踪线索或改变保护对象的目标条件。
+4. 救援对象与委托人要求可以分离；救出一个人不自动意味着完成 Patron 的全部要求。
+5. 威胁 Clock 追踪刺杀、追踪、封锁等实际进程；不自动建立“护送进度”。
+6. NPC 保护不直接套用 PC 的 Teamwork Protect；依据具体行动处理。
+7. 单人桌优先一个核心保护对象、1–2 个主要威胁和少量环境条件。
+8. 目标拒绝、改变主意或主动行动时，GM 更新局势，而不是把它当成玩家必须通过一次检定才能解除的阻碍。
