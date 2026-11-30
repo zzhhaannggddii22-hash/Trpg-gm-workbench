@@ -727,3 +727,75 @@
 - Spirit Warden Escape PDF：https://files.spawningpool.net/docs/Vault2.0.-.TTRPG-Gamebooks/Blades%20in%20the%20Dark%20%28PbtA%29%20%5Bmulti%5D/Forged%20in%20the%20Dark%20%28Games%20built%20from%20BitD%29/Sean%20Nittner%20Content/The%20Score%20-%20Spirit%20Warden%20Escape.pdf
 - Steelweaver's Rebellion：https://mabelharper.itch.io/steelweavers-rebellion
 - Official Fan Creations index：https://bladesinthedark.com/fan-creations
+
+
+### 2.19 非潜入型欺骗与谈判：社区实战线索（证据有限）
+
+**研究状态：** 发现一条 2025 年社区讨论，包含提问者的需求与一条 GM 实战简述；不是完整 Actual Play，也没有足够细节还原整场 Score。只把它作为一个具体设计线索，不视为已验证的通用范式。
+
+**可核对的案例简述**
+- 一位 GM 描述过一场以欺骗为核心的 Score：PC 冒充另一个帮派，诱使目标人物开始替他们生产某种产品；之后又利用“你是不是已经逃跑了”的说法，诱导对方继续处于错误判断中。
+- GM 提到说服行动逐步变难，失败会推进“被该帮派发现”的 Clock；但讨论没有完整交代每次失败如何留下证据、Clock 的确切触发条件、最终高潮和结局。
+- 因此，案例只支持一个有限观察：欺骗可以围绕身份伪装、第三方误判和持续行动来展开；暴露风险可以成为动态压力。但不能据此推断该 Clock 的具体设计正确，也不能把“逐次提高难度”当成规则。
+
+**设计启发**
+- 欺骗的目标不一定是让某个 NPC 口头相信一句话，而可以是让对方基于错误认知采取一连串有利于 PC 的行动。
+- 暴露风险应来自谎言留下的可追查痕迹、矛盾信息、受骗者之间的沟通或竞争帮派的调查，而不是每次失败自动增加抽象怀疑值。
+- 谈判/欺骗的高潮可以是目标人物作出一项有现实成本的承诺，或在关键时刻发现事实并重新选择立场；高潮的结果应改变资源、关系、责任或公开立场。
+- 仍需补充完整社交 Score 和 Actual Play，尤其是如何处理对方拒绝、谈判破裂、第三方介入，以及玩家转向公开证据/收买中间人/退出交易等非预设行动。
+
+**来源**
+- Reddit｜[BitD] Great actual play examples of Deception and Social scores?（2025-10-27）：https://www.reddit.com/r/bladesinthedark/comments/1oh6hr6/
+
+### 2.20 官方派系 Downtime 规则：关注集而非全量模拟
+
+**研究状态：官方规则原文核对。**
+
+- 官方 Downtime 说明 GM 只推进当前感兴趣的派系 Clock，并为这些派系选择一到两个 Downtime Maneuvers；暂时忽略其他派系是明确允许的。
+- GM 之后重新关注某个长期未处理的派系时，可以给予若干阶段的追赶进度；若不确定推进多少，可按派系 Tier 与当前阻力进行 Fortune Roll。
+- 派系在地下世界中可被知晓的行动，应通过联系人、朋友或 Vice purveyor 等角色渠道传达给玩家；这些传闻可以自然形成新的 Score 机会。
+- Progress Clocks 页面也强调：PC 的 Score 可能直接影响派系项目；GM 应考虑行动是否意外影响 NPC 派系 Clock。
+
+**设计层面的结论**
+- 这不是“每个派系每次 Downtime 都必须行动”的模拟器，而是 GM 的注意力分配机制。
+- 世界持续运转与桌面持续播报是两件事。未进入关注集的派系可以保留目标和最后状态，不必每阶段都结算。
+- 派系 Clock 的推进必须能落到行动者实际做了什么、获得了什么、失去了什么；完成后再通过合理渠道形成玩家可接触的信息。
+- 追赶进度用于弥补暂时未模拟的时间，不应抹去 PC 已经造成的影响，也不应无因果地让被阻止的计划自动完成。
+
+**来源**
+- Blades in the Dark｜Downtime Activities in Play：https://bladesinthedark.com/downtime-activities-play
+- Blades in the Dark｜Progress Clocks：https://bladesinthedark.com/progress-clocks
+
+### 2.21 Score 与 Downtime 之间的边界：不要让每次行动都变成任务
+
+**研究状态：官方规则原文核对，并结合本项目既有 Score / Free Play / Long-Term Project 设计原则整理。**
+
+- 官方 Score 规则允许玩家通过选择目标、联系潜在客户或回应 NPC 委托来建立新 Score；Score 可以很短，不必填满一整个 Session。
+- 官方 Downtime 规则说明，Downtime 是 Score 之间处理特定活动与派系行动的阶段；但 Downtime 期间仍可进行普通行动、前往地点、交谈和 Gather Information。
+- 官方 Progress Clock 规则允许 Long-Term Project 承载需要多次行动的个人目标；它不必被包装成一系列 Score。
+- 因此，Score 结束后不应自动进入“下一任务”。先处理本次结果，再看玩家是否仍有 Free Play 行动、是否完成当前 Downtime 阶段，以及是否有明确目标形成新 Score。
+
+**设计结论**
+- 一条传闻是信息，不自动是一份委托。
+- 一个新 NPC 是关系入口，不自动是一场 Score。
+- 一个长期目标可以通过 Downtime Long-Term Project 慢慢推进，也可以在条件成熟时由玩家选择一项具体 Score。
+- 新 Score 应从玩家选择、已建立后果或实际出现的机会中产生，而不是为了维持节奏强行制造连续任务。
+
+**来源**
+- Blades in the Dark｜The Score：https://bladesinthedark.com/score
+- Blades in the Dark｜Downtime Activities in Play：https://bladesinthedark.com/downtime-activities-play
+- Blades in the Dark｜Progress Clocks：https://bladesinthedark.com/progress-clocks
+
+### 2.22 本轮研究的暂定结论与缺口
+
+**目前较有把握的结论**
+1. 非潜入型 Score 的核心不是把潜入换成连续 Sway，而是让玩家围绕真实利益、筹码、承诺、可信度和外部压力改变局势。
+2. 谈判 Clock 只能追踪现实进程，例如暴露风险、交易窗口或对方内部决策；不能作为抽象说服值。
+3. 单人桌可以保留多个派系的自主目标，但每次只把少数真正相关的行动者放入当前关注集。
+4. Score 结束后先兑现结果与后果；新机会可以出现，但是否成为 Score 由玩家目标与局势共同决定。
+5. 世界可以在后台继续运转，但只把会改变玩家选择、关系或机会的信息呈现到前景。
+
+**尚未解决**
+- 缺少一份可完整审读、以谈判/欺骗为主要玩法的 Score 原文及对应 Actual Play。
+- 缺少更多单人 Blades 战役的实际记录，无法判断上述“1–3 个关注对象”建议在不同玩家/GM风格下的适用范围；它目前只是本项目的操作建议，不是官方规则。
+- Score 结束后的 Free Play → Downtime → 新 Score 转换，仍需结合本战役实桌记录验证；尤其要观察玩家是否有足够空间主动发起目标，而不是被 GM 的机会推送牵引。
