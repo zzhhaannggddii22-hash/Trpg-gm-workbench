@@ -114,7 +114,7 @@ Crew Type 不禁止从事其他犯罪活动。它定义组织最常做、最容�
 
 - Crew XP 轨填满后，组织可取得一项 Crew Special Ability 或两个 Upgrade boxes（依规则/表单执行）。
 - 每次 Crew Advance 后，每名 PC 获得 Stash = Crew 当前 Tier + 2。
-- Vault 容量限制只作用于 Crew Treasury 的 Coin，不与 PC 个人 Stash 混记。
+- Vault 容量限制只作用于 Crew Treasury 的 Coin，不与 PC 个人 Coin / Stash 混记。Score Payoff 可分配给 PC；分配后的 Coin 仍可用于 Tier Advancement，结算时从实际出资账户扣除，不要求先存回 Crew Vault。个人 Stash 则不是 Coin，取现按每移除 2 Stash 得 1 Coin。
 - 所有升级、Tier、Rep、Turf、Hold、Coin、Vault、Heat、Wanted 与 Faction Status 变化都要保留来源事件。
 
 ## 6. Claims｜权利地图
