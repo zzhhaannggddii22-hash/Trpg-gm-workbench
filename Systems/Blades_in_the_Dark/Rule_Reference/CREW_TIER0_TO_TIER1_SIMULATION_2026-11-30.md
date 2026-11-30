@@ -80,7 +80,7 @@ Tier 0 Crew 对 Tier 1 目标完成 Score，基础 Rep = 2 + 1 = 3。夺取 1 �
 
 **模拟结果：** 在目标均为 Tier 1、每次 Score 都成功的假设下，六类 Crew 都在第 4 次 Score 达到 Tier 1 的 Rep 门槛。Assassins 的 Rep Claim 在第 3 次 Score 后把累计推至 10，仍差 1；不能误判为第 3 次就晋层。
 
-若目标与 Crew 同为 Tier 0，每次 Score 只有 2 Rep；拥有 1 Turf 后门槛仍为 11，普通路线至少需要 6 次成功 Score。Assassins 在 Victim Trophies 生效后每次 +1 Rep，所需次数会减少，但仍要按取得时点逐次计算。
+若目标与 Crew 同为 Tier 0，每次 Score 只有 2 Rep；拥有 1 Turf 后门槛仍为 11，普通路线至少需要 6 次成功 Score。Assassins 在 Victim Trophies 生效后每次 +1 Rep：Score 1–2 累计 4，Score 3–4 累计 10，Score 5 达到 13（门槛 11），因此需要 5 次成功 Score。
 
 ## 4. Coin 模拟：Payoff Claim 与 Vault 容量
 
