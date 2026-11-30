@@ -56,7 +56,7 @@
 - Training Rooms 提供 Skulks Cohort +1 Scale；它不是初始必需项，只有确实拥有 Skulks Cohort 时才兑现。
 - Hagfish Farm 的 +1d 依赖“涉及杀戮的 Score 后，以 Downtime Activity Reduce Heat”；它不是通用 Reduce Heat 加骰。
 
-**路线结论**：刺客早期有明显的 Rep 加速路径，也能走客户层级驱动的 Payoff 经济路线。若想快速成长，Victim Trophies 与 Turf 的组合非常直接；若现金紧张，Fixer / Envoy 更能匹配已建立的客户层级结构。
+**路线结论**：刺客可以选择 Rep 或 Coin 两种早期 Claim 方向。Victim Trophies 在目标与自身同 Tier、Rep 增长较慢时更能缩短晋层周期；若目标普遍高于自身 Tier，Turf 已让 Rep 门槛降至 11，+1 Rep 未必能减少所需 Score 数，此时 Fixer / Envoy 的 +2 Coin Payoff 可能更有价值。
 
 ### 2.2 Bravos｜勇士
 
