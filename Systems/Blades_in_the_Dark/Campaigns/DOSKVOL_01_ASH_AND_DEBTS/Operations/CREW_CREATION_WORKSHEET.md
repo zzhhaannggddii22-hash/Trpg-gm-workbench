@@ -155,10 +155,10 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - [x] Favorite Contact：洛克；City Council +1、Spirit Wardens -1；采用标准关系强度。
 - [x] 起始资源预算：2 Coin 起始资金 − 2 Coin 区域支出 = 0；Vault 容量 4；Tier 0 / Strong Hold / Rep 0 / Turf 0 / Claims 0 / 无 Cohort。
 - [x] Crew State、Agency Crew Type 与本工作表已建立并相互链接。
-- [ ] Agency Crew XP Trigger：已锁定。
+- [ ] Agency Crew XP Trigger：草案已写入，待玩家明确确认。
 - [x] 重要选择与未决项已分开记录；未把 GM 推测写成玩家决定。
 
-**当前结论：** Crew 创建方案已完成，Agency 已激活。具体街道名称、Lair 建筑、公开办公室地址与核心成员职务均可在游戏中逐步确定。
+**当前结论：** Crew 创建方案的玩家选择已基本完成，Hunting Grounds 选址已确认；Agency 仍处于 SETUP_IN_PROGRESS，尚未正式激活。当前唯一待玩家确认的自定义规则项是 Agency Crew XP Trigger。
 
 ## 11. 建团后 GM 工作（玩家无需预先填写）
 
@@ -181,4 +181,4 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Favorite Contact：洛克（Lord Scurlock）。
 - 派系关系：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - 起始资金：2 Crew Coin − 2 Coin（Hunting Grounds）= 0；Vault 容量 4。与 PC 个人资产分账。
-- 当前状态：CREW_ACTIVE。Crew 正式激活；名称、据点建筑、办公室地址与人员职务可在游戏中逐步落实。
+- 当前状态：SETUP_IN_PROGRESS，尚未正式激活。Agency Crew XP Trigger 待玩家确认；其他细节可在游戏中逐步落实。
