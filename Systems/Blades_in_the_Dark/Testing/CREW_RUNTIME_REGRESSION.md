@@ -42,12 +42,30 @@
 | CR-21 | Crew loses its Lair | Suspend benefits from all Claims until the Crew recovers the Lair or establishes a new one through a Score. Preserve Claim ownership records; suspension is not the same as losing every Claim. | PASS |
 | CR-22 | Crew recovers / establishes a Lair | Reactivate eligible Claim benefits according to current ownership. Do not restore Claims that were separately lost during the intervening events. | PASS |
 
-## 4. Manual Review Record
+## 4. Tier 0 → Tier 1 Economy Extension
 
-- 22/22 cases traced against the local V1.3 rules reference excerpts and current runtime procedures.
+| ID | Scenario | Expected behavior | Review |
+|---|---|---|---|
+| CR-23 | Tier 0 Crew uses an income Claim | Tier 0 means 0d; use the core zero-dice procedure (2d, take the lower), not automatic 0 Coin. | PASS |
+| CR-24 | Income Claim produces Coin while Crew is at War | Apply the Claim income formula, then halve Coin income and round down under War rules. | PASS |
+| CR-25 | Crew seizes a +2 Coin Payoff Claim during a Score | The newly acquired Claim does not modify the Score that acquired it; it applies to later matching Scores. | PASS |
+| CR-26 | Crew seizes Victim Trophies during a Score | The +1 Rep applies to later Scores, not the acquisition Score. | PASS |
+| CR-27 | Tier 0 Crew with 1 Turf has 10 Rep and completes a Tier 1-target Score | Gain +3 Rep and meet the 11-Rep threshold; apply the Tier advancement choice. | PASS |
+| CR-28 | Tier 0 Strong Hold Crew advances to Tier 1 | Pay 8 Coin; Rep resets to 0; Hold becomes Weak; Turf remains. | PASS |
+| CR-29 | Tier 0 Crew with Patron advances to Tier 1 | Apply Patron's half-cost to Tier Advancement only: 4 Coin; do not discount other expenditures. | PASS |
+| CR-30 | Crew Coin exceeds current Vault capacity | Spend the excess or distribute it to Crew members before next Score; do not retain untracked excess Crew Coin. | PASS |
+| CR-31 | PC personal Coin is offered toward Crew Tier Advancement | Do not merge personal and Crew accounts automatically; record any contribution/transfer under an explicit supported rule. | PASS |
+| CR-32 | Bravos Terrorized Citizens is owned, but Score is Sabotage | No +2 Coin Payoff; only Battle / Extortion qualifies. | PASS |
+| CR-33 | Hawkers Surplus Caches is owned, but Score is Show of Force | No +2 Coin Payoff; check Local Graft separately if owned. | PASS |
+| CR-34 | Shadows Loyal Fence is owned, but Score is Espionage | No +2 Coin Payoff; Covert Drops is the Claim that covers Espionage / Sabotage. | PASS |
+| CR-35 | Smugglers Luxury Fence is owned, but target is not higher Tier | No +2 Coin Payoff. | PASS |
+
+## 5. Manual Review Record
+
+- 35/35 cases traced against the local V1.3 rules reference excerpts and current runtime procedures (22 original + 13 economy extension).
 - Review type: same-session manual scenario trace and consistency review.
 - Not performed: automated code execution, independent external review, or live-play validation.
-- Historical core regression count remains 75/75; these 22 Crew-specific cases are a separate extension.
+- Historical core regression count remains 75/75; these 35 Crew-specific cases are a separate extension.
 - Any conflict between this summary and the locked Crew Sheet / rule text must be resolved in favor of the locked source, then reflected here.
 
 ## 5. Runtime Documents
