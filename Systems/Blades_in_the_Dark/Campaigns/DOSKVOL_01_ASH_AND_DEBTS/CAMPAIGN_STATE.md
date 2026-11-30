@@ -268,3 +268,14 @@
 - 《风场感知》仍只是可选研究构想，未开始、未建立项目钟。
 - 下一阶段方向仍为调查格雷森与 C-17，并在掌握情况后考虑假交接；第二阶段 Score 尚未开始。不得自动进入 Score。
 - 最新完整过程日志：[SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./Sessions/SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)。
+
+
+## 个人资产成长目标与经济账目边界｜2026-11-30
+
+- 奥兰个人 Coin：**3.6 Coin**（以本文件玩家角色状态区为当前余额）。
+- 奥兰个人 Stash：**0 Stash 已确认**；第一阶段目标累计积攒并投入 6 Stash。
+- 本战役 Stash 兑换约定：**4 Coin 转为 1 Stash**。
+- 个人 Coin、Crew Coin、个人 Stash、已投资个人资产必须分开记录；不得将同一笔价值重复计入多个账目。
+- Crew 尚未成立：当前 Crew Coin / Vault / Crew 资产均未建立。
+- 第一阶段目标及三个叙事小目标、阶段完成效果、产业与未来 Crew 的关系，详见 [奥兰角色卡｜个人资产与经济独立目标](./CHARACTERS/ORLAN_PANDREN.md)。
+- 第一阶段产业的目标是覆盖奥兰当前生活开销，使其能够停止依赖家族供给；不产生固定 Downtime Coin 收入，也不提供可常规积攒的净盈余。
