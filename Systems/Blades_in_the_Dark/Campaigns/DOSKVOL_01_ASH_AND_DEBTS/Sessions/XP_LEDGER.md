@@ -8,8 +8,8 @@
 
 | 轨道 | 当前 XP | 满轨阈值 | 状态 |
 |---|---:|---:|---|
-| Insight | 历史值待核对 | 6 | 未知历史进度 |
-| Prowess | 历史值待核对 | 6 | 未知历史进度 |
+| Insight | 0 | 6 | 已确认：建团前累计 0/6 |
+| Prowess | 0 | 6 | 已确认：建团前累计 0/6 |
 | Resolve | 0 | 6 | 已确认 |
 | Whisper Playbook | 6 | 8 | 最新余额：6/8；新增 +2 的逐项来源待补证 |
 
@@ -51,8 +51,8 @@
 
 - Whisper Playbook XP：**4/8**。维斯珀仓库调查第一阶段使用 Tempest 应对挑战 +1；本轮第 4 项 Downtime Activity 训练 Whisper Playbook +1。
 - Resolve XP：**0/6**。玩家确认所有 Attribute XP 轨道此前均为 0；本轮两项 Downtime 原意为推进 Playbook 成长，不能记作 Resolve Training XP，因此撤销先前误记。
-- Insight XP：历史值待核对。
-- Prowess XP：历史值待核对。
+- Insight XP：**0/6**。
+- Prowess XP：**0/6**。
 - Attune Action Rating：仍为 **2**；本次训练没有直接增加行动评级。
 - 本轮两项 Downtime 活动用于推进长期项目《风暴的本质》，不是 Training；研究项目推进不直接增加 XP。
 
@@ -95,8 +95,8 @@ Deep Cuts 的伤害牵动与创伤叙事牵动原文均记为“+1 XP”，没�
 
 | 轨道 | 当前 XP | 满轨阈值 | 状态 |
 |---|---:|---:|---|
-| Insight | 历史值待核对 | 6 | 未知历史进度 |
-| Prowess | 历史值待核对 | 6 | 未知历史进度 |
+| Insight | 0 | 6 | 已确认 |
+| Prowess | 0 | 6 | 已确认 |
 | Resolve | 0 | 6 | 已确认 |
 | Whisper Playbook | **6** | 8 | **6/8** |
 
@@ -110,7 +110,7 @@ Deep Cuts 的伤害牵动与创伤叙事牵动原文均记为“+1 XP”，没�
 
 - 当前 Whisper Playbook XP 已由 4/8 更新为 **6/8**。
 - 新增 +2 XP 的逐项触发证据未包含在当前可回读的战役文件中。余额以当前续接状态为准；在补回原始触发记录前，不将这 +2 分配到任何虚构的具体事件。
-- Insight / Prowess / Resolve 继续保留各自已确认或待核对的状态；不因 Playbook XP 更新而自动变更 Attribute XP。
+- Insight / Prowess / Resolve 当前均为 **0/6**；两项长期项目研究没有增加 Attribute XP。
 
 
 ## 账目校正｜当前余额来源未完整回读
