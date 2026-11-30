@@ -83,7 +83,7 @@ runtime_dispatch:
 - [Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md](./Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)：依据六张 V1.3 Claim Map 的首轮路线、收益协同、发展策略与单人主持负担分析。
 - [Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md](./Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)：六类 Crew 前两次 Claim、Tier 0 → Tier 1 Rep/Coin 流程与规则压力测试。
 - [Campaign 01 Crew Runtime Quick Reference](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/CREW_RUNTIME_QUICK_REFERENCE.md)：灰烬与欠账专用建团、经营、派系、Claim、Cohort 与结算速查。
-- [Crew Runtime Regression](./Testing/CREW_RUNTIME_REGRESSION.md)：独立的 Crew 经营领域、Cohort 与 Claim 专项回归用例；与历史 75 条核心规则用例分开统计，明确区分人工场景追踪与自动化/实战验证。
+- [Crew Runtime Regression](./Testing/CREW_RUNTIME_REGRESSION.md)：独立的 Crew 经营领域、Cohort、Claim 与 Tier 0 经济专项回归用例（35 项）；与历史 75 条核心规则用例分开统计，明确区分人工场景追踪与自动化/实战验证。
 - [Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)：核心装备、Load 与护甲携带规则速查。
 - [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play / Score / Downtime 的运行状态、调用步骤与持久化边界。
 - [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求；自主设计 Score 时会调用专属创作 Skill。
