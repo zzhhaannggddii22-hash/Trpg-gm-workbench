@@ -278,14 +278,14 @@
 - 奥兰个人 Stash：**0 Stash 已确认**；第一阶段目标累计积攒并投入 6 Stash。
 - 本战役 Stash 兑换约定：**4 Coin 转为 1 Stash**。
 - 个人 Coin、Crew Coin、个人 Stash、已投资个人资产必须分开记录；不得将同一笔价值重复计入多个账目。
-- Crew 尚未成立：当前 Crew Coin / Vault / Crew 资产均未建立。
+- Agency 创建中但尚未激活：当前不启用 Crew Coin / Vault / Crew 资产账本；建团预算方案为起始 2 Coin 支付 2 Coin 后余额 0。
 - 第一阶段目标及三个叙事小目标、阶段完成效果、产业与未来 Crew 的关系，详见 [奥兰角色卡｜个人资产与经济独立目标](./CHARACTERS/ORLAN_PANDREN.md)。
 - 第一阶段产业的目标是覆盖奥兰当前生活开销，使其能够停止依赖家族供给；不产生固定 Downtime Coin 收入，也不提供可常规积攒的净盈余。
 
 
 ## 未来 Crew 成长的强制研究调用提醒｜2026-11-30
 
-- Crew 尚未成立；此项是未来运行时提醒，不代表现在新增 Crew 规则。
+- Agency 创建方案已进入 SETUP_IN_PROGRESS；此项是正式激活后的运行时提醒，不代表现在提前启用 Crew 规则。
 - **当正式成立 Crew、讨论 Crew 定位/Playbook/升级/Claims/Turf/Lair/Cohort，或发生重要派系关系、地区经营与社会地位变化时，GM 必须主动回看《The Unity of Skovlan》Chronicle × Ground 深入研究。**
 - 研究主文件：[CAMPAIGN_DIRECTION.md — D. Chronicle × Ground 深入研究](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md)（如相对路径无法解析，使用仓库路径 `Campaigns/Blades_Orlan_Ashes_and_Debts/CAMPAIGN_DIRECTION.md`）。
 - 调用重点：Chronicle 的社会关系建立/维护/调用/投资；Ground 的地域 Presence、Access、Trust / Legitimacy、Leverage、Obligations；以及关系如何进入 Score、Downtime、Faction Game。
@@ -303,7 +303,7 @@
 - 只在玩家行动、Score 后果、Downtime 投入、重要 NPC 决策或既定期限实质改变行动者利益时触发；不按每次 Score / Downtime 自动推进全城派系。
 - 每次只处理有因果关联的少数行动者；优先使用现有 Faction Status / Tier / Hold / Progress Clock / Fortune Roll，不新增重复数值。
 - 将后台变化转化为玩家可感知的传闻、联系人变化、机会、交易、阻碍或场景；只记录会影响未来选择与连续性的事实。
-- Crew 尚未成立，不建立 Crew 专属 Heat、Wanted、Vault、Rep、Hold 或替代派系账本。
+- Agency 尚未激活；在激活前不建立 Crew 专属 Heat、Wanted、Vault、Rep、Hold 或替代派系账本。
 - 若没有可信的行动者、信息来源、行动能力或有意义的后果，本次不触发派系响应。
 
 ## 规则运行状态｜2026-11-30
@@ -321,15 +321,15 @@
 - 完整规则摘要与本战役适配结论：[CLASH_SOURCE_REVIEW.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/CLASH_SOURCE_REVIEW.md)。
 - 运行时程序已更新至 v0.5：[FACTION_RESPONSE_RUNTIME.md](../../../../Campaigns/Blades_Orlan_Ashes_and_Debts/FACTION_RESPONSE_RUNTIME.md)。
 - 适配只吸收 Fiction / 资产可行性检查、后果方向和玩家呈现渠道；不启用 CLASH 的额外 Stress Clock、资产耗竭账本、Overextend、派系专用骰池或 Hold + Stress Defeat。
-- Crew 尚未成立，CLASH 的 Player Interference（使用 Crew Tier 执行一次派系行动）当前不适用。不得建立个人替代 Crew Tier。
+- Agency 尚未激活，CLASH 的 Player Interference（使用 Crew Tier 执行一次派系行动）当前不适用。不得建立个人替代 Crew Tier。
 - 本次研究不改变战役当前剧情、人物、资源、经济目标或规则绑定。
 
-- 运行时程序已完成 15 项情境回归自测并迭代至 v0.5；Crew 未成立阶段不虚构 Crew Status，避免 Score 重复结算，无合理信息渠道时不强行呈现，结果已确定时不强制掷骰。
+- 运行时程序已完成 15 项情境回归自测并迭代至 v0.5；Agency 正式激活前不虚构 Crew Status，避免 Score 重复结算，无合理信息渠道时不强行呈现，结果已确定时不强制掷骰。
 
 
 ## 历史状态快照｜2026-11-30 · Downtime 收束
 
-> 本节为当前运行状态；较早的 Downtime 快照与过程记录保留为历史，不再覆盖本节数值。
+> 本节为后续 Score 收束前的历史状态；较早的 Downtime 快照与过程记录保留为历史，不再覆盖最新状态。
 
 - **当前阶段：Free Play。** 维斯珀仓库调查后续阶段已完成并由玩家关闭；目前没有进行中的 Score。
 - **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。上轮 Downtime 已收束；当前没有待结算的 Downtime 活动。
