@@ -1,7 +1,7 @@
-# Agency Crew State｜灰烬与欠账
+# Northmark Agency（北针事务所）Crew State｜灰烬与欠账
 
 > **状态：CREW_ACTIVE**（Agency 已按本战役讨论方案正式建立）  
-> 工作名称：Agency（正式名称可在游戏中命名）  
+> **正式名称：Northmark Agency（北针事务所）**  
 > 规则：Blades in the Dark V1.3 + Campaign 已启用的 Deep Cuts 适配  
 > 设计规则：[AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)
 
@@ -10,7 +10,7 @@
 | 字段 | 当前值 |
 |---|---|
 | Crew Type | Agency（Campaign Custom） |
-| Crew Name | Agency（工作名称） |
+| Crew Name | Northmark Agency（北针事务所） |
 | Tier | 0 |
 | Hold | Strong |
 | Rep | 0 |
