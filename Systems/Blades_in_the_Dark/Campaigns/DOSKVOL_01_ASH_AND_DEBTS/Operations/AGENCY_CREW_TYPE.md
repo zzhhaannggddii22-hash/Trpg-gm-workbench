@@ -45,7 +45,7 @@
 
 Agency 是自定义 Crew Type，采用标准 Hunting Grounds 模型：约三至四个城市街区。当前已选“商业区”作为概念区域，并选 Cyphers 为区域控制派系。按地区索引，Nightmarket（夜市）是最符合商业市场、新富阶层与地下俱乐部的候选 District；此映射仍待玩家确认，3–4 个街区边界也尚未确定。Cyphers 为 Tier II / Strong Hold 的城市信使行会，Crew 选择其作为局部区域控制派系，不代表其控制整个 District。
 
-创建时已选择支付 2 Coin，取得 Cyphers +1 Status。标准 Crew 起始 2 Coin 扣除此项后，Crew Coin 余额为 0。
+创建时已选择在 Crew 激活时支付 2 Coin，取得 Cyphers +1 Status。标准 Crew 起始 2 Coin 扣除此项后，激活时 Crew Coin 余额为 0。
 
 ## 3. 初始声望与 Lair
 
@@ -125,7 +125,7 @@ Agency 使用标准 Crew Advancement 的四项检查结构；第一项业务触�
 | City Council | +2 | +1：协助取得 Public Office；+1：Favorite Contact 洛克的友好派系 |
 | The Wraiths | -2 | Client Registry 建立专业客户情报网络，削弱其依靠秘密信息与情报勒索形成的优势；替代原拟定的 Inspectors -2 |
 | Spirit Wardens | -1 | Favorite Contact 洛克的敌对派系 |
-| Cyphers | +1 | Hunting Grounds 支付 2 Coin，换取其容忍与 +1 Status |
+| Cyphers | +1 | Hunting Grounds 选择支付 2 Coin，换取其容忍与 +1 Status |
 | Inspectors | 无变化 | 用户决定不以官方督察机构作为建团敌对派系 |
 
 以上为 Crew 创建时的组织 Status 变化，不与奥兰个人私人关系混记。当前基于中立 0 起算；如激活前发现既有 Crew Status 来源，先核对再合并。
