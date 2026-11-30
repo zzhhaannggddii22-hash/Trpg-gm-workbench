@@ -70,12 +70,21 @@ GM 应提供可识别的风险、利益与后果，让玩家自行选择手段�
 - 官方 Downloads： https://bladesinthedark.com/downloads
 - 官方 Blades Supplements 索引： https://bladesinthedark.com/blades-supplements
 - 官方 Crew Playbook（可供研究组织能力与设计结构）： https://bladesinthedark.com/crew-playbook
+- Knives in the Walls： https://roezmv.itch.io/knives-in-the-walls-the-doskvol-heist-atlas
+- CLASH： https://gaa-txt.itch.io/clash
+- The Unity of Skovlan： https://thelogbookproject.itch.io/the-unity-of-skovlan
+- Omens in the Dark： https://guimonocores.itch.io/omens-in-the-dark
+- Vigilantes（付费）： https://seannittner.itch.io/vigilantes
 - 官方 Downtime Activities（用于核对长期项目与休整的原规则边界）： https://bladesinthedark.com/downtime-activities
 - itch.io 免费 Patreon Papers 合集： https://itch.io/c/739588/free-patreon-supplements
 
 已知值得进一步核查的方向：
-- **Vigilantes**：官方扩展索引介绍了偏向“尽可能做好事”的帮派类型，以及相应的地盘、纠缠、休整与报酬规则。主题可能有参考价值，但须评估其是否适合奥兰的社会经营路线，以及获取与授权条件。
+- **Knives in the Walls: The Doskvol Heist Atlas**（Roezmv）：Name Your Own Price / 免费获取。提供大量城市地点、人物、派系、目标、障碍与倒计时钟。优先作为场景素材与地点库研究；使用时仍需筛选，避免把大量随机内容无差别塞入战役。
+- **CLASH**（gaa_txt）：Name Your Own Price / 免费获取。提供派系轮替阶段、派系行动与发展行动，让势力在玩家行动之外追求自身目标。与本战役的黑白两道平衡、联盟经营和组织发展高度相关，列为优先研究对象。其页面标示基于 Blades in the Dark 的 CC BY 3.0 授权。
+- **The Unity of Skovlan**（The Logbook Project）：免费 / PWYW。包含战役、短篇与规则补充，涉及联盟、战争与社会变迁。重点研究其联盟形成、派系动机和长期政治变化的设计；整体题材并非本战役模板。
+- **Omens in the Dark**（Guilherme Monçores）：可免费下载，定位为单人/无 GM 辅助材料，包含 NPC 态度、派系介入、障碍难度与后果生成工具。可选择性借鉴其中的程序和表格，但页面注明仍为 Prototype，且授权状态需要进一步确认。
 - **Healing the Heavy Heart**：社区免费扩展合集列有这一 Blades 心理/情绪相关机制。主题与精神稳定需求相关，优先核查其实际内容、免费状态、授权与规则兼容性；未经审查不直接导入。
+- **Vigilantes**：主题上值得参考，但 itch.io 页面明确标价至少 5 美元，不属于免费扩展；仅作为未来可选付费参考，不列入免费资源。
 - 其他扩展优先寻找能丰富关系经营、非暴力行动、社会影响、组织发展、长期研究与精神稳定的内容。
 
 采用原则：优先吸收有价值的设计理念与可兼容内容；不为了“加入扩展”而增加复杂度。任何会改变核心规则经济、角色风险或战役基调的内容，都应先单独评估并与玩家确认。
