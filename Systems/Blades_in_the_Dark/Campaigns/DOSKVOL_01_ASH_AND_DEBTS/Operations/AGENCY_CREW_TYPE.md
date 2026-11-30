@@ -2,7 +2,7 @@
 
 > Campaign Table Adaptation · 灰烬与欠账专用  
 > 版本：v0.1  
-> 状态：主要创建选项已选；Crew XP Trigger 仍为草案；Claim Map 暂缓。  
+> 状态：主要创建选项已选；Crew XP Trigger 已锁定；Claim Map 暂缓。  
 > 本文件不是官方 Crew Type，不得用于其他 Campaign，除非另行适配。
 
 ## 1. 组织定位
@@ -99,9 +99,9 @@ Downtime 期间，一名 Crew Cohort 可替 Crew 执行一项 Acquire Asset、Re
 
 Crew 提升 Tier 时，所需 Coin 成本减半。需要实际存在并能提供支持的赞助关系；Favorite Contact 洛克不会自动让 Crew 获得此能力。Agency 当前未选择 Patron。
 
-## 6. Crew XP Trigger｜待确认草案
+## 6. Crew XP Trigger｜已锁定
 
-以下为 Agency 的建议触发文本，尚未锁定为正式规则：
+以下触发文本已由 Campaign 采用，作为 Agency 自定义 Crew Type 的 XP Trigger：
 
 - 当 Crew 成功完成以调查、情报搜集、追踪、寻人、秘密调查或需要专业调查能力的私人委托为核心的 Score 时，获得 Crew XP。
 - 当 Crew 加强或发展自身声望时，获得 Crew XP。
