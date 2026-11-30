@@ -249,7 +249,17 @@
 - 不因为单人玩家而降低 Claim 夺取难度或自动送出收益；
 - 通过 NPC、派系和 Cohort 的独立行动，让 Crew 的组织成长能真实改变城市权力结构。
 
-## 5. 验收状态
+## 5. 地图来源与验收状态
+
+官方 v8.2 Crew Sheet 地图来源：
+- [Assassins Crew Sheet](https://bladesinthedark.com/sites/default/files/sheets/blades_sheets_v8_2_Assassins.pdf)
+- [Bravos Crew Sheet](https://bladesinthedark.com/sites/default/files/sheets/blades_sheets_v8_2_Bravos.pdf)
+- [Cult Crew Sheet](https://bladesinthedark.com/sites/default/files/sheets/blades_sheets_v8_2_Cult.pdf)
+- [Hawkers Crew Sheet](https://bladesinthedark.com/sites/default/files/sheets/blades_sheets_v8_2_Hawkers.pdf)
+- [Shadows Crew Sheet](https://bladesinthedark.com/sites/default/files/sheets/blades_sheets_v8_2_Shadows.pdf)
+- [Smugglers Crew Sheet / Full Player's Kit](https://bladesinthedark.com/sites/default/files/blades_playerkit_v8_2.pdf)
+
+
 
 - 六张 Crew Claim Map 已依据 V1.3 核心规则书图示与 Claim 效果文字完成结构核对。
 - 六种 Crew 均完成从 Lair 邻接节点出发的首轮路线分析与两条示例成长路线。
