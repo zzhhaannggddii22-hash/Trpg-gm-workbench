@@ -1,6 +1,6 @@
 # Campaign State｜当前状态
 
-> 当前状态：ACTIVE / Free Play。维斯珀仓库调查已关闭；Agency 已正式建立并启用 Crew 账本。当前没有进行中的 Score。
+> 当前状态：ACTIVE / Free Play。维斯珀仓库调查已关闭；Agency Crew 已正式建立并启用账本。当前没有进行中的 Score。
 
 ## 城市基线
 
@@ -37,7 +37,7 @@
 | 个人现金 | **3.7 Coin**（维斯珀调查后续阶段分账 +0.9） |
 | Attribute XP | Insight 0/6；Prowess 0/6；Resolve 0/6（均已确认） |
 | Whisper Playbook XP | **6/8**；新增 +2 已确认来自 Downtime 阶段投入 Downtime 时间，详见 XP Ledger |
-| 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency 已建立 |
+| 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency Crew 已建立并启用 |
 
 ## 已完成 Score｜夜市区仓库货物转移与护送
 
@@ -351,7 +351,7 @@
 - **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
 - **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
-- **Crew 激活状态：** Agency 仍为 SETUP_IN_PROGRESS，尚未正式激活。Hunting Grounds 已确认在 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，由 Cyphers 局部控制。Agency Crew XP Trigger 草案待玩家确认。Crew 名称、Lair 实际建筑、办公室地址与伙伴职务可在游戏中逐步确定；Crew 账本尚未启用，个人 Coin 与 Crew Coin 严格分账。
+- **Crew 激活状态：** Agency 已正式建立并启用。Hunting Grounds 为 Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，由 Cyphers 局部控制。Crew XP Trigger 按已讨论的 Agency 方案锁定。Crew 名称、Lair 实际建筑、办公室地址与伙伴职务可在游戏中逐步确定；Crew 账本已启用，个人 Coin 与 Crew Coin 严格分账。
 - **伙伴身份：** 罗文、薇拉、莉莎仍保有自主性。团队建设方向与合作安排已讨论，但尚未把他们自动转成 Cohort，也未替他们确定正式职务或无条件忠诚。
 
 
@@ -368,7 +368,7 @@
 ## Agency 创建选址校正｜2026-11-30
 
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；由 Cyphers 局部控制。此为此前已确认的选址，不是 Nightmarket。
-- Agency 尚未正式激活；Crew XP Trigger 草案待玩家确认，Crew 级运行账本尚未启用。
+- Agency 已正式激活；Crew XP Trigger 已锁定，Crew 级运行账本已启用。
 - Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
 - Crew Coin 预算：起始 2 Coin；已选择在激活时支付 2 Coin 给 Cyphers，结算后余额 0；Vault 容量 4。Crew 尚未激活，奥兰个人 Coin 3.7 独立不变。
 - Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
