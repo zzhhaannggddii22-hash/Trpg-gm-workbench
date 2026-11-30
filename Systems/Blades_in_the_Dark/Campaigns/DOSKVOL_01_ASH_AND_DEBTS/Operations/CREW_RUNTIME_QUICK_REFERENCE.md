@@ -174,6 +174,8 @@ Claim Map 是默认成长路线，不是禁止其他路径的硬边界；地图�
 - 敌对派系可能尝试夺回 Claim；是否防守、交易或反击由玩家选择。
 - 每个 Claim 记录 ID、地点、原控制派系、当前控制者、收益、取得/失去事件与 Status 变化。
 
+> 回归测试：[Crew Runtime Regression](../../../Testing/CREW_RUNTIME_REGRESSION.md)（22 个 Cohort / Claim / 经营领域案例；人工场景追踪，非自动引擎测试）。
+
 ## 8. Cohort｜组织同伙
 
 Cohort 是 Gang 或 Expert，不等于核心 PC/L3 伙伴。
