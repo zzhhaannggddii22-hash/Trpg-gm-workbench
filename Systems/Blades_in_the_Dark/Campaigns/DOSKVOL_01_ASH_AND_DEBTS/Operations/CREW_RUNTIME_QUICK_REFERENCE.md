@@ -29,6 +29,8 @@
 | 9 | Starting State Audit | 核对 Tier、Hold、Rep、Turf、Coin、Vault、Heat、Wanted、Claims、Lair、Cohorts、Status |
 | 10 | Canonize | 玩家确认后更新 Crew Sheet、Campaign State、Faction Ledger 与关系记录 |
 
+Tier 0 → Tier 1 六类路线与 Coin/Rep 模拟：[Crew Tier 0 to Tier 1 Simulation](../../../Rule_Reference/CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)。
+
 规则入口：[Crew Claims & Startup Reference](../../../Rule_Reference/CREW_CLAIMS_AND_STARTUP_REFERENCE.md)；能力触发与效果：[ABILITY_RUNTIME_MATRIX](../../../Rule_Reference/ABILITY_RUNTIME_MATRIX.md)；能力目录：[PLAYBOOKS_AND_CREW_REFERENCE](../../../Rule_Reference/PLAYBOOKS_AND_CREW_REFERENCE.md)；建团工作表：[Crew Creation Worksheet](./CREW_CREATION_WORKSHEET.md)。实际选项以锁定版本的 Crew Sheet 为准。 交互审计：[Crew Ability × Upgrade × Claim Audit](../../../Rule_Reference/CREW_ABILITY_UPGRADE_INTERACTION_AUDIT.md)。 六类地图策略分析：[Crew Claim Map Scenario Analysis](../../../Rule_Reference/CREW_CLAIM_MAP_SCENARIO_ANALYSIS.md)。
 
 ## 2. 六种 Crew Type 快速比较
@@ -124,7 +126,7 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 
 - Tier：组织资源、品质与影响力层级；也影响资产品质与 Cohort Quality/Scale。
 - Hold：Strong / Weak，代表组织巩固当前地位的能力。
-- Rep 轨基础 12；每片 Turf 使晋级所需 Rep -1，最多 6 片 Turf，最低阈值 6。
+- Rep 轨基础 12；每片 Turf 使晋级所需 Rep -1，最多 6 片 Turf，最低阈值 6。Tier 0 对 Tier 1 目标完成成功 Score 时，基础 Rep 为 3（2 + 目标高 1 Tier）；每次 Score 后再检查当时已持有的 Claim，不能把刚夺取 Claim 的收益追溯到当前 Score。
 - Rep 达阈值时：
   - Hold 为 Weak：恢复为 Strong，Rep 清零；
   - Hold 为 Strong：可支付新 Tier × 8 Coin 晋升 Tier；晋升后 Rep 清零、Hold 降为 Weak。
@@ -146,7 +148,7 @@ Crew Type 定义常见业务与 XP 奖励框架，不是业务禁令；不限制
 - 每次 Score Heat +1；
 - Crew 暂时失去 1 Hold；若战前 Hold 为 Weak，可能暂时降低 Tier；War 结束后恢复战前 Tier；
 - 每名 PC 每轮 Downtime 通常只有 1 项正式活动；
-- 产生 Coin 的 Claims 收入减半，向下取整。
+- 产生 Coin 的 Claims 收入减半，向下取整。收入型 Claim 按 Crew Tier 掷骰；Tier 0 是 0d，依核心规则掷 2d 取低值，不是自动 0 Coin。
 - 只有明确 Crew Ability 覆盖的具体惩罚才可豁免；多个派系同时 War 时，逐项核对原文与已批准裁定，不自行推定同一惩罚叠加。
 
 Status 不是好感度分数，而是派系会采取何种行动的规则状态。完整 -3 至 +3 行为定义查核心规则 §10。
