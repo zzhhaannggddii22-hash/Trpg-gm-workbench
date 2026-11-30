@@ -169,7 +169,7 @@ Engagement Roll 确定行动开始时的 Position。结算后切入第一个真�
 - [Gaddoc Rail / Sean Nittner 作品与设计记录](https://seannittner.com/blades-in-the-dark/)：危机中开场、多重未知与开放解决方向；也提醒开放式共同创作不要让开局选择变得繁琐。
 
 ### 已发现的 Score / 合集（目前主要用于公开介绍层面的结构观察）
-- [The Soul Merchants](https://itch.io/)：角色自身卷入冲突、多方利益与关系压力；具体条目需按可访问原文进一步核验。
+- The Soul Merchants（Ziv Wities，2017 Beta；本次未保留可确认的原始页面链接）：角色自身卷入冲突、多方利益与关系压力；具体条目需按可访问原文进一步核验。
 - [The Hour of Chains](https://acoupleofdrakes.itch.io/hour-of-chains)：短篇 Score 合集，适合观察不同题材如何用简短材料建立可玩的局势；未取得全文时不把简介当作完整模组分析。
 - [Underground Maps & Passkeys](https://mythopoeia.itch.io/bitdcharityzine)：开局情境合集，启发开局可由事故、机会、关系或异常事件触发。
 - [Three Desperate Nights](https://notwriting.itch.io/three-desperate-nights)：环境变化本身可成为冒险引擎。
