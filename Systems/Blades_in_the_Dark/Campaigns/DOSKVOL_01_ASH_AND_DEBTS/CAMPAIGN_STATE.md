@@ -35,6 +35,7 @@
 | 当前 Stress | **0/9** |
 | Healing Clock | 0/4；Level 1「肋部挫伤」已治疗移除 |
 | 个人现金 | **3.7 Coin**（维斯珀调查后续阶段分账 +0.9） |
+| Attribute XP | Insight 0/6；Prowess 0/6；Resolve 0/6（均已确认） |
 | Whisper Playbook XP | **6/8**（最新状态；新增 +2 的逐项触发来源待补证，详见 XP Ledger） |
 | 当前阶段 | **Free Play**；Downtime 已收束，维斯珀调查已关闭，Agency 创建方案待最后细节确认 |
 
@@ -346,7 +347,7 @@
 > 本节为当前运行快照，覆盖此前“维斯珀第二阶段尚未开始”及“Crew 尚未讨论建立”的旧状态。历史记录保留，不再作为当前状态读取。
 
 - **当前阶段：Free Play。** 维斯珀仓库失窃调查后续阶段已经完成；玩家明确不再承接后续调查，剩余事项交由维斯珀自行处理。当前没有进行中的 Score，也不自动生成后续任务。
-- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。Attribute XP 仍按 XP Ledger 中的已确认/待核对状态记录。
+- **奥兰：** Stress 0/9；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Attribute XP 三轨均为 0/6；Whisper Playbook XP **6/8**（新增 +2 的逐项来源待补证）。
 - **维斯珀后续阶段结算：** 净收益 3.6 Coin，奥兰、罗文、薇拉、莉莎四人各分 0.9 Coin。奥兰个人 Coin 从 2.8 增至 3.7。伙伴各自总余额未完整登记，只记录本次增量，不补造总余额。
 - **调查状态：** 案件已关闭。格雷森、C-17、旧排水渠及燧石关联中仍未查明的部分继续保持 UNKNOWN；它们不再是奥兰当前承接的主动调查目标。
 - **Agency 创建：** 玩家已选择自定义 Crew Type Agency、Investigation、Professional Reputation、Charhollow Lair、No Traces、Insight Training、Documents Quality、Public Office、Client Registry 与洛克为 Favorite Contact。Crew 创建状态、派系关系、起始资金和待定细节见 [CREW_STATE.md](./CREW_STATE.md) 与 [AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)。
