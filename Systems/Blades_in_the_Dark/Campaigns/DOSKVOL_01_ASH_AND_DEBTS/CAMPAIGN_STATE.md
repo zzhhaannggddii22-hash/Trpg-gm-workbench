@@ -370,5 +370,5 @@
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；由 Cyphers 局部控制。此为此前已确认的选址，不是 Nightmarket。
 - Agency 尚未正式激活；Crew XP Trigger 草案待玩家确认，Crew 级运行账本尚未启用。
 - Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
-- Crew Coin：起始 2 Coin 支付 2 Coin 给 Cyphers 后余额 0；Vault 容量 4。奥兰个人 Coin 3.7 独立不变。
+- Crew Coin 预算：起始 2 Coin；已选择在激活时支付 2 Coin 给 Cyphers，结算后余额 0；Vault 容量 4。Crew 尚未激活，奥兰个人 Coin 3.7 独立不变。
 - Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
