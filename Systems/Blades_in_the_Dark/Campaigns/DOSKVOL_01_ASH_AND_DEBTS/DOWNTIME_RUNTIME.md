@@ -217,13 +217,14 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 
 ## 13. 当前 Downtime 快照（执行后更新）
 
-- 本轮由 Score 03「维斯珀仓库失窃调查」第一阶段完成后开启。
-- Score Payoff：维斯珀已支付 6 Coin；玩家尚未决定分配方式。作为未分配合作收入暂记，不计入奥兰个人 Coin，也不虚构 Crew Vault。
-- Heat / Entanglements：正式 Crew 尚未成立，没有 Crew Heat / Wanted / Entanglement 账本；不创建个人替代机制。本轮不生成 Heat 或 Entanglement 结果。
-- PC 活动预算：2 项；已使用 0；剩余 2。
-- 奥兰：Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin 3.6；Whisper Playbook XP 2/8。
-- 长期项目《风暴的本质》：4/8；本轮是否推进待玩家选择。
-- L3 伙伴：薇拉、罗文、莉莎均无已记录 Harm；Score 结束后 Stress 为 0/5；每人本轮最多 1 项正式活动，均待其自主选择与执行。
-- 本轮关系更新：在 Downtime 结束时，根据 Score 03 实际共同经历与晚餐披露，分别更新人物对人物的能力评价、信任程度与继续合作意愿；三者不得自动同步。
-- 当前任务事实锚点：[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。
-- 本次 Session 日志：[SESSION_03_LOG_2026-11-30.md](./SESSION_03_LOG_2026-11-30.md)。
+> 当前快照依据最新 [SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md](./SESSION_LOG_2026-11-30_VESPER_WAREHOUSE.md)、[CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md) 与 [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。若后续记录更新，以最新事实锚点为准。
+
+- Score 03「维斯珀仓库失窃调查」第一阶段已完成；第二阶段（调查格雷森）尚未开始。第一阶段 Payoff 6 Coin 已按四名参与者平分：奥兰、罗文、薇拉、莉莎各得 1.5 Coin。
+- 无正式 Crew；不结算 Crew Rep、Crew Coin、Heat、Wanted 或 Entanglements，不创建个人替代轨道。
+- 奥兰：Stress 2/9；无 Harm；Healing Clock 0/4；个人 Coin **4.6**；Whisper Playbook XP **3/8**。
+- 奥兰本轮两项基础 Downtime Activity 已使用，并支付 1 Coin 购买第三项额外活动；三项全部投入长期项目《风暴的本质》。当前活动余额 **0**。
+- 《风暴的本质》项目钟已从 4/8 推进至 **8/8，完成**。成果：奥兰确认意志聚焦时，周围空气先出现细微扰动，随后 Tempest 以电光/风暴形式显现；环境变化是发动过程中的伴随响应，但不能独立控制或拆分为另一项能力。项目完成不自动授予新能力、仪式、Action Rating 或 XP。
+- 薇拉：本次分账后个人 Coin 3.1；罗文、莉莎各获得 1.5 Coin（此前个人余额未登记，累计余额未知）。三名 L3 伙伴本轮各有至多 1 项正式活动，尚待按各自目标与机会自主处理。
+- 本轮 L3 伙伴关系态度更新仍待 Downtime 收束时，根据实际互动分别判断能力评价、信任程度与继续合作意愿；三者不得自动同步。
+- Downtime 尚未正式收束。玩家宣布结束前，普通 Free Play 仍可继续；不得提前跳转或擅自推进下一阶段。
+- 当前任务事实锚点：[CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)。第二阶段是否启动仍由玩家决定；若继续，先围绕已确立的格雷森、C-17 与旧排水渠线索准备，不把“燧石”关联升级为事实。
