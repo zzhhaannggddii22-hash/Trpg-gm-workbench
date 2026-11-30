@@ -33,7 +33,7 @@
 <text>地图来源：核心规则书第 107 页。</text>
 
 **Lair 邻接的首批方向**
-- **Victim Trophies（尸首奖杯）**：每次 Score +1 Rep。
+- **Victim Trophies（尸首奖杯）**：持有期间每次后续 Score +1 Rep；夺取它的 Score 已在 Claim 转移前完成 Payoff，不追溯获得这 +1 Rep。
 - **Turf（地盘）**：增加 Turf，降低晋升 Rep 阈值，并扩展 Hunting Grounds。
 - **Fixer（调解人）**：低阶层目标 Score Payoff +2 Coin。
 - **Envoy（特使）**：高阶层目标 Score Payoff +2 Coin。
@@ -209,6 +209,8 @@
 | Smugglers | Turf 降阈值 | Luxury Fence +2 Coin（上流社会目标） | Vehicle / Fleet / Secret Routes | 货物类别、载具状态、路线与运输风险 |
 
 ## 4. 跨类型结论
+
+六种 Crew 的前两次 Claim 与 Tier 0 → Tier 1 的统一现金流、Rep、Faction Status、Vault 容量压力测试，见 [Crew Tier 0 to Tier 1 Simulation](./CREW_TIER0_TO_TIER1_SIMULATION_2026-11-30.md)。本路线分析提供策略选择，模拟文档提供统一输入下的数字验算。
 
 ### 4.1 Claim 价值不是单一的“收益高低”
 
