@@ -481,6 +481,10 @@
 
 ## 6. 来源目录
 
+- Unofficial Blades in the Dark Smuggler Score Pack / The Hour of Smoke：https://acoupleofdrakes.itch.io/hour-of-smoke
+- Doskvol Burns：https://kirklandpress.itch.io/doskvol-burns
+- The Nameless Exhibition：https://ettin.itch.io/blades
+- The Missing Marvels of Mallory Morell：https://abrimmer.itch.io/the-missing-marvels （项目未完成，作者说明已停滞；只按已公开页面与文件清单引用）
 - The Soul Merchants（Ziv Wities）：https://bladesinthedark.com/fan-creations （官方 Fan Creations 页面收录原作链接）；可访问 Beta PDF：https://files.spawningpool.net/docs/Vault2.0.-.TTRPG-Gamebooks/Blades%20in%20the%20Dark%20%28PbtA%29%20%5Bmulti%5D/Forged%20in%20the%20Dark%20%28Games%20built%20from%20BitD%29/Sean%20Nittner%20Content/The%20Soul%20Merchants%20-%20Beta%2006.03.2017.pdf
 - The Hour of Chains：https://acoupleofdrakes.itch.io/unnofficial-blades-in-the-dark-score-collection-1
 - The Hour of Silk：https://acoupleofdrakes.itch.io/unofficial-blades-in-the-dark-score-collection-2-the-hour-of-silk
