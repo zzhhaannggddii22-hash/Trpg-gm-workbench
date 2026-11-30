@@ -72,7 +72,7 @@
 
 ## 5. 未完成但不阻碍当前记录的事项
 
-- Hunting Grounds 的具体 Doskvol District 与 3–4 个街区边界：待确定；“商业区”暂不擅自等同 Nightmarket。
+- Hunting Grounds 的具体 Doskvol District 与 3–4 个街区边界：待确定。地区索引中的 Nightmarket（夜市）是最符合商业市场、新富阶层与地下俱乐部的候选，但尚未作为玩家决定锁定。
 - Lair 的具体建筑、地址与入口：待在游戏中取得/确定。
 - Public Office 的实际租赁地址、房间布局与日常人员：待在游戏中确定；该升级不自动提供员工、官方保护或额外安全。
 - Crew 正式名称：待命名。
