@@ -1117,3 +1117,105 @@
 5. 玩家应能通过改变行动者的利益、认知、资源或关系来改变危机，而不仅是追赶倒计时。
 6. 及时撤退、放弃原目标、只完成部分救援，都是有效的行动结果；后果来自真实代价，而非 GM 补造任务门槛。
 7. 对单人桌而言，优先保持一个核心保护对象、少量主要威胁和清晰的撤退边界，比扩充大量围观 NPC 更有效。
+
+
+### 2.35 Actual Play｜Doskvol Riots of 847 Playtest：一次交易如何塑造 Crew 身份
+
+**研究状态：** Sean Nittner 完整 Actual Play 文字记录可读；Blades in the Dark 实战，作者明确标注为 Playtest。适合研究 Crew 身份与派系关系如何从行动中涌现，不用于确认现行规则细节。
+
+**行动过程**
+- Crew 原本与 Ulf 有合作关系，但发现 Ulf 因 Hive 施压而准备退出交易；交易内容涉及为 Ulf 提供武器，帮助他争夺 Crows Foot 的地盘。
+- 玩家没有按原计划直接交货，而是决定先抢劫 Hive，随后通过 Flashback 引入 Gondoliers 的帮助脱身；这项帮助使 Crew 欠下 Gondoliers 人情，并让对方参与交易。
+- 玩家最后把大部分枪械以低于 Hive 报价的价格卖给 Ulf。
+- 这次行动之后，Crew 逐渐成为武器贩子；与 Ulf 的联盟从机会合作转向理念认同；Ulf 把自己夺下的一间裁缝店交给 Crew 作为 Turf；Crew 与 Gondoliers 成为盟友，与 Hive 结成死敌。
+- 作者指出，这一轮游戏也让团队自然确定了 Hawkers Crew Type、Lair、盟友、敌人和联系人，并在同一场游戏中继续进行了第二场 Score。
+
+**设计价值**
+- **业务身份可以从行动中涌现：** 玩家先做了一笔特殊交易，后来才意识到自己正在成为武器贩子；不是 GM 预先要求其扮演某种业务。
+- **交易会同时改变多个关系：** Ulf 获得武器、Gondoliers 提供帮助并得到参与机会、Hive 遭受损失；各方关系变化来自具体利益。
+- **关系可以从机会合作发展为理念认同：** 这不是一次检定直接增加好感，而是角色经历、立场和行动逐渐重合。
+- **Turf 是关系与控制权的结果：** Ulf 将夺取的店铺交给 Crew，地盘的取得本身也表现了双方合作的政治意义。
+- **玩家改写原计划后仍可保持因果连贯：** 玩家抢劫、求援、低价交易，所有结果都能从各方利益与资源解释。
+
+**局限**
+- 这是早期 Playtest 实战；Crew Type、Claim 与规则流程需以当前正式规则核对。
+- 作者希望骚乱成为更核心的行动内容，但复盘指出玩家实际更多把骚乱当作危险与机会背景，与骚乱群众的互动不足。可作为“公共局势如何真正进入玩家决策”的反思。
+
+**来源**
+- Sean Nittner｜Doskvol Riots of 847 Playtest (5/27/2017)：https://seannittner.com/actual-play-doskvol-riots-of-847-playtest-5272017/
+
+### 2.36 Actual Play｜This is OUR turf now!：夺取 Claim 后，控制权会招来反击
+
+**研究状态：** Sean Nittner 完整 Actual Play 文字记录可读；John Harper 主持，Quickset Rules v.3f-ish，属于早期版本。适合研究 Claim 取得后的反击、派系控制与 Crew 内部关系，不用于验证现行数值。
+
+**行动过程**
+- Crew 从 Red Sashes 手中夺取一间妓院与赌博场，最后一次行动得到混合成功：他们拿下地点，但耗费时间，让 Red Sashes 有机会组织反击队伍。
+- Score 结束后，Red Sashes 立即发动报复：断电、破窗、浓雾、鬼魂附身与多名剑士同时袭击。
+- Crew 使用自己的 Gang、超自然能力与个人行动共同守住地盘；最终留下一个活口，并通过他向 Mylera 传话：接受失去地盘，或面对双线战争。
+- 地盘争夺之后，Crew 内部也出现领导权与归属争论：Arcy 与 Canter 对 Gang 的控制权、成员身份和未来方向意见不一。
+
+**设计价值**
+- **夺取 Claim 不是结算后就结束：** 对方仍然有资源、意愿与机会反击；夺取的时间成本本身可以给对方准备窗口。
+- **控制权需要被维护：** 取得一处业务地点后，Crew 必须面对防守、威慑、谈判或战争选择。
+- **Crew 的 Gang 是真实资产：** Cohort 的规模与战斗方式改变局势，不能只作为表格里的升级。
+- **Claim 后果可以触发 Crew 内部冲突：** 新地盘带来控制权、成员归属与领导问题；Crew 成长也会改变内部关系。
+- **反击应体现对方的特色与资源：** Red Sashes 的剑术、雾与灵体袭击使其区别于普通街头帮派。
+
+**局限**
+- 早期 Quickset Rules v.3f-ish；实际行动和机制细节不能直接当作现行规则程序。
+- 记录重点在夺取后的反击与 Crew 关系，不提供 Claim 的完整前置调查和准备过程。
+
+**来源**
+- Sean Nittner｜Actual Play – This is OUR turf now! (9/17/2015)：https://seannittner.com/actual-play-this-is-our-turf-now-9172015/
+
+### 2.37 Actual Play｜Functional Murder Fashion：Claim 的收益与派系代价并存
+
+**研究状态：** Sean Nittner 完整 Actual Play 文字记录可读；Blades in the Dark Quickset Rules v.6，属于早期版本。
+
+**结果记录**
+- Crew 获得新的 Claim：Cover Operation（一所决斗学校）。
+- 行动从 Red Sashes 的金库取得 12 Coin，但支付 3 Coin 给 Lampblacks。
+- Crew 选择与 Lampblacks 建立更好的关系（+2），同时与 Iruvian Consulate 和 Forgotten Gods 的关系各下降 1。
+- Crew 获得 Claim 的同时，必须考虑向 Lampblacks 付款可能暴露自己未来准备对付哪些帮派的计划。
+- 记录也呈现了 Gang Trouble：Gang 成员因自身缺陷伤害了 Iruvian Shrine，并在酒吧杀人，造成后续派系问题。
+
+**设计价值**
+- **Claim 的取得与资金流动可以同场发生：** 目标资产、行动中获得的 Coin、向第三方支付的成本应分别记录。
+- **关系成本可能比直接战斗更重要：** 付款给盟友可能暴露长期敌对计划；一次交易可以改变第三方对 Crew 的认知。
+- **Claim 不会自动解决内部治理：** Gang 的行为可能破坏 Crew 刚刚建立的外部关系。
+- **新资产应引入新的责任：** Cover Operation 既提供掩护，也需要维持其可信度；业务并非只有收益没有管理问题。
+
+**局限**
+- 早期 Quickset Rules v.6，规则数值与当前版本分开处理。
+- 记录并非专门的 Claim 设计指南，主要提供实际结果与后果样本。
+
+**来源**
+- Sean Nittner｜Actual Play – Functional Murder Fashion (6/8/2016)：https://seannittner.com/actual-play-functional-murder-fashion-682016/
+
+### 2.38 官方 Crew / Faction 规则与实战综合
+
+**研究状态：** 官方 Crew、Faction Game 页面原文核对；结合上述 Actual Play。
+
+**规则层面的结构**
+- Crew Type 决定常见 Score 方向、特殊能力与 XP 触发，但并不限制 Crew 偶尔从事其他业务。
+- Hunting Grounds 是 Crew 常活动的区域，通常只有数个街区；其经营方式会影响行动准备、Gather Information 与 Downtime。
+- Turf 扩大 Hunting Grounds，并降低 Crew 发展所需 Rep。
+- Claim 必须从既有控制者手中取得；成功后 Crew 获得该 Claim 的持续收益，原控制派系失去 Claim，通常导致明显的派系关系恶化。
+- 敌对派系可以夺取 Crew 的 Claim；Crew 可以防守或谈判。失去 Claim 就失去收益；Lair 丢失还会影响其他 Claim。
+- Crew 的 Tier、Hold、Rep 与 Faction Status 共同构成成长与势力关系；升级不是孤立的数值提升。
+
+**阶段性结论**
+1. Crew 成长可分为即时收益、长期能力、关系与身份三层；不能把它们压缩成单一升级奖励。
+2. Claim 是有控制者、有地理位置、有持续收益、也会遭受反击的长期资产。
+3. 业务发展应由玩家实际交易、客户关系、供应链与行动方式逐渐形成；不要因 Crew Type 自动限制或自动授予永久业务。
+4. 夺取 Claim 的 Score 应准备控制者、利益、位置、资产用途和潜在反击，而不是只把 Claim 名称翻译成一场潜入。
+5. 新资产必须在后续游戏中产生可感知的行动优势、机会或维护问题；否则它只是纸面数值。
+6. Crew 的关系网络既包括外部派系，也包括内部 Gang、联系人和共同事业；地盘与业务增长可能引发内部权力分配问题。
+7. 现有实战显示，业务身份、联盟和敌对关系可以在一场或数场 Score 中自然涌现；GM 应追踪已发生的承诺和利益变化，而不是提前规定 Crew 的未来路线。
+
+**来源**
+- Blades in the Dark｜The Crew：https://bladesinthedark.com/crew
+- Blades in the Dark｜The Faction Game：https://bladesinthedark.com/faction-game
+- Sean Nittner｜Doskvol Riots of 847 Playtest：https://seannittner.com/actual-play-doskvol-riots-of-847-playtest-5272017/
+- Sean Nittner｜This is OUR turf now!：https://seannittner.com/actual-play-this-is-our-turf-now-9172015/
+- Sean Nittner｜Functional Murder Fashion：https://seannittner.com/actual-play-functional-murder-fashion-682016/
