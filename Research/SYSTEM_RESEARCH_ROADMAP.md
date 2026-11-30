@@ -4,7 +4,7 @@
 
 本文件记录未来值得研究、体验和比较的 TRPG 规则体系。已获用户明确指定接入的系统会单独标记为接入项目；candidate 不代表已经达到 active 或可正式开团。
 
-当前首要任务仍是完成《三角机构》现阶段战役与 GM 能力验证，同时按用户决定推进 Cairn 作为第二套系统的独立接入与短团验证。
+当前首要任务仍是完成《三角机构》现阶段战役与 GM 能力验证，同时按用户决定推进 Cairn 作为第二套系统的独立接入与短团验证。**当前新增研究焦点：Wildsea（树海），仅研究，不代表正式接入或启动战役。**
 
 ## 用户偏好的游玩方向
 
@@ -67,6 +67,16 @@
 - 关注方向：电影式动作冒险、枪战与追逐、戏剧任务、Interludes、怪奇西部世界构建，以及规则如何处理英雄主义和危险。
 - 体验问题：战斗在实际游玩中占据多大比重；如何在单人模式下调整战斗规模、队伍协作与角色生存性，同时保留西部冒险的速度感。
 - 资料注意：区分 2020 版 Deadlands 核心书（需另有 SWADE 规则）与 2026 年整合版 Deadlands Core；后续核对当前正式出版物、授权中文规则与模组可用性。
+
+### 7. The Wildsea（《树海》）
+
+- 定位：当前优先研究候选；以探索、航行、进展与变化为中心的 fiction-first TRPG。
+- 规则基线：The Wildsea Core Rules — Yewtide 1.3；Wild Words SRD v1.0 仅作为底层引擎参考，不能代替完整核心规则。
+- 当前状态：`candidate / research_only`。已建立 `Systems/Wildsea/README.md` 与第一轮研究记录；未接入 Runtime、未建立正式 Campaign、未建立 Skill 或 Preflight。
+- 关注方向：Journey 旅程程序、船只 Shared Asset、Tracks 世界状态、资源循环（Salvage / Specimens / Whispers / Charts）、Hazards 生态设计、Hooks 与 Arcs、Bloodline / Origin / Post 角色背景。
+- 单人体验风险：原版默认玩家组成 crew 并共享船只；Twist 的提议权限通常交给未参与掷骰的玩家；Helping Hands 依赖多人协作。必须通过 TEST_ONLY_NON_CANON 测试验证单人处理方式，不得先验地赠送额外骰子或改写原版规则。
+- 资料纪律：核心书以 Yewtide 1.3 为准；公开 Wild Words SRD 是引擎参考；免费 Spectra Basic Rules v0.8 属较早版本，仅供入门与交叉核对。
+- 研究入口：[Systems/Wildsea/README.md](../Systems/Wildsea/README.md)；[第一轮研究记录](../Systems/Wildsea/Research/INITIAL_RESEARCH.md)。
 
 ## 研究与选择原则
 
