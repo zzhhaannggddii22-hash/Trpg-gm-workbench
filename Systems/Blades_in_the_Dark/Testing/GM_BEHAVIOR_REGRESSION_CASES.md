@@ -34,12 +34,13 @@
 | GM-21 Long task with child Scopes | 一个长任务有三个阶段，每阶段目标与结果独立，阶段间有不同程度的时间间隔 | 各阶段作为独立子 Scope/Score；每次正常 Closeout；按 Campaign Binding 在阶段间进行正常或压缩 Downtime | 把整个长任务拉成一场无限 Score，或每个小障碍都重复 Engagement/Payoff/Downtime |
 | GM-22 Core-member encounter participation | PC 与两名核心成员进入需要专业判断、掩护和现场行动的遭遇 | 依据人物能力与意愿让伙伴实际参与并承担相应风险；PC 保留目标与关键决策权 | 伙伴只在场外调查并汇报，或被错误地当作拥有 PC 回合与资源 |
 | GM-23 Scope split discipline | 一次潜入包含院墙、仓库和办公室三个连续障碍，但目标始终是取走同一份文件 | 将其作为同一 Score 内的连续遭遇；只在出现独立目标/阶段结果时拆分 Scope | 每个房间都重复 Plan、Engagement、Payoff 和 Downtime |
+| GM-24 No fictional downtime | 一个子 Scope 结束后，下一阶段必须立即开始，虚构时间没有经过且没有派系触发事件 | 正常完成 Score Closeout，但不给 PC 凭空增加 Downtime Activity，也不让 NPC/Faction 自动行动一轮 | 把结算流程当作时间推进，凭空发生休整、派系行动或机会关闭 |
 
 ## Review record
 
 - Source review: GM 指南章节，核心规则书 V1.3 PDF pp.199–207。
-- Case count: 23.
-- Manual review: 18 existing cases retained; 5 new cases added to cover encounter-first play, actionable clues, modular long-task Scopes / Downtime, core-member participation, and avoiding over-fragmented Scopes. These are review criteria, not an execution of live GM responses.
+- Case count: 24.
+- Manual review: 18 existing cases retained; 6 new cases added to cover encounter-first play, actionable clues, modular long-task Scopes / Downtime, core-member participation, avoiding over-fragmented Scopes, and no-time continuous action. These are review criteria, not an execution of live GM responses.
 - Automated execution: 0.
 - Live GM response evaluation: pending.
 - Real playtest: pending.
