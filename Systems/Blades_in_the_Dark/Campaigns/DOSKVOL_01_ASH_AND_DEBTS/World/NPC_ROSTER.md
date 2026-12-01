@@ -2,13 +2,13 @@
 
 > 本文件是本战役具名 NPC 的快速检索入口。长期人物卡放在 `CHARACTERS/`；场景路人不必建档。重要 NPC 的外在表演与反同质化规范见 [NPC_PERFORMANCE_RUNTIME.md](./NPC_PERFORMANCE_RUNTIME.md)。
 
-## 当前长期人物与候选成员
+## 当前长期人物｜北针事务所 L3 创始成员
 
 | 人物 | 层级 / 状态 | 角色定位 | 人物卡 |
 |---|---|---|---|
-| 薇拉（姓氏未定） | L3 候选 / 合作试用 | 近身护卫、现场观察、护送与控制威胁 | [VERA.md](../CHARACTERS/VERA.md) |
-| 罗文·赛尔 | 核心成员候选 / 本次试合作 | 商业交涉、人脉、谈判与现场沟通；不承担正面战斗 | [ROWAN_SAYE.md](../CHARACTERS/ROWAN_SAYE.md) |
-| 莉莎·芬 | L3 候选 / 待合作试用 | 远距离精准射击、火力压制、武装突破与现场火力支援 | [LYSA_FENN.md](../CHARACTERS/LYSA_FENN.md) |
+| 薇拉（姓氏未定） | L3 创始成员 / ACTIVE | 近身护卫、现场观察、护送与控制威胁 | [VERA.md](../CHARACTERS/VERA.md) |
+| 罗文·赛尔 | L3 创始成员 / ACTIVE | 商业交涉、经营、客户关系与现场沟通；不承担正面战斗 | [ROWAN_SAYE.md](../CHARACTERS/ROWAN_SAYE.md) |
+| 莉莎·芬 | L3 创始成员 / ACTIVE | 装备维护、远距离精准射击、火力压制与行动准备 | [LYSA_FENN.md](../CHARACTERS/LYSA_FENN.md) |
 
 ## 当前委托相关人物
 
