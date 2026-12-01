@@ -47,13 +47,13 @@ Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin�
 
 ## 4. Lair｜巢穴
 
-**推荐地点：Crow's Foot（乌鸦区）。**
+**推荐地点：乌鸦区外侧，或紧邻乌鸦区的平民／工人居住区。**
 
-推荐设定为一处改造过的旧马车房／货运院落：临街部分保留普通运输与器材存放业务，后院有可供人员集合和简单训练的空地，内部房间作为办公室、装备间和行动简报空间。入口不显眼，但并非神秘地下迷宫；它需要能让客户、雇员和承包人员正常进出。
+据点仍推荐为一处改造过的旧马车房／货运院落：临街部分保留普通运输与器材存放业务，后院有可供人员集合和简单训练的空地，内部房间作为办公室、装备间和行动简报空间。它应当方便客户、雇员和承包人员正常进出，同时避免把事务所直接放在乌鸦帮的核心地盘里。
 
-- 推荐 Lair 状态：已租用并投入使用，但尚未升级为 Secure Lair。
-- 推荐位置：乌鸦区靠近主要街道、便于马车与人员出入的边缘街区；具体门牌、邻居和建筑前史留待游戏中落地。
-- **Secure Lair** 起始升级将为此处提供门锁、警报和陷阱等防护。
+- 推荐 Lair 状态：已租用并投入使用，尚未取得额外的安全巢穴升级。
+- 选址原则：靠近乌鸦区的外围交通节点，或位于相邻的平民／工人居住区；具体街区、门牌、邻居和建筑前史留待进一步确定。
+- 根据地位置与 Hunting Grounds 分开计算：事务所可以在乌鸦区经营，不代表巢穴也必须设在乌鸦区。
 - 该据点不是旧战役北针事务所的建筑或资产。
 
 ## 5. Hunting Grounds｜经营区域
@@ -63,8 +63,8 @@ Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin�
 选择乌鸦区，是因为它有密集的街头帮派、地下运输和武装冲突需求；私人安保承包商在这里既能找到客户，也会迅速卷入当地势力关系。
 
 - 推荐经营区域：乌鸦区一处靠近马车通道、仓储和街区边界的连续街区群。
-- 推荐局部控制派系：**The Crows（乌鸦帮）**。
-- 推荐建团选择：支付 **1 Coin**，取得在该区域活动的空间；不额外改变 The Crows 的 Faction Status。
+- 局部控制派系：**The Crows（乌鸦帮）**。
+- 用户指定该派系初始关系为 **0（中立）**。支付 1 Coin 取得 Hunting Grounds 活动空间，不额外改变 The Crows 的 Faction Status。
 - 起始 Crew Coin 因此由 2 降为 1。
 - 此处为 Crew 的经营领域，不代表 Crew 已拥有 Turf 或任何 Claim。
 
@@ -85,19 +85,21 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 | Training: Prowess（体魄训练） | 勇士预设 | 对应 Downtime Training 时，Prowess XP 训练收益提高 | 起始预设 |
 | Cohort: Gang / Thugs（暴徒帮派） | 勇士预设 | Crew 拥有一队组织级暴徒 | 起始预设 |
 | Bravos Rigging（勇士装备改装） | 推荐自选 | 武器与护甲类装备获得免费 Load | 推荐自选 |
-| Secure Lair（安全巢穴） | 推荐自选 | 巢穴具备门锁、警报与陷阱等防护 | 推荐自选 |
+| Elite Thugs（精英暴徒） | 推荐自选 | 暴徒 Cohort 执行适用行动时获得 +1d | 推荐自选 |
 
 选择逻辑：
 - **勇士装备改装**适合长期承接武装护卫和危险委托，减少每次 Score 为基础武装装备付出的 Load。
-- **安全巢穴**让事务所拥有一个真正能存放装备、接待人员和抵御突袭的基地。
-- 没有选择 Elite Thugs：开局先保留一队普通质量的暴徒，避免组织一开始就显得过强；未来可通过升级成长。
+- **精英暴徒**让现有 Thugs Cohort 在执行适用行动时获得 +1d；它强化的是特定行动表现，不会把 Tier 0 的 Cohort Quality 或 Scale 直接提高。
+- 修正：**Secure Lair 不属于本次勇士 Crew 专属起始自选升级列表**，不再计入四项起始升级。巢穴可以在 fiction 中有普通门锁和日常防护，但这不等同于取得该升级。
 
 ### 起始 Cohort｜暴徒帮派
 
 - 类型：Gang / Thugs。
-- 起始 Quality：Tier 0 + 1 = **Quality 1**。
-- 推荐 Edge：**Fearsome（令人畏惧）**。
-- 推荐 Flaw：**Principled（有原则）**。
+- 起始 Quality：按 Crew Tier 计算，Tier 0 为 **Quality 0**。
+- 起始 Scale：按 Crew Tier 计算，Tier 0 为 **Scale 0（约 1–2 人）**。
+- Edge：**Loyal（忠诚）**。
+- Flaw：**Principled（有原则）**。
+- 以上锋刃与崩口组合已由用户确认。
 - 定位：事务所的普通武装雇员／街区行动班底，负责站岗、护送、外围警戒、集体威慑和简单武力支援。
 - 这支 Cohort 与三名 PC-level 核心角色严格区分。它不是小狼女、融合骑士或玩家角色的替代卡，也不赋予三人额外行动。
 
@@ -107,29 +109,29 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 
 | 派系 | 推荐初始 Status | 来源与理由 |
 |---|---:|---|
-| The Crows（乌鸦帮） | **+2** | 升级帮助方 +1；Favorite Contact 友好派系 +1 |
-| Bluecoats（蓝衣卫） | **-3** | 升级受损方 -2；Favorite Contact 敌对派系 -1 |
+| The Crows（乌鸦帮） | **0** | 用户指定保持中立；Hunting Grounds 支付 1 Coin 取得活动空间，不产生 Status 变化 |
+| Bluecoats（蓝衣卫） | **-1** | 用户指定最低为 –1；由 Favorite Contact 敌对关系产生 –1，不再叠加升级受损关系 |
 | 其他派系 | 0 | 暂不建立额外关系 |
 
 Faction Status 的建团来源记录：
 - Hunting Grounds：支付 1 Coin 取得活动空间，不产生 Status 变化。
-- 两项额外升级的受益／受损派系：推荐由 The Crows 帮助取得装备改装与据点防护，Bluecoats 因此对该组织的扩张不满；按标准建团关系分别记 The Crows +1、Bluecoats -2。
-- Favorite Contact 的友好／敌对派系关系：见下一节，另行结算 The Crows +1、Bluecoats -1。
+- 两项额外升级的受益／受损派系：尚未指定。后续应另选其他合适派系，不使用 The Crows 或 Bluecoats，避免破坏用户指定的 0 / –1 初始关系。
+- Favorite Contact 的友好／敌对派系关系：见下一节。敌对派系选 Bluecoats，产生 –1；友好派系另行选择，不默认是 The Crows。
 - 上表显示各来源累计后的推荐最终值；若后续更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
 
 ## 9. Favorite Contact｜组织亲近联系人
 
-**推荐联系人：Garrin Pell（加林·佩尔）**，乌鸦区的马车路线掮客。
+**联系人类型：商业人士／商人（具体姓名待定）。**
 
-他能安排装甲马车绕过蓝衣卫检查点，熟悉街区通道、临时封锁和运输路线。说话快、消息灵通，做事有实际价值；但他会记录客户的目的地，在自己被逼到绝境时可能把路线情报卖给竞争帮派。
+推荐方向是一位经营稳定贸易或批发业务的商人，例如拥有仓储、货运和多家固定客户的本地商行老板。他能为事务所带来护卫、仓储看守、货物纠纷处理和商业客户引荐，也熟悉供应商、债务关系与货物流向。双方关系以长期互利的生意往来为基础，而不是私人交情。
+
+其商业立场应有自身利益：他可能压价、隐瞒货物真实价值，或在事务所与其商业伙伴发生冲突时优先保护自己的生意。具体姓名、商行规模和经营领域待后续定稿。
 
 推荐关系：
-- 友好派系：**The Crows +1**。
+- 友好派系：待选，不默认是 The Crows。
 - 敌对派系：**Bluecoats -1**。
 - 采用普通关注程度，不额外把关系扩大为 +2 / -2。
 - 这是 Crew 与联系人之间的组织关系，不代表三名 PC 中任何一人已经与他建立私人友谊。
-
-联系人来自本 Campaign 可用的 Doskvol 扩展素材；如果后续希望完全采用核心规则书 NPC，也可替换。
 
 ## 10. 建团派系关系结算草案
 
@@ -137,18 +139,18 @@ Faction Status 的建团来源记录：
 
 | 来源 | 派系 | Status 变化 |
 |---|---|---:|
-| 两项自选升级的帮助方 | The Crows | +1 |
-| 两项自选升级的受损方 | Bluecoats | -2 |
-| Favorite Contact 友好派系 | The Crows | +1 |
+| 两项自选升级的帮助方 | 待选其他派系 | +1 |
+| 两项自选升级的受损方 | 待选其他派系 | -2 |
+| Favorite Contact 友好派系 | 待选 | +1 |
 | Favorite Contact 敌对派系 | Bluecoats | -1 |
 | Hunting Grounds 活动空间 | The Crows | 0（支付 1 Coin） |
 
-**推荐结算目标：**
-- The Crows：**+2**
-- Bluecoats：**-3**
-- 其他派系：0
+**用户指定的结算目标：**
+- The Crows：**0**
+- Bluecoats：**-1**
+- 其他派系：暂时保持 0，除非建团关系来源另有明确选择。
 
-推荐不额外花 1 Coin 把升级帮助方提高至 +2，也不额外花 1 Coin 缓和受损派系关系；起始资金留存为 1 Coin（已支付 Hunting Grounds 活动空间后）。
+为满足这两个关系目标，升级帮助方、升级受损方与联系人友好派系需要另行安排，不能再把 The Crows 或 Bluecoats 作为额外升级关系来源。起始资金仍按支付 1 Coin 取得 Hunting Grounds 活动空间后留存 1 Coin 记录。
 
 ## 11. 起始 Claims 与后续路线
 
@@ -172,13 +174,13 @@ Crew XP Trigger（勇士）：
 以下均为 GM 推荐，当前不视为用户已逐项确认：
 - Crew Name：灰栅事务所（Greybar Company）。
 - Reputation：Professional。
-- Lair：Crow's Foot 的旧马车房／货运院落。
+- Lair：乌鸦区外侧，或紧邻乌鸦区的平民／工人居住区；旧马车房／货运院落的概念保留。
 - Hunting Grounds：Crow's Foot 的 3–4 个相邻街区；The Crows 为局部控制方；支付 1 Coin 取得活动空间。
 - Preferred Operation：Battle。
-- 自选升级：Bravos Rigging、Secure Lair。
-- Cohort Edge / Flaw：Fearsome / Principled。
-- Favorite Contact：Garrin Pell；友好 The Crows、敌对 Bluecoats。
-- 推荐建团最终派系关系：The Crows +2、Bluecoats -3。
+- 自选升级推荐：Bravos Rigging、Elite Thugs（第二项仍可调整）。
+- Cohort Edge / Flaw：Loyal / Principled（用户已确认）。
+- Favorite Contact：商业人士／商人；姓名与友好派系待定，敌对 Bluecoats。
+- 建团最终派系关系：The Crows 0、Bluecoats –1（用户已指定）。
 - 发展路线：Barracks → Infirmary → Informants → Bluecoat Intimidation。
 
 ---
