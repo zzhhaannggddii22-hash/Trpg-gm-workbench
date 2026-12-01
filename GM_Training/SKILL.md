@@ -263,8 +263,8 @@ Module 结团时，基于多个 Session 的具体片段区分现象、根因和�
 
 现场以玩家当前行动为中心装配所需资料，而不是把所有 Skill、规则和历史资料逐轮全部加载。新对话/新 Session 的装配由 Preflight 负责；活动对话按 Runtime 风险路由和实际依赖按需回查。
 
-- 黄色/红色、恢复、冲突和重要状态变化，按 [Runtime §14.20](./07_RUNTIME_CONTROL_PROTOCOL.md#1420-context-assembly-and-trace) 识别 REQUIRED / CONDITIONAL / SUPPORTING 依赖，并区分检索、读取和核验状态。
-- 同一玩家行动的补充读取和重试沿用 Context ID；复合行动使用父 Context 与子行动，不把同一意图拆成无关上下文。
+- 黄色/红色、恢复、冲突和重要状态变化，按 [Runtime §14.20](./07_RUNTIME_CONTROL_PROTOCOL.md#1420-context-assembly-and-trace) 核验真正影响裁定的依赖，区分定位、读取和核验。按 §14.20.11 判定是否需要结构化追溯。
+- 已有 Context ID 时，补充读取和重试沿用原 ID。复合行动按实际依赖和顺序逐项裁定；需要结构化追溯时使用父 Context 与子行动。
 - READY / READY_WITH_LIMITS / BLOCKED 只描述当前行动范围；只冻结依赖缺口的子行动，不冻结有独立依据的安全互动。
 - 跨会话恢复只接受有效 Runtime、Session/Event Log 与实际呈现锚点支持的内容；其他 Chat、模型记忆和旧摘要只能帮助定位，不能直接变成玩家/NPC 知识或当前调查成果。按 [Runtime §13.1.1](./07_RUNTIME_CONTROL_PROTOCOL.md#1311-跨会话信息恢复与来源准入边界p0) 核验。
 - 当前场景已建立但 NPC Knowledge 不完整时，按 [Runtime §14.20.13](./07_RUNTIME_CONTROL_PROTOCOL.md#142013-场景连续性与认知依赖分离p0p1) 将限制作用于相关事实断言/子行动；不得因单项证言资料缺失而停止普通互动，也不得即兴补造关键经历。
