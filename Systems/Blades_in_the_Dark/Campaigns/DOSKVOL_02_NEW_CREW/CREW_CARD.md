@@ -3,7 +3,7 @@
 > Campaign: `DOSKVOL_02_NEW_CREW`  
 > System: 《暗夜刀锋》V1.3 + 本 Campaign 已采纳的 Deep Cuts 规则  
 > 状态：PREPARATION / NOT_STARTED  
-> 本卡记录开局 Crew 机械状态。未标记为已确认的推荐字段仍可调整；本卡不启动游戏内时间。
+> 本卡记录当前采用的开局 Crew 机械基线。玩家保留的两项自选升级派系来源另行处理；具体据点门牌及每次 Score 的 Loadout 按需确定。本卡不启动游戏内时间。
 
 ## 身份
 
