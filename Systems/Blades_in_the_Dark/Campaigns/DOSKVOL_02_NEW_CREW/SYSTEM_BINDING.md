@@ -2,7 +2,7 @@
 
 ```yaml
 campaign_id: bitd_doskvol_02_new_crew
-campaign_name: "暗夜刀锋：新 Crew 战役（暂定名）"
+campaign_name: "暗夜刀锋：灰栅事务所战役"
 system_id: blades_in_the_dark
 system_entry: Systems/Blades_in_the_Dark/README.md
 system_display_name: "Blades in the Dark / 暗夜刀锋"
@@ -37,15 +37,33 @@ players:
   total_pc_level_characters: 3
 crew:
   exists_at_opening: true
-  type: null
-  name: null
-  tier: null
-  hold: null
-  lair: null
-  hunting_grounds: null
+  type: "Bravos"
+  name: "灰栅事务所（Greybar Company）"
+  tier: 0
+  hold: "Strong"
+  lair: "乌鸦区外侧或邻近平民/工人居住区的改造旧马车房/货运院落"
+  hunting_grounds: "Crow's Foot（乌鸦区，约3–4个相邻街区）"
   claims: []
-  upgrades: []
-  special_abilities: []
+  upgrades:
+    - "Training: Prowess"
+    - "Cohort: Gang/Thugs"
+    - "Bravos Rigging"
+    - "Secure Lair"
+  special_abilities:
+    - "Forged in the Fire"
+  opening_resources:
+    rep: 0
+    turf: 0
+    crew_xp: "0/8"
+    coin: 1
+    vault_capacity: 4
+    heat: 0
+    wanted_level: 0
+  faction_status:
+    The_Crows: 0
+    Bluecoats: -1
+    Lampblacks: 1
+    upgrade_beneficiary_and_harmed_factions: "玩家保留，尚未指定"
 runtime:
   phase: NOT_STARTED
   current_score_id: null
