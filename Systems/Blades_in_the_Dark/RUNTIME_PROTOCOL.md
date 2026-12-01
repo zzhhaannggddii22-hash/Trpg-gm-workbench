@@ -207,7 +207,7 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 2. **Heat**：确定基础曝光与修正项；写入 Crew Heat。
 3. **Wanted Level**：Heat 达 9 时提升 Wanted，并清除/结转 Heat。
 4. **Entanglements**：按 Heat/Wanted 查表掷骰，并确定事件如何落到世界。
-5. **Downtime**：PC 进入活动选择。按 V1.3 核心规则书基准：普通 Armor / Heavy Armor 在下一次 Score 选择 Load 时恢复；Playbook Special Armor 按能力文本在 Downtime 开始时恢复。不得把两种恢复时点混为一谈，详见 [R-005](./Rule_Reference/RULE_ISSUES.md#r-005resistance-与-armor-的时序)。
+5. **Downtime**：按 Campaign Binding 决定本次活动窗口是完整、压缩还是因局势连续而暂不开放活动；不得由 GM 临时改变预算。按 V1.3 核心规则书基准：普通 Armor / Heavy Armor 在下一次 Score 选择 Load 时恢复；Playbook Special Armor 按能力文本在 Downtime 开始时恢复。不得把两种恢复时点混为一谈，详见 [R-005](./Rule_Reference/RULE_ISSUES.md#r-005resistance-与-armor-的时序)。
 6. **NPC/Faction Downtime**：推动当前相关派系的计划和项目钟，选择合理的 1–2 个行动。
 7. 保存新的 Crew、PC、Faction、Clock 与 Score history 状态。
 
