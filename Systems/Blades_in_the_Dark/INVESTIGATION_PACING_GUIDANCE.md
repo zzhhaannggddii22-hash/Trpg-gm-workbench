@@ -112,6 +112,21 @@ Downtime 是行动循环的重要组成部分，不应被长任务标签自动�
 
 不设固定调查/行动百分比，也不要求每个 Score 都出现战斗。根据实际体验主动控制调查篇幅和行动密度。
 
+## 9. 规则依据与适配边界
+
+本偏好来自玩家明确的体验目标，并以本系统现有规则结构作为实现基础：
+
+- [CORE_RULES_RUNTIME.md §6｜Score、计划与 Engagement](./Rule_Reference/CORE_RULES_RUNTIME.md)：Score 可以短至几个行动；Plan + Detail 足以开始；Engagement 后切入第一个重要障碍；Score 在目标完成、失败或放弃时收束。
+- [CORE_RULES_RUNTIME.md §5｜Gather Information](./Rule_Reference/CORE_RULES_RUNTIME.md)：常识直接回答；危险的信息获取使用行动程序；无直接危险的不确定信息使用 Fortune Roll；复杂积累可使用 Long-Term Project。
+- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：Opportunity Seed 与玩家选定后的 Score Scope 分离；Scope 以局势和行动者为基础；跨 Score 连续性来自后果，不来自预写章节树。
+- [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play、Score、Score Closeout 与 Downtime 的阶段运行，以及多 Scope 长任务的状态衔接。
+- 《灰烬与欠账》额外采用 [DEEP_CUTS_V1_RUNTIME.md §1.10–1.11](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)：信息先交付角色本来能知道的内容，再根据具体方法处理进一步获取；协作的价值在于改变谁面对什么威胁。该模块只适用于当前 Campaign 的已启用范围。
+
+**官方规则与玩家偏好的区别：**
+- 短 Score、Plan + Detail、Engagement、Gather Information 和 Downtime 属于系统规则结构。
+- “行动遭遇优先、调查为辅、长任务可拆成子 Scope”是本桌的主持与组织偏好，不是官方强制玩法。
+- “压缩为一项 Downtime Activity”是《灰烬与欠账》明确批准的 Campaign-level 桌面适配，不是核心 V1.3 或 Deep Cuts 的通用规则。
+
 ## 9. 与其他规则的关系
 
 本偏好只影响《暗夜刀锋》Campaign 的备团取舍、信息交付和场景节奏，不修改 Blades in the Dark 的 Gather Information、Score、Downtime 或其他规则。涉及短时 Downtime 的压缩适配，只在明确启用该适配的 Campaign 中生效；不自动适用于 Triangle Agency、Daggerheart、Mothership、Wildsea 等其他系统。
