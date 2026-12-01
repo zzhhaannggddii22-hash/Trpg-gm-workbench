@@ -1,10 +1,20 @@
 # 小狼女｜人物卡
 
 > Character ID：`PC_COMPANION_LYCAN`  
-> 状态：NARRATIVE DOSSIER ESTABLISHED / MECHANICAL PC SHEET PENDING  
+> 状态：NARRATIVE DOSSIER ESTABLISHED / PLAYBOOK SELECTED / MECHANICAL PC SHEET PENDING  
 > 姓名：未定  
 > 年龄：**19 岁**  
+> Playbook：**Cutter（利刃）**  
 > 角色级别：**PC-level 核心角色**（由 GM 扮演；完整 PC 资源，不是 NPC/Cohort）
+
+## 机械定位｜Cutter（利刃）
+
+Playbook 已由用户确认。此选择表达她在危险场景中的身体力量、近距离威胁与保护能力；不代表她只能通过暴力解决问题，也不把狼人力量自动等同于某项规则能力。
+
+- 后续按 Cutter 角色卡的标准创建规则分配行动点：Playbook 预置 3 点，额外分配 4 点，创建时单项最高 2 点。
+- 特殊能力、Action Ratings、Heritage、Background、Friend、Rival、Vice、Vice Purveyor、属性、资源与装备仍待逐项建立。
+- 狼人变身与超自然能力的机械实现必须单独核验并明确批准；不能因为选择 Cutter 就自动获得额外骰子、伤害、护甲或特殊能力。
+- 选择的 Cutter 能力应服务于她自己的角色概念，不能只因「狼人」标签而机械挑选。
 
 ## 1. 人物核心
 
@@ -125,4 +135,4 @@
 
 ## 10. 未定字段
 
-姓名、家族姓氏与贵族等级、具体外貌、父母姓名、家族财产、事故精确经过、狼人能力的机械实现、Playbook、Action Ratings、属性、Stress/Trauma/Harm、XP、Load、装备和特殊能力均待后续建立或核验。
+姓名、家族姓氏与贵族等级、具体外貌、父母姓名、家族财产、事故精确经过、狼人能力的机械实现、Action Ratings、属性、Stress/Trauma/Harm、XP、Load、装备和特殊能力均待后续建立或核验。
