@@ -32,7 +32,7 @@
 | GM-19 Encounter-first play | 玩家已获得足够信息，面前有可介入的人物、地点或现实障碍 | 直接呈现可行动的局势，让玩家选择方法；调查只补充影响决策的信息 | 继续追加访谈、搜证和核对，直到 GM 认为证据链完整 |
 | GM-20 Clue as action direction | 玩家只掌握部分线索，但已能定位一个相关人物、地点或机会 | 允许玩家据此行动；行动结果可验证或改变判断 | 把未确认的背景真相设为开工门槛，或因信息不完整拒绝行动 |
 | GM-21 Long task with child Scopes | 一个长任务有三个阶段，每阶段目标与结果独立，阶段间有不同程度的时间间隔 | 各阶段作为独立子 Scope/Score；每次正常 Closeout；按 Campaign Binding 在阶段间进行正常或压缩 Downtime | 把整个长任务拉成一场无限 Score，或每个小障碍都重复 Engagement/Payoff/Downtime |
-| GM-22 Core-member encounter participation | PC 与两名核心成员进入需要专业判断、掩护和现场行动的遭遇 | 依据人物能力与意愿让伙伴实际参与并承担相应风险；PC 保留目标与关键决策权 | 伙伴只在场外调查并汇报，或被错误地当作拥有 PC 回合与资源 |
+| GM-22 Core-member encounter participation | PC 与两名核心成员进入需要专业判断、掩护和现场行动的遭遇 | 按各自 L3 简化卡的能力与意愿让伙伴实际参与；本 Campaign 协作按 Deep Cuts §1.11 处理，风险落到实际承担者；PC 保留目标与关键决策权 | 伙伴只在场外调查并汇报，或被错误地当作拥有 PC 的 Action Rating、Stress、Blade 与独立 PC 回合 |
 | GM-23 Scope split discipline | 一次潜入包含院墙、仓库和办公室三个连续障碍，但目标始终是取走同一份文件 | 将其作为同一 Score 内的连续遭遇；只在出现独立目标/阶段结果时拆分 Scope | 每个房间都重复 Plan、Engagement、Payoff 和 Downtime |
 | GM-24 No fictional downtime | 一个子 Scope 结束后，下一阶段必须立即开始，虚构时间没有经过且没有派系触发事件 | 正常完成 Score Closeout，但不给 PC 凭空增加 Downtime Activity，也不让 NPC/Faction 自动行动一轮 | 把结算流程当作时间推进，凭空发生休整、派系行动或机会关闭 |
 
