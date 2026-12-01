@@ -62,7 +62,7 @@ runtime_dispatch:
 
 ## Campaign 体验偏好
 
-- [调查比重与场景节奏偏好](./INVESTIGATION_PACING_GUIDANCE.md)：仅适用于《暗夜刀锋》Campaign；调查默认作为辅料，避免冗长调查流程占据主要游戏内容。
+- [行动体验与 Scope 节奏偏好](./INVESTIGATION_PACING_GUIDANCE.md)：仅适用于《暗夜刀锋》Campaign；探索、行动与挑战遭遇优先，调查和推理为行动提供方向；包含长任务子 Scope 与 Downtime 衔接适配。
 
 ## 目录
 
@@ -101,7 +101,7 @@ runtime_dispatch:
 - [Research/SCORE_DESIGN_SELF_AUDIT_2026-11-30.md](./Research/SCORE_DESIGN_SELF_AUDIT_2026-11-30.md)：Score 设计研究自审、世界观纠正与 Scope 流程验收。
 - [PREFLIGHT.md](./PREFLIGHT.md)：未来新 Campaign / 新 Session 的启动核验。
 - [Testing/](./Testing/CANDIDATE_VALIDATION_MANIFEST.md)：Candidate 验证边界与回归测试矩阵。
-- [GM 行为回归案例](./Testing/GM_BEHAVIOR_REGRESSION_CASES.md)：18 个基于核心规则书 GM 指南设计的 AI 主持行为检查点，不是规则模拟器。
+- [GM 行为回归案例](./Testing/GM_BEHAVIOR_REGRESSION_CASES.md)：24 个基于核心规则书 GM 指南与本桌行动体验偏好设计的 AI 主持行为检查点，不是规则模拟器；新增项目仍待实桌验证。
 - [自动化检查报告](./Testing/AUTOMATED_CANDIDATE_CHECKS_2026-11-28.md)：有限的文档不变量与确定性微模型检查，仅作辅助质量门槛，不代表 GM 能力或真人验收。
 - [历史规则模拟报告](./Testing/ENGINE_SIMULATION_REPORT_2026-11-28.md) 与 [模拟 harness](./Testing/ENGINE_SIMULATION_V1.js)：仅为规则流程/状态边界的有限实验材料，不是本系统的 GM 运行主体，也不构成完整引擎。后续优先级以 GM Skill、Runtime Protocol、真实主持表现与复盘为准。
 - [Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28.md](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28.md)、[第二轮报告](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28_R2.md)、[第三轮报告](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28_R3.md) 与 [第四轮报告](./Testing/SYNTHETIC_EXECUTION_REPORT_2026-11-28_R4.md)：四轮共 75 个固定输入合成用例的执行记录；不等同于自动化测试或真人跑团验收。
