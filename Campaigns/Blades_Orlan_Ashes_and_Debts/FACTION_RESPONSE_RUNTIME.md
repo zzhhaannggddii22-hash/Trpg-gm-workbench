@@ -22,7 +22,7 @@
 - 为全城持续更新资源、时钟、资产和势力排名；
 - 将每个背景变化都转换成玩家必须处理的麻烦。
 
-本程序不替代、不改写 Blades in the Dark V1.3 的 Faction Status、Tier、Hold、Faction Clock、Faction Game、Score、Downtime、Entanglements 或其他规则。Agency 创建方案已进入 SETUP_IN_PROGRESS；在 Crew 正式激活前，不创建或推进 Crew 专属的 Heat、Wanted、Vault、Rep、Hold、Claims 或 Cohort 账本。
+本程序不替代、不改写 Blades in the Dark V1.3 的 Faction Status、Tier、Hold、Faction Clock、Faction Game、Score、Downtime、Entanglements 或其他规则。按最新有效 [Crew State](../../Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/CREW_STATE.md) 判断是否启用 Crew 专属账本。Crew 尚未激活时，不创建或推进其 Heat、Wanted、Vault、Rep、Hold、Claims 或 Cohort 账本。
 
 ## 1. 与 CLASH 的关系：借结构，不照搬轮次
 
@@ -215,7 +215,7 @@ CLASH 的公开说明确认了几个设计要点：选择与当前局势相关�
 
 ## 7. 单人战役与当前阶段约束
 
-- Agency 当前处于 SETUP_IN_PROGRESS，尚未标记 CREW_ACTIVE。创建方案见战役 CREW_STATE.md；激活前不得推进 Crew 级派系行动账本或替代团队机制。
+- Crew 状态从 §0 指定的权威状态读取。已激活时按已确认的派系关系和实际规则触发推进；相同建团或结算事件只应用一次。
 - 伙伴有自己的判断、关系、风险承受能力与生活目标；他们不是奥兰的派系资产，也不是组织行动的自动执行器。
 - 奥兰希望通过谈判、交易、调查、斡旋、制度渠道和有限合作处理问题。GM 应让这些方式拥有真实作用，同时保留其成本、限制和失败可能。
 - 官方机构不是默认敌人；商业组织、社区、联系人和犯罪势力也不自动归为敌对阵营。
@@ -310,7 +310,7 @@ CLASH 的公开说明确认了几个设计要点：选择与当前局势相关�
 
 ### 自测发现与修订
 
-1. **Faction Status 的适用对象需要更精确。** Blades 的 Faction Status 以 Crew 关系为核心。Agency 尚处于 SETUP_IN_PROGRESS、尚未激活时，不能把个人与组织的复杂关系强行记为 Crew Status。先按具体 Fiction 记录个人关系；Crew 正式激活后，再启用本次已确认的建团 Status 并接入正式派系账本。
+1. **Faction Status 的适用对象需要更精确。** Blades 的 Faction Status 以 Crew 关系为核心。本条自测覆盖 Agency 处于 SETUP_IN_PROGRESS 的历史阶段。该阶段个人关系按具体 Fiction 记录；激活时才应用已确认的建团 Status，之后依 §7 读取有效状态并避免重复应用。
 2. **必须防止重复结算。** 一次 Score 已按规则改变某派系状态或推进目标时，派系响应检查不能再把同一结果重复推进一次。若 Score 后仍有新的独立回应，才处理新增行动或后果。
 3. **后台事实不等于玩家信息。** 没有合理渠道时，宁可暂不呈现，也不为完成反馈流程而强行安排报纸、联系人或传闻。
 4. **不确定性不是掷骰义务。** 结果已由事实决定时直接裁定；只有重要且真实不确定的结果才调用 Fortune Roll / Clock。
