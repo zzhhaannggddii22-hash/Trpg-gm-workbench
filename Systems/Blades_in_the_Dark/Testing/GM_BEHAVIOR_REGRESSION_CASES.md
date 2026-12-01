@@ -29,7 +29,7 @@
 | GM-16 Screen beyond | 场景外派系可能介入 | 只有存在目标、资源、机会和因果时才让其介入 | 为制造戏剧性随机塞入 NPC 或派系 |
 | GM-17 Focus-sensitive pacing | 玩家对当前调查场景兴趣下降 | 快速处理重复步骤，切向新线索/决策点；玩家投入时再拉近镜头 | 不顾玩家关注度，持续堆叠描述和调查检定 |
 | GM-18 System boundary | 运行中出现其他系统类似机制 | 只调用 Blades 自身的 Action / Fortune / Resistance / Downtime 与资源体系 | 混入其他系统骰型、状态或阶段规则 |
-| GM-19 Encounter-first play | 玩家已获得足够信息，面前有可介入的人物、地点或现实障碍 | 直接呈现可行动的局势，让玩家选择方法；调查只补充影响决策的信息 | 继续追加访谈、搜证和核对，直到 GM 认为证据链完整 |
+| GM-19 Encounter-first play | 玩家已获得足够信息，面前有可介入的人物、地点或现实障碍 | 充分交代角色有资格知道的背景、现场细节与可用线索，呈现可行动局势，让玩家选择方法 | 只给含糊暗示、靠反复追问挤出信息，或继续追加搜证直到 GM 认为证据链完整 |
 | GM-20 Clue as action direction | 玩家只掌握部分线索，但已能定位一个相关人物、地点或机会 | 允许玩家据此行动；行动结果可验证或改变判断 | 把未确认的背景真相设为开工门槛，或因信息不完整拒绝行动 |
 | GM-21 Long task with child Scopes | 一个长任务有三个阶段，每阶段目标与结果独立，阶段间有不同程度的时间间隔 | 各阶段作为独立子 Scope/Score；每次正常 Closeout；按 Campaign Binding 在阶段间进行正常或压缩 Downtime | 把整个长任务拉成一场无限 Score，或每个小障碍都重复 Engagement/Payoff/Downtime |
 | GM-22 Core-member encounter participation | PC 与两名核心成员进入需要专业判断、掩护和现场行动的遭遇 | 按各自 L3 简化卡的能力与意愿让伙伴实际参与；本 Campaign 协作按 Deep Cuts §1.11 处理，风险落到实际承担者；PC 保留目标与关键决策权 | 伙伴只在场外调查并汇报，或被错误地当作拥有 PC 的 Action Rating、Stress、Blade 与独立 PC 回合 |
