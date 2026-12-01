@@ -178,7 +178,7 @@ Playbook 已由用户确认。这个选择突出他作为读书多、熟悉制�
 - Stress：0 / 9；Trauma：无。
 - Harm：无。
 - XP：0（尚未经历本战役的 XP 结算）。
-- Load：按本 Campaign 采用的 Deep Cuts 规则，显眼 6 / 谨慎 4；融合盔甲固定占用 2 Load，计入每次 Score 的负载。其余装备仍按 Score 前选择。
+- Load：按本 Campaign 采用的 Deep Cuts 规则，显眼 6 / 谨慎 4；5 格显眼、7 格拖累、最大 9。融合盔甲固定占用 2 Load，计入每次 Score 的负载。其余装备仍按 Score 前选择。
 - Armor：融合盔甲始终提供普通护甲（Standard Armor）对应的护甲使用格；不自动拥有重型护甲（Heavy Armor）或特殊护甲（Special Armor）使用格。
 - 装备：保留 Spider 标准物品选项，具体携带随 Score 决定；融合盔甲是身体的一部分，不视为可穿脱装备，也不自动提供护甲数值。
 
