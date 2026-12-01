@@ -360,7 +360,7 @@
 - Agency：CREW_ACTIVE。选项为 Agency / Investigation / Professional / Charhollow / No Traces / Insight Training / Documents Quality / Public Office / Client Registry / 洛克 Favorite Contact。
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 局部控制。此为已确认选址，不是 Nightmarket。
 - 派系 Status 创建方案：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
-- 建团预算：起始 2 Coin，已选择激活时支付 Cyphers 2 Coin，结算后余额 0；Vault 容量 4。未激活 Crew 账本。
+- 建团预算记录：起始 2 Coin，方案为支付 Cyphers 2 Coin，预算余额 0；Vault 容量 4。当前激活和组织资产见 [Crew 状态](./CREW_STATE.md)。
 - 维斯珀调查已关闭，后续净收益 3.6 Coin，四人各分 0.9；奥兰个人 Coin 3.7、Stress 0/9、Playbook XP 6/8。
 - XP 的 +2 新增来源明细未恢复；保留余额，待补证，不猜测触发。
 
@@ -370,7 +370,7 @@
 - Hunting Grounds：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；由 Cyphers 局部控制。此为此前已确认的选址，不是 Nightmarket。
 - Agency 已正式激活；Crew XP Trigger 已锁定，Crew 级运行账本已启用。
 - Crew 初始账本：Tier 0、Hold Strong、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort。
-- Crew Coin 预算：起始 2 Coin；已选择在激活时支付 2 Coin 给 Cyphers，结算后余额 0；Vault 容量 4。Crew 尚未激活，奥兰个人 Coin 3.7 独立不变。
+- 建团预算记录：起始 2 Coin，计划向 Cyphers 支付 2 Coin，预算余额 0；Vault 容量 4。当前 Crew 与奥兰个人资产分账，沿各自权威记录取值。
 - Crew Type、升级、能力、Favorite Contact、派系 Status 与 XP Trigger 见 CREW_STATE.md 与 Operations/AGENCY_CREW_TYPE.md。
 
 
