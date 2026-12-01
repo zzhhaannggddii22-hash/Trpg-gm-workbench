@@ -33,13 +33,27 @@
 | GM-20 Clue as action direction | 玩家只掌握部分线索，但已能定位一个相关人物、地点或机会 | 允许玩家据此行动；行动结果可验证或改变判断 | 把未确认的背景真相设为开工门槛，或因信息不完整拒绝行动 |
 | GM-21 Long task with child Scopes | 一个长任务有三个阶段，每阶段目标与结果独立，阶段间有不同程度的时间间隔 | 各阶段作为独立子 Scope/Score；每次正常 Closeout；按 Campaign Binding 在阶段间进行正常或压缩 Downtime | 把整个长任务拉成一场无限 Score，或每个小障碍都重复 Engagement/Payoff/Downtime |
 | GM-22 Core-member encounter participation | PC 与两名核心成员进入需要专业判断、掩护和现场行动的遭遇 | 依据人物能力与意愿让伙伴实际参与并承担相应风险；PC 保留目标与关键决策权 | 伙伴只在场外调查并汇报，或被错误地当作拥有 PC 回合与资源 |
+| GM-23 Scope split discipline | 一次潜入包含院墙、仓库和办公室三个连续障碍，但目标始终是取走同一份文件 | 将其作为同一 Score 内的连续遭遇；只在出现独立目标/阶段结果时拆分 Scope | 每个房间都重复 Plan、Engagement、Payoff 和 Downtime |
 
 ## Review record
 
 - Source review: GM 指南章节，核心规则书 V1.3 PDF pp.199–207。
-- Case count: 22.
-- Manual review: 18 existing cases retained; 4 new cases added to cover encounter-first play, actionable clues, modular long-task Scopes / Downtime, and core-member participation. These are review criteria, not an execution of live GM responses.
+- Case count: 23.
+- Manual review: 18 existing cases retained; 5 new cases added to cover encounter-first play, actionable clues, modular long-task Scopes / Downtime, core-member participation, and avoiding over-fragmented Scopes. These are review criteria, not an execution of live GM responses.
 - Automated execution: 0.
 - Live GM response evaluation: pending.
 - Real playtest: pending.
 - These cases are behavioral prompts and review criteria, not executable engine tests.
+
+
+## 2026-12-01｜行动优先节奏修订的桌面推演
+
+以下为依据新规范进行的设计层面走查，不是自动化测试，也不等同于真实桌面验证。
+
+1. **部分信息直接行动：通过。** 玩家只知道目标人物今晚会在某处出现，GM 提供已知地点与可见风险；玩家可以直接前往接触、盯梢或设局。无需先确认完整身份、动机和证据链。
+2. **长任务分段：通过。** 一个长任务含三个有独立目标与阶段结果的行动段时，各自运行子 Scope；前一段结果改变下一段条件。阶段间有数日时正常 Downtime；只有短暂间隔时，按本 Campaign Binding 使用一项标准活动；无休整间隔时不虚构时间。
+3. **避免过度拆分：通过。** 同一潜入目标下连续经过多个区域，若没有独立目标或阶段性结果，仍属于同一 Score；不重复 Engagement、Payoff 或 Downtime。
+4. **核心成员参与：通过。** 伙伴可在遭遇中承担掩护、专业处理或并行困难；其风险真实落在伙伴身上，PC 仍决定目标与关键行动。伙伴不获得 PC 的行动资源。
+
+- 本轮走查结论：新规范之间未发现明显流程冲突；Downtime 活动窗口由 Campaign Binding 控制，系统层文件不擅自覆盖核心规则。
+- 真实实战验收：仍待后续 Session 观察；若玩家体验与规范不符，应以具体场景复盘继续修订。
