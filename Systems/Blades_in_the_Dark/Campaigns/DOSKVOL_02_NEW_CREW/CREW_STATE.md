@@ -31,9 +31,17 @@
 - Crew Name；
 - Tier、Hold、Rep、Turf；
 - Lair 与 Hunting Grounds；
-- 起始 Upgrades、Special Ability 与 Claims（Crew Type 已定，能力仍待选择）；
+- 起始 Upgrades 与 Claims；
 - Crew Coin、Vault、Heat、Wanted Level；
 - 起始派系 Status 与联系人；
 - 组织财务、决策和成员分工约定。
 
 在玩家参与建团选择前，不自行锁定上述机械或组织事实。
+
+## 4. 已确认的 Crew Special Ability
+
+- **烈火淬炼（Forged in the Fire）**：已由用户选定，作为勇士 Crew 的起始特殊能力记录。
+- 核心规则效果：Crew 全体 PC 的 Resistance Roll 获得 +1d。
+- 本 Campaign 采用 Deep Cuts Threat Dice 行动系统。按本 Campaign 的规则映射，原 Resistance Roll 的 +1d 效果转为对应抵抗时的 Push Yourself +1d；保留该能力原本的适用范围与触发条件。实际运行时不得把它误用为所有行动骰 +1d，也不得额外叠加原版 Resistance Roll。
+- 作用范围覆盖三名 PC-level Crew 成员，包括玩家角色、小狼女与融合骑士；不因 GM-run 身份而排除。
+- 其他 Crew 数值、升级、据点、地盘和 Claims 仍待建团。
