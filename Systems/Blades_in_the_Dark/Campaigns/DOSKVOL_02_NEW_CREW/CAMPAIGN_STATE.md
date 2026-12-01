@@ -41,7 +41,7 @@
 ## 5. Crew 与游戏状态
 
 - Crew 在战役开场时已经成立（Crew-first）。
-- Crew 名称、类型、Tier、Hold、据点、地盘、Claims、Upgrades、Coin、派系关系与组织制度尚待建团环节确定。
+- Crew 类型已确认：**勇士（Bravos）**。Crew 名称、Tier、Hold、据点、地盘、Claims、Upgrades、Crew Special Ability、Coin、派系关系与组织制度仍待建团环节确定。
 - 当前没有进行中的 Score，没有已接受委托，没有活动时钟，也没有已确认的派系行动。
 - 不因 Campaign 已建立就自动开始游戏。
 
