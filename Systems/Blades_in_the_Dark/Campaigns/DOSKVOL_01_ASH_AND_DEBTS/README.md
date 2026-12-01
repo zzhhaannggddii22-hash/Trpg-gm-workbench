@@ -10,6 +10,7 @@
 
 ## 当前权威入口
 
+- **系统运行协议与检定前置快路径：** [RUNTIME_PROTOCOL.md](../../RUNTIME_PROTOCOL.md) §13.1；本战役规则覆盖见其 §14 与 [DEEP_CUTS_V1_RUNTIME.md](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。
 - **Campaign State：** [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)
 - **最新 Session Log：** [SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](./Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)
 - **维斯珀调查事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)（案件已关闭，未知事实保留但不再主动追查）
