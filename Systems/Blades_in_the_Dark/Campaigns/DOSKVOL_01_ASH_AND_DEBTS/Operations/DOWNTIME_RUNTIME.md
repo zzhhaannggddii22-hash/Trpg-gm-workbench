@@ -32,8 +32,10 @@
 
 ### PC 活动预算
 
-- 通常每名 PC 每轮有 **2 项正式 Downtime Activities**。
-- Crew 处于 War 时通常降为 1 项，除非 Crew Ability 明确覆盖。
+- 正常 Downtime 窗口：每名 PC 通常有 **2 项正式 Downtime Activities**。
+- 若两个独立子 Scope 之间时间有限、但存在可用休整窗口，按 Campaign Binding 的压缩适配，每名 PC 有 **1 项正式 Downtime Activity**；这不是 War，也不改变活动本身的规则。
+- 若虚构时间确实没有经过、下一阶段必须立即发生，则不凭空授予 Downtime Activity；仍完成 Score Closeout，玩家可在之后真正出现的 Downtime 窗口再处理活动。未使用活动不累积、不兑换。
+- Crew 处于 War 时通常降为 1 项，除非 Crew Ability 明确覆盖；War 与压缩 Downtime 是不同原因，不重复叠加扣减。
 - 每购买 1 项额外活动，支付 **1 Coin 或 1 Rep**。
 - 朋友/联系人对某项活动提供实质帮助时，该活动骰池 **+1d**；不是只因“认识某人”就自动加骰。
 - Downtime Roll 后，可按规则每花 **1 Coin 提升一个结果等级**。先展示原始骰面与原始结果，再结算玩家选择花费的 Coin。
@@ -190,6 +192,8 @@
 ## 11. NPC / Faction 世界推进
 
 - Downtime 是世界人物与派系行动的时间窗口，但不是全城模拟。
+- 只有实际经过的虚构时间、存在行动机会且符合既有因果时，才处理本轮世界行动；Score Closeout 本身不自动让时间前进。
+- 若本次子 Scope 后立即进入下一阶段，没有休整时间，不执行一轮例行 NPC/Faction Downtime；立即触发的反应仍按其自身因果处理。
 - 只选择对本次 Score、PC 关系、已知线索、活跃 NPC 或近期事件有因果联系的 1–2 个世界行动。
 - 每项行动内部先核对：行动者、目标、动机、可用资源、行动机会、时间依据、可能结果。
 - 不确定行动效果时，使用合适 Fortune Roll；骰面与骰池透明记录。
