@@ -85,12 +85,12 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 | Training: Prowess（体魄训练） | 勇士预设 | 对应 Downtime Training 时，Prowess XP 训练收益提高 | 起始预设 |
 | Cohort: Gang / Thugs（暴徒帮派） | 勇士预设 | Crew 拥有一队组织级暴徒 | 起始预设 |
 | Bravos Rigging（勇士装备改装） | 推荐自选 | 武器与护甲类装备获得免费 Load | 推荐自选 |
-| Elite Thugs（精英暴徒） | 推荐自选 | 暴徒 Cohort 执行适用行动时获得 +1d | 推荐自选 |
+| Secure Lair（安全巢穴） | 用户已选自选 | 巢穴具有锁、警报与陷阱；第二级增加对抗灵体的奥术防御 | 用户已确认 |
 
 选择逻辑：
 - **勇士装备改装**适合长期承接武装护卫和危险委托，减少每次 Score 为基础武装装备付出的 Load。
-- **精英暴徒**让现有 Thugs Cohort 在执行适用行动时获得 +1d；它强化的是特定行动表现，不会把 Tier 0 的 Cohort Quality 或 Scale 直接提高。
-- 修正：**Secure Lair 不属于本次勇士 Crew 专属起始自选升级列表**，不再计入四项起始升级。巢穴可以在 fiction 中有普通门锁和日常防护，但这不等同于取得该升级。
+- **安全巢穴**是通用 Crew Upgrade，可作为额外自选升级；它为巢穴提供锁、警报与陷阱，第二级升级增加对抗灵体的奥术防御。
+- 本次四项起始升级为两项勇士预设升级，加上勇士装备改装与安全巢穴。
 
 ### 起始 Cohort｜暴徒帮派
 
@@ -116,20 +116,22 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 Faction Status 的建团来源记录：
 - Hunting Grounds：支付 1 Coin 取得活动空间，不产生 Status 变化。
 - 两项额外升级的受益／受损派系：尚未指定。后续应另选其他合适派系，不使用 The Crows 或 Bluecoats，避免破坏用户指定的 0 / –1 初始关系。
-- Favorite Contact 的友好／敌对派系关系：见下一节。敌对派系选 Bluecoats，产生 –1；友好派系另行选择，不默认是 The Crows。
+- Favorite Contact 的友好／敌对派系关系：Lampblacks +1、Bluecoats -1。
 - 上表显示各来源累计后的推荐最终值；若后续更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
 
 ## 9. Favorite Contact｜组织亲近联系人
 
-**联系人类型：商业人士／商人（具体姓名待定）。**
+**联系人：奥斯温·贝尔（Oswin Bell）**，独立商人，经营「贝尔货栈与批发行」。
 
-推荐方向是一位经营稳定贸易或批发业务的商人，例如拥有仓储、货运和多家固定客户的本地商行老板。他能为事务所带来护卫、仓储看守、货物纠纷处理和商业客户引荐，也熟悉供应商、债务关系与货物流向。双方关系以长期互利的生意往来为基础，而不是私人交情。
+他在乌鸦区外围与邻近平民区之间经营一间中型货栈，主要做金属器材、工具、灯油、布料和日常工业耗材的批发转运，也替几家小商行撮合临时供货。生意不算豪奢，却有稳定现金流、可靠账房和一批长期客户。他懂得算账，也懂得什么时候不该问货物的来路。
 
-其商业立场应有自身利益：他可能压价、隐瞒货物真实价值，或在事务所与其商业伙伴发生冲突时优先保护自己的生意。具体姓名、商行规模和经营领域待后续定稿。
+他与事务所的合作是商业互利：他能提供护卫、仓储看守、债务催收与货物纠纷处理的委托，也能介绍有支付能力的客户；事务所则为他的货物、仓库和运输合同提供安全保障。他不会无条件替事务所兜底，遇到可能毁掉商行信用或牵连核心客户的风险时，会优先保住自己的生意。
+
+性格上谨慎、务实、善于谈价，不喜欢浪费时间摆架子。他尊重专业能力，但会持续核算合作是否划算。对事务所的态度是认可其办事能力，同时保留商人应有的戒心。
 
 推荐关系：
-- 友好派系：待选，不默认是 The Crows。
-- 敌对派系：**Bluecoats -1**。
+- 友好派系：**Lampblacks（黑灯帮）+1**。贝尔长期向其供应灯油、金属零件与维修耗材，双方是稳定的商业往来关系，并非效忠。
+- 敌对派系：**Bluecoats（蓝衣卫）-1**。蓝衣卫的临时检查、罚没与索贿反复干扰他的货运生意。
 - 采用普通关注程度，不额外把关系扩大为 +2 / -2。
 - 这是 Crew 与联系人之间的组织关系，不代表三名 PC 中任何一人已经与他建立私人友谊。
 
@@ -141,7 +143,7 @@ Faction Status 的建团来源记录：
 |---|---|---:|
 | 两项自选升级的帮助方 | 待选其他派系 | +1 |
 | 两项自选升级的受损方 | 待选其他派系 | -2 |
-| Favorite Contact 友好派系 | 待选 | +1 |
+| Favorite Contact 友好派系 | Lampblacks | +1 |
 | Favorite Contact 敌对派系 | Bluecoats | -1 |
 | Hunting Grounds 活动空间 | The Crows | 0（支付 1 Coin） |
 
@@ -150,7 +152,7 @@ Faction Status 的建团来源记录：
 - Bluecoats：**-1**
 - 其他派系：暂时保持 0，除非建团关系来源另有明确选择。
 
-为满足这两个关系目标，升级帮助方、升级受损方与联系人友好派系需要另行安排，不能再把 The Crows 或 Bluecoats 作为额外升级关系来源。起始资金仍按支付 1 Coin 取得 Hunting Grounds 活动空间后留存 1 Coin 记录。
+为满足用户指定的 The Crows 0 与 Bluecoats –1，升级帮助方与受损方将另行选择其他派系，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。起始资金仍按支付 1 Coin 取得 Hunting Grounds 活动空间后留存 1 Coin 记录。
 
 ## 11. 起始 Claims 与后续路线
 
@@ -177,9 +179,9 @@ Crew XP Trigger（勇士）：
 - Lair：乌鸦区外侧，或紧邻乌鸦区的平民／工人居住区；旧马车房／货运院落的概念保留。
 - Hunting Grounds：Crow's Foot 的 3–4 个相邻街区；The Crows 为局部控制方；支付 1 Coin 取得活动空间。
 - Preferred Operation：Battle。
-- 自选升级推荐：Bravos Rigging、Elite Thugs（第二项仍可调整）。
+- 自选升级：Bravos Rigging、Secure Lair（用户已确认）。
 - Cohort Edge / Flaw：Loyal / Principled（用户已确认）。
-- Favorite Contact：商业人士／商人；姓名与友好派系待定，敌对 Bluecoats。
+- Favorite Contact：Oswin Bell（奥斯温·贝尔），独立批发商；友好 Lampblacks、敌对 Bluecoats。
 - 建团最终派系关系：The Crows 0、Bluecoats –1（用户已指定）。
 - 发展路线：Barracks → Infirmary → Informants → Bluecoat Intimidation。
 
