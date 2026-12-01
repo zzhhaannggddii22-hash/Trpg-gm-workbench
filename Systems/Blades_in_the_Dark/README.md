@@ -112,6 +112,7 @@ runtime_dispatch:
 ## Campaign
 
 - [Campaign 01｜灰烬与欠账](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/README.md)：多斯科沃开放式 Crew 战役；规则版本已绑定，战役状态、派系调用、NPC 名册、Score 机会生成、Session 01 准备与 GM-only 资料已建立。当前战役状态从该战役入口与最新有效状态读取。每次开始或继续以用户本次授权为准。
+- [Campaign 02｜暗夜刀锋：新 Crew 战役（暂定）](./Campaigns/DOSKVOL_02_NEW_CREW/README.md)：独立 Crew-first 新战役；一名玩家 PC 与两名完整 PC-level 核心伙伴；目前处于 PREPARATION / NOT_STARTED，不继承《灰烬与欠账》的角色、Crew、关系或状态。
 
 ## 系统边界
 
@@ -145,3 +146,8 @@ runtime_dispatch:
 ## Campaign 级 Deep Cuts 模块
 
 《灰烬与欠账》选择性启用用户提供的 Deep Cuts v1.0 模块。规则运行入口：[DEEP_CUTS_V1_RUNTIME.md](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。这不是系统全局默认规则，也不改变其他 Blades Campaign 的 Binding。
+
+
+## 新 Crew Campaign 规则绑定隔离
+
+Campaign 02 的规则采用范围见 [Campaign 02 RULE_ADOPTION.md](./Campaigns/DOSKVOL_02_NEW_CREW/RULE_ADOPTION.md)。它与 Campaign 01 的 Deep Cuts 适配分别绑定；不得因同属 Blades in the Dark 而复制旧 Campaign 的单人运行特例或角色资源限制。
