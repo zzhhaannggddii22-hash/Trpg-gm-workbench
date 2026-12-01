@@ -1,54 +1,77 @@
-# PREFLIGHT｜新 Crew 战役启动核验
+# PREFLIGHT｜灰栅事务所战役开团前核验
 
-> 当前结果：NOT STARTED  
-> 启动授权：必须由玩家明确说出「开始」。  
-> 本文件补充系统级 `Systems/Blades_in_the_Dark/PREFLIGHT.md`，不替代系统 Preflight。
+> Campaign：`bitd_doskvol_02_new_crew`  
+> 当前状态：`PREPARATION_READY / AWAITING_PLAYER_START`  
+> Runtime：`NOT_STARTED`  
+> **只有玩家明确说出「开始」后，才建立游戏内时间、开场场景或正式 Score。**
 
-## A. Campaign 隔离与绑定
+## A. Campaign 隔离与规则绑定
 
-- [ ] 确认当前 Campaign ID 为 `bitd_doskvol_02_new_crew`。
-- [ ] 读取本 Campaign `SYSTEM_BINDING.md` 与 `RULE_ADOPTION.md`。
-- [ ] 确认系统为 Blades in the Dark / 暗夜刀锋，规则版本为中文核心规则书 V1.3。
-- [ ] 只加载 RULE_ADOPTION.md 明确采用的 Deep Cuts v1.0 模块。
-- [ ] 不加载《灰烬与欠账》的 Crew、角色、关系、事件、资源或单人战役特例。
-- [ ] 确认当前仍为 PREPARATION / NOT_STARTED；未收到「开始」前不得呈现正式开场或推进游戏内时间。
+- [x] Campaign ID 与目录确认为 `bitd_doskvol_02_new_crew`。
+- [x] 系统绑定为 Blades in the Dark /《暗夜刀锋》，基础规则为中文核心规则书 V1.3（2017 Digital Release v8.2）。
+- [x] 只启用 `RULE_ADOPTION.md` 明确列出的 Deep Cuts v1.0 模块：Threat Dice、对应 Push / Teamwork / Gather Information 适配、Harm 牵动与恢复适配、Load。
+- [x] 未启用 Deep Cuts 整套 Downtime、递增成长门槛、Whisper 修订能力与未选扩展。
+- [x] 《灰烬与欠账》的 Crew、人物、派系关系、单人协作限制、角色特例和历史事件均不继承。
+- [x] Crew-first：灰栅事务所在开局前已经成立。
 
-## B. 战役体验与叙事运行
+## B. 战役体验与主持约束
 
-- [ ] 已读取 `CAMPAIGN_EXPERIENCE_SCOPE.md`。
-- [ ] 明确本战役以人物、生活、冒险、探索、秘密、关系、Crew 成长和城市变化交织为核心，不是委托流水线。
-- [ ] 采用多个短事件相互连接的节奏；调查服务于行动，不要求完成冗长证据链。
-- [ ] Crew-first：Crew 在开局时已经成立；不擅自退回“先找队友、再决定是否建团”的旧结构。
-- [ ] 允许玩家主动创造机会与目标；不预写固定剧情路线。
+- [x] 已读取本 Campaign 的 `CAMPAIGN_EXPERIENCE_SCOPE.md`。
+- [x] 已读取 `CHARACTER_PERFORMANCE_RUNTIME.md`：小狼女与融合骑士保持独立人格、目标、判断和拒绝权；不是附和工具或免费骰池。
+- [x] 已核对系统级 `GM_SKILL.md`、`RUNTIME_PROTOCOL.md` 与 `INVESTIGATION_PACING_GUIDANCE.md` 的主持循环、状态维护及行动/调查节奏要求。
+- [x] 本桌按 Free Play → Score → Downtime 循环运行；不预写剧情路线，不把每个调查拆成冗长证据链。
+- [x] Score 设计采用两阶段：玩家尚未选择时只准备轻量 Opportunity Seed；玩家选择目标后才扩展 Score Scope。
+- [x] 已准备非正史开局机会池：[OPPORTUNITY_SEEDS.md](./OPPORTUNITY_SEEDS.md)。它不自动触发、不建立初始 Clock，也不决定第一份 Score。
 
 ## C. 三名 PC-level 角色
 
-- [ ] 玩家 PC 已建立全新人物卡；不继承旧战役奥兰。
-- [ ] 小狼女人物卡已读取，年龄 19 岁；其家庭、吊坠、狼人失控和关系事实没有被改写。
-- [ ] 融合骑士人物卡已读取；融合新人格与身体/盔甲视觉规范没有被改写。
-- [ ] 已读取 `CHARACTER_PERFORMANCE_RUNTIME.md`。
-- [ ] 三名角色都按 PC-level 角色资源处理；两名伙伴不是 Cohort、普通 NPC 或免费辅助资源。
-- [ ] 两名伙伴的 Playbook、Action Ratings、Attribute、Stress、Trauma、Harm、XP、Load、装备与能力已按玩家批准的建卡决定建立；若尚未完成，标记 READY_WITH_LIMITS，仅暂停依赖缺失机械字段的裁定。
-- [ ] 伙伴各自的目标、判断、关系和拒绝权得到保留；GM 不替玩家 PC 作关键决定。
+- [x] 玩家 PC：藏法（Zangfa），Whisper；Ghost Mind；行动总计 7 点：Attune 2、Study 1、Survey 1、Prowl 1、Finesse 1、Hunt 1。
+- [x] 小狼女：19 岁；Cutter；Not to Be Trifled With；7 点行动分配与初始资源基线已记录。
+- [x] 融合骑士：Spider；Foresight；7 点行动分配与初始资源基线已记录；盔甲固定占 4 Load，按重型护甲效果处理，不提供特殊护甲格。
+- [x] 三人均按 PC-level 角色处理，各有自己的 Action Ratings、Stress、Trauma、Harm、XP、Load、装备选择、目标和行动资格。
+- [x] 伙伴行动使用已记录的 Playbook 基线；不按 Cohort 或普通 NPC 降级。
+- [x] 未把伙伴的 Assist 变成自动加骰；协作按本 Campaign 的 Teamwork 规则与具体行动关系处理。
+- [x] 初始状态均为 Stress 0/9、无 Trauma、无 Harm、XP 0；没有预先记录游戏内伤情或关系变化。
+- [x] 每次 Score 的 Loadout 按实际计划选择；这不是人物卡缺项。
+- [x] 姓名、家庭细节、私人关系未揭示部分和事故真相保持在人物卡允许的空白范围，不作为开团阻塞项。
 
-## D. Crew 建立
+## D. Crew 与组织状态
 
-- [ ] 确认 Crew 在开局已成立。
-- [ ] Crew Type、名称、Tier、Hold、Lair、Hunting Grounds、Upgrades、Special Ability、Claims、Coin 与派系状态已由玩家参与确定。
-- [ ] 个人 PC 资源与 Crew 资源分开记录。
-- [ ] 未将旧 Northmark Agency 或其他旧 Crew 的数值和资产复制进来。
+- [x] Crew：灰栅事务所（Greybar Company），Type：Bravos。
+- [x] 起始数值：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Coin 1、Vault Capacity 4、Heat 0、Wanted 0、Claims 0。
+- [x] Special Ability：Forged in the Fire；Crew Upgrades：Training: Prowess、Cohort: Gang/Thugs、Bravos Rigging、Secure Lair。
+- [x] Cohort：Gang / Thugs；Quality 0、Scale 0、Loyal + Principled。
+- [x] Lair 概念与区域已确定；Secure Lair 已购。Hunting Grounds 位于 Crow's Foot，The Crows Status 0。
+- [x] 联系人与基本派系状态已记录：Oswin Bell；Lampblacks +1、Bluecoats −1、The Crows 0。
+- [ ] 两项额外自选升级的帮助方派系 +1 与受损方派系 −2：玩家明确保留自行处理，GM 不代选。未确定前不将其擅自计入具体派系。
+- [x] Lair 与货栈的确切门牌不影响初始机械状态，可在实际场景需要时建立。
 
-## E. 运行连续性
+## E. 关键人物与派系关系
 
-- [ ] 已读取 `CAMPAIGN_STATE.md`、`CREW_STATE.md` 与 `CHARACTER_STATE.md`。
-- [ ] 当前时间、场景、在场人物、近期事件、知识边界与未完成事务有有效锚点；未开始时保持 NOT_STARTED。
-- [ ] 新对话续接时加载最新有效状态与必要的最近事件，不依赖旧聊天全文或仅凭剧情摘要猜测。
-- [ ] 只在游戏内时间真实推进、事件触发或人物即将重新入场时更新离场伙伴状态；不逐轮后台模拟。
+- [x] 藏法与 Scurlock：基于互利交易的合作。
+- [x] 藏法个人与回响道途（The Path of Echoes）：+1；官方神秘教团，关系不等于入教或认同全部做法。
+- [x] 藏法个人与赤烛会（The Crimson Candle）：−2；原创敌对派系，首领 Elias Vane。与事故是否相关仍未知。
+- [x] 夜莺俱乐部（The Nightingale）经营者 Céline Valette 已建立。
+- [x] Fused Knight 的 Obligation 关系与 Father Yoren 已建立。
+- [x] 个人派系关系与 Crew Faction Status 分开记账。
 
-## F. 结果
+## F. 进入游戏时才建立的状态
 
-- **READY**：系统绑定、人物机械卡、Crew 与本次开局所需状态均已就绪，且玩家已授权开始。
-- **READY_WITH_LIMITS**：无关互动可继续准备，但有具体缺失字段；不得执行依赖缺失规则或资源的裁定。
-- **BLOCKED**：系统/版本绑定冲突、Campaign 隔离失败，或未获玩家开始授权却试图启动正式游戏。
+以下为空是有意安排，并非漏项：
 
-Preflight 完成不等于自动开团。最终启动仍需玩家明确说出「开始」。
+- [x] 尚无游戏内日期、时间、具体场景或在场状态。
+- [x] 尚无正式开场事件、已接受委托或活动 Clock。
+- [x] 尚未选定第一份 Score；可以先进行 Free Play。
+- [x] 不预先指定三名角色当下的情绪、争执、私人计划或对玩家 PC 的亲疏态度。
+- [x] 不预设赤烛会已发现藏法当前身份或位置。
+- [x] 不预设回响道途的邀约、Oswin 的货物问题或 Nightingale 的事件已经发生。
+
+## G. 当前结果
+
+**准备状态：READY_WITH_LIMITS。**
+
+- 可以开始 Free Play，并在实际行动需要时继续完成具体位置、Loadout、目标与 Score Scope。
+- 唯一明确保留的建团机械事项，是两项自选 Crew Upgrade 的帮助／受损派系来源；这项由玩家自行决定。若某次行动依赖该派系关系，应先补齐，不影响无关互动。
+- 当前 Runtime 仍为 `NOT_STARTED`。本文件完成不构成开始授权。
+
+**启动门槛：玩家明确说出「开始」。**
