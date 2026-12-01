@@ -143,7 +143,7 @@
 
 - 这是 Crew Heat 机制；角色说明具体减少组织 Heat 的方法，再掷适用 Action。
 - 1–3：减少 1；4/5：减少 2；6：减少 3；Critical：减少 5。
-- **Agency Crew 仍处于 SETUP_IN_PROGRESS，尚未激活：** 在激活前不创建 Crew Heat 账本，不执行该活动；不为奥兰建立个人 Heat 替代规则。
+- 通过 [CREW_STATE.md](../CREW_STATE.md) 确认当前激活和 Heat 账本。已激活且本次规则条件成立时按 Crew Heat 结算；尚未激活或相关字段待核实时，暂缓依赖该字段的活动。奥兰仍使用本桌现行个人资源规则。
 
 ## 8. Train｜训练
 
@@ -219,11 +219,11 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 5. 区分 GM-only 准备、角色可知信息与玩家已选择的目标。只向玩家呈现当前角色有资格察觉的机会、利益和风险；不替玩家接受委托、选择目标或决定行动方式。
 6. 若没有自然机会，明确允许本轮没有新 Score。不要机械生成任务，不要一次倾倒整个机会池。
 
-**当前战役特别约束：** 当前任务的阶段、玩家意向、已知事实与未知项，以 [CURRENT_SCORE_RECORD.md](../CURRENT_SCORE_RECORD.md) 为唯一任务事实锚点。若该记录显示现有委托仍有未开始阶段，先核对玩家是否已认可继续方向，再围绕记录中的事实与未知项准备其 Scope；不得把尚未核实的线索扩写成事实，也不得凭空生成新任务来替代未结工作线。随着任务推进更新事实锚点，本节不重复固化具体任务细节。
+**当前战役特别约束：** 从 [战役入口](../README.md) 与 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 定位当前活动及其权威记录。Free Play 沿当前现场查证，正式 Score 沿该 Score 记录执行。需开启新的阶段时先核对实际授权，准备范围沿已知事实与未知项。旧 [维斯珀 Score](../CURRENT_SCORE_RECORD.md) 供该案历史回查。
 
-## 13. 当前 Downtime 快照（执行后更新）
+## 13. 历史 Downtime 快照｜维斯珀结案
 
-> 当前权威状态见战役 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 与最新 [SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](../Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)。此处只保留当前运行摘要，不复述历史过程。
+> 以下是该次结案时点。当前阶段和资源入口见 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md)，历史经过见 [Session 04](../Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)。
 
 - 当前阶段为 **Free Play**；上轮 Downtime 已正式收束。
 - 奥兰：Stress **0/9**；无 Harm；Healing Clock 0/4；个人 Coin **3.7**；Whisper Playbook XP **6/8**。当前无待结算 Downtime 活动。
@@ -231,22 +231,22 @@ Downtime 收束不是等待玩家提出下一份任务的空白阶段，而是 G
 - 薇拉、罗文、莉莎各自一项 L3 Downtime Activity 均已完成；未记录新的资源、伤害、压力变化、债务或能力提升。
 - 三人的关系判断已更新至人物卡与 [NPC_RELATIONSHIP_NETWORK.md](../World/NPC_RELATIONSHIP_NETWORK.md)；其自主性与成员身份边界保持不变。
 - 维斯珀仓库调查已关闭；玩家不再承接后续，未知事实保留但不自动重启。
-- Agency 创建状态为 SETUP_IN_PROGRESS；激活前不启用 Crew 级 Downtime、Heat 或其他账本。详见 [CREW_STATE.md](../CREW_STATE.md)。
+- 该时点的建团待确认事项参见同一 Session 记录。现场 Crew 状态与账本入口见 [CREW_STATE.md](../CREW_STATE.md)。
 
 ## 14. 长期项目成果兑现规范
 
 本 Campaign 的项目设计与结算统一调用系统级 [LONG_TERM_PROJECT_REWARDS_RUNTIME.md](../../../Rule_Reference/LONG_TERM_PROJECT_REWARDS_RUNTIME.md)。任何研究/建设项目开始前，玩家必须知道完成后预期能获得的实际用途；项目完成后要将成果写入角色、世界或行动运行记录。奥兰《风暴的本质》已完成，只确立 Tempest 的环境响应观察；区域风场感知仍是未开始的后续研究方向。
 
 
-## 15. 当前权威覆盖｜2026-11-30 · Downtime 收束
+## 15. 历史结算核验｜2026-11-30 · Downtime 收束
 
-本节为当前状态的最终覆盖。旧版第 13 节与本节曾记录活动尚未收束、Coin 4.6、Whisper XP 3/8 等过程快照；这些均已被后续 Session Log 与 Campaign State 更新，现不再作为当前状态使用。
+以下是该次收束核验的值。更早的过程快照包括活动尚未收束、Coin 4.6、Whisper XP 3/8。当前状态按 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md) 和各自权威账本读取。
 
 - Downtime 已收束，当前阶段 **Free Play**。
 - 奥兰：Coin **3.7**；Whisper Playbook XP **6/8**；Stress 0/9；无 Harm；Healing Clock 0/4。
 - 《风暴的本质》8/8 完成；成果及能力边界以 Campaign State 为准。
 - 薇拉、罗文、莉莎的本轮 L3 活动均已完成，关系评估已落档。
-- 维斯珀调查已关闭；不自动重启或生成后续 Score。Agency 创建仍待最后细节确认。
+- 维斯珀调查已关闭。当前阶段与后续独立活动沿战役入口确认；组织激活以 [CREW_STATE.md](../CREW_STATE.md) 为准。
 
 ## 10. Trauma Recovery｜Deep Cuts 战役适配
 
