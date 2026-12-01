@@ -1,9 +1,13 @@
 # CREW STATE｜开局 Crew 状态
 
-> 状态：FICTIONALLY_ESTABLISHED / MECHANICALLY_PENDING  
-> Crew-first：已确认 Crew 在正式开场时存在；具体机械建团尚未执行。
+> 状态：TYPE_CONFIRMED / MECHANICALLY_PENDING  
+> Crew-first：已确认 Crew 在正式开场时存在；Crew 类型已确认，其他机械建团尚未执行。
 
 ## 1. 成立事实
+
+- **Crew Type：勇士（Bravos）**，已由用户确认。
+- 组织方向初步定位为私人安保与事务承包：接受护卫、武装保护、危险人员与物资护送、威慑、冲突介入及必要时的破坏性委托；业务可以合法、灰色或非法，具体边界由组织背景与实际选择建立。
+- 勇士类型与该机构的武装承包业务相符；这不自动决定其道德立场、客户名单或是否以暴力作为唯一手段。
 
 - 三名核心角色从战役开局起共同组成一个 Crew。
 - Crew 是三人共同经营、共同承担后果并逐渐发展的组织，不是玩家 PC 的私人随从队伍。
@@ -24,10 +28,10 @@
 
 以下字段保持未定，不从旧 Campaign 复制：
 
-- Crew Type 与 Crew Name；
+- Crew Name；
 - Tier、Hold、Rep、Turf；
 - Lair 与 Hunting Grounds；
-- 起始 Upgrades、Special Ability 与 Claims；
+- 起始 Upgrades、Special Ability 与 Claims（Crew Type 已定，能力仍待选择）；
 - Crew Coin、Vault、Heat、Wanted Level；
 - 起始派系 Status 与联系人；
 - 组织财务、决策和成员分工约定。
