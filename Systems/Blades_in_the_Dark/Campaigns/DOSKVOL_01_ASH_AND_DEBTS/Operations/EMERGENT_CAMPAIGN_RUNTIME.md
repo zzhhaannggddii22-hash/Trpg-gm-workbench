@@ -54,7 +54,7 @@ Score 与 Free Play 的行动改变世界状态。后果可以产生新机会，
 
 扫描时只看与当前战役有因果关系的状态。发现一个值得追求的机会后，先读取系统级 [Score Design Skill](../../../SCORE_DESIGN_SKILL.md)，再结合本战役 [SCORE_SEEDS.md](./SCORE_SEEDS.md)、[SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md) 与事实锚点，完成轻量机会 Scope。机会尚未被玩家选择时，不必准备完整关卡；只准备其来源、利益、可见入口、主要风险和必要的 GM-only 因果。玩家选择后，再按 [SCORE_PREP_TEMPLATE.md](./SCORE_PREP_TEMPLATE.md) 补足可运行材料。
 
-主动扫描不等于每次都要生成机会。若没有自然因果，就保持空窗；若玩家拒绝或忽略机会，不把它强行转成当前 Score。未被选择的机会只作为潜在局势保存，不自动升级为 Campaign CANON。
+主动扫描不等于每次都要生成机会。若没有自然因果，就保持空窗；若玩家拒绝或忽略机会，不把它强行转成当前 Score。未被选择的机会只作为潜在局势保存，不自动升级为 Campaign CANON。主动机会扫描属于 GM 的内部判断，不代表需要向玩家呈现事件；若扫描没有发现与当前局势存在实际因果联系的变化或机会，就不产生新的叙事内容。
 
 ## 4. 最小派系推进法
 
