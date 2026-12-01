@@ -1,9 +1,19 @@
 # 融合骑士｜人物卡
 
 > Character ID：`PC_COMPANION_FUSED_KNIGHT`  
-> 状态：NARRATIVE DOSSIER ESTABLISHED / MECHANICAL PC SHEET PENDING  
+> 状态：NARRATIVE DOSSIER ESTABLISHED / PLAYBOOK SELECTED / MECHANICAL PC SHEET PENDING  
 > 姓名：未定；“骑士”为工作称呼  
+> Playbook：**Spider（络蛛）**  
 > 角色级别：**PC-level 核心角色**（由 GM 扮演；完整 PC 资源，不是 NPC/Cohort）
+
+## 机械定位｜Spider（络蛛）
+
+Playbook 已由用户确认。这个选择突出他作为读书多、熟悉制度与组织运作的文职者，在融合后逐渐尝试把理想落实为布局、关系网络与组织行动的一面。它不意味着他天然擅长操纵所有人，也不把他固定成团队领袖或幕后指挥。
+
+- 后续按 Spider 角色卡的标准创建规则分配行动点：Playbook 预置 3 点，额外分配 4 点，创建时单项最高 2 点。
+- 特殊能力、Action Ratings、Heritage、Background、Friend、Rival、Vice、Vice Purveyor、属性、资源与装备仍待逐项建立。
+- 选择的 Spider 能力应体现他的具体组织理念与行动方式；不得只因他有知识或理想主义，就自动赋予全知布局、额外资源或人脉。
+- 他仍然是完整 PC-level 角色，拥有自己的目标、判断、行动与成长；Spider 不等于 GM 的剧情控制器。
 
 ## 1. 人物核心
 
@@ -127,4 +137,4 @@
 
 ## 11. 未定字段
 
-姓名、年龄、原身体具体外貌、原文职岗位、家庭与旧社会关系、鬼魂来源作品的具体内容、声音特征、盔甲细节（固定规范以外）、Playbook、Action Ratings、属性、Stress/Trauma/Harm、XP、Load、装备与特殊能力均待后续建立或核验。
+姓名、年龄、原身体具体外貌、原文职岗位、家庭与旧社会关系、鬼魂来源作品的具体内容、声音特征、盔甲细节（固定规范以外）、Action Ratings、属性、Stress/Trauma/Harm、XP、Load、装备与特殊能力均待后续建立或核验。
