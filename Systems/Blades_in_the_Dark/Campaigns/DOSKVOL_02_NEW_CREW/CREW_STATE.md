@@ -1,8 +1,8 @@
 # CREW STATE｜开局 Crew 状态
 
-> 状态：BUILD_PROPOSAL_READY / PLAYER_REVIEW_PENDING  
+> 状态：BASELINE_ESTABLISHED / PREPARATION  
 > Campaign：`bitd_doskvol_02_new_crew`  
-> 本文件包含已由用户确认的选择，以及 GM 提出的完整建团推荐方案。标记为“推荐/待调整”的内容可由用户整体修改。战役仍处于 PREPARATION / NOT_STARTED。
+> 本文件与 CREW_CARD.md 共同构成灰栅事务所开局基线。已确认的选择按卡面执行；此前提出的推荐方案作为当前默认配置。两项额外升级的派系影响方由玩家保留，不由 GM 代填。战役仍处于 PREPARATION / NOT_STARTED。
 
 ## 1. Crew 身份
 
@@ -171,7 +171,7 @@ Crew XP Trigger（勇士）：
 - 成功执行 Battle、Extortion、Sabotage 或 Smash & Grab 类型的 Score 时，标记 Crew XP。
 - 此外仍按 Crew 的实际表现与战役目标，处理 Crew XP 轨上的其他常规触发；不得把玩家 PC 的 XP 触发和 Crew XP 混为一谈。
 
-## 13. 仍需用户整体调整的推荐项
+## 13. 有意保留的开团前事项
 
 以下均为 GM 推荐，当前不视为用户已逐项确认：
 - Crew Name：灰栅事务所（Greybar Company）。
