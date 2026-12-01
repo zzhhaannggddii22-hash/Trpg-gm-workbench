@@ -10,10 +10,11 @@
 
 ## 当前权威入口
 
+- **精确规则绑定：** [SYSTEM_BINDING.md](./SYSTEM_BINDING.md)
 - **系统运行协议与检定前置快路径：** [RUNTIME_PROTOCOL.md](../../RUNTIME_PROTOCOL.md) §13.1；本战役规则覆盖见其 §14 与 [DEEP_CUTS_V1_RUNTIME.md](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。
 - **Campaign State：** [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md)
 - **最新 Session Log：** [SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md](./Sessions/SESSION_04_LOG_2026-11-30_VESPER_CLOSEOUT_AND_AGENCY_SETUP.md)
-- **维斯珀调查事实锚点：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)（案件已关闭，未知事实保留但不再主动追查）
+- **已关闭的维斯珀调查记录：** [CURRENT_SCORE_RECORD.md](./CURRENT_SCORE_RECORD.md)（仅在追溯该案时读取）。本轮场景、在场人员和待处理行动优先从最新有效 Campaign State 与事件定位，不能由历史案件或 Session Log 文件名推断。
 - **Agency 创建状态：** [CREW_STATE.md](./CREW_STATE.md)
 - **Agency 自定义 Crew Type：** [Operations/AGENCY_CREW_TYPE.md](./Operations/AGENCY_CREW_TYPE.md)
 - **建团工作表：** [Operations/CREW_CREATION_WORKSHEET.md](./Operations/CREW_CREATION_WORKSHEET.md)
@@ -35,4 +36,5 @@
 - 公开办公室与秘密 Lair 分离；公开文职人员不承担枪火风险，也不自动知悉秘密业务。
 - 维斯珀调查已由玩家关闭；不得自动重启。
 - Northmark Agency 已正式激活；Crew 级账本正常运行。
-- 每次新 Session / 新对话续团，读取 Campaign State、最新 Session Log、Crew State、四名创始成员人物卡、CHARACTERS/NPC_PERFORMANCE_RUNTIME.md 与当前 Score 事实锚点；人物卡中的行动代号必须作为身份索引载入。
+- 新 Session / 新对话按通用 Preflight 核验最新有效 Campaign State、相关 Session 事件和呈现锚点、奥兰人物卡及受影响的 Crew 状态。用 [NPC 运行入口](./CHARACTERS/NPC_PERFORMANCE_RUNTIME.md) 的代号表解析四名创始成员。只取当前在场、实际说话、即将介入或其离场事务会影响当前判断的人物卡范围；身份、近期关系、现场事务或所知不足时回查对应人物卡和事件。过去案件、无关人物背景与未触发的派系程序按需读取。
+- 需要空间判断时，按通用 Runtime §13.6 在现有状态段落记录有证据且会改变路线、时间、观察或选择的位置关系。无法确认的通道、距离和感知条件保留未知。
