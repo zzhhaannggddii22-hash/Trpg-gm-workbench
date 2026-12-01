@@ -85,7 +85,7 @@ runtime:
 - **子 Scope 收束：** 每个子 Scope 都正常完成 Score Closeout。长任务仍在继续，不构成跳过 Payoff、Heat 或 Entanglements 的理由。
 - **正常 Downtime：** 子 Scope 之间有充足虚构时间时，按本 Campaign 现行 V1.3 Downtime 预算正常进行（通常每名 PC 2 项基础活动；其他已批准的活动/费用约定继续有效）。
 - **压缩 Downtime（本战役桌面适配）：** 子 Scope 之间时间有限、但仍存在短暂休整窗口时，每名 PC 可进行 **1 项标准 Downtime Activity**。该活动按 V1.3 对应规则正常执行；不改变骰型、成功档位、Coin 成本、项目进度或活动内容。
-- **连续行动：** 若局势确实没有可用休整间隔，玩家可选择直接进入下一子 Scope；未使用的活动不累积、不兑换，也不自动转移到之后的 Downtime。
+- **连续行动：** 若局势确实没有可用休整间隔，玩家可选择直接进入下一子 Scope；未使用的活动不累积、不兑换，也不自动转移到之后的 Downtime。此时仍完成 Score Closeout 的 Payoff、Heat、Entanglements 等结算，但不虚构 PC 活动窗口；NPC/Faction 也不因结算流程本身自动获得一轮行动，只有现实中确实发生的时间、机会或触发事件才推动其行动。
 - **不得机械压缩：** 不因“任务很长”就默认只给一项活动；也不因“Score 刚结束”就无视世界中的紧急程度。按实际经过的时间、角色状态和当前压力判断，并在玩家选择前说明可用窗口。
 
 这项适配只影响本 Campaign 的 Downtime 活动窗口，不是 Deep Cuts Downtime，也不适用于其他 Campaign。
