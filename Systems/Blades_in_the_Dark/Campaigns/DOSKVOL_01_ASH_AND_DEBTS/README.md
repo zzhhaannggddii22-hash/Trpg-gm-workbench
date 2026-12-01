@@ -36,5 +36,6 @@
 - 公开办公室与秘密 Lair 分离；公开文职人员不承担枪火风险，也不自动知悉秘密业务。
 - 维斯珀调查已由玩家关闭；不得自动重启。
 - Northmark Agency 已正式激活；Crew 级账本正常运行。
+- 本战役的主要体验是与核心成员共同探索、行动并解决具体遭遇；调查与推理服务于行动。长任务按独立目标拆分子 Scope，阶段间 Downtime 按 [SYSTEM_BINDING.md](./SYSTEM_BINDING.md) 与 [DOWNTIME_RUNTIME.md](./Operations/DOWNTIME_RUNTIME.md) 处理。
 - 新 Session / 新对话按通用 Preflight 核验最新有效 Campaign State、相关 Session 事件和呈现锚点、奥兰人物卡及受影响的 Crew 状态。用 [NPC 运行入口](./CHARACTERS/NPC_PERFORMANCE_RUNTIME.md) 的代号表解析四名创始成员。只取当前在场、实际说话、即将介入或其离场事务会影响当前判断的人物卡范围；身份、近期关系、现场事务或所知不足时回查对应人物卡和事件。过去案件、无关人物背景与未触发的派系程序按需读取。
 - 需要空间判断时，按通用 Runtime §13.6 在现有状态段落记录有证据且会改变路线、时间、观察或选择的位置关系。无法确认的通道、距离和感知条件保留未知。
