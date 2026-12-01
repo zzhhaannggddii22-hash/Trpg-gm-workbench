@@ -2,14 +2,13 @@
 
 > Campaign: 灰烬与欠账 / Doskvol  
 > Rules:《暗夜刀锋》中文版 V1.3 / English v8.2  
-> Status: SETUP_IN_PROGRESS（Agency 创建方案已确定主要选择；尚未正式激活）  
+> 当前 Crew 激活、资产及适用规则入口见 [CREW_STATE.md](../CREW_STATE.md)。  
 > 本文是运行速查，不替代 Crew Sheet 与核心规则原文；官方规则、战役约定与待确认事项分开标注。
 
 ## 0. 当前战役状态
 
-- Agency 已进入创建阶段：Crew Type、Preferred Operation、Reputation、Lair 区域、Special Ability、四项升级、Favorite Contact 与主要派系 Status 已选定。
-- Agency 创建选择已基本完成，尚未正式激活。Hunting Grounds 已确认：Charterhall 南侧—Charhollow 北缘交界处，约 3–4 个相邻街区；Cyphers 为局部控制派系。
-- 激活时的预设基线：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Heat 0、Wanted 0、Claims 0、无 Cohort；Crew Coin 0，Vault 容量 4。Crew 尚未激活，以上账本不运行。
+- 现场使用 [CREW_STATE.md](../CREW_STATE.md) 的当前 Crew 状态与适用账本。已激活组织按已确认的字段继续；创建流程只用于尚在建团的组织。
+- 当前战役阶段和活动入口见 [CAMPAIGN_STATE.md](../CAMPAIGN_STATE.md)。调用 Crew 规则以实际阶段及适用条件为准。
 - 罗文、薇拉、莉莎仍是自主 L3 合作者；不自动转化为 Cohort 或免费骰池。
 - Agency 自定义 Crew Type：[AGENCY_CREW_TYPE.md](./AGENCY_CREW_TYPE.md)；当前状态：[CREW_STATE.md](../CREW_STATE.md)。
 
@@ -306,6 +305,8 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 ## 13. 建团验收清单
 
+本清单用于首次正式建立组织。
+
 - [ ] 玩家明确决定正式成立 Crew。
 - [ ] Crew Type 与对应 V1.3 Crew Sheet 已核对。
 - [ ] Reputation 与 Lair 已确定。
@@ -320,7 +321,7 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 - [ ] Claim Map 与初始 Claims 已核对。
 - [ ] PC 个人资产与 Crew 资产分账。
 - [ ] Crew Sheet、Faction Ledger、Campaign State 三处一致。
-- [ ] 玩家确认后才标记 CREW_ACTIVE。
+- [ ] 取得正式激活授权后，沿 [Runtime §14.4-A](../../../../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#144-a-保存批次的跨文件一致性校验p0) 发布同一次激活事件、CREW_ACTIVE 与实际适用的起始资产和派系变更。重试先读回原批次，复用已应用结果。旧制已激活记录的史料核对与首次激活分别处理。
 
 ## 14. 关键防错
 
@@ -337,7 +338,7 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 
 ## 14. Deep Cuts 规则兼容
 
-本 Campaign 已采用 Deep Cuts v1.0 的 Threat Dice、Harm、Trauma（适配）与 Load；若未来正式成立 Crew，本文件的 Crew 经营、Claims、Tier、Faction Status、Cohort 规则继续沿用核心 V1.3，除非 Deep Cuts 某项已启用模块明确覆盖。
+本 Campaign 已采用 Deep Cuts v1.0 的 Threat Dice、Harm、Trauma（适配）与 Load；已激活 Crew 的 Crew 经营、Claims、Tier、Faction Status、Cohort 规则继续沿用核心 V1.3，除非 Deep Cuts 某项已启用模块明确覆盖。
 
 - **PC 与 Cohort 并肩行动 / PC 指挥：** 本战役危险行动使用 Threat Dice，不再使用 Action Roll / Position / Effect 六步流程。Cohort 参与的方式、Quality、Scale、Type 匹配和 Harm 仍按其 V1.3 规则；Cohort 不因此成为 PC。
 - **Cohort 自主行动：** 若结果独立于 PC 当前行动且确实不确定，使用适用 Fortune Roll；不得用 Cohort Quality 替 PC 掷 Threat Dice。
@@ -346,6 +347,6 @@ Acquire Asset 是活动/掷骰机制，不是随便花钱购买任何永久资�
 - **未启用项：** Deep Cuts 的 Crew 提升进度钟、整套 Downtime、罪熵与回报调整均未启用。Crew 成立时不得默认导入。
 
 
-## 当前 Agency Setup（2026-11-30）
+## 建团历史快照｜2026-11-30
 
-Agency 创建方案已基本确定，尚未正式激活。Hunting Grounds 已确认：Charterhall 南侧—Charhollow 北缘交界处约 3–4 个相邻街区，Cyphers 局部控制。激活时按已选方案支付 2 Coin，Crew Coin 余额 0，Vault 容量 4。Agency XP Trigger 草案待玩家确认；正式激活须由玩家明确决定。完整状态见 [CREW_STATE.md](../CREW_STATE.md)。
+当时已确认 Hunting Grounds 选址与建团资金方案，Agency XP Trigger 仍是草案。该时点的选择和验收状态用于历史查证。现场以 [CREW_STATE.md](../CREW_STATE.md) 当前的组织状态、适用账本和 XP Trigger 为准。
