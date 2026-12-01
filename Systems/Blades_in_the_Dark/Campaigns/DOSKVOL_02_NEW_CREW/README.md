@@ -22,6 +22,7 @@
 - **关键联系人与原创组织人物：** [CAMPAIGN_NPCS.md](./CAMPAIGN_NPCS.md)
 - **人物表演 Runtime：** [CHARACTERS/CHARACTER_PERFORMANCE_RUNTIME.md](./CHARACTERS/CHARACTER_PERFORMANCE_RUNTIME.md)
 - **本战役 Preflight：** [PREFLIGHT.md](./PREFLIGHT.md)
+- **开局机会池（非正史）：** [OPPORTUNITY_SEEDS.md](./OPPORTUNITY_SEEDS.md)
 
 系统级主持规则、人物模拟能力与《暗夜刀锋》规则资料分别由 `GM_Training/` 与 `Systems/Blades_in_the_Dark/` 提供。本 Campaign 文件负责锁定本桌的体验、人物 CANON、状态和专属适配。
 
