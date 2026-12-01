@@ -1,6 +1,6 @@
 # Blades in the Dark 规则来源与覆盖索引
 
-本文件只负责定位来源、说明覆盖边界与记录版本状态，不重写或替代规则原文。当前规则状态为学习阶段；尚未批准任何 Campaign 版本。核心核验基准已新增用户提供的《暗夜刀锋》中文版规则书 V1.3（版权页标注英文原版 v8.2）。
+本文件只负责定位来源、说明覆盖边界与记录版本状态，不重写或替代规则原文。《灰烬与欠账》已绑定用户提供的《暗夜刀锋》中文版核心规则书 V1.3（版权页标注英文原版 v8.2）。实际规则范围依[战役绑定](../Campaigns/DOSKVOL_01_ASH_AND_DEBTS/SYSTEM_BINDING.md)；中文 SRD 用于检索和辅助对照。
 
 ## 一、中文核心来源
 
@@ -59,10 +59,11 @@
 
 遇到规则问题时，先锁定当前 Campaign 的 `system_id` 和 `ruleset_version`，再进入本目录对应条目。规则摘要负责定位，不替代原文。涉及成本、触发条件、骰池、行动顺序、情势/效果、后果、持续时间、抵抗、例外或状态变更的裁定，应检查完整适用条文。
 
-系统已有 candidate 阶段的 Runtime Manual 与 Runtime Protocol；本索引只负责来源、版本和授权边界，不代表规则已通过真人跑团验收或系统已激活。
+系统 Runtime Manual 与 Runtime Protocol 负责执行。本索引负责来源和覆盖定位。已运行战役、候选资料及未来扩展各按系统登记和实际战役绑定核验。
 
 ## Deep Cuts 运行模块
 
+- [战役规则汇总](./DEEP_CUTS_RULES_COMPENDIUM.md)：《灰烬与欠账》的首查导航，概览已启用模块和本桌适配；骰面的适用条件、规则例外及消耗回查后列运行手册、绑定与原文。
 - [DEEP_CUTS_V1_RUNTIME.md](./DEEP_CUTS_V1_RUNTIME.md)：《灰烬与欠账》选择性启用的 Deep Cuts v1.0 模块运行手册。仅在 Campaign Binding 明确启用时调用，不是其他 Campaign 的默认规则。
 
 ## Crew 规则与成长模拟
