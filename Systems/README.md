@@ -6,7 +6,7 @@
 
 - [Triangle Agency / 三角机构](./Triangle_Agency/README.md) — `system_id: triangle_agency`；当前正式实战规则版本为用户指定的中文 v22。
 - [Cairn /《石冢》](./Cairn/README.md) — `system_id: cairn`；Cairn Second Edition；第二套系统接入准备中，当前为 candidate，尚未开放正式运行。
-- [Blades in the Dark /《暗影之刃》（中文 SRD 译名：《暗夜冷锋》）](./Blades_in_the_Dark/README.md) — `system_id: blades_in_the_dark`；中文 SRD 修订号待核；独立研究中，当前为 candidate，尚未开放正式运行。
+- [Blades in the Dark /《暗影之刃》（中文 SRD 译名：《暗夜冷锋》）](./Blades_in_the_Dark/README.md) — `system_id: blades_in_the_dark`；已在《灰烬与欠账》运行中文核心规则书 V1.3（英文原版 v8.2）。战役扩展按其绑定启用。
 
 - [Daggerheart™ Compatible /《匕首心》](./Daggerheart/README.md) — `system_id: daggerheart`；默认规则集 Daggerheart Core Set；SRD 2.0 混合收录 Core 与 Hope & Fear，已分库并默认关闭扩展；当前为 candidate。
 - [Worlds Without Number（WWN）](./Worlds_Without_Number/README.md) — `system_id: worlds_without_number`；英文核心规则与 SRD 1.0 作为研究基线；独立研究中，当前为 candidate，尚未开放正式运行。
@@ -25,8 +25,8 @@ systems:
     status: candidate
   - system_id: blades_in_the_dark
     system_entry: Systems/Blades_in_the_Dark/README.md
-    ruleset_versions: ["Blades in the Dark SRD / 中文《暗夜冷锋》译本（修订号待核）"]
-    status: candidate
+    ruleset_versions: ["中文核心规则书 V1.3（2017 Digital Release v8.2）"]
+    status: active
   - system_id: daggerheart
     system_entry: Systems/Daggerheart/README.md
     ruleset_versions: ["Daggerheart Core Set", "Official SRD v2.0 (2026-08-25; mixed Core + Hope & Fear reference)"]
