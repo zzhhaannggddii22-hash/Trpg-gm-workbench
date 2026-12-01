@@ -1,7 +1,7 @@
 # 小狼女｜人物卡
 
 > Character ID：`PC_COMPANION_LYCAN`  
-> 状态：NARRATIVE DOSSIER ESTABLISHED / PLAYBOOK SELECTED / MECHANICAL PC SHEET PENDING  
+> 状态：NARRATIVE DOSSIER ESTABLISHED / PLAYBOOK & SPECIAL ABILITY SELECTED / MECHANICAL PC SHEET IN PROGRESS  
 > 姓名：未定  
 > 年龄：**19 岁**  
 > Playbook：**Cutter（利刃）**  
@@ -12,7 +12,8 @@
 Playbook 已由用户确认。此选择表达她在危险场景中的身体力量、近距离威胁与保护能力；不代表她只能通过暴力解决问题，也不把狼人力量自动等同于某项规则能力。
 
 - 后续按 Cutter 角色卡的标准创建规则分配行动点：Playbook 预置 3 点，额外分配 4 点，创建时单项最高 2 点。
-- 特殊能力、Action Ratings、Heritage、Background、Friend、Rival、Vice、Vice Purveyor、属性、资源与装备仍待逐项建立。
+- **已选特殊能力：万夫莫敌（Not to Be Trifled With）。** 该能力体现她在正面冲突中的强大威慑力；不等同于狼人变身规则，也不自动赋予狼人形态额外效果。
+- Action Ratings、Heritage、Background、Friend、Rival、Vice、Vice Purveyor、属性、资源与装备仍待逐项建立。
 - 狼人变身与超自然能力的机械实现必须单独核验并明确批准；不能因为选择 Cutter 就自动获得额外骰子、伤害、护甲或特殊能力。
 - 选择的 Cutter 能力应服务于她自己的角色概念，不能只因「狼人」标签而机械挑选。
 
