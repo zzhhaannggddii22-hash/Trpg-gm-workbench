@@ -2,6 +2,7 @@
 
 > 用途：在玩家建立 PC 后完成 Crew Creation，并把每项选择转化为可运行的战役状态。
 > 本表是建团记录工具，不替玩家做选择。具体选项、升级预选和数值以 Campaign 锁定的《暗夜刀锋》V1.3 Crew Sheet 与规则书为准。
+> 表内的建团选择和待确认事项记录当时进度。已建立组织的现场状态以 [CREW_STATE.md](../CREW_STATE.md) 为准。
 
 ## 0. 建团前
 
@@ -141,7 +142,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Preferred Operation：**Investigation**。
 - Cohort：**无**；罗文、薇拉、莉莎均不自动视为 Cohort。
 
-## 10. 建团完成验收｜当前 Agency 状态
+## 10. 建团完成验收｜Agency 筹备时点
 
 - [x] Crew Type：Agency（Campaign Custom）已确定。
 - [x] Initial Reputation：Professional。
@@ -158,7 +159,7 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - [ ] Agency Crew XP Trigger：草案已写入，待玩家明确确认。
 - [x] 重要选择与未决项已分开记录；未把 GM 推测写成玩家决定。
 
-**当前结论：** Crew 创建方案的玩家选择已基本完成，Hunting Grounds 选址已确认；Agency 仍处于 SETUP_IN_PROGRESS，尚未正式激活。当前唯一待玩家确认的自定义规则项是 Agency Crew XP Trigger。
+**建团时点结论：** 当时已基本选定创建方案并确认 Hunting Grounds，尚待玩家确认 XP Trigger 与正式激活。当前适用状态见 [CREW_STATE.md](../CREW_STATE.md)。
 
 ## 11. 建团后 GM 工作（玩家无需预先填写）
 
@@ -169,9 +170,9 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - 完成 Campaign Preflight；若仍有关键规则或状态缺口，标记 READY_WITH_LIMITS 或 BLOCKED。
 
 
-## 12. 当前 Campaign 预填｜Agency（2026-11-30）
+## 12. 建团预填历史｜Agency（2026-11-30）
 
-已确认选择与当前状态统一记录于 [CREW_STATE.md](../CREW_STATE.md)。
+下列配置用于查证建团方案。当前状态以 [CREW_STATE.md](../CREW_STATE.md) 为准。
 
 - Crew Type：Agency（自定义）；Preferred Operation：Investigation。
 - Reputation：Professional；Lair：Charhollow（隐蔽、不起眼；实际建筑待定）。
@@ -181,4 +182,4 @@ Favorite Contact 与 Hunting Grounds 的独立关系变化见第 8 节及第 12 
 - Favorite Contact：洛克（Lord Scurlock）。
 - 派系关系：City Council +2；The Wraiths -2；Spirit Wardens -1；Cyphers +1；Inspectors 无变化。
 - 起始资金预算：2 Crew Coin − 激活时按已选方案支付 2 Coin（Hunting Grounds）= 0；Vault 容量 4。与 PC 个人资产分账。
-- 当前状态：SETUP_IN_PROGRESS，尚未正式激活。Agency Crew XP Trigger 待玩家确认；其他细节可在游戏中逐步落实。
+- 建团时点状态：SETUP_IN_PROGRESS，当时尚待正式激活，XP Trigger 待玩家确认。
