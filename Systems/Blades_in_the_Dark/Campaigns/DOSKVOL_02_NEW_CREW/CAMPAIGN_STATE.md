@@ -19,7 +19,7 @@
 | 核心伙伴 A | 19 岁贵族独生女，狼人；Cutter | [小狼女人物卡](./CHARACTERS/LYCAN_GIRL.md) |
 | 核心伙伴 B | 原文职者与浪漫化骑士鬼魂融合形成的新人格；Spider | [融合骑士人物卡](./CHARACTERS/FUSED_KNIGHT.md) |
 
-三名角色均为 PC-level 角色，拥有各自完整的 PC 资源与行动资格。两名核心伙伴由 GM 扮演，但不因此降级为 NPC/Cohort。玩家 PC 人物卡已建立；两名伙伴的机械角色卡仍需最终核验和收尾。
+三名角色均为 PC-level 角色，拥有各自完整的 PC 资源与行动资格。两名核心伙伴由 GM 扮演，但不因此降级为 NPC/Cohort。三名角色的 Playbook、Action Ratings、特殊能力与初始资源基线均已记录。两名伙伴的姓名与部分私人人际细节仍可在游戏中自然展开；每次 Score 的具体 Loadout 按行动计划选择。
 
 ## 3. 已确立的共同背景
 
@@ -49,6 +49,7 @@
 
 - Crew 在战役开场时已经成立（Crew-first）；Crew 类型勇士（Bravos），特殊能力烈火淬炼（Forged in the Fire）已确认。
 - Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。用户已确认的字段以文件中的确认标记为准；两项自选升级对应的帮助／受损派系由用户之后自行处理，GM 不擅自指定。
+- 两名自选 Crew Upgrade 的派系帮助方（+1）与受损方（−2）由玩家保留，尚未指定；不由 GM 擅自补填。
 - 当前没有进行中的 Score，没有已接受委托，没有活动时钟，也没有已确认的派系行动。
 - 不因 Campaign 已建立就自动开始游戏。
 
