@@ -1,13 +1,13 @@
 # Blades in the Dark｜Preflight
 
 > system_id: blades_in_the_dark  
-> 状态：CANDIDATE VALIDATION / 尚未批准正式 Campaign  
+> 适用模式：已绑定的正式 Campaign 续接，以及独立 Candidate Validation  
 > 本文件适用于未来新 Campaign / 新 Session 的启动前核验。
 
 ## A. 系统绑定核验
 
 - [ ] Campaign 的 SYSTEM_BINDING 明确写明 system_id: blades_in_the_dark。
-- [ ] 规则版本/发行版/语言来源已明确；不能只写“中文版”或“SRD”。
+- [ ] 规则版本/发行版/语言来源已明确；不能只写“中文版”或“SRD”。已运行的《灰烬与欠账》使用绑定的核心 V1.3，Deep Cuts 只启用该绑定列明的模块。
 - [ ] 系统目录入口指向 Systems/Blades_in_the_Dark/README.md。
 - [ ] Campaign 没有混入 Triangle Agency、Cairn 或其他系统的骰型/资源/阶段程序。
 - [ ] 若使用自制或社区扩展，标为 OPTIONAL / FAN-MADE，并记录版本、来源和许可。
@@ -55,13 +55,11 @@ Crew：
 
 ## E. 规则运行就绪
 
-- [ ] 能按 Action Roll 六步处理目标、Action、Position、Effect、奖励骰和结果。
-- [ ] Position 和 Effect 分开判定。
-- [ ] 能正确给出 Consequence，并处理 Resistance / Armor / Stress。
-- [ ] 能区分 Action Roll、Fortune Roll、Resistance Roll。
+- [ ] 先按 Binding 选择本桌有效的行动与防护流程。V1.3 基础路径按核心手册处理 Action Roll，分别判定 Position / Effect，并区分 Fortune、Resistance 及护甲与压力。
+- [ ] 《灰烬与欠账》使用下方 Deep Cuts 附加核验及 Runtime §14；Threat Dice、Push、护甲与 Load 按已启用模块分派。Fortune 和其他基础程序仅在各自适用时调用。
 - [ ] 能合理建立/推进 Clocks，不将简单障碍变成生命值钟。
 - [ ] 能用 Plan + Detail + Load + Engagement Roll 直接切入 Score。
-- [ ] 能处理中途 Flashback、Assist、Group Action、Protect、Setup。
+- [ ] 能处理中途 Flashback 和本桌选定的 Teamwork。仅基础路径以核心规则处理 Assist、Group Action、Protect、Setup。
 - [ ] Score 结算按 Payoff → Heat → Entanglements → Downtime 顺序执行。
 - [ ] Downtime 活动预算、额外活动费用、Vice、恢复、项目与成长正确。
 - [ ] NPC/Faction Downtime 只推进相关对象，不做全城逐 NPC 模拟。
@@ -69,7 +67,7 @@ Crew：
 
 ## F. Candidate Validation
 
-当前尚为 candidate。正式 Campaign 开始前，至少完成：
+以下清单用于独立候选验证。已运行战役的健康续接按通用工作流程核验绑定、当前场景和适用规则；变体、新规则和缺证据的分支按影响定向核验。候选验证可用：
 1. 骰型、Action Roll、Position/Effect 与后果的正例/反例测试；
 2. Resistance、Armor、Harm、Stress、Trauma 的状态变更测试；
 3. Score/Engagement/Flashback/Teamwork 连续流程测试；
@@ -91,7 +89,7 @@ active_system:
   campaign_id: "<campaign_id>"
   module_id: "<module_id or null>"
 runtime:
-  phase: FREE_PLAY
+  phase: "<从当前 Campaign Runtime State 读取；不得预设>"
   current_score_id: null
   pc_state_snapshot: "<current sheet references>"
   crew_state_snapshot: "<current crew sheet reference>"
@@ -109,7 +107,7 @@ runtime:
 
 只阻断依赖未解决规则的问题，不因一个规则疑点冻结所有互动。
 
-## G. 《灰烬与欠账》Deep Cuts v1.0 附加核验
+## I. 《灰烬与欠账》Deep Cuts v1.0 附加核验
 
 仅本 Campaign 启用；新 Campaign 不自动继承。
 
