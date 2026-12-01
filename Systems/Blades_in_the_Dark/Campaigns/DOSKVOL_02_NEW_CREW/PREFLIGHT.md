@@ -19,6 +19,7 @@
 - [x] 已读取本 Campaign 的 `CAMPAIGN_EXPERIENCE_SCOPE.md`。
 - [x] 已读取 `CHARACTER_PERFORMANCE_RUNTIME.md`：小狼女与融合骑士保持独立人格、目标、判断和拒绝权；不是附和工具或免费骰池。
 - [x] 已核对系统级 `GM_SKILL.md`、`RUNTIME_PROTOCOL.md` 与 `INVESTIGATION_PACING_GUIDANCE.md` 的主持循环、状态维护及行动/调查节奏要求。
+- [ ] 系统级 `GM_SKILL.md` 在仓库中仍标记为 `DRAFT / 待候选验证`；本战役尚未进行独立的整团模拟或候选验证。它不妨碍从 Free Play 开始，但实际游玩中需持续观察 NPC 独立性、叙事稳定性、规则流程与行动节奏，并依据真实反馈修正。
 - [x] 本桌按 Free Play → Score → Downtime 循环运行；不预写剧情路线，不把每个调查拆成冗长证据链。
 - [x] Score 设计采用两阶段：玩家尚未选择时只准备轻量 Opportunity Seed；玩家选择目标后才扩展 Score Scope。
 - [x] 已准备非正史开局机会池：[OPPORTUNITY_SEEDS.md](./OPPORTUNITY_SEEDS.md)。它不自动触发、不建立初始 Clock，也不决定第一份 Score。
@@ -71,7 +72,8 @@
 **准备状态：READY_WITH_LIMITS。**
 
 - 可以开始 Free Play，并在实际行动需要时继续完成具体位置、Loadout、目标与 Score Scope。
-- 唯一明确保留的建团机械事项，是两项自选 Crew Upgrade 的帮助／受损派系来源；这项由玩家自行决定。若某次行动依赖该派系关系，应先补齐，不影响无关互动。
+- 唯一由玩家保留、尚未填写的建团机械事项，是两项自选 Crew Upgrade 的帮助／受损派系来源。若某次行动依赖该派系关系，应先补齐，不影响无关互动。
+- 通用 GM Skill 尚为 DRAFT，未经过本战役独立候选验证；不预演正式剧情，改由实际开团后的运行表现检验与迭代。
 - 当前 Runtime 仍为 `NOT_STARTED`。本文件完成不构成开始授权。
 
 **启动门槛：玩家明确说出「开始」。**
