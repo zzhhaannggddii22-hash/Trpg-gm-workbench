@@ -5,31 +5,34 @@
 > 作者：John Harper  
 > 出版商：Evil Hat Productions  
 > 中文译者：洪伟  
-> 状态：candidate（规则研究完成基础准备；已建立 Campaign 01 备团目录，等待玩家建团与实战验证）
+> 状态：active（中文核心规则书 V1.3 已用于《灰烬与欠账》实跑，具体扩展以该战役绑定为准）
 
 本目录是《暗影之刃》（Blades in the Dark）系统级资料的独立入口。仓库内以用户采用的名称“暗影之刃”称呼本系统；现有中文 SRD 使用的译名是“暗夜冷锋”。两者指向同一作品，不代表不同版本。
 
-本系统与 Triangle Agency、Cairn 完全隔离。系统规则仍处于 candidate；已按用户授权建立独立 Campaign 01 备团目录，但尚未开始游戏。Campaign 的建立不等于系统已 active，也不把本系统机制并入通用 GM Runtime 或其他系统。
+本系统独立运行。当前状态登记对应已经运行的《灰烬与欠账》。新战役须独立确认精确规则版本、扩展范围、用户授权与 Preflight 就绪。
 
 ```yaml
 system_id: blades_in_the_dark
 ruleset_versions:
-  - "核心规则书：中文《暗夜刀锋》V1.3（英文原版 v8.2）"
-  - "中文 SRD / 《暗夜冷锋》译本（修订号待核，辅助对照）"
-status: candidate
+  - "中文核心规则书 V1.3（2017 Digital Release v8.2）"
+status: active
 runtime_dispatch:
   rule_entry: Systems/Blades_in_the_Dark/RUNTIME_PROTOCOL.md
   progression_entry: Systems/Blades_in_the_Dark/Rule_Reference/CORE_RULES_RUNTIME.md
-  readiness: CANDIDATE_RUNTIME_DRAFT_COMPLETE_VALIDATION_PENDING
+  readiness: LIVE_CAMPAIGN_USE
   mechanisms:
     action_resolution:
-      status: DOCUMENTED_CANDIDATE
+      status: ENABLED
+      scope: ACTIVE_CAMPAIGN_BINDING
     score_procedure:
-      status: DOCUMENTED_CANDIDATE
+      status: ENABLED
+      scope: ACTIVE_CAMPAIGN_BINDING
     flashback:
-      status: DOCUMENTED_CANDIDATE
+      status: ENABLED
+      scope: ACTIVE_CAMPAIGN_BINDING
     downtime:
-      status: DOCUMENTED_CANDIDATE
+      status: ENABLED
+      scope: ACTIVE_CAMPAIGN_BINDING
   source_conflicts:
     armor_recovery:
       status: RESOLVED_FOR_V1_3_BASELINE
@@ -108,14 +111,14 @@ runtime_dispatch:
 
 ## Campaign
 
-- [Campaign 01｜灰烬与欠账](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/README.md)：多斯科沃开放式 Crew 战役；规则版本已绑定，战役状态、派系调用、NPC 名册、Score 机会生成、Session 01 准备与 GM-only 资料已建立。当前等待玩家任务卡、PC 与 Crew 建档；用户明确说“开始”前不启动游戏。
+- [Campaign 01｜灰烬与欠账](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/README.md)：多斯科沃开放式 Crew 战役；规则版本已绑定，战役状态、派系调用、NPC 名册、Score 机会生成、Session 01 准备与 GM-only 资料已建立。当前战役状态从该战役入口与最新有效状态读取。每次开始或继续以用户本次授权为准。
 
 ## 系统边界
 
 - 所有骰型、行动、属性、资源、后果、成长、案件流程与术语均以本系统自身规则为准。
 - 不导入 Triangle Agency 的 QA、Burnout、Chaos、Harm 或 Playwall；不导入 Cairn 的豁免、HP、疲劳、库存格或探索程序。
 - 从本系统得到的 GM 技巧只有经过跨系统验证后，才可提炼到 `GM_Training/`；具体规则和专属流程始终留在本目录。
-- 当前 candidate 阶段只用于学习、查证和建立索引。未来正式开团时，必须另建 Campaign 并通过 `SYSTEM_BINDING.md` 锁定精确规则版本与规则来源。
+- 研究中的选项按各自候选状态处理。新正式战役须建立 Campaign，通过 `SYSTEM_BINDING.md` 锁定精确规则版本与来源，完成适用的核验并取得用户授权。
 
 ## 当前完成度与激活前待完成事项
 
@@ -131,13 +134,13 @@ runtime_dispatch:
 仍待完成：
 1. 未来 Campaign 必须锁定具体核心规则版本与勘误；中文 SRD 页面自身未提供清晰修订号。
 2. 七种核心 PC Playbook 与六种 Crew 的能力已建立触发式运行矩阵，但每项能力仍须在实际角色/组织建档时按所选版本卡面核对触发条件、成本、持续时间和例外；Veteran 来源、实际选中能力的完整卡面、升级/Claims 与具体公式/仪式效果仍需按实际战役版本回查。
-3. 75 条 Candidate 合成回归用例已通过；仍需补做独立跨系统隔离测试，并至少完成一次短团实测和复盘。
-4. Campaign 01 已建立独立 Campaign Binding；仍需完成玩家任务卡、PC/Crew 建档与首次战役 Preflight，系统继续保持 candidate。
+3. 75 条 Candidate 合成回归用例已通过。已有[实跑复盘](../../GM_Training/REVIEWS/2026-11-29_BITD_DOSKVOL_LIVE_SESSION_REVIEW.md)，其证据范围以复盘为准。新规则或新适配仍按实际影响定向核验。
+4. Campaign 01 的当前人物、Crew 与场景以该战役的有效当前状态为准。
 5. 普通 Armor 与 Special Armor 的恢复时序已按 V1.3 核心规则书分别处理；其他版本仍需重新核验，见 [R-005](./Rule_Reference/RULE_ISSUES.md#r-005resistance-与-armor-的时序)。
 6. 多斯科沃地区、派系和 GM 生成工具已有本地索引；仍待把重要 NPC、完整地区细节与派系当前情况按战役需求进一步拆分为可直接调用的战役资料。
 7. 红水之城仍是预览版；义警与利维坦之歌仍需按各自版本完成规则交叉核验与模块测试。
 
-因此，当前已形成可供进一步测试的规则运行草案，但尚不标记 active，也不用于任何正式 Campaign。
+当前运行范围以精确绑定和已批准规则为准。待核事项只限制依赖它的裁定。
 
 ## Campaign 级 Deep Cuts 模块
 
