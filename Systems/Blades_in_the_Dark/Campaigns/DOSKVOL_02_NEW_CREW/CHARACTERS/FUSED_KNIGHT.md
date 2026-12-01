@@ -1,7 +1,7 @@
 # 融合骑士｜人物卡
 
 > Character ID：`PC_COMPANION_FUSED_KNIGHT`  
-> 状态：NARRATIVE DOSSIER ESTABLISHED / PLAYBOOK SELECTED / MECHANICAL PC SHEET PENDING  
+> 状态：NARRATIVE DOSSIER ESTABLISHED / PLAYBOOK & SPECIAL ABILITY SELECTED / MECHANICAL PC SHEET IN PROGRESS  
 > 姓名：未定；“骑士”为工作称呼  
 > Playbook：**Spider（络蛛）**  
 > 角色级别：**PC-level 核心角色**（由 GM 扮演；完整 PC 资源，不是 NPC/Cohort）
@@ -11,7 +11,8 @@
 Playbook 已由用户确认。这个选择突出他作为读书多、熟悉制度与组织运作的文职者，在融合后逐渐尝试把理想落实为布局、关系网络与组织行动的一面。它不意味着他天然擅长操纵所有人，也不把他固定成团队领袖或幕后指挥。
 
 - 后续按 Spider 角色卡的标准创建规则分配行动点：Playbook 预置 3 点，额外分配 4 点，创建时单项最高 2 点。
-- 特殊能力、Action Ratings、Heritage、Background、Friend、Rival、Vice、Vice Purveyor、属性、资源与装备仍待逐项建立。
+- **已选特殊能力：预见（Foresight）。** 每次 Score 中可两次免费 Assist 队友，并说明自己此前做过什么准备；这体现他的准备与布局习惯，不代表全知或自动拥有额外资源。
+- Action Ratings、Heritage、Background、Friend、Rival、Vice、Vice Purveyor、属性、资源与装备仍待逐项建立。
 - 选择的 Spider 能力应体现他的具体组织理念与行动方式；不得只因他有知识或理想主义，就自动赋予全知布局、额外资源或人脉。
 - 他仍然是完整 PC-level 角色，拥有自己的目标、判断、行动与成长；Spider 不等于 GM 的剧情控制器。
 
