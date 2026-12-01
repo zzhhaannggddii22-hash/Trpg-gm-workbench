@@ -11,6 +11,7 @@
 - [ ] 系统目录入口指向 Systems/Blades_in_the_Dark/README.md。
 - [ ] Campaign 没有混入 Triangle Agency、Cairn 或其他系统的骰型/资源/阶段程序。
 - [ ] 若使用自制或社区扩展，标为 OPTIONAL / FAN-MADE，并记录版本、来源和许可。
+- [ ] 读取 Campaign README、Campaign-specific Preflight 与其声明的 Experience Scope / Character Runtime；不以系统级 GM Skill 替代战役专属体验约束。
 
 ## B. 规则来源就绪
 
@@ -38,6 +39,7 @@ Crew：
 - [ ] Special Ability、Upgrades、Cohorts 与其 Edges/Flaws。
 - [ ] Coin/Vault、Heat、Wanted Level、Faction Status。
 - [ ] 相关 Faction 与 NPC 的目标、利益、关系和必要项目钟。
+- [ ] 若 Campaign 明确声明 GM-run PC-level companions，按其 Binding / approved table adaptation 使用完整 PC 资源轨道；不得静默降级为普通 NPC 或 Cohort。
 
 ## D. GM 主持能力就绪
 - [ ] 已读取 `GM_SKILL.md`，理解 GM 是呈现情境、提供机遇并跟随行动与后果，而非预写剧情。
@@ -54,6 +56,7 @@ Crew：
 - [ ] 能按 Campaign Binding 处理子 Scope 之间的完整/压缩/无 Downtime 窗口，不凭空创造休整时间。
 - [ ] 能主动提供角色有资格知道的信息，不把所有线索都藏在检定之后。
 - [ ] 能保持玩家可见信息与 GM-only 信息隔离。
+- [ ] 已读取当前 Campaign 的 Experience Scope 与人物表演 Runtime；能在保持系统规则正确的同时落实本桌的叙事节奏、角色自主性与成长连续性。
 
 - [ ] 已读取系统级 `RUNTIME_PROTOCOL.md`，并确认当前 Campaign 的规则覆盖；掷骰前置计算遵循其 §13.1 快路径，骰后叙事不因此压缩。
 

@@ -1,7 +1,7 @@
 # Blades in the Dark｜Runtime Protocol
 
 > system_id: blades_in_the_dark  
-> 适用范围：按当前 Blades 战役绑定调用。Deep Cuts 的实际运行仅覆盖《灰烬与欠账》已启用的模块。  
+> 适用范围：按当前 Campaign 的 SYSTEM_BINDING 与 campaign-specific RULE_ADOPTION 调用。旧 Campaign 的 Deep Cuts 适配不得外溢。  
 > 本文件负责把系统规则连接到一次具体桌面的运行状态；具体规则数值与效果以 Rule_Reference/CORE_RULES_RUNTIME.md 和 Campaign 锁定版本原文为准。
 
 ## 1. 目标与边界
@@ -30,6 +30,7 @@
 3. 已确认本桌采用的术语表、可选扩展与设定资料来源。
 4. 读取 PC Sheets、Crew Sheet、当前状态快照、活跃派系与项目钟。
 5. 明确当前处于 Free Play、Score 或 Downtime 的哪一阶段。
+6. 读取当前 Campaign README 与其声明的 Campaign-specific Preflight / Experience Scope / Character Runtime；若有专属体验约束或人物表演 Runtime，它们是本桌主持的必需输入，不能只用通用 GM Skill 或旧 Campaign 文档替代。只读取当前场景相关人物卡，不要求每轮重复加载全部资料。
 
 锁定快照：
 
@@ -46,7 +47,7 @@ runtime:
 
 同一 Session 中不得静默切换规则版本。若版本/来源缺失或冲突，只暂停依赖该规则的裁定，不冻结无关互动。
 
-先分派规则覆盖，再用 §13.1 快速处理骰前信息。《灰烬与欠账》读取 §14 与其 Binding 列明的模块；其余战役由各自绑定的核心原文和获准桌规决定。特例只覆盖它声明的子机制，Engagement、未替换的 Downtime 等继续各走自己的条款。
+先分派规则覆盖，再用 §13.1 快速处理骰前信息。《灰烬与欠账》读取 §14 与其 Binding 列明的模块；Campaign 02（DOSKVOL_02_NEW_CREW）读取自身 RULE_ADOPTION.md，不加载旧 Campaign 的 §14 单人特例；其余战役由各自绑定的核心原文和获准桌规决定。特例只覆盖它声明的子机制，Engagement、未替换的 Downtime 等继续各走自己的条款。
 
 ## 3. 最小持久化状态
 
