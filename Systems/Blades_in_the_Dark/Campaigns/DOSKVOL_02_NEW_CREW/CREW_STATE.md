@@ -173,22 +173,19 @@ Crew XP Trigger（勇士）：
 
 ## 13. 有意保留的开团前事项
 
-以下均为 GM 推荐，当前不视为用户已逐项确认：
-- Crew Name：灰栅事务所（Greybar Company）。
-- Reputation：Professional。
-- Lair：乌鸦区外侧，或紧邻乌鸦区的平民／工人居住区；旧马车房／货运院落的概念保留。
-- Hunting Grounds：Crow's Foot 的 3–4 个相邻街区；The Crows 为局部控制方；支付 1 Coin 取得活动空间。
-- Preferred Operation：Battle。
-- 自选升级：Bravos Rigging、Secure Lair（用户已确认）。
-- Cohort Edge / Flaw：Loyal / Principled（用户已确认）。
-- Favorite Contact：Oswin Bell（奥斯温·贝尔），独立批发商；友好 Lampblacks、敌对 Bluecoats。
-- 建团最终派系关系：The Crows 0、Bluecoats –1（用户已指定）。
-- 发展路线：Barracks → Infirmary → Informants → Bluecoat Intimidation。
+当前只保留以下事项，不作为阻断所有互动的条件：
+
+- **两项额外升级的派系来源：** 一个帮助取得两项自选升级的派系 +1，以及一个因此受损的派系 −2。玩家明确表示之后自行处理，GM 不代选，也不提前将其计入任何具体派系的最终 Status。
+- **Lair 的确切街区、门牌与周边邻居：** 区域和旧马车房／货运院落概念已确定；在实际场景需要时再确定具体位置。
+- **奥斯温·贝尔货栈的确切门牌：** 不影响 Crew 初始机械状态，可在实际接触时落地。
+- **具体 Score 的个人 Loadout：** 每次 Score 根据计划和角色选择，不预先固定在人物卡中。
+
+以下已按当前基线采用，不再重复标记为待确认：Crew Name 灰栅事务所、Reputation Professional、Preferred Operation Battle、Hunting Grounds Crow's Foot、Bravos Rigging、Secure Lair、Cohort Loyal / Principled、Favorite Contact Oswin Bell。
 
 ---
 
 ## 建团完成状态
 
-Crew Type 与烈火淬炼已由用户确认。其余字段已有完整推荐初稿，等待用户整体审阅和调整。
+Crew 的开局基线已建立并与 CREW_CARD.md 对齐。仅两项额外升级的帮助／受损派系来源由玩家保留；具体门牌与每次行动的 Loadout 按需处理。
 
 **本 Campaign 仍为 PREPARATION / NOT_STARTED。** 本文件的建立、Crew 机械方案与组织背景整理都不启动游戏内时间，不生成开场场景，也不启动 Score。只有用户明确说「开始」后才进入正式游戏。
