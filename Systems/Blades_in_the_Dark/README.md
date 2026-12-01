@@ -57,6 +57,10 @@ runtime_dispatch:
 - 中文网站的“非 SRD 部分”明确不在该 CC BY 授权范围内。其中的中文在线工具包包含角色卡、组织卡、派系追踪、监狱权利与尚未完成的灵体角色资料。
 - 本仓库公开。遵守仓库总 README 的第三方内容边界：不复制或分发完整商业规则书、完整翻译、未获授权的表单/工具包或模组全文。仓库只保存自写索引、摘要、研究记录、规则定位与来源链接。
 
+## Campaign 体验偏好
+
+- [调查比重与场景节奏偏好](./INVESTIGATION_PACING_GUIDANCE.md)：仅适用于《暗夜刀锋》Campaign；调查默认作为辅料，避免冗长调查流程占据主要游戏内容。
+
 ## 目录
 
 - [Rule_Reference/README.md](./Rule_Reference/README.md)：规则来源、版本与授权边界。
