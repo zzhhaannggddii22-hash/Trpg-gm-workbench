@@ -1,11 +1,7 @@
 # Daggerheart｜本地优先检索协议
 
-## 权威顺序
-1. 当前 Campaign 的 SYSTEM_BINDING 与明确桌规；
-2. 本地 Core Set 运行手册、Rule ID 与检索表；
-3. 本地 `Reference_Data/Core_Set/` 完整结构化条目；
-4. 官方 SRD 2.0 与官方勘误；
-5. 用户合法提供的 Core Rulebook 原文（如有）。
+## 适用版本与裁定权威
+当前 Campaign Binding 先确定准确版本、获准桌规、规则原文及适用勘误。按 [来源登记](./SOURCE_REGISTER.md) 核对冲突；本地手册和结构化条目用于检索与复用已核验条文。若采用用户指定的中文 1.3，先从授权规则入口核实其适用版本与勘误。公开 SRD 2.0 可用于定点对照：第 46–49 页为 Spotlight、Action／Reaction 和 Hope／Fear，第 52 页为休整。依赖中文版本的裁定以已核的同版条款为准。不同版本、未启用扩展和来源疑点保持独立。具体差异写入 [规则疑点](./RULE_ISSUES.md)，原文缺失或版本不明时暂停依赖该规则的动作。
 
 ## 日常检索
 - 行动掷骰、Hope/Fear、伤害、休整、死亡、倒计时：查 CORE_RULES_RUNTIME.md 与 LOOKUP_TABLES.md。
