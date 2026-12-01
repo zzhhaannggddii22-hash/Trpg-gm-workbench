@@ -11,9 +11,12 @@
 - State Version：
 - Last Updated：
 - Last Confirmed Event ID：
+- 首次开场事件 ID、授权来源、当前唯一执行者（仅适用首次开场与恢复时）：
 - Resume Mode：NEW START / CONTINUE
 - Current Scene ID：
 - Current Scene Status：NOT ENTERED / ENTERED / ACTIVE / CLOSED / NON-CANON
+
+首次开场的有效身份、发布检查点和呈现锚点按 [工作流程 §A](./02_WORKFLOW_AND_PREFLIGHT.md#开局回写与首次恢复) 维护。未进入的场景保留 NOT ENTERED 和未呈现标记。已经运行的场景填本次已核验状态与许可；模板示例值仅供初始化。
 
 ## 场景续接锚点
 
@@ -117,11 +120,14 @@ checkpoint:
   reconciliation_manifest_refs: [] # immutable manifest refs; authoritative application proof
 resume:
   mode: "NEW START | CONTINUE"
-  can_advance: true
+  can_advance: false # 普通推进仅在当前发布状态、授权及 Gate 均允许时可转为 true
   scene_id: "<scene-id>"
-  entry_presented: true
-  last_presented_event_id: "<event-id>"
-  last_answered_event_id: "<event-id>"
+  opening_event_id: null # 开场初始化时填稳定事件 ID
+  opening_authorization_ref: null # 适用开场授权引用
+  opening_executor_ref: null # 本次已确认的唯一执行者引用
+  entry_presented: false # 以实际呈现证据回写
+  last_presented_event_id: null # 首次开场尚未呈现时留空；已呈现时填实际事件锚点
+  last_answered_event_id: null # 尚无玩家行动得到回应时留空
   pending_player_action: null
 persistence:
   batch_id: "<batch-id>"
@@ -139,10 +145,10 @@ t0_incidents: [] # 具体结构见下方 P1-0C 补充契约
 persistence:
   batch_id: "<stable-batch-id>"
   status: "PREPARED | INCOMPLETE | PENDING_EXTERNAL_WRITE | DISPUTED | PUBLISHED"
-  base_revision: "<published-revision>"
+  base_revision: "<published-revision | NOT_APPLICABLE>" # 首次基线按 Runtime §14.4-A 核验预期 HEAD
   target_revision: "<expected-revision>"
   prepare_manifest_ref: "<independently readable GM batch record>"
-  previous_published_checkpoint_ref: "<verified checkpoint ref>"
+  previous_published_checkpoint_ref: "<verified checkpoint ref | NOT_APPLICABLE>"
   required_targets:
     - target: "SESSION_LOG"
       event_id: "<event-id>"
