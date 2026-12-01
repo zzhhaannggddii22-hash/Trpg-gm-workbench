@@ -1,7 +1,7 @@
 # Blades in the Dark｜Runtime Protocol
 
 > system_id: blades_in_the_dark  
-> 状态：DRAFT / CANDIDATE VALIDATION PENDING  
+> 适用范围：按当前 Blades 战役绑定调用。Deep Cuts 的实际运行仅覆盖《灰烬与欠账》已启用的模块。  
 > 本文件负责把系统规则连接到一次具体桌面的运行状态；具体规则数值与效果以 Rule_Reference/CORE_RULES_RUNTIME.md 和 Campaign 锁定版本原文为准。
 
 ## 1. 目标与边界
@@ -45,6 +45,8 @@ runtime:
 ```
 
 同一 Session 中不得静默切换规则版本。若版本/来源缺失或冲突，只暂停依赖该规则的裁定，不冻结无关互动。
+
+先分派规则覆盖，再用 §13.1 快速处理骰前信息。《灰烬与欠账》读取 §14 与其 Binding 列明的模块；其余战役由各自绑定的核心原文和获准桌规决定。特例只覆盖它声明的子机制，Engagement、未替换的 Downtime 等继续各走自己的条款。
 
 ## 3. 最小持久化状态
 
@@ -96,7 +98,7 @@ Crew 保存：
 流程：
 1. 让玩家说清想做什么；使用角色目标和 NPC 目标推进场景。
 2. 如果是常识或对角色可直接获知的信息，直接回答。
-3. 若玩家主动获取信息，按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1.10 分流：先告知角色显而易见的信息；深入调查根据方法与局势提供线索、代价/威胁型魔鬼交易或长期项目。危险行动使用 Threat Dice，不再使用常规 Action Roll。
+3. 获取信息时先给出角色可直接获知的内容。《灰烬与欠账》按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1.10 分流；其余战役按绑定版本的 Gather Information 和行动流程处理。
 4. 若 NPC/Faction 采取行动，必须由既有目标、利益、资源、机会及世界状态支持。
 5. **主动机会扫描与调用 Score Design Skill：** 在 Free Play 的自然停顿、重要关系/派系变化、当前任务关闭或 Downtime 收束时，先检查玩家已有目标与尚未处理的机会，再观察 PC 关系、L3 伙伴自主行动、NPC/Faction 动机与资源、当前任务后果及城市可观察变化。发现值得追求的新机会，或需要把玩家目标转化为可执行行动时，GM 自行读取并调用系统级 [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)，不得等待玩家提醒。
    - 玩家尚未选择机会：只形成轻量 Opportunity Seed，说明来源、为什么现在、角色可能在意的利益、可见入口、主要风险及信息边界；向玩家呈现后仍留在 Free Play。
@@ -124,19 +126,19 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 1. 明确 Score 目标与成功标准。
 2. 玩家选择 Plan 类型；若 Detail 未知，先用 Gather Information。
 3. 玩家给出 Detail。GM 只追问会影响 Engagement 或实际行动的缺失事实。
-4. 每名 PC 选择显眼（6）或谨慎（4）负载风格；按 [标准物品与 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md) 计算装备、护甲与现金。显眼风格的重物须在 Score 前选定；谨慎风格不能携带重物。
+4. 每名 PC 按绑定版本选 Load。《灰烬与欠账》调用 §14 的 Load 覆盖与[标准物品及 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)。其他战役按其锁定版本的 Load 程序核验可携带物品及护甲。
 5. GM 评估主要优势/劣势，进行 Engagement Roll。
-6. Engagement Roll 仍按 V1.3 处理，用于确定开场局势。Threat Dice 默认按风险/常规处理；只有开场局势与具体虚构仍足以支持特殊处境/效果时，才采用相应特殊情况。不要把 Engagement 的 Position 结果当作后续每次行动都要重复计算的常规双轴。
+6. Engagement Roll 按当前绑定的核心版本建立开场局势。《灰烬与欠账》后续适用本文件 §6；开场局势可能改变实际呈现的威胁，由当时的虚构与规则决定。
 
 重要约束：
 - 不要求玩家把每个步骤、路线和应急方案都事前讲完。
 - Engagement Roll 已经解决“如何接近目标”和起始情势；掷完不能再把镜头退回漫长的接近过程。
-- Engagement 决定起始局势。之后每个危险行动按 Deep Cuts Threat Dice 处理；默认风险/常规，特殊处境与效果才例外使用。
+- Engagement 决定起始局势。后续危险行动采用战役锁定的行动规则。
 - 玩家可在障碍出现后提出 Flashback，补充此前合理的准备。
 
 ## 6. Score Action Loop｜Deep Cuts Threat Dice
 
-本战役危险行动统一调用 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1。不要再执行旧版 Action Roll 与 Resistance Roll 流程。
+本节仅供已在 Binding 中启用 Threat Dice 的《灰烬与欠账》使用。危险行动统一调用 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1。未启用 Threat Dice 的基础战役从 [Core Rules Runtime](./Rule_Reference/CORE_RULES_RUNTIME.md) 定位当下适用的 Action Roll、Resistance 与 Teamwork。
 
 每次重要行动：
 1. 玩家说明目标与实际方法；由玩家选择匹配的 Action。
@@ -251,7 +253,7 @@ Downtime Activity 选择项：
 - Free Play：优先呈现机遇、询问角色目标、让 NPC 按自身动机回应；不强迫每个场景进入掷骰。
 - **主动 Scope 职责：** GM 必须主动观察战役状态并判断何时需要创造/完善 Score 机会。出现可追求机会时，先读取系统级 SCORE_DESIGN_SKILL.md，再按 Campaign 的事实锚点、机会池和专属约束准备；不得等玩家发出“请设计 Score”的指令。此调用是 GM 内部准备，不代表机会自动成为玩家接受的任务。
 - Score：聚焦当前障碍与玩家行动；一次行动处理一个有意义的目标及其风险，不拆成无意义的微动作。
-- 任何 Threat Roll 前：按 Deep Cuts 规则检查目标、实际方法、预期效果与所有威胁；不得掷后补写威胁。
+- 《灰烬与欠账》每次 Threat Roll 前：按 Deep Cuts 检查目标、实际方法、预期效果与所有威胁；不得掷后补写威胁。
 - 骰后：落实成果与后果，把改变写回当前状态，并交还玩家主动权。
 - 场景节奏：普通过程快切；重要关系、选择、危险和角色表达拉近镜头。不要用规则流程填满没有戏剧意义的空白。
 - 不预写 Score 结局，不为制造剧情而强行改变骰子结果或 NPC 动机。
@@ -274,7 +276,7 @@ Downtime Activity 选择项：
 - **复用已恢复的数据**：优先使用本 Session 已核验的角色卡、能力、装备、资源和 Runtime Snapshot。数据已在当前上下文且没有变化时，不重读人物卡、不重新核账；只有数据缺失、冲突、已变化或高影响规则不确定时才回查权威来源。
 - **一次性完成骰前计算**：在内部一次确定适用 Action/Attribute、骰池、合法奖励骰、能力/装备修正、零骰处理及其他规则条件。不要把逐项查找、心算和重复确认过程暴露成多轮对话；不得为了省步骤省略真实适用的修正。
 - **只向玩家呈现必要信息**：简洁说明所用行动/骰型、骰池，以及规则要求玩家在掷骰前知道的效果、风险、威胁、代价和可选应对。若缺少的信息会实质改变行动方法或玩家是否承担风险，只问一个必要问题；其余情况直接继续。
-- **严格遵守当前战役规则覆盖**：本战役危险行动使用 Deep Cuts Threat Dice，不得误切回基础 Action Roll；无直接危险的不确定事项、Push Yourself、Downtime 等分别使用其对应程序，不得把不同骰型混为一谈。
+- **严格遵守当前战役规则覆盖**：先走 §2 的行动程序分派。《灰烬与欠账》的危险行动用 Threat Dice；无直接危险的不确定事项、Push Yourself、Downtime 分别按本桌对应程序处理。
 - **掷骰呈现保持简洁可核验**：给出骰池、骰面与规则所需的结果分配/成本即可；不必展示冗长的后台算式或重复解释已熟悉的规则。
 - **骰后叙事不压缩**：计算快不等于叙事快。根据场景重要性正常呈现角色感知、人物反应、后果和环境变化，并保留玩家接手行动的空间。
 
