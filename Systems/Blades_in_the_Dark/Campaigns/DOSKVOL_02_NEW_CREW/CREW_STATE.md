@@ -107,15 +107,15 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 
 | 派系 | 推荐初始 Status | 来源与理由 |
 |---|---:|---|
-| The Crows（乌鸦帮） | +1 | 推荐的 Hunting Grounds 局部控制方；同时可成为事务所的务实合作对象 |
-| Bluecoats（蓝衣卫） | -1 | 武装承包业务与非正式街头行动会触及其执法利益 |
+| The Crows（乌鸦帮） | **+2** | 升级帮助方 +1；Favorite Contact 友好派系 +1 |
+| Bluecoats（蓝衣卫） | **-3** | 升级受损方 -2；Favorite Contact 敌对派系 -1 |
 | 其他派系 | 0 | 暂不建立额外关系 |
 
 Faction Status 的建团来源记录：
 - Hunting Grounds：支付 1 Coin 取得活动空间，不产生 Status 变化。
-- 两项额外升级的受益／受损派系：推荐由 The Crows 帮助取得装备改装与据点防护，Bluecoats 因此对该组织的扩张不满；按标准建团关系先记 The Crows +1、Bluecoats -2。
-- Favorite Contact 的友好／敌对派系关系：见下一节，单独结算。
-- 上表中的最终数字为建议目标；若后续选择更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
+- 两项额外升级的受益／受损派系：推荐由 The Crows 帮助取得装备改装与据点防护，Bluecoats 因此对该组织的扩张不满；按标准建团关系分别记 The Crows +1、Bluecoats -2。
+- Favorite Contact 的友好／敌对派系关系：见下一节，另行结算 The Crows +1、Bluecoats -1。
+- 上表显示各来源累计后的推荐最终值；若后续更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
 
 ## 9. Favorite Contact｜组织亲近联系人
 
