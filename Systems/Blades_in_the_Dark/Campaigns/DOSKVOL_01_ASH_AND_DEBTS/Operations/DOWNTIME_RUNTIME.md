@@ -25,10 +25,11 @@
 1. 完成 Score Payoff。
 2. 结算 Heat。
 3. 处理 Entanglements。
-4. 进入 Downtime。
-5. 按核心 V1.3 恢复明确在 Downtime 开始时恢复的能力资源（例如 Whisper 的 Warded Special Armor）；普通 Armor / Heavy Armor 仍在下一次 Score 选择 Load 时恢复。另按已启用的 Deep Cuts Harm 模块，在 Downtime 开始时清除 PC 所有 1级伤害；这不等于治疗更高等级伤害，也不自动推进 Healing Clock。
+4. 根据本次实际虚构时间与 Campaign Binding，判断是否开启 Downtime 窗口：正常间隔进入完整 Downtime；有限但可休整的间隔进入一项活动的压缩 Downtime；没有经过时间且必须立即继续时，只完成 Score Closeout，不启动 PC/L3 Downtime 活动或例行世界行动。
+5. **仅在实际进入 Downtime 时**，按核心 V1.3 恢复明确在 Downtime 开始时恢复的能力资源（例如 Whisper 的 Warded Special Armor）；普通 Armor / Heavy Armor 仍在下一次 Score 选择 Load 时恢复。另按已启用的 Deep Cuts Harm 模块，在 Downtime 开始时清除 PC 所有 1级伤害；这不等于治疗更高等级伤害，也不自动推进 Healing Clock。
 6. 建立本轮 PC 活动预算及已使用记录。
 7. 让玩家逐项选择 PC 活动；同时标记相关 L3 与世界行动为待处理，不抢先执行。
+8. 若本次没有 Downtime 窗口，不执行本文件第 2–12 节的活动流程；保留未处理的角色状态，待下一次真实 Downtime 再处理。Score Closeout 中已经完成的 Payoff、Heat、Entanglements 不重复结算。
 
 ### PC 活动预算
 
