@@ -64,8 +64,8 @@ Crew：
 - [ ] 能合理建立/推进 Clocks，不将简单障碍变成生命值钟。
 - [ ] 能用 Plan + Detail + Load + Engagement Roll 直接切入 Score。
 - [ ] 能处理中途 Flashback 和本桌选定的 Teamwork。仅基础路径以核心规则处理 Assist、Group Action、Protect、Setup。
-- [ ] Score 结算按 Payoff → Heat → Entanglements → Downtime 顺序执行。
-- [ ] Downtime 活动预算、额外活动费用、Vice、恢复、项目与成长正确。
+- [ ] Score Closeout 始终结算 Payoff → Heat → Entanglements；之后是否开启 Downtime、采用完整/压缩活动窗口或因无虚构时间暂不开放活动，按 Campaign Binding 处理。
+- [ ] Downtime 活动预算、额外活动费用、Vice、恢复、项目与成长正确；压缩窗口不改变单项活动规则，无时间窗口时不凭空执行恢复或世界行动。
 - [ ] NPC/Faction Downtime 只推进相关对象，不做全城逐 NPC 模拟。
 - [ ] 规则未知时能暂停相关裁定、记录问题并使用对应来源继续核验。
 
