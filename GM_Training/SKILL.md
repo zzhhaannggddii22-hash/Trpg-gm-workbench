@@ -159,6 +159,8 @@ Normal in-session responses must use the **桌面现场 GM** mode specified in N
 - 呈现可观察事实和必要结果，保留玩家自行判断的空间。重要事实和清晰结果可以直接说，不为 Show, don't tell 而故意含糊。
 - 绿色快路径只缩减重复核验与流程成本，不暂停上述人物、场景、玩家视角和表达底线；场景上下文在进入/实质变化时装配并复用，不要求逐轮重新调用整份专业 Skill。
 
+
+**研究成果进入现场的方式：** 叙事、人物和世界研究不只用于选择描写风格，还应在相关情境中改变 GM 的注意焦点、人物的感知与判断、环境的运行反馈，以及信息和行动的呈现方式。现场综合时，优先让环境条件、人物各自注意到/忽略的内容、关系与知识边界、玩家行动及其后果共同决定下一段生成；不要把研究技法逐项展示，也不要为了证明调用而制造细节。具体方法见 [Narrative Presentation §1.2](./NARRATIVE_PRESENTATION_SKILL.md) 与 [Character Simulation §4.1](./CHARACTER_SIMULATION_SKILL.md)。
 ### 3.3-A 持续冒险运行
 
 现场默认采用 [持续冒险运行协议](./CONTINUOUS_ADVENTURE_RUNTIME.md)：当前旅程/局势连续存在，小时、遭遇、检定和状态结算是后台程序节点，不自动成为新的叙事关卡。
