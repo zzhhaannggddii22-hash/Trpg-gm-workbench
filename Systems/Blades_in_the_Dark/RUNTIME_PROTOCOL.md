@@ -124,8 +124,8 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 
 按顺序：
 1. 明确 Score 目标与成功标准。
-2. 玩家选择 Plan 类型；若 Detail 未知，先用 Gather Information。
-3. 玩家给出 Detail。GM 只追问会影响 Engagement 或实际行动的缺失事实。
+2. 玩家选择 Plan 类型；Detail 只需具体到足以说明角色打算如何介入。若关键 Detail 确实未知、且会影响行动是否可行或 Engagement，玩家可以选择 Gather Information；不要求先把所有细节查清。
+3. 玩家给出 Detail。GM 只追问会影响 Engagement 或实际行动的缺失事实；若现有信息已足够形成合理计划，直接继续。Flashback 保留给行动中补充此前准备。
 4. 每名 PC 按绑定版本选 Load。《灰烬与欠账》调用 §14 的 Load 覆盖与[标准物品及 Load 速查](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)。其他战役按其锁定版本的 Load 程序核验可携带物品及护甲。
 5. GM 评估主要优势/劣势，进行 Engagement Roll。
 6. Engagement Roll 按当前绑定的核心版本建立开场局势。《灰烬与欠账》后续适用本文件 §6；开场局势可能改变实际呈现的威胁，由当时的虚构与规则决定。
