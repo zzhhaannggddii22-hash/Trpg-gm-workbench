@@ -76,6 +76,20 @@ runtime:
 5. 如确需使用扩展或社区规则，必须先由玩家明确同意，并记录名称、版本和来源。
 6. 角色、Crew、派系、时钟和 Score 的状态变化必须有游戏事件依据。
 
+## 本战役行动节奏与连续 Scope 适配
+
+本节记录玩家已明确批准的 Campaign-level pacing adaptation；它不修改核心 V1.3 的 Score、Payoff、Heat、Entanglements 或单项 Downtime Activity 规则。
+
+- **默认玩法重心：** 探索、行动与挑战遭遇优先；调查、信息拼凑和推理作为行动辅料。具体主持要求见系统级 [INVESTIGATION_PACING_GUIDANCE.md](../../INVESTIGATION_PACING_GUIDANCE.md)。
+- **Scope 规模：** 倾向紧凑、可独立完成的 Score。长任务可以由多个子 Scope 组成；每个子 Scope 有独立即时目标、遭遇和结果，父级只维护总体目标与跨阶段状态。
+- **子 Scope 收束：** 每个子 Scope 都正常完成 Score Closeout。长任务仍在继续，不构成跳过 Payoff、Heat 或 Entanglements 的理由。
+- **正常 Downtime：** 子 Scope 之间有充足虚构时间时，按本 Campaign 现行 V1.3 Downtime 预算正常进行（通常每名 PC 2 项基础活动；其他已批准的活动/费用约定继续有效）。
+- **压缩 Downtime（本战役桌面适配）：** 子 Scope 之间时间有限、但仍存在短暂休整窗口时，每名 PC 可进行 **1 项标准 Downtime Activity**。该活动按 V1.3 对应规则正常执行；不改变骰型、成功档位、Coin 成本、项目进度或活动内容。
+- **连续行动：** 若局势确实没有可用休整间隔，玩家可选择直接进入下一子 Scope；未使用的活动不累积、不兑换，也不自动转移到之后的 Downtime。
+- **不得机械压缩：** 不因“任务很长”就默认只给一项活动；也不因“Score 刚结束”就无视世界中的紧急程度。按实际经过的时间、角色状态和当前压力判断，并在玩家选择前说明可用窗口。
+
+这项适配只影响本 Campaign 的 Downtime 活动窗口，不是 Deep Cuts Downtime，也不适用于其他 Campaign。
+
 ## 当前战役运行模块
 
 本 Campaign 可先用 [Deep Cuts 战役规则汇总](../../Rule_Reference/DEEP_CUTS_RULES_COMPENDIUM.md) 定位已启用范围，具体运行条文查 [Deep Cuts v1.0 运行手册](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。汇总与详细条目有实质出入时，从已核的适用原文、现行绑定和有效战役适配确认该条的处理。核心 V1.3 仍作为基础规则来源；Deep Cuts 只覆盖手册启用清单中明确列出的规则。不得将整本扩展视为全部启用，也不得把其他 Campaign 的规则状态套用到本战役。
