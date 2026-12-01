@@ -161,7 +161,6 @@ Normal in-session responses must use the **桌面现场 GM** mode specified in N
 
 
 ### 3.3-A 持续冒险运行
-
 现场默认采用 [持续冒险运行协议](./CONTINUOUS_ADVENTURE_RUNTIME.md)：当前旅程/局势连续存在，小时、遭遇、检定和状态结算是后台程序节点，不自动成为新的叙事关卡。
 
 - 模组程序照常、准确执行；事件按其实际功能进入当前现场，不默认转成待玩家解决的独立题目。
