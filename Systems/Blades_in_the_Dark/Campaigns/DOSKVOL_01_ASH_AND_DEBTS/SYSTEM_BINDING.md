@@ -4,9 +4,11 @@
 campaign_id: bitd_doskvol_01_ash_and_debts
 campaign_name: "灰烬与欠账"
 system_id: blades_in_the_dark
+system_entry: Systems/Blades_in_the_Dark/README.md
 system_display_name: "Blades in the Dark / 暗影之刃"
-status: ACTIVE
+status: active
 ruleset:
+  edition: "中文核心规则书 V1.3（2017 Digital Release v8.2）"
   primary_source: "《暗夜刀锋》中文版核心规则书 V1.3"
   original_release: "2017 Digital Release v8.2"
   language: zh-CN
@@ -15,7 +17,7 @@ ruleset:
     - "中文《暗夜冷锋》SRD（修订号未标明，仅辅助核对）"
   conflict_precedence: "核心 V1.3 为基础；Deep Cuts v1.0 明确启用模块覆盖对应条款"
   active_modules:
-    source: "用户提供《暗夜刀锋：深度切割 Deep Cuts v1.0》中文文本"
+    source: "《灰烬与欠账》已批准的 Deep Cuts v1.0 桌面适配；原始规则文本本次未重新取得/核验"
     runtime_reference: "../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md"
     enabled:
       - "Threat Dice 行动系统（含 Push Yourself、Devil's Bargain、Gather Information、Teamwork 改版）"
@@ -34,6 +36,7 @@ setting:
   expansion: null
   optional_rules:
     - "Deep Cuts v1.0：仅启用 ruleset.active_modules.enabled 所列模块"
+# 以下 campaign / players / crew / runtime 为建档历史字段。当前状态由战役入口定位。
 campaign:
   play_mode: "Single-player open campaign; independent operator; Crew not yet established"
   module_id: null
@@ -62,6 +65,8 @@ runtime:
   open_rule_issues: []
 ```
 
+当前阶段、进行中的行动、人物与 Crew 数据从[战役入口](./README.md)定位到有效快照和事件；此处保留的建档值只用于追溯初始配置。
+
 ## 绑定约束
 
 1. 本 Campaign 只使用 `system_id: blades_in_the_dark`。
@@ -73,4 +78,4 @@ runtime:
 
 ## 当前战役运行模块
 
-本 Campaign 的运行时规则入口为 [Deep Cuts v1.0 运行手册](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。核心 V1.3 仍作为基础规则来源；Deep Cuts 只覆盖手册启用清单中明确列出的规则。不得将整本扩展视为全部启用，也不得把其他 Campaign 的规则状态套用到本战役。
+本 Campaign 可先用 [Deep Cuts 战役规则汇总](../../Rule_Reference/DEEP_CUTS_RULES_COMPENDIUM.md) 定位已启用范围，具体运行条文查 [Deep Cuts v1.0 运行手册](../../Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)。汇总与详细条目有实质出入时，从已核的适用原文、现行绑定和有效战役适配确认该条的处理。核心 V1.3 仍作为基础规则来源；Deep Cuts 只覆盖手册启用清单中明确列出的规则。不得将整本扩展视为全部启用，也不得把其他 Campaign 的规则状态套用到本战役。
