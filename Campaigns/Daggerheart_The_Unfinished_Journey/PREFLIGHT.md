@@ -29,6 +29,8 @@
 - [x] 单 PC 风险与非战斗解决路径已审查
 - [x] Spotlight、GM Turn、Adversary Passive / Action / Reaction / Fear Feature 的运行边界已写入 GM Prep
 - [x] 首位 L3 NPC 私有档案已补齐外貌、家庭、关系网、近期计划、个人矛盾与独立行动逻辑
+- [x] 艾妮娅的完整 GM-only 档案与正式 PC 级人物卡已纳入本场 Preflight 资料；人格/表达/行动模型与机械能力数据分层使用
+- [x] 已将艾妮娅的稳定人格、表达声音、注意力落点、目标顾虑、知识边界与当前场景状态装配为活动人物上下文；不以场景 Prep 的功能性摘要替代人物档案
 - [x] 首位 PC 级 L3 NPC 正式静态人物卡已建立（艾妮娅·洛温，1级 / Tier 1）；当前未绑定 Runtime、尚未正式引入
 - [x] 明确 L3 是 NPC 模拟优先级，不冒充 Daggerheart Tier；角色等级与 NPC 模拟等级分别记录
 - [x] 运行时资源唯一权威与 Session State 投影边界已明确
