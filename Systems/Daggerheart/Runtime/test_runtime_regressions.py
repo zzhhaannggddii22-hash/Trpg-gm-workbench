@@ -190,6 +190,55 @@ class StressAndDeathMoveTests(unittest.TestCase):
 
 
 class CliIntegrationTests(unittest.TestCase):
+    def test_mark_stress_cli_persists_vulnerable_and_overflow_hp(self):
+        runtime = DaggerheartRollRuntime(
+            {"hero": CharacterState("hero", hope=2, stress=5, stress_max=6)},
+            GMState(),
+        )
+        runtime.damage_targets = {"hero": make_target("hero")}
+        state = {
+            "characters": {k: asdict(v) for k, v in runtime.characters.items()},
+            "gm": asdict(runtime.gm),
+            "damage_targets": {k: asdict(v) for k, v in runtime.damage_targets.items()},
+            "runtime_snapshot": runtime.to_snapshot(),
+        }
+        response = process_request({
+            "schema": "daggerheart-chat-runtime-request", "schema_version": 1,
+            "request_id": "cli-stress-1", "operation": "mark_stress",
+            "state": state, "input": {"character_id": "hero", "amount": 2},
+        })
+        self.assertTrue(response["ok"])
+        self.assertEqual(response["state"]["characters"]["hero"]["stress"], 6)
+        self.assertTrue(response["state"]["characters"]["hero"]["vulnerable"])
+        self.assertEqual(response["state"]["damage_targets"]["hero"]["hp_marked"], 1)
+
+    def test_death_move_cli_requires_test_mode_for_injected_dice(self):
+        runtime = DaggerheartRollRuntime(
+            {"hero": CharacterState("hero", death_status="awaiting_death_move")},
+            GMState(),
+        )
+        runtime.damage_targets = {"hero": make_target("hero")}
+        runtime.damage_targets["hero"].hp_marked = 6
+        state = {
+            "characters": {k: asdict(v) for k, v in runtime.characters.items()},
+            "gm": asdict(runtime.gm),
+            "damage_targets": {k: asdict(v) for k, v in runtime.damage_targets.items()},
+            "runtime_snapshot": runtime.to_snapshot(),
+        }
+        request = {
+            "schema": "daggerheart-chat-runtime-request", "schema_version": 1,
+            "request_id": "cli-death-1", "operation": "resolve_death_move",
+            "state": state,
+            "input": {"character_id": "hero", "choice": "avoid_death", "level": 1, "hope_die": 1},
+        }
+        rejected = process_request(request)
+        self.assertFalse(rejected["ok"])
+        request["test_mode"] = True
+        accepted = process_request(request)
+        self.assertTrue(accepted["ok"])
+        self.assertEqual(accepted["state"]["characters"]["hero"]["death_status"], "unconscious")
+        self.assertEqual(accepted["state"]["characters"]["hero"]["hope_max"], 5)
+
     def test_apply_damage_returns_the_selected_targets_updated_card(self):
         runtime = DaggerheartRollRuntime(
             {"hero": CharacterState("hero")}, GMState()
