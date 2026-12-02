@@ -41,7 +41,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 本节是每次新 Campaign 开始时的强制步骤，不是可选的后台整理。必须在第一幕、第一次检定、第一次资源变化之前完成。Session 延续同一 Campaign 时不重复绑定，但必须先读取权威状态。
 
 - [ ] 调用私有 Bridge 的只读 `read_status`，确认当前是否已有活动 Campaign、campaign_id 与 revision。
-- [ ] 若已有活动 Campaign：确认用户是继续该 Campaign，还是明确结束/替换它。不得直接覆盖现有绑定；当前聊天桥尚无玩家可调用的 reset/rebind 操作，替换需先执行经审查的维护流程。
+- [ ] 若已有活动 Campaign：确认用户是继续该 Campaign，还是明确结束它。若结束，必须先调用 `close_campaign`，提供 `confirm_close=true`、准确的 campaign_id 和最新 revision；等待完整归档成功并确认活动槽变为未绑定后，才可绑定新战役。禁止直接覆盖或手工清空活动状态。
 - [ ] 确认正式角色卡的唯一 canonical 来源、sheet_id、sheet_revision；不能用聊天摘要、临时草稿或合成测试卡代替。
 - [ ] 逐项核对角色卡：身份、Ancestry、Community、Class / Subclass、六项 Traits、Experiences、Evasion、HP、Stress、Hope、Proficiency、Level / Tier、武器、护甲、Thresholds、Domain Loadout、Vault、装备与携带物。
 - [ ] 明确所有会影响 Runtime 的数值从角色卡和中文版 1.3 规则计算；不得沿用旧系统技能值或从旧聊天猜测。
