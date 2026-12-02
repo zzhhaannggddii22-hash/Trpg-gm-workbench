@@ -1,0 +1,115 @@
+# Daggerheart｜Countdown 与长期项目 Runtime
+
+> 规则基准：用户指定的中文版 1.3；当前按中文版 HTML SRD 页面逐项校准。
+> 范围：Core Set。此文档是主持运行指南，不替代敌人、环境、NPC 或项目特性文本。
+> 中文来源索引：./CHINESE_HTML_SRD_SOURCE_INDEX.md
+
+## 1. 核心规则
+
+倒计时用于表示某种效果发生前的时间或事件序列。倒计时从起始值开始；每次推进减少 1；到达 0 时触发效果。
+
+**不要把所有 Countdown 当作同一种倒计时。** 至少区分：
+- Standard Countdown：按 PC Action Roll 推进。
+- Dynamic Countdown：按 Action Roll 结果推进。
+- Progress Countdown：导向正向目标。
+- Consequence Countdown：导向负面后果。
+- Loop Countdown：触发后重置为起始值。
+- Increasing / Decreasing Countdown：每次循环时增加 / 减少起始值。
+- Linked Countdown：关联的 Progress 与 Consequence 根据同一次 Action Roll 同时推进。
+- Long-term Countdown：在休息而非 Action Roll 后推进。
+- Random-start Countdown：起始值由随机结果决定。
+- NPC / Adversary / Environment 特性可能定义独立触发条件和推进方式；具体文本优先。
+
+## 2. 推进规则
+
+### Standard Countdown
+- 每次 PC 进行 Action Roll 时减少 1。
+- 一次 Action Roll 对同一 Standard Countdown 只推进一次。
+- 敌人掷骰、PC Reaction Roll、无掷骰的自动成功行动，不自动推进 Standard Countdown，除非具体文本另有规定。
+
+### Dynamic Countdown
+
+| PC Action Roll 结果 | Progress 减少 | Consequence 减少 |
+|---|---:|---:|
+| Fear Failure | 0 | 3 |
+| Hope Failure | 0 | 2 |
+| Fear Success | 1 | 1 |
+| Hope Success | 2 | 0 |
+| Critical Success | 3 | 0 |
+
+- 按该表一次性推进；推进量最多为 3。
+- 若结果使 Countdown 到达或低于 0，触发其效果。
+- 若存在 Linked Progress / Consequence，依据同一次 Action Roll 分别推进，不要将其中一个的结果当成另一个的触发器。
+- 当多个效果同时触发且先后顺序未规定时，按控制这些效果的一方决定的顺序结算。
+
+### Loop / Increasing / Decreasing
+- Loop：Countdown 触发后重置为起始值，继续下一轮。
+- Increasing：每次循环时将起始值增加 1。
+- Decreasing：每次循环时将起始值减少 1。
+- 触发效果与重置必须作为同一事务处理，避免重复触发或忘记重置。
+
+### Long-term Countdown
+- 在休息而非 Action Roll 后推进。
+- Long Rest 结束时，GM 获得 1d4 + PC 数量 Fear，并**可以**推进一个由 GM 选择的 Long-term Countdown。
+- 规则表述为 GM 可以推进其选择的一个倒计时，不代表所有 Long-term Countdown 自动推进，也不代表必须推进一个与队伍最相关的倒计时。
+- 休整行动“推进长期项目”是另一条独立推进路径，需经 GM 同意；每次使用该行动，可自动减少项目倒计时，或由 GM 决定通过一次 Action Roll 推进。
+- 简单项目通常每次行动自动推进；复杂项目通常需要掷骰。倒计时起始值应考虑项目复杂度、工具可用性和故事影响。
+- 中断休息的 GM Fear 与 Long-term Countdown 后果仍按 DH-I-019 的 Campaign 桌面裁定处理。
+
+## 3. 项目建立与推进
+
+首次建立长期项目时：
+1. 与玩家明确项目目标、可观察的完成状态，以及完成后会改变什么。
+2. 判断项目复杂度、所需资源、工具可用性与故事影响。
+3. 设立 Progress Countdown；起始值反映项目难度，而不是按预设“标准项目天数”。
+4. 标记项目负责人、可协作者、所需条件和潜在阻碍。
+5. 在 Long Rest 的“推进长期项目”行动中，按项目规则推进。
+6. 到达 0 时兑现项目成果，更新世界状态，并关闭或重置该项目。
+
+项目不是一条只在休息时扣数字的抽象进度条。玩家行动可能带来关键材料、盟友、信息、风险或替代方案；这些变化应反映到项目所需条件和剩余倒计时上，但不能为了奖励巧妙行动而随意跳过已建立的规则门槛。
+
+## 4. Adversary / Environment / NPC 特性倒计时
+
+特性卡面可能写明：
+- 启动时机（例如战斗开始、PC 进入区域、特定角色受击）。
+- 推进触发器（例如 PC 攻击失败、进入某范围、触发某事件）。
+- 倒计时类型（Standard、Loop 等）。
+- 到达 0 时的效果、目标选择与伤害/状态结算。
+
+运行时：
+1. 进入场景或满足“选择”条件时，建立 Countdown，并记录起始值。
+2. 只有卡面写明的事件发生时才推进；不要把它自动替换为标准 Action Roll 推进。
+3. 事件触发后先核对 Countdown 是否已经由同一事件推进，避免重复。
+4. 到 0 时立即执行特性效果，之后按 Loop / 特性文本决定重置、结束或持续。
+5. 触发的 Reaction、伤害、Condition 与 Spotlight 依各自规则结算，不把 Countdown 的推进当成效果本身。
+
+## 5. 最小状态记录
+
+| 字段 | 内容 |
+|---|---|
+| ID / Name | 唯一标识与名称 |
+| Type | Standard / Dynamic / Progress / Consequence / Loop / Long-term / Feature-defined |
+| Start / Current | 起始值与当前值 |
+| Trigger | 推进触发器，尽量写清来源 |
+| Last advanced by | 最近一次推进的事件 ID / Action Roll |
+| At zero | 触发效果、目标、伤害或状态 |
+| Reset / End | 触发后重置方式或结束条件 |
+| Owner | PC 项目、GM、NPC、敌人或环境 |
+
+每次推进记录简短原因即可，不需要建立第二套繁重审计系统。若一次事件可能推进多个倒计时，逐个核对各自触发器。
+
+## 6. 叙事呈现
+
+- Progress Countdown：让玩家感受到接近目标的迹象，例如解码出现规律、盟友准备就绪、仪式结构逐渐稳定。
+- Consequence Countdown：逐步呈现危险逼近的信号，推进到 0 时兑现已经建立的威胁。
+- Loop Countdown：让重复发生的危险有节奏和变化，不只是机械重复同一伤害。
+- Long-term Countdown：在休整、准备、时间跳跃或长期项目中呈现变化，避免每次都只播报数字。
+- 计时器是机制，不是玩家必然知道的 UI。除非角色能观察或推断其节奏，不必公开精确剩余点数。
+
+## 7. 资料来源与未决边界
+
+- 核心机制：https://www.daggerheart.cn/SRD/core-mechanics/
+- 运作一场游戏：https://www.daggerheart.cn/SRD/running-a-game/
+- 中文页面已明确 Standard、Dynamic、Progress、Consequence、Loop、Increasing / Decreasing、Linked 与 Long-term 的基本定义。
+- 中断休息时 GM Fear / Long-term Countdown 后果仍未由公开文本明确，见 Rule_Reference/RULE_ISSUES.md 的 DH-I-019。
+- 特定敌人、环境、NPC Feature 的触发条件优先于通用倒计时规则。
