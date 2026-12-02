@@ -1175,16 +1175,31 @@ class DaggerheartRollRuntime:
             before_fear = self.gm.fear
             self.gm.fear = min(MAX_FEAR, self.gm.fear + requested_gain)
             fear_event = {
+                "event_id": f"rest-fear:{uuid.uuid4()}",
                 "event_type": "rest_fear_gained",
+                "resource_path": "gm.fear",
+                "before": before_fear,
+                "delta": self.gm.fear - before_fear,
+                "after": self.gm.fear,
                 "die": die, "pc_count_bonus": 0 if rest_type == "short" else pc_count,
                 "requested_gain": requested_gain, "actual_gain": self.gm.fear - before_fear,
                 "fear_before": before_fear, "fear_after": self.gm.fear,
                 "overflow_lost": max(0, requested_gain - (self.gm.fear - before_fear)),
+                "status": "committed",
             }
+        wake_events = []
         if rest_type == "long" and not interrupted:
-            for actor in self.characters.values():
+            for character_id, actor in self.characters.items():
                 if actor.death_status == "unconscious":
                     actor.death_status = "alive"
+                    wake_events.append({
+                        "event_id": f"death-wake:{character_id}:{uuid.uuid4()}",
+                        "event_type": "death_move_wake",
+                        "character_id": character_id,
+                        "source": "long_rest",
+                        "death_status": "alive",
+                        "status": "committed",
+                    })
 
         receives_rest_benefits = not (rest_type == "short" and interrupted)
         if effective_short_benefits and receives_rest_benefits:
@@ -1215,6 +1230,7 @@ class DaggerheartRollRuntime:
             "consecutive_short_rests": next_consecutive,
             "consecutive_short_rest_resolution_required": counter_pending,
             "fear_event": fear_event,
+            "wake_events": wake_events,
             "gm_consequence_required": interrupted,
             "gm_fear_resolution_required": interrupted,
             "long_term_countdown_choice_required": (
