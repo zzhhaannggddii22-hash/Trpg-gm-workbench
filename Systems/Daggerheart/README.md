@@ -73,6 +73,7 @@
 - [本地优先检索协议](./Rule_Reference/LOCAL_FIRST_RETRIEVAL.md)：运行时如何先查本地资料。
 - [Countdown 与长期项目 Runtime](./COUNTDOWN_AND_PROJECT_RUNTIME.md)：倒计时类型、推进时机、长期项目与特性触发流程。
 - [Spotlight Feature 卡面审计](./SPOTLIGHT_FEATURE_AUDIT.md)：区分 Feature 自身授予 Spotlight 与通用额外 GM Action 的费用。
+- [Feature Countdown 卡面审计](./FEATURE_COUNTDOWN_AUDIT.md)：核对环境 / 敌人特性倒计时的启动、推进、触发、取消、重掷与跨倒计时效果。
 - [中文版 HTML SRD 来源索引](./CHINESE_HTML_SRD_SOURCE_INDEX.md)：中文版网站各章节的页面级定位与已核验规则摘要。
 - [结构化规则与检索数据](./Reference_Data/README.md)：Core 与 Hope & Fear 分开的 JSON 数据集合。
 - [规则来源登记](./Rule_Reference/SOURCE_REGISTER.md)：官方、中文和社区资料。
