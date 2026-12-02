@@ -1,13 +1,15 @@
 # Campaign Runtime｜未竟之旅
 
-本目录是「未竟之旅」战役动态状态的唯一权威位置。
+本目录保存「未竟之旅」的跨会话 Runtime 存档检查点。
 
-- `state/campaign.json`：正式绑定、角色动态资源、Runtime Snapshot、revision 与幂等记录。
-- `state/last_response.json`：最近一次已提交操作的执行回执。
-- `archives/`：正式 close_campaign 生成的不可覆盖归档。
+- `state/campaign.json`：最近一次存档中的角色动态资源、Runtime Snapshot 与场景目标状态。
+- `state/last_response.json`：最近一次存档时保留的结果上下文；不是每轮检定的强制回执。
+- `archives/`：Session 归档或明确战役归档。
 
-正常检定由 ChatGPT Host 协调本地 Python 内核执行 `Systems/Daggerheart/Runtime/` 中的权威 Runtime，再将完整状态与回执作为同一个 Git commit 写回本目录。遵循 `Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`。GitHub Actions 不作为正常路径，也不静默回退。
+正式检定由当前 ChatGPT Python 环境直接加载 `Systems/Daggerheart/Runtime/chat_runtime_cli.py` 与 `roll_runtime.py` 并调用 `process_request()`。每个新 Python 环境加载一次，环境存续期间复用。不存在 Host / Bridge 服务，不调用 GitHub Actions、Vercel Queue、远程轮询或生命周期接口。
 
-资源所有权：Hope / Stress 在 `runtime_state.characters.<id>`；HP / Armor Slots 在 `runtime_state.damage_targets.<id>`；GM Fear 在 `runtime_state.gm.fear`。Session State 只保存只读投影和未纳入 Runtime 的状态。
+当前对话中的最新 Runtime 返回状态是实时权威；本目录的 campaign.json 只用于跨会话恢复。普通骰子检定不写 GitHub。Session 结束、用户明确要求保存、对话交接/切换或重大状态变化时，才更新存档检查点及相关 Session State / Log。
 
-2026-12-02 迁移：从 `personal-context-archive/TRPG/Daggerheart_Runtime_Bridge/` 迁入本目录。保留人物卡绑定；清除测试/错误检定历史与请求去重历史；藏法恢复初始资源 Hope 2、Stress 0、HP 0、Armor Slots 0、GM Fear 0。revision 从 12 递增至 13。Session 01 仍未开始。
+资源所有权：Hope / Stress 位于 `state.characters.<id>`；HP / Armor Slots 位于 `state.damage_targets.<id>`；GM Fear 位于 `state.gm.fear`。Session State 只维护 Runtime 未覆盖的独立状态，不建立第二份 Hope / Fear / HP / Stress / Armor 账本。
+
+2026-12-02 迁移记录：Runtime 状态曾从旧 Bridge 目录迁移至本 Campaign。此记录仅作历史说明；旧 Bridge 代码与服务不再属于正式运行架构。
