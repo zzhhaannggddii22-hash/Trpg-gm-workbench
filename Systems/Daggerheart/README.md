@@ -20,7 +20,7 @@
 
 ## 权威来源与中文资料
 
-1. **最高规则来源**：官方 Core Set 规则书及官方 Core Errata。用户未来提供合法取得的规则书时，用于补齐 SRD 未覆盖内容。
+1. **当前运行权威**：用户指定的中文版 1.3。其原始来源文件尚未归档核验；取得后用于确认中文规则正文、术语与卡牌文本。官方 Core Rulebook / Core Errata 用于版本和差异交叉核验。
 2. **公开规则参考**：[官方 SRD 2.0](https://www.daggerheart.com/srd/)。它属于 DPCGL 2.0 明确列出的 Public Game Content，可按许可条件使用。
 3. **官方辅助材料**：[官方 Downloads](https://www.daggerheart.com/downloads/)，其中 Core 与 Hope & Fear 的角色卡、卡牌、GM Guide、地图材料和勘误分栏。
 4. **中文检索**：[匕首之心 HTML SRD](https://www.daggerheart.cn/SRD/)，用于中文阅读与定位，版本覆盖和翻译差异需核对。
