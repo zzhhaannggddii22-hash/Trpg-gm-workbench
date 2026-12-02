@@ -181,7 +181,8 @@ Temporary 与 Special Condition 不要混为一类。敌人清除 Temporary 状�
 - Rule_Reference/CORE_RULES_RUNTIME.md：DH-REACTION、DH-DAMAGE、DH-RANGE、DH-CONDITION。
 - Rule_Reference/ARMOR_INDEX.md：护甲检索。
 - Rule_Reference/ADVERSARY_INDEX.md 与 Reference_Data/Core_Set/adversaries.json：敌人完整数据。
-- Runtime/SESSION_STATE_LEDGER.md：HP、Armor、Stress、Condition 与战场状态记录。
+- Runtime/SESSION_STATE_LEDGER.md：HP、Armor、Stress、Condition、敌人实例与生命周期状态记录。
+- ADVERSARY_STATE_LIFECYCLE_AUDIT.md：Defeated、复归、Evolution、Phase Change 与状态继承。
 
 ## 10. 多敌人协同与共享伤害事务
 
