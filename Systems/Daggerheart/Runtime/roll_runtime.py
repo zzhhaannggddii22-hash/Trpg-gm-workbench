@@ -1009,23 +1009,24 @@ class DaggerheartRollRuntime:
             raise ValueError("Countdown effect at zero is required")
         if (start is None) == (start_die_sides is None):
             raise ValueError("Provide exactly one of start or start_die_sides")
-        rolled_start = None
-        if start_die_sides is not None:
-            if not isinstance(start_die_sides, int) or isinstance(start_die_sides, bool) or start_die_sides not in {4, 6, 8, 10, 12}:
-                raise ValueError("Random Countdown start die must be d4, d6, d8, d10, or d12")
-            rolled_start = secrets.randbelow(start_die_sides) + 1
-            start = rolled_start
-        if not isinstance(start, int) or isinstance(start, bool) or not 1 <= start <= 1000:
-            raise ValueError("Countdown start must be between 1 and 1000")
+        if start_die_sides is not None and (
+            not isinstance(start_die_sides, int) or isinstance(start_die_sides, bool)
+            or start_die_sides not in {4, 6, 8, 10, 12}
+        ):
+            raise ValueError("Random Countdown start die must be d4, d6, d8, d10, or d12")
         if countdown_type == "feature" and (
             not isinstance(advance_trigger, str) or not advance_trigger.strip()
         ):
             raise ValueError("Feature-defined Countdown requires its explicit advance trigger")
         if countdown_id in self.countdowns:
             existing = self.countdowns[countdown_id]
-            expected = (name, countdown_type, start, effect, advance_trigger)
+            expected = (
+                name.strip(), countdown_type, start, start_die_sides,
+                effect.strip(), advance_trigger.strip() if isinstance(advance_trigger, str) else None,
+            )
             actual = (
-                existing["name"], existing["countdown_type"], existing["start"],
+                existing["name"], existing["countdown_type"],
+                existing.get("requested_start"), existing.get("start_die_sides"),
                 existing["effect"], existing.get("advance_trigger"),
             )
             if actual != expected:
@@ -1040,11 +1041,26 @@ class DaggerheartRollRuntime:
             }
         if len(self.countdowns) >= 64:
             raise ValueError("Runtime supports at most 64 active and archived Countdowns")
+        rolled_start = None
+        if start_die_sides is not None:
+            rolled_start = secrets.randbelow(start_die_sides) + 1
+            start = rolled_start
+        if not isinstance(start, int) or isinstance(start, bool) or not 1 <= start <= 1000:
+            raise ValueError("Countdown start must be between 1 and 1000")
+        if advance_trigger is None:
+            advance_trigger = {
+                "standard": "Every PC Action Roll",
+                "progress": "Dynamic progress based on PC Action Roll outcome",
+                "consequence": "Dynamic consequence based on PC Action Roll outcome",
+                "long_term": "GM-selected advancement after a completed Long Rest",
+            }.get(countdown_type)
         event_id = f"countdown-create:{countdown_id}:{uuid.uuid4()}"
         countdown = {
             "countdown_id": countdown_id,
             "name": name.strip(),
             "countdown_type": countdown_type,
+            "requested_start": None if start_die_sides is not None else start,
+            "start_die_sides": start_die_sides,
             "start": start,
             "current": start,
             "effect": effect.strip(),
@@ -1125,6 +1141,13 @@ class DaggerheartRollRuntime:
         self, countdown_id: str, *, amount: int = 1,
         source_event_id: str, reason: str,
     ) -> dict:
+        countdown = self.countdowns.get(countdown_id)
+        if countdown is None:
+            raise KeyError("Unknown Countdown")
+        if countdown["countdown_type"] == "long_term" and amount != 1:
+            raise ValueError("A Long-term Countdown advances one segment per GM-selected Long Rest")
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount < 1:
+            raise ValueError("Manual Countdown advancement must be a positive integer")
         return self._advance_countdown(
             countdown_id, amount, source_event_id=source_event_id,
             reason=reason, allow_automatic=False,
