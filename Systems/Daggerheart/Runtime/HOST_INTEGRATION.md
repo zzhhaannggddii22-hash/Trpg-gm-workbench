@@ -94,7 +94,10 @@ The host remains responsible for `event_revision_id`, `batch_id`, `base_revision
 
 ## Resource ownership and recovery
 
-- Hope, Fear and Stress balances are owned by the existing Resource Ledger / active Runtime State.
+- For the current private chat bridge, the single live authority for managed resources is `state/campaign.json` → `runtime_state`: Hope / Stress at `characters.<id>`, HP / Armor Slots at `damage_targets.<id>`, and GM Fear at `gm.fear`. Do not maintain a second current-value ledger in the character sheet.
+- A formal binding manifest stores campaign identity, ruleset version, source sheet IDs/revisions and static sheet snapshots. Static snapshots must exclude current Hope, Stress, HP, Armor Slots and Fear. The binding validator generates canonical resource paths and requires each Runtime character to have a sheet binding and each PC to have a matching PC damage target.
+- The character card shown in chat is a projection: bound static sheet + current values read from the same authoritative Runtime state. The source card is not re-read for live resource balances.
+- Hope, Fear and Stress balances are owned by the active Runtime State.
 - `to_snapshot()` stores roll drafts, resolved dice, idempotency events, damage rolls and damage application records. It deliberately omits character and GM resource balances.
 - `from_snapshot(..., characters=..., gm=..., damage_targets=...)` requires the host to inject authoritative current balances and current target HP / Armor Slot state. These are copied into a working state and are not mutated in the host.
 - DamageTargetState stores current HP and Armor Slot state only in the working adapter. The default limit is one Armor Slot per incoming attack; explicit armor / card features may override `armor_slots_per_hit_limit` and `armor_reduction_per_slot`, after the host has validated any required costs (such as Stress). These fields are never written into the roll snapshot; the host must hydrate them from authoritative Campaign Runtime State / character data.
