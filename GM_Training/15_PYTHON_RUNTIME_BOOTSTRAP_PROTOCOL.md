@@ -1,6 +1,6 @@
 # Python Runtime Bootstrap Protocol
 
-> Purpose: initialize a conversation-local Python execution environment from the current system's canonical Runtime source. Python state is reusable only inside the current kernel lifetime; a new conversation reloads it once.
+> Purpose: load the current system's Python code when a task actually needs it. Python state is reusable only inside the current kernel lifetime.
 > Scope: lightweight cross-system loading guidance. Each game system may keep an independent Runtime; this file does not require a shared Host or common code interface.
 
 ## 1. When to load
