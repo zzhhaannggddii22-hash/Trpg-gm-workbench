@@ -10,6 +10,19 @@ Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细�
 
 后果选择、战斗中的叙事推进、敌人动机/类型、Environment 与轻量遭遇备团方法，另见 [GM_DESIGN_FIELD_GUIDE.md](./GM_DESIGN_FIELD_GUIDE.md)。
 
+## 0. Campaign Start Gate（强制）
+
+每次开启新 Campaign，必须先执行 [PREFLIGHT.md](./PREFLIGHT.md) 的正式角色卡绑定步骤；它不是可选后台工作。
+
+1. 先调用私有 Bridge 的 `read_status`，识别当前是否已有活动 Campaign。
+2. 读取正式角色卡 canonical source，核验 sheet_id / sheet_revision 和所有机械字段；不得从聊天摘要猜卡。
+3. 分离静态角色定义与实时资源，准备初始 Runtime State 和 Campaign Binding Manifest。
+4. 向玩家展示角色卡与初始资源摘要，确认无误。
+5. 用户明确开始后，单独执行 `bind_campaign`；不得把绑定夹带在第一次检定或攻击请求中。
+6. 等待提交完成，再执行 `read_status` 独立回读。身份、版本、Hope、Stress、HP、Armor Slots、GM Fear 和 revision 全部一致，才可进入第一幕。
+
+Bridge 未绑定时，任何普通游戏操作都应被拒绝。Bridge 已绑定时不得覆盖；继续原 Campaign 只恢复状态，新 Campaign 替换须先完成正式结束与维护重置。绑定失败或状态不一致时停止开团，不以旧卡片、聊天记忆或人工估算代替权威值。
+
 ## 1. 主持定位
 
 - 与玩家共同创造冒险，而非对抗玩家。
