@@ -1,7 +1,7 @@
 # PC｜藏法
 
 规则：Daggerheart Core Set；《匕首之心》中文版 1.3。
-角色卡身份与选择以本文件为唯一正式来源；Runtime 绑定时导入本文件的静态字段，实时资源由私有 GitHub Actions Runtime 独占。
+本文件是《未竟之旅》的战役人物卡副本，当前 Runtime manifest 仍引用此路径；藏法的完整角色主卡位于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md。两份静态卡应保持一致，但 Runtime 的 static_sheet 是绑定时快照，不会因文件更新自动变化。实时资源由私有 GitHub Actions Runtime 独占。
 
 ## 身份
 - 姓名：藏法
