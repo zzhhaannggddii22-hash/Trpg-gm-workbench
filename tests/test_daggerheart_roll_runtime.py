@@ -521,7 +521,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt.roll_damage("damage-1", dice={"0": [8, 8]})
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=1)
-        events = rt.host_event_payloads("roll-1", resource_fields={}, damage_id="damage-1",
+        events = rt.host_event_payloads("roll-1", resource_fields={"actor_hope": "pc.zarek.hope"}, damage_id="damage-1",
             damage_fields={"pc-target": {"hp": "pc.target.hp", "armor_slots": "pc.target.armor_slots"}})
         self.assertEqual(events[-1]["resource_deltas"], {"pc.target.hp": 2, "pc.target.armor_slots": 1})
 
