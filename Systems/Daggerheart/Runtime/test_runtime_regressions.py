@@ -290,6 +290,28 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(runtime.characters["ally"].hope, 4)
         self.assertEqual(event["moves_used"], {"hero": 1, "ally": 1})
 
+    def test_work_on_project_is_recorded_for_gm_decision_not_auto_advanced(self):
+        runtime = self.make_runtime()
+        with self.assertRaisesRegex(ValueError, "project description"):
+            runtime.resolve_rest(
+                rest_type="long",
+                moves=[{"character_id": "hero", "move": "work_on_project"}],
+                tiers={"hero": 1}, pc_count=1, gm_fear_die=1,
+            )
+        event = runtime.resolve_rest(
+            rest_type="long",
+            moves=[{
+                "character_id": "hero", "move": "work_on_project",
+                "project_description": "调查旧港仓库失踪的货物",
+            }],
+            tiers={"hero": 1}, pc_count=1, gm_fear_die=1,
+        )
+        self.assertTrue(event["moves_applied"][0]["gm_project_decision_required"])
+        self.assertEqual(
+            event["moves_applied"][0]["project_description"],
+            "调查旧港仓库失踪的货物",
+        )
+
     def test_environment_override_can_suppress_rest_fear_and_countdown(self):
         runtime = self.make_runtime()
         event = runtime.resolve_rest(
