@@ -1,8 +1,8 @@
-"""JSON command-line host for ChatGPT-facing Daggerheart roll operations.
+"""Local Python adapter for ChatGPT-facing Daggerheart Runtime operations.
 
-This is a transport-neutral adapter: a ChatGPT host, MCP server, or CI bridge
-can submit one JSON request and receive a player-safe card plus private state.
-It does not provide a UI or connect itself to ChatGPT.
+A persistent Python environment may keep one live Runtime per runtime_session_id.
+Compact responses avoid routine full-state and snapshot serialization; checkpoint
+responses export them on demand. The adapter does not provide a UI or remote host.
 """
 from __future__ import annotations
 
@@ -11,10 +11,9 @@ from dataclasses import asdict
 import copy
 import hashlib
 import json
-import uuid
-from collections import OrderedDict
 from pathlib import Path
 import sys
+from collections import OrderedDict
 
 try:
     from .roll_runtime import (
@@ -30,11 +29,12 @@ REQUEST_SCHEMA = "daggerheart-chat-runtime-request"
 RESPONSE_SCHEMA = "daggerheart-chat-runtime-response"
 SCHEMA_VERSION = 1
 SUPPORTED_OPERATIONS = (
-    "healthcheck", "export_checkpoint", "resolve_pc_attack", "resolve_adversary_attack",
+    "healthcheck", "export_checkpoint",
     "prepare_roll", "quick_roll", "confirm_roll", "cancel_roll",
     "prepare_damage", "roll_damage", "apply_damage",
     "prepare_adversary_attack", "roll_adversary_attack",
     "prepare_adversary_damage",
+    "resolve_pc_attack", "resolve_adversary_attack",
     "mark_stress", "clear_stress", "resolve_death_move", "complete_blaze_of_glory",
     "resolve_rest", "resolve_interrupted_long_rest_counter",
     "add_countdown", "advance_countdown", "close_countdown",
@@ -85,9 +85,15 @@ def _load_runtime(state):
     return runtime
 
 
-# Keep one live Runtime per campaign in the persistent Python process.
+
+# Persistent in-process sessions: a Python kernel loads the adapter once and
+# keeps the live Runtime object between process_request() calls.
 _ACTIVE_RUNTIME_SESSIONS = OrderedDict()
 _MAX_ACTIVE_RUNTIME_SESSIONS = 8
+
+# Request-level idempotency protects against accidental tool retries. The cache
+# is deliberately process-local and bounded; campaign checkpoints remain the
+# recovery mechanism after a Python environment restart.
 _REQUEST_RESPONSE_CACHE = OrderedDict()
 _MAX_CACHED_REQUESTS = 256
 
@@ -101,12 +107,16 @@ def _select_runtime(request):
         return _load_runtime(request.get("state")), None
     if not isinstance(session_id, str) or not session_id.strip():
         raise ValueError("runtime_session_id must be a non-empty string")
+
     if session_id in _ACTIVE_RUNTIME_SESSIONS and not reset:
         runtime = _ACTIVE_RUNTIME_SESSIONS.pop(session_id)
         _ACTIVE_RUNTIME_SESSIONS[session_id] = runtime
         return runtime, session_id
+
     if request.get("state") is None:
-        raise ValueError("A new or reset Runtime session requires state")
+        raise ValueError(
+            "A new or reset Runtime session requires state; pass state once at session start"
+        )
     runtime = _load_runtime(request["state"])
     _ACTIVE_RUNTIME_SESSIONS.pop(session_id, None)
     _ACTIVE_RUNTIME_SESSIONS[session_id] = runtime
@@ -165,7 +175,9 @@ def _process_request_uncached(request):
         raise ValueError(f"Unsupported operation: {operation}")
 
     runtime, runtime_session_id = _select_runtime(request)
-    response_mode = request.get("response_mode", "compact" if runtime_session_id else "full")
+    response_mode = request.get(
+        "response_mode", "compact" if runtime_session_id is not None else "full"
+    )
     if response_mode not in {"compact", "full", "checkpoint"}:
         raise ValueError("response_mode must be compact, full, or checkpoint")
     args = dict(_require_object(request.get("input", {}), "input"))
@@ -178,29 +190,45 @@ def _process_request_uncached(request):
     attack_id = None
 
     if operation == "export_checkpoint":
+        # Explicit read-only checkpoint export. The response mode below adds
+        # the authoritative host state and Runtime snapshot.
         player_card = None
 
     elif operation == "resolve_pc_attack":
+        # One committed PC attack action: attack roll -> damage roll -> apply
+        # damage to an adversary. PC-target damage deliberately pauses for the
+        # player's Armor Slot decision.
         roll_args = dict(_require_object(args.get("roll"), "input.roll"))
         damage_args = dict(_require_object(args.get("damage"), "input.damage"))
         if roll_args.get("flow", "attack") not in {"attack", "spellcast"}:
             raise ValueError("resolve_pc_attack requires an attack or spellcast flow")
         if roll_args.get("experiences") or roll_args.get("help_character_ids"):
-            raise ValueError("Composite attack cannot spend pre-roll Hope; use prepare_roll/confirm_roll")
-        roll_dice, damage_dice = args.get("roll_dice"), args.get("damage_dice")
-        _allow_injected_dice({"roll_dice": roll_dice} if roll_dice is not None else {}, test_mode, ("roll_dice",))
-        _allow_injected_dice({"damage_dice": damage_dice} if damage_dice is not None else {}, test_mode, ("damage_dice",))
+            raise ValueError(
+                "resolve_pc_attack cannot spend pre-roll Hope; use prepare_roll/confirm_roll"
+            )
+        roll_dice = args.get("roll_dice")
+        damage_dice = args.get("damage_dice")
+        _allow_injected_dice(
+            {"roll_dice": roll_dice} if roll_dice is not None else {},
+            test_mode, ("roll_dice",)
+        )
+        _allow_injected_dice(
+            {"damage_dice": damage_dice} if damage_dice is not None else {},
+            test_mode, ("damage_dice",)
+        )
         if not damage_args.get("target_id"):
             damage_args["target_id"] = roll_args.get("target_id")
         if not damage_args.get("target_id"):
             raise ValueError("input.damage.target_id or input.roll.target_id is required")
-        draft = runtime.prepare(**roll_args)
-        roll_id = draft["roll_id"]
+
+        attack_draft = runtime.prepare(**roll_args)
+        roll_id = attack_draft["roll_id"]
         runtime.roll(roll_id, dice=roll_dice)
         runtime.commit(roll_id)
         roll = runtime.drafts[roll_id]
         host_events.extend(runtime.host_event_payloads(
-            roll_id, resource_fields={
+            roll_id,
+            resource_fields={
                 "actor_hope": f"characters.{roll.actor_id}.hope",
                 "actor_stress": f"characters.{roll.actor_id}.stress",
                 "gm_fear": "gm.fear",
@@ -217,14 +245,15 @@ def _process_request_uncached(request):
             target_id = damage_args["target_id"]
             target = runtime.damage_targets[target_id]
             if target.kind == "adversary":
-                application = runtime.apply_damage(damage_id, target_id)
-                host_events.append(application)
+                damage_application = runtime.apply_damage(damage_id, target_id)
+                host_events.append(damage_application)
                 damage_card = runtime.render_damage_payload(damage_id)
-                resolution["damage_application"] = application
+                resolution["damage_application"] = damage_application
             else:
                 resolution["damage_application"] = {
                     "status": "pending_player_armor_choice",
-                    "damage_id": damage_id, "target_id": target_id,
+                    "damage_id": damage_id,
+                    "target_id": target_id,
                 }
             resolution["damage_id"] = damage_id
             resolution["damage"] = runtime.damage_results[damage_id]
@@ -233,22 +262,42 @@ def _process_request_uncached(request):
             resolution["damage"] = None
 
     elif operation == "resolve_adversary_attack":
+        # Adversary attack and damage dice are resolved in one call. Applying
+        # damage to a PC pauses for the player's Armor Slot decision.
         attack_args = dict(_require_object(args.get("attack"), "input.attack"))
-        d20, extra_d20 = args.get("d20"), args.get("extra_d20")
+        d20 = args.get("d20")
+        extra_d20 = args.get("extra_d20")
         damage_dice = args.get("damage_dice")
-        injected = {k:v for k,v in (("d20",d20),("extra_d20",extra_d20)) if v is not None}
+        injected = {}
+        if d20 is not None:
+            injected["d20"] = d20
+        if extra_d20 is not None:
+            injected["extra_d20"] = extra_d20
         _allow_injected_dice(injected, test_mode, ("d20", "extra_d20"))
-        _allow_injected_dice({"damage_dice": damage_dice} if damage_dice is not None else {}, test_mode, ("damage_dice",))
-        draft = runtime.prepare_adversary_attack(**attack_args)
-        attack_id = draft["attack_id"]
-        runtime.roll_adversary_attack(attack_id, d20=d20, extra_d20=extra_d20)
+        _allow_injected_dice(
+            {"damage_dice": damage_dice} if damage_dice is not None else {},
+            test_mode, ("damage_dice",)
+        )
+        attack_draft = runtime.prepare_adversary_attack(**attack_args)
+        attack_id = attack_draft["attack_id"]
+        runtime.roll_adversary_attack(
+            attack_id, d20=d20, extra_d20=extra_d20
+        )
         gm_fear_field = args.get("gm_fear_field")
         if gm_fear_field is not None:
-            event = runtime.host_adversary_attack_event_payload(attack_id, gm_fear_field=gm_fear_field)
+            event = runtime.host_adversary_attack_event_payload(
+                attack_id, gm_fear_field=gm_fear_field
+            )
             if event is not None:
                 host_events.append(event)
-        player_card = runtime.render_adversary_attack_payload(attack_id, viewer="player")
-        resolution = {"attack_id": attack_id, "attack": runtime.adversary_attack_results[attack_id], "damage": None}
+        player_card = runtime.render_adversary_attack_payload(
+            attack_id, viewer="player"
+        )
+        resolution = {
+            "attack_id": attack_id,
+            "attack": runtime.adversary_attack_results[attack_id],
+            "damage": None,
+        }
         if runtime.adversary_attack_results[attack_id]["success"]:
             damage_draft = runtime.prepare_adversary_damage(attack_id)
             damage_id = damage_draft["damage_id"]
@@ -448,11 +497,7 @@ def _process_request_uncached(request):
         damage_id = draft["damage_id"]
         player_card = runtime.render_damage_payload(damage_id, viewer="player")
 
-    if runtime_session_id is not None:
-        _ACTIVE_RUNTIME_SESSIONS.pop(runtime_session_id, None)
-        _ACTIVE_RUNTIME_SESSIONS[runtime_session_id] = runtime
-        while len(_ACTIVE_RUNTIME_SESSIONS) > _MAX_ACTIVE_RUNTIME_SESSIONS:
-            _ACTIVE_RUNTIME_SESSIONS.popitem(last=False)
+    _cache_runtime(runtime, runtime_session_id)
     response = {
         "schema": RESPONSE_SCHEMA, "schema_version": SCHEMA_VERSION,
         "request_id": request_id, "ok": True, "operation": operation,
@@ -466,59 +511,99 @@ def _process_request_uncached(request):
         response["runtime_session_id"] = runtime_session_id
     if response_mode in {"full", "checkpoint"}:
         runtime_snapshot = runtime.to_snapshot()
-        snapshot_size = len(json.dumps(runtime_snapshot, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        snapshot_size = len(json.dumps(
+            runtime_snapshot, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8"))
         if snapshot_size > 192 * 1024:
-            raise ValueError(f"Runtime snapshot exceeds 192 KiB safety budget ({snapshot_size} bytes)")
+            raise ValueError(
+                f"Runtime snapshot exceeds 192 KiB safety budget ({snapshot_size} bytes)"
+            )
         response["state"] = _export_state(runtime)
         response["runtime_snapshot"] = runtime_snapshot
     return response
 
 
+
 def process_request(request):
-    """Idempotent request boundary for persistent campaign sessions."""
+    """Process a request once per (session, request_id) within this process.
+
+    Replaying the same request returns the original response without repeating
+    resource changes. Reusing an id for different content is rejected.
+    """
     request = _require_object(request, "request")
     request_id = request.get("request_id")
-    session_id = request.get("runtime_session_id")
     if not isinstance(request_id, str) or not request_id.strip():
+        # Let the canonical validator produce the standard error.
         return _process_request_uncached(request)
+    session_id = request.get("runtime_session_id")
+    # Preserve legacy stateless calls and avoid caching potentially large,
+    # read-only checkpoint exports.
     if not isinstance(session_id, str) or request.get("operation") == "export_checkpoint":
         return _process_request_uncached(request)
+    cache_key = (session_id, request_id)
     try:
-        canonical = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        canonical = json.dumps(request, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":"))
     except (TypeError, ValueError) as exc:
         raise ValueError("Request must contain JSON-compatible values") from exc
     fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    key = (session_id, request_id)
-    cached = _REQUEST_RESPONSE_CACHE.get(key)
+
+    cached = _REQUEST_RESPONSE_CACHE.get(cache_key)
     if cached is not None:
-        old_fingerprint, old_response = cached
-        if old_fingerprint != fingerprint:
+        cached_fingerprint, cached_response = cached
+        if cached_fingerprint != fingerprint:
             raise ValueError("request_id was already used with different request content")
-        _REQUEST_RESPONSE_CACHE.move_to_end(key)
-        return copy.deepcopy(old_response)
+        _REQUEST_RESPONSE_CACHE.move_to_end(cache_key)
+        return copy.deepcopy(cached_response)
+
+    # Session-backed requests are transactional at the adapter boundary. If a
+    # composite operation fails after partially mutating the live object, put
+    # the prior object back (or discard a newly initialized failed session).
     transactional = request.get("operation") in {"resolve_pc_attack", "resolve_adversary_attack"}
-    prior = copy.deepcopy(_ACTIVE_RUNTIME_SESSIONS[session_id]) if transactional and session_id in _ACTIVE_RUNTIME_SESSIONS else None
+    prior_runtime = None
+    if transactional and isinstance(session_id, str) and session_id in _ACTIVE_RUNTIME_SESSIONS:
+        prior_runtime = copy.deepcopy(_ACTIVE_RUNTIME_SESSIONS[session_id])
     try:
         response = _process_request_uncached(request)
     except Exception:
-        if transactional:
-            if prior is None:
+        if transactional and isinstance(session_id, str):
+            if prior_runtime is None:
                 _ACTIVE_RUNTIME_SESSIONS.pop(session_id, None)
             else:
-                _ACTIVE_RUNTIME_SESSIONS[session_id] = prior
+                _ACTIVE_RUNTIME_SESSIONS[session_id] = prior_runtime
+                _ACTIVE_RUNTIME_SESSIONS.move_to_end(session_id)
         raise
-    _REQUEST_RESPONSE_CACHE[key] = (fingerprint, copy.deepcopy(response))
+    _REQUEST_RESPONSE_CACHE[cache_key] = (fingerprint, copy.deepcopy(response))
     while len(_REQUEST_RESPONSE_CACHE) > _MAX_CACHED_REQUESTS:
         _REQUEST_RESPONSE_CACHE.popitem(last=False)
     return response
 
 
-def call(operation, input=None, *, state=None, session_id="daggerheart-active-session",
-         response_mode=None, test_mode=False, **options):
+def call(
+    operation: str,
+    input: dict | None = None,
+    *,
+    state: dict | None = None,
+    session_id: str = "daggerheart-active-session",
+    response_mode: str | None = None,
+    test_mode: bool = False,
+    **options,
+) -> dict:
+    """Convenience entry point for one ChatGPT Runtime operation.
+
+    Supply state only when starting or explicitly restoring a session.
+    Ordinary play reuses the in-process Runtime for session_id.
+    """
+    import uuid
+
     request = {
-        "schema": REQUEST_SCHEMA, "schema_version": SCHEMA_VERSION,
-        "request_id": f"dh-{uuid.uuid4().hex}", "operation": operation,
-        "runtime_session_id": session_id, "input": input or {}, "test_mode": test_mode,
+        "schema": REQUEST_SCHEMA,
+        "schema_version": SCHEMA_VERSION,
+        "request_id": f"dh-{uuid.uuid4().hex}",
+        "operation": operation,
+        "runtime_session_id": session_id,
+        "input": input or {},
+        "test_mode": test_mode,
     }
     if state is not None:
         request["state"] = state
@@ -528,19 +613,25 @@ def call(operation, input=None, *, state=None, session_id="daggerheart-active-se
     return process_request(request)
 
 
-def start_session(state, *, session_id="daggerheart-active-session"):
-    return call("export_checkpoint", state=state, session_id=session_id,
-                reset_runtime_session=True, response_mode="checkpoint")
+def start_session(state: dict, *, session_id: str = "daggerheart-active-session") -> dict:
+    """Initialize a session from authoritative character and scene state."""
+    return call(
+        "export_checkpoint", state=state, session_id=session_id,
+        reset_runtime_session=True, response_mode="checkpoint",
+    )
 
 
-def checkpoint(*, session_id="daggerheart-active-session"):
+def checkpoint(*, session_id: str = "daggerheart-active-session") -> dict:
+    """Export a read-only checkpoint without mutating game state."""
     return call("export_checkpoint", session_id=session_id, response_mode="checkpoint")
 
 
-def restore(state, *, session_id="daggerheart-active-session"):
-    return call("export_checkpoint", state=state, session_id=session_id,
-                reset_runtime_session=True, response_mode="checkpoint")
-
+def restore(state: dict, *, session_id: str = "daggerheart-active-session") -> dict:
+    """Restore a session from an exported state + runtime_snapshot pair."""
+    return call(
+        "export_checkpoint", state=state, session_id=session_id,
+        reset_runtime_session=True, response_mode="checkpoint",
+    )
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
