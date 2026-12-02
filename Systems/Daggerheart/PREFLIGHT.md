@@ -3,7 +3,7 @@
 > 系统：daggerheart  
 > 默认规则集：Daggerheart Core Set  
 > 默认扩展范围：CORE_ONLY  
-> 当前系统状态：candidate；本文件为 Preflight 草案，尚未验收。
+> 当前系统状态：active（ACTIVE_WITH_LIMITS）；本文件是系统级 Preflight 入口。正式运行范围与未实现机制边界以系统 README 和当前 Campaign Binding 为准。
 
 Preflight 用于在任何正式 Session 开始前确认规则、资料、角色状态与主持条件。完成 Preflight 不等于自动开始游戏；只有用户明确说“开始”后才进入正式场景。
 
@@ -40,7 +40,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 
 本节是每次新 Campaign 开始时的强制步骤，不是可选的后台整理。必须在第一幕、第一次检定、第一次资源变化之前完成。Session 延续同一 Campaign 时不重复绑定，但必须先读取权威状态。
 
-- [ ] 调用私有 Bridge 的只读 `read_status`，确认当前是否已有活动 Campaign、campaign_id 与 revision。
+- [ ] 从当前 Campaign `Runtime/state/campaign.json` 执行只读 `read_status` 投影，确认当前是否已有活动 Campaign、campaign_id 与 revision。
 - [ ] 若已有活动 Campaign：确认用户是继续该 Campaign，还是明确结束它。若结束，必须先调用 `close_campaign`，提供 `confirm_close=true`、准确的 campaign_id 和最新 revision；等待完整归档成功并确认活动槽变为未绑定后，才可绑定新战役。禁止直接覆盖或手工清空活动状态。
 - [ ] 确认正式角色卡的唯一 canonical 来源、sheet_id、sheet_revision；不能用聊天摘要、临时草稿或合成测试卡代替。
 - [ ] 逐项核对角色卡：身份、Ancestry、Community、Class / Subclass、六项 Traits、Experiences、Evasion、HP、Stress、Hope、Proficiency、Level / Tier、武器、护甲、Thresholds、Domain Loadout、Vault、装备与携带物。

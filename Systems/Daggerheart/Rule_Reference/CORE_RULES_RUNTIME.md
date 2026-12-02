@@ -20,7 +20,7 @@
 6. **不为规则而制造掷骰。** 普通交谈、观察、移动或没有实际风险的尝试，不应机械化切割成动作掷骰。
 7. **状态变化有据可查。** Hope、Fear、HP、Stress、Armor Slots、Countdown、Conditions、休息次数和卡牌装载变化，记录触发来源和结算结果。
 8. **不要把 Fear 当作惩罚额度。** Fear 用于推动对手、环境与场景压力；后果必须符合已建立的虚构事实。
-9. **隔离系统与扩展。** 当前系统为 candidate；不得把其他 TRPG 的检定、资源、先攻或伤害流程导入本系统。默认只加载 Core Set。
+9. **隔离系统与扩展。** Daggerheart 当前为 active（ACTIVE_WITH_LIMITS）；不得把其他 TRPG 的检定、资源、先攻或伤害流程导入本系统。默认只加载 Core Set；中文版 1.3 未核实或尚未实现的机制仍按 UNKNOWN / BLOCKED 处理。
 
 ## 1. 规则调用目录
 

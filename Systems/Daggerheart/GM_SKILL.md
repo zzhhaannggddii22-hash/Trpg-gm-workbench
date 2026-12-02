@@ -2,7 +2,7 @@
 
 > 规则系统：daggerheart  
 > 默认规则集：Daggerheart Core Set；运行版本以根目录 VERSION_BINDING.md 绑定的中文版 1.3 为准  
-> 当前状态：candidate GM skill draft；规则行为需通过测试与短场景验证。
+> 当前状态：active with limits；正式主持按中文版 1.3 / Core Set 与系统 README 的已知限制执行；本 Skill 中遗留的 Bridge 术语由当前 Local Python Host Orchestration Protocol 覆盖。
 
 本 Skill 将本系统的叙事和主持要求转换为实际桌面执行方式。规则机制以 Rule_Reference/CORE_RULES_RUNTIME.md 为准；不在 Skill 中重写规则数值。跨系统人物模拟与 L3 自主性遵循 [Character Simulation Skill](../../GM_Training/CHARACTER_SIMULATION_SKILL.md)，其中 §6.5 定义 L3 战斗自主行动；本文件只规定《匕首之心》的角色卡、行动时机与规则结算适配。
 
@@ -14,7 +14,7 @@ Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细�
 
 每次开启新 Campaign，必须先执行 [PREFLIGHT.md](./PREFLIGHT.md) 的正式角色卡绑定步骤；它不是可选后台工作。
 
-1. 先调用私有 Bridge 的 `read_status`，识别当前是否已有活动 Campaign。
+1. 对既有 Campaign，从其 `Runtime/state/campaign.json` 执行只读 `read_status` 投影，核对 campaign_id、角色绑定、revision 与资源所有权；不得重新绑定或重置。
 2. 读取正式角色卡 canonical source，核验 sheet_id / sheet_revision 和所有机械字段；不得从聊天摘要猜卡。
 3. 分离静态角色定义与实时资源，准备初始 Runtime State 和 Campaign Binding Manifest。
 4. 向玩家展示角色卡与初始资源摘要，确认无误。
@@ -71,7 +71,7 @@ GM 应让玩家理解失败会改变什么。不要把 Difficulty 调整当作�
 
 实际战斗结算（Reaction、Damage、Armor、Range、Conditions）另见 [GM_COMBAT_RESOLUTION_RUNTIME.md](./GM_COMBAT_RESOLUTION_RUNTIME.md)。
 
-实际骰子与伤害的聊天内执行，必须复用 [CHAT_RUNTIME_CALL_PROTOCOL.md](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言和 `/行动`、`/攻击`、`/施法`、`/反应` 走同一流程；先准备并展示玩家确认卡，再执行掷骰；Attack 成功才进入 Damage，敌人攻击使用 d20 分支；每次状态变更等待 Bridge 完成并核对 revision 后再继续。不得在叙事层手算或绕过 Runtime 重复结算。 首次正式绑定必须提交 campaign / sheet manifest；绑定后所有 Hope、Stress、HP、Armor Slots、Fear 只从私人 Bridge Runtime State 读写。每次成功提交必须使用返回的 `character_status` 刷新人物状态栏；新会话先调用只读 `read_status`，不得从旧聊天或角色卡文件恢复实时资源。
+实际骰子与伤害的聊天内执行，必须复用 [CHAT_RUNTIME_CALL_PROTOCOL.md](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md) 与 [LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md](./Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md)：自然语言和 `/行动`、`/攻击`、`/施法`、`/反应` 走同一流程；先准备并展示玩家确认卡，再执行掷骰；Attack 成功才进入 Damage，敌人攻击使用 d20 分支；每次状态变更必须由 ChatGPT Host 协调本地 Python Runtime，并将完整状态与回执原子提交到当前 Campaign Runtime，确认提交后再继续。不得使用 GitHub Actions 作为正常路径，不得静默回退或在叙事层手算。首次正式绑定必须提交 campaign / sheet manifest；绑定后所有 Hope、Stress、HP、Armor Slots、Fear 只从当前 Campaign Runtime 的指定资源路径读写。每次成功提交必须使用同一提交回执中的 `character_status` 刷新人物状态栏；新会话先从当前 Campaign Runtime 执行只读 `read_status`，不得从旧聊天或角色卡文件恢复实时资源。
 
 ## 5. Spotlight 节奏
 

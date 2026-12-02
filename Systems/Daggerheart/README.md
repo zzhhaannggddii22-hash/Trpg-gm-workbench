@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 运行规则基准：用户指定的《匕首之心》中文版 1.3（以分散的中文版 HTML SRD 页面为当前主源）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：active（ACTIVE_WITH_LIMITS；允许明确绑定的正式 Campaign 在中文版 1.3 / Core Set 范围内运行；完整 Core Rulebook 未归档、中文 HTML SRD 未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；2026-12-02 Runtime / Bridge 加固回归 35 + 33 项通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与 PC / Adversary 攻防伤害链路；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未由 Runtime 自动实现；原生 MCP 与外部通用 Resource Ledger 自动接入未验收；正式角色卡和真实 Campaign 绑定已建立，真实短场景仍需继续验证）
+> 状态：active（ACTIVE_WITH_LIMITS；允许明确绑定的正式 Campaign 在中文版 1.3 / Core Set 范围内运行；完整 Core Rulebook 未归档、中文 HTML SRD 未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；2026-12-02 Runtime / Bridge 加固回归 35 + 33 项通过；旧 Bridge 的状态持久化、幂等重试、revision 冲突保护与 PC / Adversary 攻防链路已有专项验证；当前正式路径为本地 Python Host，事务编排协议已定义，真实正式行动的端到端提交仍按 Host 协议逐笔确认；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未由 Runtime 自动实现；原生 MCP 与外部通用 Resource Ledger 自动接入未验收；正式角色卡和真实 Campaign 绑定已建立，真实短场景仍需继续验证）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前已开放正式 Campaign 运行，默认规则集为基础版 Core Set，正式运行版本以各 Campaign 明确绑定的中文版 1.3 为准。`active` 仅表示可在已核实的规则与 Runtime 能力范围内正式运行，不代表完整 Core Rulebook 已归档或所有机制均已实现。遇到来源未覆盖、版本无法确认或 Runtime 未实现的机制，必须按本目录规则缺口处理：只暂停受影响的裁定，继续不依赖该缺口的互动；不得以其他系统规则或即兴机制填补。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
