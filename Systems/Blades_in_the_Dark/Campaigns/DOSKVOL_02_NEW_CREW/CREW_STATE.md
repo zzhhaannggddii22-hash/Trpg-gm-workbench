@@ -73,7 +73,7 @@ Cult 的 Sacred Sites 是其特殊经营领域，代表组织围绕超自然场�
 | 升级 | 来源 | 主要效果 | 状态 |
 |---|---|---|---|
 | Training: Resolve（意志训练） | Cult 预设 | 对应 Downtime Training 时，Resolve XP 训练收益提高 | 起始预设 |
-| Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | 起始组织级秘术学徒帮众；成员细节待建立 | 起始预设 |
+| Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | Tier 0 Quality 0、Scale 0（1–2 人）；Edge Loyal、Flaw Principled | 起始预设 |
 | Cult Rigging（秘教装备改装） | 已选额外升级 | 每次 Score 可携带价值 2 Load 的文件或奥术工具而不计 Load | 已确定 |
 | Secure Lair（安全巢穴） | 用户已选自选 | 巢穴具有锁、警报与陷阱；第二级增加对抗灵体的奥术防御 | 用户已确认 |
 
@@ -134,7 +134,7 @@ Faction Status 的建团来源记录：
 | 两项自选升级的受损方 | The Crimson Candle（赤烛会） | -2 |
 | Favorite Contact 友好派系 | Lampblacks | +1 |
 | Favorite Contact 敌对派系 | Bluecoats | -1 |
-| Cult 的 Sacred Site 领域 | 无 | 不产生额外派系 Status 变化 |
+| Cult 的 Sacred Sites 领域 | 无 | 不产生额外派系 Status 变化 |
 
 **用户指定的结算目标：**
 - The Crows：**0**
