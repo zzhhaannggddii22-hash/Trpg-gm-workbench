@@ -23,7 +23,7 @@
 | Proficiency | 1 |
 | GM Fear | 0 / 12 |
 
-Hope / Stress 由私有 Runtime State 的 characters.cangfa 所有；HP / Armor Slots 由 damage_targets.cangfa 所有；GM Fear 由 gm.fear 所有。以上表格是 Revision 8 的只读投影，不构成第二份资源账本。继续游戏前先 read_status。
+Hope / Stress 由私有 Runtime State 的 characters.cangfa 所有；HP / Armor Slots 由 damage_targets.cangfa 所有；GM Fear 由 gm.fear 所有。以上表格是 Revision 9 的只读投影，不构成第二份资源账本。继续游戏前先 read_status。
 
 ## 非 Runtime 卡牌状态
 - 释放混沌指示物：2 / 2（按每场游戏开始补满；由本 Session State 追踪，不复制进 Runtime 资源表）
