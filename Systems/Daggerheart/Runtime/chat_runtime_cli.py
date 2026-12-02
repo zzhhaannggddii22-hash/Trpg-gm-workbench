@@ -180,6 +180,90 @@ def _process_request_uncached(request):
     if operation == "export_checkpoint":
         player_card = None
 
+    elif operation == "resolve_pc_attack":
+        roll_args = dict(_require_object(args.get("roll"), "input.roll"))
+        damage_args = dict(_require_object(args.get("damage"), "input.damage"))
+        if roll_args.get("flow", "attack") not in {"attack", "spellcast"}:
+            raise ValueError("resolve_pc_attack requires an attack or spellcast flow")
+        if roll_args.get("experiences") or roll_args.get("help_character_ids"):
+            raise ValueError("Composite attack cannot spend pre-roll Hope; use prepare_roll/confirm_roll")
+        roll_dice, damage_dice = args.get("roll_dice"), args.get("damage_dice")
+        _allow_injected_dice({"roll_dice": roll_dice} if roll_dice is not None else {}, test_mode, ("roll_dice",))
+        _allow_injected_dice({"damage_dice": damage_dice} if damage_dice is not None else {}, test_mode, ("damage_dice",))
+        if not damage_args.get("target_id"):
+            damage_args["target_id"] = roll_args.get("target_id")
+        if not damage_args.get("target_id"):
+            raise ValueError("input.damage.target_id or input.roll.target_id is required")
+        draft = runtime.prepare(**roll_args)
+        roll_id = draft["roll_id"]
+        runtime.roll(roll_id, dice=roll_dice)
+        runtime.commit(roll_id)
+        roll = runtime.drafts[roll_id]
+        host_events.extend(runtime.host_event_payloads(
+            roll_id, resource_fields={
+                "actor_hope": f"characters.{roll.actor_id}.hope",
+                "actor_stress": f"characters.{roll.actor_id}.stress",
+                "gm_fear": "gm.fear",
+                "helpers": {key: f"characters.{key}.hope" for key in roll.help_character_ids},
+            },
+        ))
+        player_card = runtime.render_payload(roll_id, viewer="player")
+        resolution = {"attack_roll_id": roll_id, "attack": runtime.results[roll_id]}
+        if runtime.results[roll_id]["success"]:
+            damage_draft = runtime.prepare_damage(attack_roll_id=roll_id, **damage_args)
+            damage_id = damage_draft["damage_id"]
+            runtime.roll_damage(damage_id, dice=damage_dice)
+            damage_card = runtime.render_damage_payload(damage_id)
+            target_id = damage_args["target_id"]
+            target = runtime.damage_targets[target_id]
+            if target.kind == "adversary":
+                application = runtime.apply_damage(damage_id, target_id)
+                host_events.append(application)
+                damage_card = runtime.render_damage_payload(damage_id)
+                resolution["damage_application"] = application
+            else:
+                resolution["damage_application"] = {
+                    "status": "pending_player_armor_choice",
+                    "damage_id": damage_id, "target_id": target_id,
+                }
+            resolution["damage_id"] = damage_id
+            resolution["damage"] = runtime.damage_results[damage_id]
+        else:
+            damage_card = None
+            resolution["damage"] = None
+
+    elif operation == "resolve_adversary_attack":
+        attack_args = dict(_require_object(args.get("attack"), "input.attack"))
+        d20, extra_d20 = args.get("d20"), args.get("extra_d20")
+        damage_dice = args.get("damage_dice")
+        injected = {k:v for k,v in (("d20",d20),("extra_d20",extra_d20)) if v is not None}
+        _allow_injected_dice(injected, test_mode, ("d20", "extra_d20"))
+        _allow_injected_dice({"damage_dice": damage_dice} if damage_dice is not None else {}, test_mode, ("damage_dice",))
+        draft = runtime.prepare_adversary_attack(**attack_args)
+        attack_id = draft["attack_id"]
+        runtime.roll_adversary_attack(attack_id, d20=d20, extra_d20=extra_d20)
+        gm_fear_field = args.get("gm_fear_field")
+        if gm_fear_field is not None:
+            event = runtime.host_adversary_attack_event_payload(attack_id, gm_fear_field=gm_fear_field)
+            if event is not None:
+                host_events.append(event)
+        player_card = runtime.render_adversary_attack_payload(attack_id, viewer="player")
+        resolution = {"attack_id": attack_id, "attack": runtime.adversary_attack_results[attack_id], "damage": None}
+        if runtime.adversary_attack_results[attack_id]["success"]:
+            damage_draft = runtime.prepare_adversary_damage(attack_id)
+            damage_id = damage_draft["damage_id"]
+            runtime.roll_damage(damage_id, dice=damage_dice)
+            damage_card = runtime.render_damage_payload(damage_id)
+            resolution["damage_id"] = damage_id
+            resolution["damage"] = runtime.damage_results[damage_id]
+            resolution["damage_application"] = {
+                "status": "pending_player_armor_choice",
+                "damage_id": damage_id,
+                "target_id": runtime.damage_results[damage_id]["target_id"],
+            }
+        else:
+            damage_card = None
+
     elif operation == "prepare_roll":
         draft = runtime.prepare(**args)
         roll_id = draft["roll_id"]
@@ -374,6 +458,10 @@ def _process_request_uncached(request):
         "request_id": request_id, "ok": True, "operation": operation,
         "player_card": player_card, "host_events": host_events,
     }
+    if "damage_card" in locals():
+        response["damage_card"] = damage_card
+    if "resolution" in locals():
+        response["resolution"] = resolution
     if runtime_session_id is not None:
         response["runtime_session_id"] = runtime_session_id
     if response_mode in {"full", "checkpoint"}:
