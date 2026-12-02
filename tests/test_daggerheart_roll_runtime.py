@@ -128,7 +128,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
     def test_14_equal_difficulty_is_success(self):
         rt = self.make_runtime()
         self.draft(rt, difficulty=12, trait_value=0)
-        result = rt.roll("roll-1", dice={"hope": 6, "fear": 6})
+        result = rt.roll("roll-1", dice={"hope": 7, "fear": 5})
         self.assertTrue(result["success"])
 
     def test_15_advantage_and_disadvantage_cancel(self):
@@ -219,6 +219,15 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt = self.make_runtime(helpers={"ally": 0})
         with self.assertRaises(ValueError):
             self.draft(rt, help_character_ids=["ally"])
+
+    def test_28_helper_resources_are_revalidated_at_roll_confirmation(self):
+        rt = self.make_runtime(helpers={"ally": 1})
+        self.draft(rt, help_character_ids=["ally"])
+        rt.characters["ally"].hope = 0
+        with self.assertRaises(ValueError):
+            rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
+        self.assertEqual(rt.characters["pc"].hope, 2)
+        self.assertEqual(rt.gm.fear, 0)
 
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
