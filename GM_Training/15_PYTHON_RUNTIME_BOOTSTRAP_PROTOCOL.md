@@ -37,7 +37,7 @@ A system that uses Python should document, in its own directory:
 
 This can be a short README section or a small manifest. No fixed schema is required. A system that does not need Python does not need a manifest.
 
-## 3. Daggerheart bootstrap manifest
+## 4. Daggerheart bootstrap notes
 
 Canonical repositories:
 
@@ -63,7 +63,7 @@ Read these private Bridge files as the current persistence/binding contract and 
 
 Do not execute the current bridge_runner.py unchanged inside the Python kernel: it is a filesystem/subprocess CLI runner, not an in-memory transaction adapter. Its persistence contract must be implemented through an approved host bridge that can atomically persist Runtime state, receipt, idempotency metadata, and revision to the private repository. Do not hand-edit campaign.json as a substitute for a transaction.
 
-## 4. Daggerheart execution activation gate
+### Daggerheart activation boundary
 
 The executor is ACTIVE only when all of the following are true:
 
@@ -76,7 +76,7 @@ The executor is ACTIVE only when all of the following are true:
 
 A fast local simulation, a successful import alone, or a result held only in Python memory does not satisfy this gate.
 
-## 5. Current known Daggerheart blocker
+### Current known Daggerheart blocker
 
 The source repositories are readable and writable through the GitHub connector. Canonical source acquisition has been verified with Git Tree → exact path/blob SHA → Blob read; do not report private-repository access as blocked merely because a guessed `fetch_file` path returns 404.
 
@@ -93,8 +93,8 @@ Consequences:
 - Pause formal Daggerheart operations requiring a roll or state mutation while the end-to-end host transaction gate is blocked, unless the user explicitly authorizes a one-time fallback.
 - Read-only inspection of the latest private state may support recovery context, but it does not authorize a state mutation.
 
-## 6. Other systems
+## 5. Other systems
 
-Each other game system must define its own bootstrap manifest under its own Systems/<system_id>/ entry. It must identify canonical rule/version sources, complete executable modules, dependencies, state authority, transaction interface, player-safe projection, and activation tests. The manifest plugs into the shared Host and transaction contract in [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md); it must not reimplement Python loading, generic request handling, idempotency, revision protection, or persistence orchestration unless a documented system-specific constraint requires an adapter.
+Other systems are independent. They may implement their own Python Runtime, reuse a small helper when it genuinely reduces duplication, use Python only for complex or error-prone calculations, or perform simple rolls without a dedicated Runtime. Each system documents only the loading, rule, state and persistence details it actually needs.
 
-Never apply Daggerheart classes, dice, resources, or transaction semantics to another system by default. Daggerheart's manifest below is one adapter profile, not the template for another system's rules.
+Do not require another system to copy Daggerheart's classes, CLI, state schema, Bridge, transaction flow or activation gate. Reuse only what is useful and safe for that system.
