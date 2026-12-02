@@ -33,6 +33,16 @@
 - Environment features:
 - Fear (0–12): current authoritative balance; on change, append a brief reason beside the update (e.g. 6→5, spend 1: adversary Fear Feature). No separate full Fear transaction ledger or routine balance audit.
 
+## Adversary lifecycle (only when relevant)
+| Instance ID | Stat Block | Lifecycle state | HP marked | Stress marked | Conditions / Tokens | Scene Evolution used? | Scene feature uses | Position anchor | Last transition event |
+|---|---|---|---:|---:|---|---|---|---|---|
+
+- Lifecycle states: Active / Defeated / Reactivated / Reformed / Returned / Evolved / Replaced / ObjectPhase / Hatched.
+- Track each entity instance separately, even when several use the same Stat Block.
+- On transition, apply only explicitly stated HP / Stress / Condition / Token resets; unspecified state inheritance remains pending rather than silently cleared or copied.
+- Evolution is limited to once per enemy per scene. Phase Change is tracked separately unless a specific rule says otherwise.
+- Returned / reformed / replaced enemies gain Spotlight only when the relevant Feature explicitly grants it.
+
 ## Countdown
 | Name | Type | Start | Current | Advance trigger | Last advanced by | Outcome at 0 / Reset |
 |---|---|---:|---:|---|---|---|
@@ -72,12 +82,3 @@
 - Last committed transaction:
 - Unresolved rule / source issue:
 - Never re-roll or re-apply already committed changes.
-## Adversary lifecycle (only when relevant)
-| Instance ID | Stat Block | Lifecycle state | HP marked | Stress marked | Conditions / Tokens | Scene Evolution used? | Scene feature uses | Position anchor | Last transition event |
-|---|---|---|---:|---:|---|---|---|---|---|
-
-- Lifecycle states: Active / Defeated / Reactivated / Reformed / Returned / Evolved / Replaced / ObjectPhase / Hatched.
-- Track each entity instance separately, even when several use the same Stat Block.
-- On transition, apply only explicitly stated HP / Stress / Condition / Token resets; unspecified state inheritance remains pending rather than silently cleared or copied.
-- Evolution is limited to once per enemy per scene. Phase Change is tracked separately unless a specific rule says otherwise.
-- Returned / reformed / replaced enemies gain Spotlight only when the relevant Feature explicitly grants it.
