@@ -107,15 +107,15 @@
 
 只有独立的 `bind_campaign` 请求携带完整 `state` 与 `binding`。普通游戏操作不得隐式绑定；绑定后，**请求不得再携带 state 或 binding**，由 Bridge 自动恢复保存状态和 Runtime snapshot。
 
-提交后：
-1. 等待对应 GitHub Actions run 完成。
-2. 读取 `state/last_response.json`，核对 `request_id`、`runtime.ok=true`、`exit_code=0`，并确认返回 revision 与预期一致。
-3. 对成功的状态变更操作，工作流会把 receipt 与 `campaign.json` 放进同一个 Git commit，并且只有状态提交成功后才会以成功结束。因此可直接使用该已提交 receipt 中由权威状态生成的 `character_status` 投影刷新聊天人物资源栏；**正常操作不再额外读取 `campaign.json`**，避免一次冗余 GitHub 往返。
-4. 仅在新会话恢复、Actions 失败/结果不明、receipt 不匹配、revision 冲突或发现状态异常时，才单独读取 `campaign.json` 并检查 workflow 日志。此时以 `campaign.json` 为最终权威，receipt 只作执行回执。
-5. 只向玩家呈现 `player_card` 的允许字段与 `character_status` 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
-6. 失败时停止推进，不自行猜测是否提交成功；先查 state 和 workflow 日志。
+提交后（实时游戏热路径）：
+1. 等待本次请求对应的 GitHub Actions 完成；不要额外触发 healthcheck、read_status 或测试。
+2. **只读取一次** `state/last_response.json`，核对 `request_id`、`runtime.ok=true`、`exit_code=0` 和返回 revision。若 receipt 尚未更新，只查询本次 run 状态并等待；不要反复读取多个文件。
+3. 成功的状态变更操作会在同一 Git commit 中保存 receipt 与 `campaign.json`。receipt 已含由提交后权威状态生成的 `character_status`，直接用它刷新聊天资源栏；**不再读取 campaign.json，不再执行 read_status，不查成功任务的 jobs / logs**。
+4. 只有 receipt 不匹配、Actions 失败、结果不明、revision 冲突或发现状态异常时，才升级为恢复诊断：读取 campaign.json，并按需检查 workflow run / logs。
+5. 只向玩家呈现 `player_card`（或批量流程返回的 `player_cards`）允许字段与 `character_status` 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
+6. 失败时停止推进，不猜测是否提交成功；按第 4 条进行定向恢复。
 7. 同一请求重试必须复用原 request_id；不得生成新 ID 重掷。Bridge 保留最近 100 个成功请求的幂等记录。`close_campaign` 的请求记录也保留在活动状态与归档快照中，重试不会重复关闭或生成第二份归档。
-8. `STATE_CONFLICT` 表示请求基于旧 revision。先读取最新状态，再判断原操作是否已提交；不可直接覆盖或盲目重发。
+8. `STATE_CONFLICT` 表示请求基于旧 revision。只在此时回读最新状态，判断原操作是否已提交；不可直接覆盖或盲目重发。
 
 生产调用不得设置 `test_mode`，不得向 Runtime 注入骰面。测试模式仅用于自动化 / 合成战斗验收。
 
@@ -180,6 +180,23 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - 不向玩家展示内部事件 ID、snapshot、字段路径、调试信息或 GM-only 数据。
 
 如果 UI 卡片不能渲染，使用同一 player_card 数据生成简洁文本回退；不得重新计算或改写规则结果。
+
+### 5.1 ChatGPT 对话中的固定骰子卡渲染（强制）
+
+GitHub Bridge 返回的是 UI-ready 数据契约，不是可以直接显示的原生组件。ChatGPT 对话必须把 `player_card` 转换为当前支持的 DIL 原生组件；不得把整张卡退化成普通段落，也不得声称已调用一个不存在的自定义组件。
+
+- `component = DaggerheartRollCard`：使用结果卡布局，至少展示行动标题、Hope / Fear 独立骰面、Trait 与各项修正、总值公式、难度（仅在玩家可见时）、结果标签、资源变化和 pending_notice。
+- `component = DaggerheartDamageCard`：使用伤害卡布局，展示伤害骰面 / 分组、固定加值、伤害类型、总伤害、阈值结果及下一步待决事项。
+- `component = DaggerheartAdversaryAttackCard`：展示 d20、攻击修正、Evasion 对比、命中结果和伤害阶段。
+- 其他卡型按其 `component` 与同一 player-safe 数据结构呈现；未知卡型使用简洁结构化回退，并保留原始结果含义。
+- 结果卡的骰面、公式、总值、标签、资源变化全部直接取自 `player_card.data`；禁止在聊天层重新掷骰、复算或自行改写结果。
+- 成功回执中的 `character_status` 是资源栏唯一刷新依据；不为渲染卡片额外读取状态文件。
+- 玩家有真实选择时才显示待决卡 / 问题。没有待决选择时，不制造确认步骤。
+- 每次结果先渲染卡片，再用简短叙事呈现世界后果；卡片不能替代场景叙事，叙事也不能替代骰子卡。
+- 若一次 Runtime 操作返回多个阶段的 `player_cards`，按返回顺序连续渲染；不得只展示最后一张而丢弃前序检定结果。
+
+默认使用 DIL 的 `card`、`row`、`grid`、`title`、`text`、`badge`、`divider` 等原生组件组合实现。仅在当前界面确实不支持组件渲染时，才使用上一条规定的文本回退。
+
 
 ## 6. 恢复与连续性
 
