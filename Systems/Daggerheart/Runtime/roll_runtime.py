@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from copy import deepcopy
+from math import ceil
 import secrets
 import uuid
 
@@ -46,6 +47,35 @@ class CharacterState:
             raise ValueError("Hope must be between 0 and 6")
         if not 0 <= self.stress <= self.stress_max:
             raise ValueError("Stress is outside its valid range")
+
+
+@dataclass
+class DamageTargetState:
+    target_id: str
+    kind: str
+    hp_marked: int
+    hp_max: int
+    major_threshold: int
+    severe_threshold: int
+    armor_slots: int = 0
+    armor_slots_marked: int = 0
+    resistances: list[str] = field(default_factory=list)
+    immunities: list[str] = field(default_factory=list)
+
+    def validate(self) -> None:
+        if not self.target_id or self.kind not in {"pc", "adversary"}:
+            raise ValueError("Damage target requires an id and kind pc/adversary")
+        if self.hp_max < 1 or not 0 <= self.hp_marked <= self.hp_max:
+            raise ValueError("Invalid HP state")
+        if self.major_threshold < 0 or self.severe_threshold < self.major_threshold:
+            raise ValueError("Invalid damage thresholds")
+        if self.kind == "adversary" and (self.armor_slots or self.armor_slots_marked):
+            raise ValueError("Adversaries do not use PC Armor Slots in this adapter")
+        if not 0 <= self.armor_slots_marked <= self.armor_slots:
+            raise ValueError("Invalid Armor Slot state")
+        valid_types = {"physical", "magic"}
+        if not set(self.resistances).issubset(valid_types) or not set(self.immunities).issubset(valid_types):
+            raise ValueError("Resistance and immunity types must be physical or magic")
 
 
 @dataclass
@@ -96,6 +126,8 @@ class DaggerheartRollRuntime:
         self.cost_events: dict[str, dict] = {}
         self.damage_drafts: dict[str, dict] = {}
         self.damage_results: dict[str, dict] = {}
+        self.damage_targets: dict[str, DamageTargetState] = {}
+        self.damage_applications: dict[str, dict] = {}
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -533,6 +565,94 @@ class DaggerheartRollRuntime:
         draft["status"] = "rolled"
         self.damage_results[damage_id] = result
         return deepcopy(result)
+
+    def register_damage_target(self, target: DamageTargetState) -> None:
+        target.validate()
+        if target.target_id in self.damage_targets:
+            raise ValueError("Damage target already registered")
+        self.damage_targets[target.target_id] = target
+
+    def apply_damage(
+        self, damage_id: str, target_id: str, *,
+        armor_slots_to_mark: int = 0, direct_damage: bool = False,
+    ) -> dict:
+        """Apply resolved damage using resistance, immunity, thresholds and Armor Slots."""
+        if damage_id in self.damage_applications:
+            return deepcopy(self.damage_applications[damage_id])
+        result = self.damage_results.get(damage_id)
+        if result is None:
+            raise KeyError("Damage must be rolled before application")
+        if result["application_status"] != "pending":
+            raise ValueError("Damage is not awaiting application")
+        target = self.damage_targets.get(target_id)
+        if target is None:
+            raise KeyError("Unknown damage target")
+        target.validate()
+        if not isinstance(armor_slots_to_mark, int) or armor_slots_to_mark < 0:
+            raise ValueError("Armor Slots to mark must be a non-negative integer")
+        if direct_damage and armor_slots_to_mark:
+            raise ValueError("Direct damage cannot be reduced by marking Armor Slots")
+        available_slots = target.armor_slots - target.armor_slots_marked
+        if armor_slots_to_mark > available_slots:
+            raise ValueError("Not enough unmarked Armor Slots")
+        if target.kind != "pc" and armor_slots_to_mark:
+            raise ValueError("Only PCs can mark Armor Slots in this adapter")
+
+        damage_type = result["damage_type"]
+        if damage_type == "mixed":
+            immune = {"physical", "magic"}.issubset(set(target.immunities))
+            resisted = {"physical", "magic"}.issubset(set(target.resistances))
+        else:
+            immune = damage_type in target.immunities
+            resisted = damage_type in target.resistances
+        raw_damage = max(0, result["total"])
+        after_immunity = 0 if immune else raw_damage
+        after_resistance = ceil(after_immunity / 2) if resisted else after_immunity
+
+        if after_resistance <= 0:
+            initial_severity = 0
+        elif after_resistance >= target.severe_threshold:
+            initial_severity = 3
+        elif after_resistance >= target.major_threshold:
+            initial_severity = 2
+        else:
+            initial_severity = 1
+        final_severity = max(0, initial_severity - armor_slots_to_mark)
+        hp_to_mark = min(final_severity, target.hp_max - target.hp_marked)
+        before = {
+            "hp_marked": target.hp_marked,
+            "armor_slots_marked": target.armor_slots_marked,
+        }
+        target.hp_marked += hp_to_mark
+        target.armor_slots_marked += armor_slots_to_mark
+        after = {
+            "hp_marked": target.hp_marked,
+            "armor_slots_marked": target.armor_slots_marked,
+        }
+        event = {
+            "event_id": f"damage-apply:{damage_id}",
+            "damage_id": damage_id,
+            "target_id": target_id,
+            "event_type": "damage_applied",
+            "damage_type": damage_type,
+            "raw_damage": raw_damage,
+            "immune": immune,
+            "resisted": resisted,
+            "damage_after_resistance": after_resistance,
+            "initial_severity": initial_severity,
+            "armor_slots_marked_now": armor_slots_to_mark,
+            "final_severity": final_severity,
+            "hp_delta": hp_to_mark,
+            "before": before,
+            "after": after,
+            "death_move_required": target.kind == "pc" and target.hp_marked == target.hp_max and before["hp_marked"] < target.hp_max,
+            "adversary_defeated": target.kind == "adversary" and target.hp_marked == target.hp_max,
+            "status": "committed",
+        }
+        result["application_status"] = "applied"
+        result["application"] = deepcopy(event)
+        self.damage_applications[damage_id] = event
+        return deepcopy(event)
 
     def render_damage_payload(self, damage_id: str) -> dict:
         if damage_id in self.damage_results:
