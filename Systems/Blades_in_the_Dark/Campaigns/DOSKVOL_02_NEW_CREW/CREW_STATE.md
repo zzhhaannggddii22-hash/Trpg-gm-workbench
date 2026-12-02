@@ -185,6 +185,6 @@ Crew XP Trigger（勇士）：
 
 ## 建团完成状态
 
-Crew 的开局基线已建立并与 CREW_CARD.md 对齐。仅两项额外升级的帮助／受损派系来源由玩家保留；具体门牌与每次行动的 Loadout 按需处理。
+Crew 的开局基线已建立并与 CREW_CARD.md 对齐。两项额外升级的帮助／受损派系来源已确定并结算；仅具体门牌与每次行动的 Loadout 按需处理。
 
 **本 Campaign 仍为 PREPARATION / NOT_STARTED。** 本文件的建立、Crew 机械方案与组织背景整理都不启动游戏内时间，不生成开场场景，也不启动 Score。只有用户明确说「开始」后才进入正式游戏。
