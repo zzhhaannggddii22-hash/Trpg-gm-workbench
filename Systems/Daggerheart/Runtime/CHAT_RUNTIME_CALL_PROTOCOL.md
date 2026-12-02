@@ -278,3 +278,16 @@ Before rendering any Daggerheart PC or PC-grade L3 NPC card, retrieve and apply 
 - Reusable render source: `personal-context-archive/TRPG/CHARACTERS/Daggerheart/templates/DAGGERHEART_PC_L3NPC_CARD_TEMPLATE.md`
 
 The reusable render source is the single layout/component reference. Character-specific sheets provide data only. Do not rebuild the UI from memory, do not fork a character-specific layout, and do not claim exact template compliance unless the final response passes the source file's complete visual acceptance checklist. The template is a source blueprint that must be expanded into supported DIL primitives in the current response; it is not a runtime-importable component.
+
+## 9. Runtime 等待期间的叙事并行准备
+
+遵循通用协议 [GM Runtime Control §15](../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#15-runtime-等待期间的叙事并行准备跨系统强制)。《匕首之心》调用时具体执行如下：
+
+- 等待 Bridge / GitHub Actions 返回期间，可以同步准备与本次 Roll / Damage / Apply 结果无关的场景描写、环境反馈、NPC 独立行动素材和后续叙事衔接。
+- 不得提前确定 Hope / Fear、检定结果、伤害、Armor Slot、HP / Stress 变化、目标状态或 NPC 对结果的最终反应；不得提前写入 Session State 或 CANON。
+- Runtime 回执及权威状态确认后，再依据真实结果筛选和整合叙事；与结果不符的预备内容必须丢弃或修订。
+- NPC 反应仍由其知识、目标、动机、能力、资源和机会决定，不因玩家检定结果或 GM 等待便利而自动配合。
+- 同一 Campaign 的 Bridge 状态变更请求严格串行；叙事准备可并行，但不得并发提交共享 revision 的写入。继续遵守 request_id 幂等、expected_revision 和玩家确认门槛。
+
+此项为默认执行要求，不需要玩家在每次行动前重复提出。
+
