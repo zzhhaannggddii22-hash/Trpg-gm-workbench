@@ -114,7 +114,7 @@
 
 - owner：敌人、环境、NPC、PC 或项目。
 - feature_id：来源卡面与 Feature 名。
-- type：Standard / Dynamic / Progress / Consequence / Loop / Long-term / Increasing / Decreasing / Random-start / Feature-defined。
+- type：Standard / Dynamic / Progress / Consequence / Long-term / Feature-defined；Loop / Increasing / Decreasing / Linked 作为卡面标签另行保留，通用语义未核验时标记 VERSION_UNRESOLVED。随机起始值记录在 start_value，不另立类型。
 - start_value 与 current_value：当前值；若为骰值起始，记录实际掷出的结果。
 - activation_trigger：何时建立。
 - advance_trigger：何种事件推进，以及每次推进量。
@@ -137,12 +137,21 @@
 ## 6. 来源定位
 
 - 中文环境数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/environment-data/
+  - Alchemist’s Abandoned Workshop / It’s Alive!
+  - Cliffside Ascent / The Climb
+  - Heist / Infiltration
   - Abandoned Mine / Impending Collapse
   - Hold the Line / Bodyguards、I Must Not Fail!
   - Cult Ritual / The Summoning
   - Dungeon / Twists and Turns
   - Head Guard / On My Signal（敌人数据页）
   - Open Water、Pirates!、Creepy Doll Collection、Endless Sands
+  - Archmage’s Tower / Mystical Defenses
+  - Megastorm / Stormfront
+  - Sunken Citadel / Underwater Environment
+  - Volcanic Eruption / Vent Toxic Gas
+  - Chaos Realm / Impossible Architecture
+  - Divine Usurpation / Final Preparations、Beginning of the End
   - Castle Siege / Siege Weapons
   - Burning Heart of the Woods / Choking Ash
   - Crystal Wasteland / Razor-Sharp Terrain
@@ -150,6 +159,19 @@
   - Convergence / Don’t Make Waves
   - Empire / Imperial Decree
 - 中文敌人数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
+- 中文倒计时通用规则：https://www.daggerheart.cn/SRD/core-mechanics/（Standard / Dynamic / Progress / Consequence / Long-term）
+  - Entombed Empress / Accursed Caress
+  - Gorgon / Petrifying Gaze
+  - Juvenile Flickerfly / Hallucinatory Breath
+  - Secret-Keeper / Summoning Ritual
+  - Demon of Wrath / Blood and Souls
+  - Headless Knight / Death Glare
+  - Monarch / Casus Belli
+  - Arch-Necromancer / Your Life Is Mine
+  - Fallen Sorcerer / Shackles of Guilt
+  - Realm-Breaker / All-Consuming Rage
+  - Gargantuan War Machine / Supercharged
+  - Hallowed Choir / Celestial Coda
   - Mountain Troll / Stolen Armor
   - Fire Titan / Masterwork Armor
   - Dragon Mother Mitera / Diamond Hide、Seven-Headed
