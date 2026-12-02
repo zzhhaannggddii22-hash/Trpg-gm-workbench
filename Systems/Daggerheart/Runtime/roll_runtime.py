@@ -1181,7 +1181,8 @@ class DaggerheartRollRuntime:
                 if actor.death_status == "unconscious":
                     actor.death_status = "alive"
 
-        if effective_short_benefits and not (rest_type == "short" and interrupted):
+        receives_rest_benefits = not (rest_type == "short" and interrupted)
+        if effective_short_benefits and receives_rest_benefits:
             refresh_triggers = ["per_rest", "per_short_rest", "effects_until_next_rest"]
         elif rest_type == "long" and not interrupted:
             refresh_triggers = ["per_rest", "per_long_rest", "effects_until_next_rest", "effects_until_next_long_rest"]
@@ -1212,6 +1213,8 @@ class DaggerheartRollRuntime:
             ),
             "environment_override": override or None,
             "refresh_triggers": refresh_triggers,
+            "domain_card_loadout_vault_swap_allowed": receives_rest_benefits,
+            "domain_card_usage_refresh_required": receives_rest_benefits,
             "status": "committed",
         }
 
@@ -1323,7 +1326,10 @@ class DaggerheartRollRuntime:
                 "hope_max_after": actor.hope_max,
                 "death_status": actor.death_status,
                 "scar_narrative_details_required": scarred,
-                "wake_condition": "ally_heals_at_least_1_hp_or_party_completes_long_rest",
+                "wake_condition": (
+                    "ally_heals_at_least_1_hp_or_party_completes_long_rest"
+                    if actor.death_status == "unconscious" else None
+                ),
             }
         elif choice == "risk_it_all":
             hope = secrets.randbelow(12) + 1 if hope_die is None else hope_die
