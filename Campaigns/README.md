@@ -12,6 +12,8 @@
 ## Candidate 隔离验证桌
 - [Twin Lakes VR｜Cairn 候选系统验证容器](./TEST_ONLY_Cairn_VR_Twin_Lakes/README.md) — TEST_ONLY_NON_CANON，不替代 CA01_Zaf 的 Campaign CANON。
 
+- [阿寇洛斯｜《匕首心》短遭遇验证桌](./TEST_ONLY_Daggerheart_Akoulos_Intro/README.md) — Daggerheart Core Set，中文版 1.3；CANDIDATE_VALIDATION / TEST_ONLY_NON_CANON，短遭遇规则熟悉与单 PC 体验验证，尚未开始。
+
 ## 约定
 - 正式战役可以跨模组延续，但默认不能跨规则系统。
 - 新建 Campaign 时先建立 SYSTEM_BINDING，再建立人物卡与模组资料。
