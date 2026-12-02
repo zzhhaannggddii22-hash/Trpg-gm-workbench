@@ -69,6 +69,8 @@ Dice UI 只接收 Runtime §14.19 生成的 `player_reply_payload`，不得接�
 
 ## 8. 本地 Python 权威 Runtime 执行政策（跨系统）
 
+新对话 / Python 内核重置时，必须按 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 执行一次系统专属装载；该文件明确列出 Daggerheart 的权威源码、依赖、状态来源和启用门槛。当前对话内核未重置时复用已核验模块，不重复加载。
+
 > 用户明确指定的目标执行架构。此节记录执行偏好与启用门槛；不得把目标状态冒充为已完成的工具集成。
 
 ### 8.1 目标执行方式
