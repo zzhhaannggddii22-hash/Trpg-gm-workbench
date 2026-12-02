@@ -110,3 +110,8 @@ A 1,000-iteration synthetic `quick_roll` benchmark ran the actual loaded `chat_r
 This measures only in-kernel Runtime execution over a synthetic state. It excludes model intent recognition, GitHub state reads, source transfer, transaction commit, response transfer and DIL rendering. It is not an end-to-end campaign latency result and does not satisfy the executor activation gate.
 
 The complete host and concurrency contract is defined in [LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md](./LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md).
+
+
+## 7. Canonical dice-result card template
+
+All Daggerheart runtime result payloads must be rendered using `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0. This applies to synthetic tests, integration verification, resumed conversations and actual play. The renderer consumes only the committed player-safe payload and never calculates mechanics.

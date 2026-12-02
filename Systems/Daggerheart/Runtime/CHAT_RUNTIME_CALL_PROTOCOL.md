@@ -195,7 +195,7 @@ GitHub Bridge 返回的是 UI-ready 数据契约，不是可以直接显示的�
 - 每次结果先渲染卡片，再用简短叙事呈现世界后果；卡片不能替代场景叙事，叙事也不能替代骰子卡。
 - 若一次 Runtime 操作返回多个阶段的 `player_cards`，按返回顺序连续渲染；不得只展示最后一张而丢弃前序检定结果。
 
-默认使用 DIL 的 `card`、`row`、`grid`、`title`、`text`、`badge`、`divider` 等原生组件组合实现。仅在当前界面确实不支持组件渲染时，才使用上一条规定的文本回退。Daggerheart 正式骰子结果模板必须以用户确认的 GitHub 模板为准；不得拿人物卡模板、其他系统 Dice UI 或临时自创布局替代。若模板路径尚未定位，暂停模板特定渲染并请求精确路径。
+默认使用 DIL 的 `card`、`row`、`grid`、`title`、`text`、`badge`、`divider` 等原生组件组合实现。仅在当前界面确实不支持组件渲染时，才使用上一条规定的文本回退。Daggerheart 正式骰子结果必须读取并使用 [DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md](../Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md) v1.0；该系统级模板同时适用于测试与所有正式跑团。不得拿人物卡模板、其他系统 Dice UI 或临时自创布局替代。
 
 本地 Python 与 GitHub 状态读写的事务编排、CAS 并发保护、失败恢复及叙事并行规则见 [LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md](./LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md)。
 

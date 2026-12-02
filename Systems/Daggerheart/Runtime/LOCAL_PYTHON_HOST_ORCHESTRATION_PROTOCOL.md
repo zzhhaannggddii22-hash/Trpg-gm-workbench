@@ -111,7 +111,7 @@ Narrative preparation may run in parallel with a Runtime request. State-changing
 - Render all returned `player_cards` in their declared order.
 - Keep GM-only fields, internal IDs, snapshots, host events and private binding data out of the player view.
 - Refresh the resource display only from the committed `character_status` projection in that receipt.
-- The actual Daggerheart dice-result visual template must be a separately identified, user-approved GitHub template. Do not substitute the PC character-sheet template, Triangle Agency Dice UI, or an invented card layout. If the canonical dice-result template cannot be located and read, stop the template-specific rendering step and request its exact repository path; do not claim compliance.
+- The canonical Daggerheart dice-result visual template is `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0. Read and apply it for tests and every actual-play result. Do not substitute the PC character-sheet template, Triangle Agency Dice UI, or an improvised layout.
 
 ## 8. Activation status
 
