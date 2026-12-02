@@ -12,7 +12,7 @@
 2. **启动、推进、触发、取消、重掷、循环是不同字段。** 建立倒计时时至少分别记录，不能只存当前数字。
 3. **Countdown 到 0 的结果可能是状态变化、Evolution、召唤、环境切换、伤害，也可能是资源恢复。** 触发后立即按卡面结算，不能只报告“倒计时结束”。
 4. **触发器可能与 Spotlight 相互作用。** 例如 Colossus Crafter 在 Warlord 获得 Spotlight 时推进，触发后召唤的战争机器立即获得 Spotlight；Temporal Enforcer 的 Time Looper 也以其获得 Spotlight 为推进触发。
-5. **循环倒计时不一定只是固定间隔重复。** Temporal Enforcer 的 Loop 2d6 在严重伤害时重掷；其循环效果为恢复 HP、Stress 与状态。
+5. **带 Loop 标签的卡面可能另有独立重掷触发器。** Temporal Enforcer 的 Loop 2d6 在严重伤害时重掷；这项卡面明确的重掷规则不能与 Loop 的通用触发后重置语义混为一谈。
 6. 中文 HTML SRD 的敌人 / 环境数据页面中英文卡面并列。下列条目以同一页面的中文卡面为规则依据，英文名称仅作检索键。
 
 ## 2. 已核验：环境 Feature
@@ -41,7 +41,7 @@
 | 女巫小屋 / Creepy Doll Collection | 队伍第一次进入某只玩偶视线时启动 Countdown (5) | PC 掷骰失败或掷出 Fear 结果时 -1 | 触发时玩偶活化，召唤数量为 PC 两倍的活化玩偶 |
 | 沙漠 / Endless Sands | 开始穿越沙漠时启动 Progress Countdown (8) | PC 成功通过 Action Roll 辨明方向时 -1 | 触发时完成穿越 |
 | 城堡围攻 / Siege Weapons | 围攻开始时启动 Consequence Countdown (6)；长期围攻改为 Long-term Countdown | 按该倒计时类型与通用规则推进；卡面没有另列专属事件触发器 | 触发时工事被攻破，GM 获得 2 Fear，切换到 Pitched Battle 环境并聚焦该环境 |
-| 林木燃心 / Choking Ash | PC 进入区域时启动 Loop Countdown (6) | 卡面未列专属推进触发器 | 每次触发时所有 PC 进行力量或本能 Reaction Roll；失败承受直接物理伤害，成功承受半伤害；按 Loop 规则重置 |
+| 林木燃心 / Choking Ash | PC 进入区域时启动 Loop Countdown (6) | 卡面未列专属推进触发器；按普通 Countdown 默认推进规则处理 | 每次触发时所有 PC 进行力量或本能 Reaction Roll；失败承受直接物理伤害，成功承受半伤害；Loop 的通用触发后重置规则待中文版通用来源核验 |
 | 水晶荒原 / Razor-Sharp Terrain | PC 在荒原中穿行掷骰失败且敏捷 Reaction 失败后，为该 PC 启动 Crystal Countdown (1) | 该 PC 每次休息开始时倒计时增加 1（不是减少） | 结晶化状态持续期间，Evasion 受到等于倒计时当前值的减值；成功 Knowledge Roll 清除状态后倒计时结束 |
 | 巨龙巢穴 / The Dragon Wakes | PC 进入巢穴时启动 Consequence Countdown (8) | 卡面未列专属推进触发器 | 触发时巨龙苏醒；每名 PC 进行风度 Reaction Roll，失败标记 Stress，且每因此标记 1 Stress，GM 获得 1 Fear |
 | 巨龙巢穴 / Treasure Hoard | 队伍开始寻宝时使用 Progress Countdown (12) | 按寻宝进展推进 | 触发时获得宝藏；队伍可以下调 Dragon Wakes 的 Consequence Countdown |
@@ -94,7 +94,7 @@
 
 - 墓中女皇、戈尔贡、幼年闪光蜓、守密人、愤怒恶魔、无头骑士、君主、至高死灵师、堕天术士、破域者、巨型战争机器与圣化歌者均可在中文敌人数据页面定位。
 - 卡面没有另列推进触发器时，表中明确标记“按 Countdown 通用规则”；不能将其误记为没有推进条件。
-- 破域者的 Decreasing Countdown 同时有普通循环触发效果与倒计时上限归零的终局效果；必须分别追踪当前倒计时值与递减后的上限值。
+- 破域者的 Decreasing Countdown 卡面同时写有常规触发效果与“倒计时上限值降至 0”的终局效果；应分别记录当前计数与卡面所述上限值。上限如何递减、何时重置的通用语义尚未核验，不自行补全。
 - 巨型战争机器与圣化歌者的 Loop Countdown 触发后会积累 Token；严重伤害或主动消耗 Token 是独立于倒计时推进的后续状态变化。Loop 的通用触发后重置语义尚未由公开中文版核心规则页确认，见 DH-I-025。
 - 恶堕巨像的“横扫恐惧”虽出现在中文数据页，但页面明确标注“站点补充：非 SRD 2.0 条目”且 English source unavailable；不将其并入 Core Set / 中文版 1.3 已核验基线。它只能作为独立的站点补充候选记录，待确认来源与版本。
 
