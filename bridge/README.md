@@ -30,15 +30,16 @@ ChatGPT creates this file on `main` for one committed operation:
   "input": {
     "flow": "attack",
     "actor_id": "cangfa",
-    "target_id": "bound-adversary-id",
-    "description": "..."
+    "target_id": "scene-adversary-id",
+    "description": "...",
+    "difficulty": 12
   }
 }
 ```
 
 The bridge injects the authoritative state itself. The queue payload must not include `state`, `binding`, `test_mode`, or injected dice. Only one pending request may exist at a time.
 
-The bridge executes the canonical Python Runtime, updates the existing campaign state and receipt in one Git commit, deletes the pending request in that same commit, advances `main` fast-forward-only, and verifies the committed receipt. It retains the existing revision and request-id idempotency checks. A conflict pauses the browser poller; it never silently retries or rerolls.
+The first bridge release enables `prepare_roll`, `quick_roll`, `confirm_roll`, and `cancel_roll`. It resolves Trait values, Attack weapon profile, and Experience values from the bound character sheet rather than trusting caller-supplied numbers. Damage application and other Runtime operations remain disabled until their target/state adapters are implemented and verified. For enabled operations, the bridge updates campaign state and receipt in one Git commit, deletes the pending request in that same commit, advances `main` fast-forward-only, and verifies the committed receipt. It retains revision and request-id idempotency checks. Any error pauses the browser poller; it never silently retries or rerolls.
 
 ## Security and scope
 
