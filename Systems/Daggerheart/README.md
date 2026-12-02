@@ -31,6 +31,7 @@
 
 ## 快速入口
 
+- [骰子结果展示模板](./Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md)：系统级骰子、伤害、敌方攻击与资源结果卡唯一展示模板；测试和正式跑团均必须使用。
 - [Daggerheart 人物卡展示标准](./Templates/CHARACTER_CARD_DISPLAY_STANDARD.md)：PC / PC 级 L3 NPC 的系统专属展示规范、固定布局与验收要求。
 - [PC / PC 级 L3 NPC 可复用渲染模板](./Templates/DAGGERHEART_PC_L3NPC_CARD_TEMPLATE.md)：人物卡 DIL 组件结构、数据契约与渲染骨架。展示人物卡时必须同时读取本标准与此模板。
 
