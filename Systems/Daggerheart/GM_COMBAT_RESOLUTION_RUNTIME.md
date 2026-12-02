@@ -205,3 +205,11 @@ Temporary 与 Special Condition 不要混为一类。敌人清除 Temporary 状�
 - 状态恢复严格按卡面：清除 HP 不等于清除 Stress；清除 HP 与 Stress 不等于清除 Conditions、Tokens 或 Countdown。
 - Evolution 与 Phase Change 分开处理；替换 Stat Block 时，未明确的旧状态继承不得静默全清或全继承。
 - 所有新召唤、重组、召回和替换实体都必须建立独立实例状态，防止同名敌人共用 HP / Stress / Token。
+
+### D. Minion 与 Horde 的特殊伤害处理
+
+- **Minion (X)：** 该敌人受到任何伤害即被击败；每当 PC 对其造成 X 点伤害，可额外击败一个位于攻击范围内、且该次攻击本可命中的 Minion。额外击败数量按造成的伤害与卡面 X 计算，并逐个确认合法目标。
+- Minion 没有普通伤害阈值；不要把它当成普通敌人先判轻 / 重 / 严重伤害再扣 HP。
+- **Horde 类型的 X/HP** 表示每个 HP 代表的生物数量；**Horde (X) 特性**则是在标记一半或更多 HP 后改变普通攻击伤害。两种用途不要混为一谈。
+- **Group Attack：** 按卡面进行一次共享攻击掷骰；成功后按参与攻击的敌人数计算伤害，并对同一目标合并同时伤害后再比较阈值。
+- 当前 Roll Adapter 能结算单个目标的基础伤害，但不会自动寻找 Minion (X) 的额外合法目标；GM 必须在同一攻击结果中处理额外击败并更新各实体状态，不能把这部分误报为自动结算。
