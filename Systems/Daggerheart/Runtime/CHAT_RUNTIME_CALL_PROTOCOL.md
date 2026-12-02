@@ -7,12 +7,58 @@
 
 ## 1. 运行前提
 
+### 既有 Campaign 的 Runtime 人物卡复审
+
+每次恢复既有 Campaign，或用户要求复审人物卡 / Runtime 绑定时，不能只执行 read_status 并照抄资源栏。必须同时检查静态角色卡与绑定快照：
+
+1. 执行 read_status，读取活动 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与当前值。
+2. 按绑定 manifest 中的 source_ref 读取唯一正式角色卡；核对文件路径、角色姓名、character_id、sheet_id、sheet_revision。角色名或来源不匹配时，不得因为属性和数值相似就认定是同一角色。
+3. 将正式角色卡与 binding.character_bindings[id].static_sheet 逐项比对，识别遗漏字段、过期快照、错误映射和派生值不一致。
+4. 执行完整性复审清单，尤其检查种族的两项特性、社群特性、职业物品、领域卡完整效果、武器/护甲、背景问题与关系字段。
+5. 比对静态上限与 Runtime 状态：HP max、Stress max、Armor Slots、阈值、Hope 上限、Evasion、Proficiency 等。注意种族或其他角色特性可能增加资源槽；例如人类「精力充沛」会使基础压力槽额外 +1。当前 Stress 数值不能代替 Stress 上限核验。
+6. 核对每种动态资源的权威路径与所有权：Hope / Stress、HP / Armor Slots、GM Fear，以及未纳入 Bridge 的领域卡指示物或其他计数器。不得将静态快照中的初始值误当实时值。
+7. 将发现的问题分为：规则/数值错误、正式卡遗漏、Runtime 快照过期、身份/来源不匹配、未确认或有意留白。影响角色身份、资源上限或机制结算的问题未解决前，阻断依赖该字段的正式行动；不静默改写 Runtime。
+
+若正式角色卡已更新而 Runtime 绑定快照仍旧，必须明确报告版本差异并走经过验证的迁移/重新绑定流程。不得直接手改 campaign.json，不得在活动战役中用新人物卡覆盖旧绑定，也不得以重新绑定来绕过归档与启动门槛。
+
+### 人物卡完整性复审清单
+
+**A. 身份与来源**
+- 角色姓名、曾用名/原主身份（如适用）、角色 ID、等级、位阶。
+- 种族、社群、职业、子职业、施法属性。
+- canonical source、文件路径、sheet_id、sheet_revision 与 Runtime character_id 一一对应。
+
+**B. 传承与职业构建**
+- 种族的两项特性；检查其对属性、HP、Stress、Armor 等槽位或派生值的影响。
+- 社群的机械特性及六项社群描述词；描述词不得误当作数值能力。
+- 职业可用领域、初始 HP / Evasion、职业物品、全部职业特性与希望特性。
+- 子职业施法属性、已解锁基础特性；明确标注未解锁的进阶/精通特性。
+- 六项属性、所有经历及加值。
+
+**C. 卡牌与装备**
+- 每张已配置领域卡的名称、领域、等级、类型、回想费用、完整效果、触发条件、持续时间、指示物/充能与重置方式。
+- 武器的装备状态、位阶、攻击属性、范围、伤害类型、伤害骰、固定加值、熟练值换算、负荷与特性。
+- 护甲的装备状态、位阶、基础阈值、基础护甲值、特性、施法属性等加值、等级加值、最终阈值和护甲槽。
+- 职业物品、普通装备、消耗品数量与效果、金币/货币、传家宝、魔法物品及充能规则。
+
+**D. 角色叙事字段**
+- 外貌、性格、背景、家族/组织/重要关系等已确认事实。
+- 职业背景问题、社群描述/提示、关系/羁绊问题：记录回答，或明确标为未回答/有意留白/暂缓。
+- 不将未回答字段填成默认事实，也不因暂缓而伪装成已完成。
+
+**E. 数值与 Runtime 所有权**
+- 复算 HP 上限、Hope 上限、Stress 上限（含种族加成）、Evasion、Armor Score/Slots、伤害阈值、Proficiency 与武器伤害公式。
+- 静态角色卡记录构建数据和资源上限；当前 Hope、Stress、HP 标记、护甲槽标记、GM Fear 等动态值只由其指定 Runtime 路径管理。
+- 领域卡指示物等若未纳入 Bridge，必须标注其独立权威来源，不能假称已自动同步。
+- 初始资源值、当前资源值、资源上限三者分别核对，不可互相替代。
+
+每项结果必须标为「通过」「错误需修正」「来源缺失」「有意留白/暂缓」「不适用」。身份、资源上限、机制效果和权威来源未通过时，不得完成绑定或继续依赖该数据的机制结算。
 ### 新 Campaign 的固定启动顺序
 
 新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式绑定。必须先完成 Preflight 的角色卡核验，再执行独立的 `bind_campaign` 事务：
 
 1. 调用 `read_status`。若已有活动 Campaign，先确认玩家明确结束当前战役，再执行 `close_campaign` 归档；不得直接覆盖。
-2. 确认正式角色卡 canonical source、`sheet_id`、`sheet_revision`，完整核验角色机械数据。
+2. 确认正式角色卡 canonical source、`sheet_id`、`sheet_revision`，按下方「人物卡完整性复审清单」逐项核验；不得只检查资源总值。
 3. 生成静态 `static_sheet` 与初始 Runtime `state`。静态卡片不包含当前 Hope / Stress / HP / Armor Slots / Fear；这些实时资源只进入 Runtime State。
 4. 生成 `binding` manifest：`campaign_id`、`campaign_name`、`ruleset=daggerheart`、`ruleset_version=zh-CN-1.3`，以及每名 PC 唯一的角色卡来源和静态快照。
 5. 向玩家展示角色卡和初始资源摘要，核对确认后，使用 `operation=bind_campaign`、新的 `request_id`、当前 `expected_revision`，一次提交 `binding` 与完整初始 `state`。
