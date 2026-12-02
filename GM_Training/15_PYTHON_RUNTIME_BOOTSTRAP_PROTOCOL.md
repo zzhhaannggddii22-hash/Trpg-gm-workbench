@@ -63,7 +63,7 @@ A fast local simulation, a successful import alone, or a result held only in Pyt
 
 ## 5. Current known Daggerheart blocker
 
-The source repositories can be read and changed through the GitHub connector, but the current Python kernel cannot directly receive connector file bytes or invoke connector write operations. The existing private Bridge runner depends on filesystem paths and subprocess execution. Until a supported source-transfer plus transaction bridge exists, the status remains BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE.
+The source repositories are readable and writable through the GitHub connector. Canonical source acquisition has been verified with Git Tree → exact path/blob SHA → Blob read; do not report private-repository access as blocked merely because a guessed `fetch_file` path returns 404. However, the current Python kernel still cannot directly receive connector file bytes or invoke connector write operations. The existing private Bridge runner depends on filesystem paths and subprocess execution. Until a supported source-transfer plus transaction bridge exists, the status remains BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE.
 
 Consequences:
 
