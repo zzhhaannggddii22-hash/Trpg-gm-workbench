@@ -850,6 +850,90 @@ class DaggerheartRollRuntime:
             "pending_notice": "confirm_damage_roll",
         }
 
+    def host_event_payloads(
+        self, roll_id: str, *,
+        resource_fields: dict, damage_id: str | None = None,
+        damage_fields: dict | None = None,
+    ) -> list[dict]:
+        """Adapt committed Daggerheart events to the host's generic Resource Ledger contract.
+
+        The host supplies canonical field paths and revision/batch metadata. This
+        method does not write files, mutate the ledger, or create a second balance store.
+        """
+        if roll_id not in self.events:
+            raise ValueError("Commit the roll before building host event payloads")
+        draft = self.drafts[roll_id]
+        cost_event = self.cost_events.get(roll_id)
+        outcome_event = self.events[roll_id]
+        player_payload = self.player_reply_payload(roll_id)
+        payloads = []
+
+        if cost_event:
+            deltas = {}
+            actor_cost = int(cost_event["delta"]["actor_hope"])
+            if actor_cost:
+                field = resource_fields.get("actor_hope")
+                if not field:
+                    raise ValueError("resource_fields.actor_hope is required for Experience costs")
+                deltas[field] = actor_cost
+            helper_fields = resource_fields.get("helpers", {})
+            for helper_id, delta in cost_event["delta"]["helper_hope"].items():
+                field = helper_fields.get(helper_id)
+                if not field:
+                    raise ValueError(f"Missing Resource Ledger field for helper {helper_id}")
+                deltas[field] = delta
+            if deltas:
+                payloads.append({
+                    "event_id": cost_event["event_id"],
+                    "event_type": cost_event["event_type"],
+                    "resource_deltas": deltas,
+                    "player_reply_payload": deepcopy(player_payload),
+                })
+
+        outcome_deltas = {}
+        mapping = {
+            "hope": resource_fields.get("actor_hope"),
+            "fear": resource_fields.get("gm_fear"),
+            "stress": resource_fields.get("actor_stress"),
+        }
+        for key, field in mapping.items():
+            delta = int(outcome_event["delta"].get(key, 0))
+            if delta:
+                if not field:
+                    raise ValueError(f"resource_fields mapping is required for {key}")
+                outcome_deltas[field] = delta
+        if outcome_deltas:
+            payloads.append({
+                "event_id": outcome_event["event_id"],
+                "event_type": outcome_event["event_type"],
+                "resource_deltas": outcome_deltas,
+                "player_reply_payload": deepcopy(player_payload),
+            })
+
+        if damage_id is not None:
+            application = self.damage_applications.get(damage_id)
+            if application is None:
+                raise ValueError("Damage must be applied before building its host event")
+            target_id = application["target_id"]
+            target_map = (damage_fields or {}).get(target_id, {})
+            hp_field = target_map.get("hp")
+            if not hp_field:
+                raise ValueError(f"Missing HP ledger field for target {target_id}")
+            damage_deltas = {hp_field: int(application["hp_delta"])}
+            armor_delta = int(application["armor_slots_marked_now"])
+            if armor_delta:
+                armor_field = target_map.get("armor_slots")
+                if not armor_field:
+                    raise ValueError(f"Missing Armor Slot ledger field for target {target_id}")
+                damage_deltas[armor_field] = armor_delta
+            payloads.append({
+                "event_id": application["event_id"],
+                "event_type": application["event_type"],
+                "resource_deltas": damage_deltas,
+                "player_reply_payload": deepcopy(self.player_damage_payload(damage_id)),
+            })
+        return payloads
+
     def render_damage_payload(self, damage_id: str, *, viewer: str = "player") -> dict:
         if viewer == "player":
             return {"component": "DaggerheartDamageCard",
