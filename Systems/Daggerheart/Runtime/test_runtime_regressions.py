@@ -156,11 +156,11 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(event["refresh_triggers"], [])
 
     def test_interrupted_long_rest_grants_short_rest_benefit_only(self):
-        runtime = self.make_runtime(hp_marked=6, death_status="unconscious")
+        runtime = self.make_runtime(hp_marked=6, pc_count=2, death_status="unconscious")
         event = runtime.resolve_rest(
             rest_type="long", interrupted=True,
-            moves=[{"character_id": "hero", "move": "tend_to_all_wounds"}],
-            tiers={"hero": 1}, pc_count=1,
+            moves=[{"character_id": "ally", "move": "tend_to_all_wounds", "target_id": "hero"}],
+            tiers={"hero": 1, "ally": 1}, pc_count=2,
         )
         self.assertGreater(runtime.damage_targets["hero"].hp_marked, 0)
         self.assertLess(runtime.damage_targets["hero"].hp_marked, 6)
