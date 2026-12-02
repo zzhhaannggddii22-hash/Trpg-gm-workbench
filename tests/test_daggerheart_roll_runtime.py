@@ -453,12 +453,15 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
                 characters={"pc": CharacterState("pc")}, gm=GMState(), damage_targets={},
             )
 
-    def test_51_player_roll_projection_excludes_gm_fear_and_internal_ids(self):
+    def test_51_player_roll_projection_shows_public_fear_pool_without_internal_ids(self):
         rt = self.make_runtime(fear=4)
         self.draft(rt)
         rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        rt.commit("roll-1")
         payload = rt.render_payload("roll-1")["data"]
         self.assertEqual(set(payload), {"kind", "headline", "result", "dice", "choices", "resource_changes", "current_resources", "narrative", "pending_notice"})
+        self.assertEqual(payload["resource_changes"]["fear"], 1)
+        self.assertEqual(payload["current_resources"]["fear"], 5)
         encoded = str(payload)
         self.assertNotIn("gm_fear", encoded)
         self.assertNotIn("roll-1", encoded)
@@ -503,15 +506,18 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["resource_deltas"], {"pc.zarek.hope": -1, "pc.ally.hope": -1})
         self.assertEqual(events[1]["resource_deltas"], {"pc.zarek.hope": 1})
+        self.assertIn("fear", events[0]["player_reply_payload"]["current_resources"])
         self.assertNotIn("gm_fear", str(events[0]["player_reply_payload"]))
 
-    def test_56_host_event_payload_maps_gm_fear_without_leaking_it_to_player(self):
+    def test_56_host_event_payload_maps_gm_fear_and_shows_public_pool_to_player(self):
         rt = self.make_runtime(fear=0)
         self.draft(rt)
         rt.roll("roll-1", dice={"hope": 2, "fear": 8})
         rt.commit("roll-1")
         events = rt.host_event_payloads("roll-1", resource_fields={"gm_fear": "gm.fear"})
         self.assertEqual(events[0]["resource_deltas"], {"gm.fear": 1})
+        self.assertEqual(events[0]["player_reply_payload"]["resource_changes"]["fear"], 1)
+        self.assertEqual(events[0]["player_reply_payload"]["current_resources"]["fear"], 1)
         self.assertNotIn("gm_fear", str(events[0]["player_reply_payload"]))
 
     def test_57_host_event_payload_maps_damage_and_armor_slot_fields(self):
@@ -768,6 +774,8 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.gm.fear, 1)
         event = rt.host_adversary_attack_event_payload("enemy-attack", gm_fear_field="gm.fear")
         self.assertEqual(event["resource_deltas"], {"gm.fear": -1})
+        self.assertEqual(event["player_reply_payload"]["resource_changes"]["fear"], -1)
+        self.assertEqual(event["player_reply_payload"]["current_resources"]["fear"], 1)
         self.assertNotIn("gm_fear", str(event["player_reply_payload"]))
 
     def test_80_adversary_experience_cannot_be_prepared_without_fear(self):
