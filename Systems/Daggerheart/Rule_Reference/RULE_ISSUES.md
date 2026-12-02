@@ -268,7 +268,7 @@
   - 连续三次 Short Rest 后，下次必须 Long Rest。
   - Short Rest 的 GM Fear 收入为 1d4；Long Rest 为 1d4 + PC 数量，并且 GM 可以推进其选择的一个 Long-term Countdown。
   - Campaign 开始时 GM Fear 初始值等于 PC 数量；Fear 上限 12，跨 Session 保留。
-  - Standard / Dynamic / Progress / Consequence / Loop / Increasing / Decreasing / Linked / Long-term Countdown 定义及动态推进表。
+  - Standard / Dynamic / Progress / Consequence / Long-term Countdown 的公开通用定义及动态推进表；Loop / Increasing / Decreasing / Linked 虽出现在部分卡面或候选资料中，但其通用定义未在当前公开中文核心机制页完整呈现，单独登记待核。
   - Long Rest 的长期项目行动：需 GM 同意；项目复杂度、工具可用性与故事影响决定起始值；简单项目通常自动推进，复杂项目通常掷骰。
   - Death Move 三种选择及 Scar / Hope Slot 的后果。
   - Level-up 的四个步骤、Tier Achievement、两项 Advancement、Damage Threshold +1 与额外 Domain Card。
@@ -280,3 +280,21 @@
   - GM_SKILL.md
 - 未决边界：中断休息时 GM Fear 收入、Long-term Countdown 后果与连续短休计数仍未被公开文本说明，继续按 DH-I-019 要求 Campaign Binding 桌面裁定。
 - 版本说明：网站页面未独立标注“1.3”；当前按用户指定版本绑定。完整 Core Rulebook 未归档的内容仍不声称已核验。
+
+
+## DH-I-025｜Loop / Increasing / Decreasing / Linked Countdown 的中文版通用定义缺口
+
+- 状态：OPEN / CHINESE_CORE_RULEBOOK_SOURCE_REQUIRED
+- 已确认的公开中文来源：
+  - 核心机制页明确说明：普通 Countdown (n) 是标准倒计时，每次 PC Action Roll 推进。
+  - Progress Countdown / Consequence Countdown 属于 Dynamic Countdown，按动作掷骰结果表推进。
+  - Long-term Countdown 在休息而非 Action Roll 后推进；Long Rest 结束时 GM 可以推进一个由其选择的 Long-term Countdown。
+- 缺口：当前可访问的中文版 HTML SRD 核心机制页没有完整给出 Loop、Increasing、Decreasing、Linked Countdown 的通用定义。敌人 / 环境卡面确实使用了这些标签，但卡面样例不足以证明所有标签的通用重置、递增或联动语义。
+- 风险：若直接把候选英文 SRD 2.0 或第三方结构化数据的通用解释当成中文版 1.3 规则，可能在 Loop 重置时机、Increasing / Decreasing 上限变化、Linked 双向推进等边界上产生版本混用。
+- 当前处理：
+  - 保留中文卡面明确写出的启动条件、推进触发器、触发效果、取消条件与额外调整。
+  - 对 Loop / Increasing / Decreasing / Linked 的通用语义标记为 VERSION_UNRESOLVED；不据此擅自推断重置数值、递增方向或联动顺序。
+  - 对标准 Countdown、Dynamic Countdown、Long-term Countdown 继续按中文版公开核心机制页执行。
+  - 等取得可核验的中文版 1.3 Core Rulebook 相关章节或官方补充说明后，再关闭此问题。
+- 运行文件：[COUNTDOWN_AND_PROJECT_RUNTIME.md](../COUNTDOWN_AND_PROJECT_RUNTIME.md)、[FEATURE_COUNTDOWN_AUDIT.md](../FEATURE_COUNTDOWN_AUDIT.md)。
+- 来源：中文版核心机制页 https://www.daggerheart.cn/SRD/core-mechanics/ 的“倒计时”与“休整”章节；当前页面公开了 Standard / Dynamic / Long-term 的定义，但未提供上述高级标签的完整通用定义。
