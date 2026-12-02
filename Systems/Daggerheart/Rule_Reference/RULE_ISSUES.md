@@ -176,21 +176,37 @@
 
 ## DH-I-020｜Feature 授予 Spotlight 与通用额外 GM Action Fear 成本
 
-- 状态：PARTIALLY_RESOLVED / FEATURE_SPECIFIC_CASES_PENDING
+- 状态：PARTIALLY_RESOLVED / EXPLICIT_FEATURE_GRANTS_RESOLVED / UNLISTED_CASES_PENDING
 - 中文版 HTML SRD 已确认的一般规则：
   - GM 花费 1 Fear 可以执行一次额外 GM Action；GM Action 示例明确包含“聚焦一个敌人”。
   - GM 花费 1 Fear 可以打断玩家夺取 Spotlight 并执行一次 GM Action。
-  - 使用敌人或环境 Fear Feature 需要花费 1 Fear；该 Feature 成本独立于此前已花费的 Spotlight/其他行动成本。
-  - Relentless (X) 明确允许同一敌人在一个 GM Turn 内多次获得 Spotlight，并要求照常花费 Fear。
-- 中文页面中的两个具体案例：
-  - Raging River 的 Patient Hunter（环境 Action）：支付 1 Fear 召唤 Glass Snake，并明确让它立即获得 Spotlight 使用 Spinning Serpent。此处 Spotlight 是 Patient Hunter 这一 Action 的明示效果；按一项 Feature 的完整效果处理，不额外拆成第二笔 GM Action。
-  - Glass Snake 的 Spitter（敌人 Action）：支付 1 Fear 引入 Spitter Die，并写明 Glass Snake 可以在该 GM Turn 中获得第二次 Spotlight。卡面没有明确写出第二次 Spotlight 是否还需按常规支付 Fear；保留 DISPUTED，不擅自判定免费或重复收费。
+  - 使用敌人或环境 Fear Feature 需要支付卡面要求的 Fear；Feature 自身成本独立于 GM 为打断玩家或执行其他 GM Action 已支付的成本。
+  - Relentless (X) 明确允许同一敌人在一个 GM Turn 内多次获得 Spotlight，并要求“照常花费 Fear”聚焦；每次额外 Spotlight 仍支付常规 Fear。
+- 已核实的 Feature 明确授予 Spotlight 案例：
+  - Raging River 的 Patient Hunter（环境 Action）：支付 1 Fear 召唤 Glass Snake，并明确让它立即获得 Spotlight 使用 Spinning Serpent。Spotlight 是该 Action 的明示效果，不额外拆出一笔 GM Action 费用。
+  - Glass Snake 的 Spitter（敌人 Action）：支付 1 Fear 引入 Spitter Die；Feature 明确允许玻璃蛇在该 GM Turn 获得第二次 Spotlight。该第二次 Spotlight 是 Feature 效果，不再额外支付通用 Fear。
+  - Construct 的 Overload（Reaction）：标记 1 Stress 获得伤害加值，随后可再次获得 Spotlight；Feature 没有要求额外 Fear，因此不另收通用聚焦费用。
+  - Chaos Skull 的 Siphon Magic（Action）：支付 1 Fear 发动攻击；成功后可立即再次获得 Spotlight。第二次 Spotlight 是该 Feature 的成功效果，不额外收取 Fear。
+  - Shark 的 Blood in the Water（Reaction）：标记 1 Stress 后立即聚焦鲨鱼、移动并攻击；按 Feature 的完整效果处理，不另收 Fear。
+  - Giant Beastmaster 的 Two as One（Passive）：巨人驯兽师被聚焦时，可同时聚焦一只受其控制的 Tier 1 动物；这是被动授予的额外 Spotlight。
+  - Giant Beastmaster 的 Deadly Companion（Action）：召唤的动物立即获得 Spotlight；属于召唤 Feature 的效果。
+  - Master Assassin 的 Strike as One（Action）：标记 1 Stress，聚焦数量等于其未标记 Stress 的其他刺客。
+  - Jagged Knife Lieutenant 的 Tactician（Action）：标记 1 Stress，同时聚焦近距离内两名盟友。
+  - Head Guard 的 Rally Guards（Action）：支付 2 Fear，聚焦警卫队长及最多 2d4 名盟友；2 Fear 是该 Feature 的总成本，不按人数重复收费。
+  - 多种 Minion 的 Group Attack（Action）：支付 1 Fear，聚焦符合条件的同类杂兵并进行共享攻击；不按杂兵数量重复收费。
+  - Failed Experiment 的 Lurching Lunge（Action）：标记 1 Stress，以额外 GM Action 聚焦失败实验体，卡面明确写明替代支付 Fear。
+  - Skeleton Warrior 的 Won’t Stay Dead、Phase Change、环境 Surprise! 等，也在各自触发效果中直接授予 Spotlight。
+- 需要特殊注意：
+  - Slow / Slow Firing 只要求第一次 Spotlight 放置指示物、第二次 Spotlight 才执行行动；它本身不授予第二次 Spotlight。没有其他 Feature 授予时，按常规聚焦成本。
+  - Ramp Up 等特性可能明确要求支付 Fear 才能首次聚焦该敌人；Cornered 等特性则可能允许标记 Stress 替代 Fear。
+  - 若 Feature 明确写“照常花费 Fear”，按其要求支付；若 Feature 自身明示授予 Spotlight 而没有额外成本文字，按 Feature 效果处理，不追加通用 Fear。
 - 规则区分：
-  - “Action / Reaction / Passive”是敌人 Feature 的三种类型。
-  - “Fear Feature”不是第四种 Feature 类型，而是要求 GM 支付 Fear 的高影响效果标签；Action 或 Reaction 也可能带 Fear 成本。
-  - Feature 自身的 Fear 成本，与 GM 为额外 GM Action / 打断玩家所支付的 Fear，只有在确实存在两笔不同成本时才分别支付。若 Spotlight 是某项 Feature 明示效果，不应未经文本依据再拆成一次额外 GM Action。
-- Runtime 处理：GM_SPOTLIGHT_ADVERSARY_RUNTIME.md 已按上述规则区分“Feature 效果内含 Spotlight”与“Feature 赋予额外 Spotlight 次数”；玻璃蛇 Spitter 仍保留未决状态。
-- 来源：中文版 HTML SRD 核心机制、运作一场游戏、敌人机制介绍、环境数据（Raging River / Patient Hunter）与敌人数据（Glass Snake / Spitter）。详见 CHINESE_HTML_SRD_SOURCE_INDEX.md。
+  - Action / Reaction / Passive 是敌人 Feature 的三种类型。
+  - Fear Feature 不是第四种类型，而是要求 GM 支付 Fear 的高影响效果标签；Action 或 Reaction 也可能带 Fear 成本。
+  - Feature 自身成本与额外 GM Action / 打断玩家的成本只有在确实存在两笔独立费用时才分别支付。
+- Runtime 处理：已新增 SPOTLIGHT_FEATURE_AUDIT.md，更新 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md 与 GM_RUNTIME_FIELD_GUIDE.md 的费用区分；以上案例按 Feature 完整效果结算。
+- 尚未完成：尚未逐条人工核对所有敌人和环境卡面。对未列入审计文件、且未明确写出费用覆盖关系的特殊 Feature，继续逐项核对，不把上述结论机械推广到所有未知卡面。
+- 来源：中文版 HTML SRD 核心机制、运作一场游戏、敌人机制介绍、敌人数据与环境数据。详见 CHINESE_HTML_SRD_SOURCE_INDEX.md 与 SPOTLIGHT_FEATURE_AUDIT.md。
 
 ## DH-I-021｜中文版 1.3 的完整 Core Rulebook 尚未归档
 
