@@ -12,7 +12,7 @@ This document binds the Daggerheart-specific roll resolver to the repository's e
 
 Supported operations in v1 (the private Bridge additionally provides a read-only `read_status` operation):
 - `healthcheck` — report the CLI contract and supported operations;
-- `prepare_roll` / `confirm_roll` / `cancel_roll` — player Action, Attack, Spellcast and Reaction roll lifecycle;
+- `prepare_roll` / `quick_roll` / `confirm_roll` / `cancel_roll` — player Action, Attack, Spellcast and Reaction roll lifecycle; `quick_roll` resolves an explicitly committed no-pre-roll-cost check in one host operation;
 - `prepare_damage` / `roll_damage` / `apply_damage` — player damage lifecycle, including thresholds, Armor Slots and host-ledger mapping;
 - `prepare_adversary_attack` / `roll_adversary_attack` — adversary d20 attack lifecycle;
 - `prepare_adversary_damage` — prepare damage for a successful adversary attack.
