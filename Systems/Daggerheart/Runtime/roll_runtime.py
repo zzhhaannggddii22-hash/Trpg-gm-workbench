@@ -329,9 +329,13 @@ class DaggerheartRollRuntime:
             "success": success,
             "critical": critical,
             "result": result_kind,
-            "resource_delta": {"hope": 0, "fear": 0, "stress": 0,
-                               "helpers": {helper: 0 for helper in draft.help_character_ids}},
-            "resource_after": {},
+            "resource_delta": {
+                "hope": -actor_hope_cost,
+                "fear": 0,
+                "stress": 0,
+                "helpers": {helper: -1 for helper in draft.help_character_ids},
+            },
+            "resource_after": deepcopy(cost_after),
             "next_step": self._next_step(draft.flow, result_kind),
             "status": "awaiting_commit",
         }
@@ -367,9 +371,9 @@ class DaggerheartRollRuntime:
             "delta": {"actor_hope": 0, "helper_hope": {}},
             "after": {"actor_hope": actor.hope, "helper_hope": {}},
         })
-        before = {"actor_hope": cost_event["before"]["actor_hope"],
+        before = {"actor_hope": cost_event["after"]["actor_hope"],
                   "actor_stress": actor.stress, "gm_fear": self.gm.fear,
-                  "helper_hope": deepcopy(cost_event["before"]["helper_hope"])}
+                  "helper_hope": deepcopy(cost_event["after"]["helper_hope"])}
         deltas = {"hope": 0, "fear": 0, "stress": 0, "helpers": {}}
         if draft.flow != "reaction":
             if result["result"] in {"critical_success", "success_with_hope", "failure_with_hope"}:
@@ -396,7 +400,7 @@ class DaggerheartRollRuntime:
             "status": "committed",
         }
         result["resource_delta"] = {
-            "hope": deltas["hope"] - int(cost_event["delta"]["actor_hope"]),
+            "hope": deltas["hope"] + int(cost_event["delta"]["actor_hope"]),
             "fear": deltas["fear"],
             "stress": deltas["stress"],
             "helpers": deepcopy(cost_event["delta"]["helper_hope"]),
