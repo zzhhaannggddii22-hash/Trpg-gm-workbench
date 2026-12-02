@@ -56,6 +56,26 @@
 | 至高造物主阿多尼克斯（欧米伽形态）/ Forsaken | GM 花费 1 Fear，选择一名 PC，启动其 Forsaken Countdown (1d8) | 阿多尼克斯每次获得 Spotlight 时 -1 | 触发时该 PC 必须标记全部 HP；若阿多尼克斯受到严重伤害，倒计时结束；同一时间最多一个 Forsaken Countdown |
 | 时序执法者 / Time Looper | 时序执法者首次出现时启动 Loop Countdown (2d6) | 每次时序执法者获得 Spotlight 时 -1；受到严重伤害时重掷倒计时 | 触发时清除其全部 HP、Stress 与状态；循环继续 |
 | 余烬暴君 / Apocalyptic Thrashing | GM 花费 1 Fear 启动 Countdown (1d12) | PC 每次掷出 Fear 结果时 -1 | 触发时远距离内所有目标进行力量 Reaction Roll；失败受到伤害并被瓦砾束缚，成功受到半伤害；倒计时激活期间暴君被击败，则立即触发，作为临终破坏 |
+| 墓中女皇 / Accursed Caress | 女皇普通攻击成功时，GM 可花费 1 Fear 为该 PC 启动 Doom Countdown (1d6+1) | PC 掷出 Fear 结果时 -1 | 触发时该 PC 标记全部 HP 并执行 Death Move；女皇被击败或 PC 休整时，清除所有 Doom Countdowns |
+| 戈尔贡 / Petrifying Gaze | 戈尔贡受到近距离攻击伤害时，GM 可花费 1 Fear；攻击者本能 Reaction 失败后标记 1 HP 并启动 Petrification Countdown (4) | 戈尔贡每次受到攻击时 -1 | 触发时目标执行 Death Move；戈尔贡被击败时，所有石化倒计时中止 |
+| 幼年闪光蜓 / Hallucinatory Breath | 幼年闪光蜓第一次受到伤害时启动 Loop Countdown (1d6) | 卡面未列专属推进触发器，按 Countdown 通用规则 | 触发时对正前方远距离范围目标释放幻觉气体；失败目标标记 Stress 并失去 Hope |
+| 守密人 / Summoning Ritual | 守密人第一次获得 Spotlight 时启动 Countdown (6) | 守密人每标记 1 HP，推进相同数量 | 触发时在近距离范围召唤小型恶魔 |
+| 愤怒恶魔 / Blood and Souls | 恶魔视野内出现首次攻击时启动 Loop Countdown (6) | PC 使用暴力 Action 时 -1 | 触发时在近距离范围召唤 1d4 只小型恶魔 |
+| 无头骑士 / Death Glare | GM 花费 1 Fear 指定远距离范围内 PC；其 Presence Reaction 失败并标记 1 HP 后，启动 Doom Countdown (4) | 无头骑士每次获得 Spotlight 时 -1 | 触发时目标执行 Death Move；无头骑士被击败或 PC 休整时，所有 Doom Countdowns 结束 |
+| 君主 / Casus Belli | 君主首次显露战争野心后，GM 花费 1 Fear 启动 Long-term Countdown (8) | 按 Long-term Countdown 通用规则，在休息时推进 | 触发时君主获得足以动员全国参战的正当理由与支持力量；GM 获得 1d4 Fear |
+| 至高死灵师 / Your Life Is Mine | 至高死灵师标记 6 或更多 HP 后启动 Loop Countdown (2d6) | 卡面未列专属推进触发器，按 Countdown 通用规则 | 触发时对近距离范围内一个生物造成 2d10+6 直接魔法伤害；随后按目标因此标记的 HP 数量清除自身 Stress 或恢复 HP |
+| 堕天术士 / Shackles of Guilt | 堕天术士第一次获得 Spotlight 时启动 Loop Countdown (2d6) | 卡面未列专属推进触发器，按 Countdown 通用规则 | 触发时远距离范围内目标 Vulnerable 并标记 1 Stress；目标可通过风度或力量掷骰挣脱，失败失去 Hope |
+| 破域者 / All-Consuming Rage | 破域者第一次获得 Spotlight 时启动 Decreasing Countdown (8) | 按 Decreasing Countdown 通用规则循环推进 | 触发时远距离范围目标进行风度 Reaction Roll，失败受到直接魔法伤害；每标记 1 HP 召唤 1 名 Fallen Shock Troop；倒计时上限降至 0 时触发额外灾难性效果：破域者与范围内目标标记所有剩余 HP 并执行 Death Move |
+| 巨型战争机器 / Supercharged | 机器第一次获得 Spotlight 时启动 Loop Countdown (2d6) | 机器每次获得 Spotlight 时 -1 | 触发时在卡面放置 1 个 Token；每个 Token 提升 Difficulty、攻击掷骰与普通攻击伤害；机器受到严重伤害时移除 1 Token |
+| 圣化歌者 / Celestial Coda | 歌者首次出现时启动 Loop Countdown (3) | 每当任一 PC 获得 1 Hope 时 -1 | 触发时在卡面放置 1 Token；每个 Token 提高歌者伤害掷骰。其 Aural Assault 可移除所有 Token，并对近距离范围内每名敌人每 Token 造成 1d12 直接魔法伤害 |
+
+### 补充条目与来源边界
+
+- 墓中女皇、戈尔贡、幼年闪光蜓、守密人、愤怒恶魔、无头骑士、君主、至高死灵师、堕天术士、破域者、巨型战争机器与圣化歌者均可在中文敌人数据页面定位。
+- 卡面没有另列推进触发器时，表中明确标记“按 Countdown 通用规则”；不能将其误记为没有推进条件。
+- 破域者的 Decreasing Countdown 同时有普通循环触发效果与倒计时上限归零的终局效果；必须分别追踪当前倒计时值与递减后的上限值。
+- 巨型战争机器与圣化歌者的循环倒计时会积累 Token；严重伤害或主动消耗 Token 是独立于倒计时推进的后续状态变化。
+- 恶堕巨像的“横扫恐惧”虽出现在中文数据页，但页面明确标注“站点补充：非 SRD 2.0 条目”且 English source unavailable；不将其并入 Core Set / 中文版 1.3 已核验基线。它只能作为独立的站点补充候选记录，待确认来源与版本。
 
 ### 敌人条目注意事项
 
