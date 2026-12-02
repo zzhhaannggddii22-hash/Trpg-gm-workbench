@@ -23,11 +23,11 @@
 
 | 内容 | 唯一归属 | 不应放入 |
 |---|---|---|
-| 通用主持原则、GM Skill、人物/叙事能力、跨系统训练 | `GM_Training/` | 任一具体系统目录 |
+| 通用主持原则、GM Skill、人物/叙事能力、跨系统训练、跨系统人物卡展示原则 | `GM_Training/` | 任一具体系统目录 |
 | 规则、术语、机制、官方裁定、系统专属适配 | `Systems/<System>/` | 通用 GM Skill、其他系统目录 |
 | 战役人物、模组、CANON、NPC 关系、Session 与 Runtime 状态 | `Campaigns/<Campaign>/` | Systems、通用 Research |
 | 跨系统研究、尚未验证的方法 | `Research/` | 已稳定的规范入口 |
-| 系统专属研究、历史审查、系统专属模板 | 对应 `Systems/<System>/` 子目录 | 顶层 Research |
+| 系统专属研究、历史审查、系统专属模板（含人物卡展示规范与渲染模板） | 对应 `Systems/<System>/` 子目录 | 顶层 Research、GM_Training（跨系统原则除外） |
 | 自动化代码、夹具解析、Markdown 导航检查 | `tests/` | GM 运行规范 |
 
 ## GM_Training 内部组织
