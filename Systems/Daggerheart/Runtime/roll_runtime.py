@@ -303,8 +303,9 @@ class DaggerheartRollRuntime:
             not isinstance(situational_die, int) or not 1 <= situational_die <= 6
         ):
             raise ValueError("Situational d6 must be between 1 and 6")
-        # Help dice are external advantage dice. They stack with the actor's
-        # own disadvantage, but compete with the actor's own advantage die.
+        # Help contributes Advantage sources and participates in one-for-one
+        # Advantage / Disadvantage cancellation. If net Advantage remains,
+        # only the highest applicable advantage die is added.
         advantage_candidates = list(help_dice) if net_advantage > 0 else []
         if net_advantage > 0 and draft.advantage_sources and situational_die is not None:
             advantage_candidates.append(situational_die)
