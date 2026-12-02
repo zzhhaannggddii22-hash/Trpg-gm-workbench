@@ -98,8 +98,10 @@
 
 | 玩家行动 | Runtime 流程 |
 |---|---|
-| 普通有风险行动 | `prepare_roll(flow=action)` → 玩家确认 → `confirm_roll` |
-| 玩家攻击 | `prepare_roll(flow=attack, target_id=...)` → 确认 → `confirm_roll` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
+| 普通有风险行动（无预付 Hope 成本，玩家已明确决定行动且赌注已说明） | `quick_roll(flow=action)`；单次桥接调用完成掷骰与自动结果结算 |
+| 需要支付 Experience / Help Hope 成本，或玩家需要先检查准备卡 | `prepare_roll(flow=action)` → 展示成本 → 玩家确认 → `confirm_roll` |
+| 玩家攻击（无预付 Hope 成本且已明确承诺行动） | `quick_roll(flow=attack, target_id=...)` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
+| 玩家攻击（使用 Experience / Help 或需先确认资源成本） | `prepare_roll(flow=attack, target_id=...)` → 确认 → `confirm_roll` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
 | 需要检定的施法 | `prepare_roll(flow=spellcast)` → 确认 → `confirm_roll`；只有规则 / 卡牌要求伤害时接 Damage 流程 |
 | 反应检定 | `prepare_roll(flow=reaction)` → 确认 → `confirm_roll`；按 Reaction 规则处理，不产生普通 Hope / Fear 资源结算 |
 | 敌人攻击 | `prepare_adversary_attack` → 如需支付 Fear 加 Experience，先展示成本 → `roll_adversary_attack` → 命中才 `prepare_adversary_damage` → `roll_damage` → 询问/处理 Armor Slot → `apply_damage` |
@@ -145,3 +147,18 @@
 已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。现已具备 `bind_campaign`、`close_campaign`、只读 `read_status` 的完整战役生命周期入口；关闭时先归档完整状态，归档不可覆盖，revision 跨战役保持单调递增。仍未完成：阿蔻洛斯正式卡片完整字段与 canonical 文件尚未定稿，故尚未进行真实角色绑定；原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
+
+
+## 8. 低延迟检定路径
+
+为了减少一次普通检定的等待，增加 `quick_roll` 快速路径：
+
+- 适用条件：玩家已经明确决定执行该行动；GM 已说明足以支持决策的赌注；Trait、Difficulty、目标与修正已确定；本次没有预付 Hope 成本。
+- 快速路径在单次 Bridge 请求中完成 Draft、Roll 与自动结果结算，不再为无成本准备卡额外启动一次 GitHub Actions。
+- 只要选择 Experience 或 Help（会在投掷前支付 Hope），就必须回到 `prepare_roll` → 玩家确认 → `confirm_roll`，不能用快速路径绕过资源成本确认。
+- Reaction 仅在规则 / Feature 明确要求时才使用；快速路径不改变 Reaction 的骰子与资源规则。
+- 快速路径不自动决定叙事后果，也不自动应用 Armor Slot、目标选择或其他需要玩家决定的结果。
+- 不需要每次操作后额外调用 `read_status`：继续使用上一次成功响应返回的 revision 与 `character_status`。只有新会话恢复、提交结果不确定、revision 冲突或状态异常时才回读。
+- 同一时刻只提交一个状态变更请求；沿用 `request_id` 幂等重试和 `expected_revision` 冲突保护，不并行写状态。
+
+此路径减少的是远程往返，不减少规则检查，也不更改中文版 1.3 的任何机制。
