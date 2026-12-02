@@ -127,7 +127,7 @@ active_system:
 
 系统目录的存在不代表需要全部读入上下文。索引是路由层，不是要求一次性吞下所有规则书。
 
-跨系统 Python 执行宿主、复杂检定管线、状态事务、幂等与 Revision 保护统一遵循 [通用 TRPG Runtime 执行架构](./GM_Training/16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)；每个系统只提供自己的规则 Adapter 与 Bootstrap Manifest。
+Python Runtime 按需使用。每个系统可以维护独立实现；跨系统可复用的加载、随机数、计算或状态处理经验仅作为可选工具，不要求统一代码结构、接口、事务流程或公共执行宿主。具体执行方式由当前系统自己的 Runtime 说明决定。
 
 ## 七、新系统接入标准
 
