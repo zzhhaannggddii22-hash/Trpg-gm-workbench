@@ -155,6 +155,9 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(runtime.damage_targets["hero"].hp_marked, 2)
         self.assertEqual(runtime.gm.fear, 0)
         self.assertTrue(event["gm_consequence_required"])
+        self.assertTrue(event["gm_fear_resolution_required"])
+        self.assertFalse(event["gm_countdown_resolution_required"])
+        self.assertFalse(event["domain_card_adjustment_available"])
         self.assertEqual(event["refresh_triggers"], [])
         self.assertFalse(event["domain_card_loadout_vault_swap_allowed"])
         self.assertFalse(event["domain_card_usage_refresh_required"])
@@ -182,6 +185,7 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(runtime.gm.fear, 0)
         self.assertTrue(event["gm_consequence_required"])
         self.assertTrue(event["gm_fear_resolution_required"])
+        self.assertTrue(event["gm_countdown_resolution_required"])
         self.assertTrue(event["consecutive_short_rest_resolution_required"])
         self.assertFalse(event["long_term_countdown_choice_required"])
         with self.assertRaisesRegex(ValueError, "counter ruling"):
