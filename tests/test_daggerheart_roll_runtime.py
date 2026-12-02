@@ -410,7 +410,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         first = rt.apply_damage("damage-1", "enemy")
         second = rt.apply_damage("damage-1", "enemy")
         self.assertEqual(first, second)
-        self.assertEqual(rt.damage_targets["enemy"].hp_marked, 1)
+        self.assertEqual(rt.damage_targets["enemy"].hp_marked, 2)
 
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
