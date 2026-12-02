@@ -200,13 +200,15 @@ class DaggerheartRollRuntime:
         candidates = list(help_dice)
         if net_advantage > 0 and advantage_die is not None:
             candidates.append(advantage_die)
-        selected_die = max(candidates) if candidates else None
+        selected_die = max(candidates) if candidates else (
+            advantage_die if net_advantage < 0 else None
+        )
         selected_source = None
         if selected_die is not None:
             if help_dice and selected_die in help_dice:
                 selected_source = "help"
             else:
-                selected_source = "advantage"
+                selected_source = "advantage" if net_advantage > 0 else "disadvantage"
         modifier_total = draft.modifier_total
         if selected_die is not None:
             # Help an Ally contributes its selected die as a bonus. Without Help,
