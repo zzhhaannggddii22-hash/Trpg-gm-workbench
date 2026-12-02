@@ -118,3 +118,7 @@ PC 掷出 Fear 结果时，至少独立检查：
   - Fire Titan Warlord / Colossus Crafter
 - 中文 Countdown 通用规则：https://www.daggerheart.cn/SRD/core-mechanics/
 - 中文 Spotlight / GM Turn 主持规则：https://www.daggerheart.cn/SRD/running-a-game/
+
+## 8. 多单位协同扩展
+
+多目标 Spotlight、盟友聚焦触发、跨敌人 Reaction 与共享伤害事务，另见 [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)。本文件继续负责 Countdown × Spotlight × Reaction × Damage 的交叉事件；两份审计互补，不将代表性样本视为全量穷尽。
