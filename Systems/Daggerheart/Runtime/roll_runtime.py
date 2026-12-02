@@ -631,6 +631,8 @@ class DaggerheartRollRuntime:
             raise ValueError("Attacker and target IDs are required")
         if not isinstance(attack_modifier, int) or not isinstance(target_evasion, int):
             raise ValueError("Attack modifier and target Evasion must be integers")
+        if target_evasion < 0 or not isinstance(flat_modifier, int):
+            raise ValueError("Target Evasion must be non-negative and flat damage modifier an integer")
         target = self.damage_targets.get(target_id)
         if target is None or target.kind != "pc":
             raise ValueError("Adversary attacks must target a registered PC damage target")
@@ -884,6 +886,8 @@ class DaggerheartRollRuntime:
             initial_severity = 2
         else:
             initial_severity = 1
+        if initial_severity == 0 and armor_slots_to_mark:
+            raise ValueError("No Armor Slot can be spent when no damage severity applies")
         final_severity = max(
             0, initial_severity - armor_slots_to_mark * target.armor_reduction_per_slot
         )
