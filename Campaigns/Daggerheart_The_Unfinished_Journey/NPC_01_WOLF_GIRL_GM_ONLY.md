@@ -1,6 +1,6 @@
 # 首位 L3 伙伴｜GM 私有档案
 
-状态：PREPARED / NOT INTRODUCED
+状态：INTRODUCED / COMPANION RELATIONSHIP NOT YET FORMALIZED
 战役：未竟之旅
 规则：Daggerheart Core Set；《匕首之心》中文版 1.3
 等级定位：L3（本项目的重要 NPC 模拟优先级）；不等同于 Daggerheart Adversary Tier 或 PC 等级。
@@ -67,7 +67,7 @@
 - 人物卡采用 Human / Seaborne / Ranger / Wayfinder，社群特性为「潮起潮落」；初始领域卡为灵巧机动与追猎才能，武器为阔剑与小匕首，护甲为填充布甲。属性与完整数值以 canonical sheet 为准。
 - 她有骑乘经验、基本户外常识和一定体能；不是职业军人，也没有已确认的正规军训经历。具体战斗训练来源未来随剧情经历逐渐补充，不得反向编造军旅背景、专业驯兽或桥梁工程能力。
 - 狼人身份目前只作为世界观与人物背景，不赋予未经确认的机械加值；完整狼人化留待未来自定义能力设计。
-- Session 01 首次出场时，按当时场景身份参与救援与对话；若尚未正式成为队伍成员，不把 PC 级人物卡误用成额外敌人 Stat Block，也不自动绑定 Runtime。
+- Session 01 已在旧渡桥场景先行介入救援，并与藏法完成初次交流。当前关系为初识/早期熟人，不预写深度信任或永久合作承诺；不把 PC 级人物卡误用成额外敌人 Stat Block，也不自动绑定 Runtime。
 - 她的静态人物卡已建立，当前尚无 Runtime Character ID，未绑定战役 Runtime。用户已确认她后续会正式参加战役；届时在正式加入时，按 Daggerheart Character Binding & Resource Ownership 契约建立独立 Runtime 身份与资源所有权。现在不提前绑定，不得复制藏法的实时资源或创建第二份实时资源账本。
 
 ## 首次出场约束
