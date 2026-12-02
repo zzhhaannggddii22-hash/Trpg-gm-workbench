@@ -3,6 +3,7 @@
 每个 Campaign 独立维护人物、世界 CANON、NPC、模组与 Session 状态，并通过 SYSTEM_BINDING 绑定规则系统与精确版本。系统成熟度与 Campaign 是否获准进入受控运行是两个独立维度。
 
 ## 当前正式战役
+- [未竟之旅｜阿寇洛斯的长期战役](./Daggerheart_The_Unfinished_Journey/README.md) — Daggerheart Core Set，中文版 1.3；Session 01 准备中。
 - [灰烬与欠账｜奥兰单人战役](./Blades_Orlan_Ashes_and_Debts/README.md) — Blades in the Dark，中文版 V1.3；活动战役，当前进入 Downtime 01。
 - [Zarek / 扎雷克](./Zarek/README.md) — Triangle Agency，中文 v22。
 
@@ -11,8 +12,6 @@
 
 ## Candidate 隔离验证桌
 - [Twin Lakes VR｜Cairn 候选系统验证容器](./TEST_ONLY_Cairn_VR_Twin_Lakes/README.md) — TEST_ONLY_NON_CANON，不替代 CA01_Zaf 的 Campaign CANON。
-
-- [阿寇洛斯｜《匕首心》短遭遇验证桌](./TEST_ONLY_Daggerheart_Akoulos_Intro/README.md) — Daggerheart Core Set，中文版 1.3；CANDIDATE_VALIDATION / TEST_ONLY_NON_CANON，短遭遇规则熟悉与单 PC 体验验证，尚未开始。
 
 ## 约定
 - 正式战役可以跨模组延续，但默认不能跨规则系统。
