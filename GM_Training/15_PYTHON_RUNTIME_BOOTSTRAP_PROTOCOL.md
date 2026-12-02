@@ -68,7 +68,7 @@ The source repositories are readable and writable through the GitHub connector. 
 
 The Python kernel and GitHub connector remain separate tool environments: Python cannot directly call connector actions, and the connector cannot directly write into the Python kernel. The supported host design is explicit orchestration by ChatGPT: read the exact private state through GitHub, marshal it into the verified Python Runtime, execute locally, then atomically persist campaign state and receipt through GitHub Git Data APIs using expected-head compare-and-swap. Follow `Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`. Do not execute the old filesystem/subprocess `bridge_runner.py` unchanged inside the Python kernel.
 
-Current status is `BLOCKED_END_TO_END_HOST_TRANSACTION_AND_DICE_TEMPLATE_VERIFICATION` until a real campaign-state transaction has been safely committed and independently verified, and the user-approved Daggerheart dice-result template has been located and applied. Local source loading or a synthetic Runtime roll alone does not make the campaign executor ACTIVE.
+Current status is `BLOCKED_END_TO_END_CAMPAIGN_TRANSACTION_VERIFICATION` until a real campaign-state transaction has been safely committed and independently verified. The Daggerheart dice-result template is now present at `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0 and is mandatory for tests and actual play. Local source loading, synthetic Runtime rolls, or isolated fixture commits alone do not make the campaign executor ACTIVE.
 
 Consequences:
 
