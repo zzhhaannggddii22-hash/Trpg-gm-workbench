@@ -20,6 +20,8 @@
 - Random-start Countdown：起始值由随机结果决定。
 - NPC / Adversary / Environment 特性可能定义独立触发条件和推进方式；具体文本优先。
 
+**中文版通用定义：** 敌人或环境特性只写“Countdown (n)”时，表示起始值为 n 的标准倒计时；每次 PC 进行 Action Roll 推进。标注为 Progress Countdown / Consequence Countdown 时，则属于 Dynamic Countdown，按结果表推进。特性若另写专属触发器，则该触发器覆盖对应的默认推进方式。
+
 ## 2. 推进规则
 
 ### Standard Countdown
@@ -38,6 +40,7 @@
 | Critical Success | 3 | 0 |
 
 - 按该表一次性推进；推进量最多为 3。
+- Progress Countdown / Consequence Countdown 是 Dynamic Countdown 的正向 / 负向版本；它们不是“标准倒计时只看方向”的标签。
 - 若结果使 Countdown 到达或低于 0，触发其效果。
 - 若存在 Linked Progress / Consequence，依据同一次 Action Roll 分别推进，不要将其中一个的结果当成另一个的触发器。
 - 当多个效果同时触发且先后顺序未规定时，按控制这些效果的一方决定的顺序结算。
