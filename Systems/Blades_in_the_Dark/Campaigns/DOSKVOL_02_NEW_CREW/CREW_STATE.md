@@ -2,7 +2,7 @@
 
 > 状态：BASELINE_ESTABLISHED / PREPARATION  
 > Campaign：`bitd_doskvol_02_new_crew`  
-> 本文件与 CREW_CARD.md 共同构成灰栅事务所开局基线。已确认的选择按卡面执行；此前提出的推荐方案作为当前默认配置。两项额外升级的派系影响方由玩家保留，不由 GM 代填。战役仍处于 PREPARATION / NOT_STARTED。
+> 本文件与 CREW_CARD.md 共同构成灰栅事务所开局基线。已确认的选择按卡面执行；此前提出的推荐方案作为当前默认配置。两项额外升级的派系影响已按用户 2026-12-01 的明确决定结算。战役仍处于 PREPARATION / NOT_STARTED。
 
 ## 1. Crew 身份
 
@@ -115,7 +115,7 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 
 Faction Status 的建团来源记录：
 - Hunting Grounds：支付 1 Coin 取得活动空间，不产生 Status 变化。
-- 两项额外升级的受益／受损派系：尚未指定。后续应另选其他合适派系，不使用 The Crows 或 Bluecoats，避免破坏用户指定的 0 / –1 初始关系。
+- 两项额外升级的受益／受损派系：回响道途（The Path of Echoes）+1；赤烛会（The Crimson Candle）−2。
 - Favorite Contact 的友好／敌对派系关系：Lampblacks +1、Bluecoats -1。
 - 上表显示各来源累计后的推荐最终值；若后续更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
 
@@ -141,8 +141,8 @@ Faction Status 的建团来源记录：
 
 | 来源 | 派系 | Status 变化 |
 |---|---|---:|
-| 两项自选升级的帮助方 | 待选其他派系 | +1 |
-| 两项自选升级的受损方 | 待选其他派系 | -2 |
+| 两项自选升级的帮助方 | The Path of Echoes（回响道途） | +1 |
+| 两项自选升级的受损方 | The Crimson Candle（赤烛会） | -2 |
 | Favorite Contact 友好派系 | Lampblacks | +1 |
 | Favorite Contact 敌对派系 | Bluecoats | -1 |
 | Hunting Grounds 活动空间 | The Crows | 0（支付 1 Coin） |
@@ -152,7 +152,7 @@ Faction Status 的建团来源记录：
 - Bluecoats：**-1**
 - 其他派系：暂时保持 0，除非建团关系来源另有明确选择。
 
-为满足用户指定的 The Crows 0 与 Bluecoats –1，升级帮助方与受损方将另行选择其他派系，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。起始资金仍按支付 1 Coin 取得 Hunting Grounds 活动空间后留存 1 Coin 记录。
+升级帮助方与受损方已确定为回响道途与赤烛会，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。起始资金仍按支付 1 Coin 取得 Hunting Grounds 活动空间后留存 1 Coin 记录。
 
 ## 11. 起始 Claims 与后续路线
 
@@ -175,7 +175,6 @@ Crew XP Trigger（勇士）：
 
 当前只保留以下事项，不作为阻断所有互动的条件：
 
-- **两项额外升级的派系来源：** 一个帮助取得两项自选升级的派系 +1，以及一个因此受损的派系 −2。玩家明确表示之后自行处理，GM 不代选，也不提前将其计入任何具体派系的最终 Status。
 - **Lair 的确切街区、门牌与周边邻居：** 区域和旧马车房／货运院落概念已确定；在实际场景需要时再确定具体位置。
 - **奥斯温·贝尔货栈的确切门牌：** 不影响 Crew 初始机械状态，可在实际接触时落地。
 - **具体 Score 的个人 Loadout：** 每次 Score 根据计划和角色选择，不预先固定在人物卡中。
