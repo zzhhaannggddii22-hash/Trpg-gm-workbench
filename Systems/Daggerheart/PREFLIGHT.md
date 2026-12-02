@@ -36,7 +36,26 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 每张领域卡的级别、职业领域归属、使用次数和刷新条件已核验。
 - [ ] 单人队伍或特殊人数配置已明确标注；不自动补入 NPC 队友资源。
 
-## 4. 场景与模组
+## 4. 正式角色卡绑定（Campaign Start Gate）
+
+本节是每次新 Campaign 开始时的强制步骤，不是可选的后台整理。必须在第一幕、第一次检定、第一次资源变化之前完成。Session 延续同一 Campaign 时不重复绑定，但必须先读取权威状态。
+
+- [ ] 调用私有 Bridge 的只读 `read_status`，确认当前是否已有活动 Campaign、campaign_id 与 revision。
+- [ ] 若已有活动 Campaign：确认用户是继续该 Campaign，还是明确结束/替换它。不得直接覆盖现有绑定；当前聊天桥尚无玩家可调用的 reset/rebind 操作，替换需先执行经审查的维护流程。
+- [ ] 确认正式角色卡的唯一 canonical 来源、sheet_id、sheet_revision；不能用聊天摘要、临时草稿或合成测试卡代替。
+- [ ] 逐项核对角色卡：身份、Ancestry、Community、Class / Subclass、六项 Traits、Experiences、Evasion、HP、Stress、Hope、Proficiency、Level / Tier、武器、护甲、Thresholds、Domain Loadout、Vault、装备与携带物。
+- [ ] 明确所有会影响 Runtime 的数值从角色卡和中文版 1.3 规则计算；不得沿用旧系统技能值或从旧聊天猜测。
+- [ ] 将静态角色资料与实时资源分开。静态快照只保存身份、属性、经历、职业、卡牌、装备等定义；当前 Hope / Stress / HP / Armor Slots 不在静态快照中重复保存。
+- [ ] 建立初始 Runtime State：每名 PC 的 Hope / Stress；PC HP / Armor Slots / Thresholds；GM Fear；所有初始敌人/可伤害目标的 HP / Thresholds。GM Fear 初始值按中文版 1.3 规则及 PC 数量核对。
+- [ ] 构造 campaign binding manifest：稳定 campaign_id、campaign_name、ruleset=`daggerheart`、ruleset_version=`zh-CN-1.3`，以及每名 PC 唯一 sheet_id / sheet_revision / source_ref / static_sheet。
+- [ ] 向玩家展示非剧透绑定摘要：战役名称、规则版本、角色卡版本、角色基础属性、初始 Hope / Stress / HP / Armor Slots。确认这是本次要使用的正式卡。
+- [ ] 在用户明确开始战役后，单独调用 `bind_campaign`，一次性提交完整 binding 与初始 state；该操作只建立战役和资源权威源，不掷骰、不推进场景。
+- [ ] 等待 Bridge 成功，确认 revision 递增、campaign_id 正确、每名 PC 的 `character_status` 与角色卡逐项一致；随后再调用 `read_status` 独立回读一次。
+- [ ] 只有绑定提交与独立回读均一致，才允许进入第一幕。任何缺字段、数值不一致、绑定失败或 revision 冲突均停止开团，先修复再继续。
+
+绑定完成后：私有 Bridge Runtime State 是 Hope / Stress / HP / Armor Slots / GM Fear 的唯一实时权威源。角色卡文件是静态定义来源；聊天中的人物状态栏只展示 Bridge 返回的最新 `character_status`。禁止把资源差分再写入第二份账本。
+
+## 5. 场景与模组
 
 - [ ] 模组/战役资料来源、版本、许可和使用范围明确。
 - [ ] 场景入口、角色可知信息、NPC 动机、威胁与至少一个可行动目标已准备。
@@ -45,16 +64,16 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] Countdown 有类型、起始值、推进条件、触发结果和状态记录方式。
 - [ ] 为需要的信息设置多个可行调查/互动路径，不把唯一线索或单一成功检定作为硬锁。
 
-## 5. 运行状态
+## 6. 运行状态
 
-- [ ] 当前 PC / NPC / Enemy 状态快照已建立。
+- [ ] 当前 PC / NPC / Enemy 状态快照已建立，并与已绑定的 Bridge Runtime State 一致。
 - [ ] Hope 与 Fear 资源初始值正确；Campaign 开始时 GM Fear = PC 数量（每名 PC 1 Fear）；Fear 上限 12。
 - [ ] HP、Stress、Hope、Fear、Armor Slots、Conditions、敌人 Spotlight 次数、Countdown、休整计数、升级与死亡后果均可追踪。
 - [ ] 已明确休息次数、上次 Short / Long Rest 与待刷新效果。
 - [ ] 关键敌人的共享 Pool / Evolution / Token 状态有记录。
 - [ ] 当前时间、地点和场景危险有足够记录，不模拟与结果无关的琐碎时间。
 
-## 6. GM 准备
+## 7. GM 准备
 
 - [ ] 阅读 GM_SKILL.md、GM_SPOTLIGHT_ADVERSARY_RUNTIME.md、SPOTLIGHT_FEATURE_AUDIT.md、GM_COMBAT_RESOLUTION_RUNTIME.md 与 COUNTDOWN_AND_PROJECT_RUNTIME.md，确认场景叙事、Spotlight、敌人特性、战斗结算、休整、Countdown 和长期项目流程。
 - [ ] 场景以局势和动机为主，不预写固定剧情。
@@ -63,7 +82,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 无需检定的行动不强制掷骰；有意义的掷骰先说明赌注。
 - [ ] 玩家重要选择、角色行为与 NPC 信息权限得到尊重。
 
-## 7. 信息隔离与版权
+## 8. 信息隔离与版权
 
 - [ ] GM-only 信息与玩家可见信息分离。
 - [ ] 不把角色未知信息作为玩家已知。
@@ -71,7 +90,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 不把商业 Core Rulebook 未公开正文、地图、插画或 Campaign Frame 全文写入公开仓库。
 - [ ] 公开 SRD 数据按 DPCGL 2.0 署名；私人资料仍遵守实际取得许可。
 
-## 8. 开始门槛
+## 9. 开始门槛
 
 Preflight 完成后，向用户简要报告：
 - 采用规则版本与扩展范围；
@@ -79,4 +98,4 @@ Preflight 完成后，向用户简要报告：
 - 本次场景的主要风险与规则缺口；
 - 尚未解决的 UNKNOWN / DISPUTED。
 
-**等待用户明确说“开始”后，才进入正式游戏场景。**
+**等待用户明确说“开始”后，先执行第 4 节正式角色卡绑定与独立回读；全部通过后，才进入正式游戏场景。**
