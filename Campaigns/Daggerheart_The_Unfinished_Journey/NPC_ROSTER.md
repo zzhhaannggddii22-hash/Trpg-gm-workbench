@@ -5,6 +5,16 @@
 首位伙伴为艾妮娅·洛温，19 岁、因意外获得狼人身份的小贵族独生女。正式 PC 级 L3 NPC 人物卡：[`NPC_01_WOLF_GIRL_CHARACTER_CARD.md`](NPC_01_WOLF_GIRL_CHARACTER_CARD.md)；详细 GM 私有档案：[`NPC_01_WOLF_GIRL_GM_ONLY.md`](NPC_01_WOLF_GIRL_GM_ONLY.md)。规则等级为 1 / Tier 1；L3 仅指 NPC 模拟优先级。她尚未正式引入，也未绑定 Runtime。原型为 Enid Sinclair，混合少量哈莉·奎茵式俏皮；人格基线、可爱表现和独立行动规则以私有档案为准。
 Session 01 开始后尽快引入第一位 PC 级 L3 NPC 伙伴。具体身份、背景、动机与关系由 GM 私下准备，不在开场前强行确定为玩家已知事实。
 
+
+## 第二位伙伴｜莉赛特·维兰
+
+正式 PC 级 L3 NPC 静态人物卡：[`NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md`](NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md)；GM 私有档案：[`NPC_02_LISETTE_VEYLAN_GM_ONLY.md`](NPC_02_LISETTE_VEYLAN_GM_ONLY.md)。
+
+莉赛特是 29 岁的精灵法师／知识学派，社群为结社之民；她曾是静烛修会的修女与典籍研究者，保留个人信仰。她的核心立场是危险知识需要负责任地研究，而非因危险就拒绝理解。她拥有独立目标、关系与行动判断，不是固定治疗者或附属顾问。
+
+状态：正式静态人物卡已建立；尚未正式引入；尚未绑定 Runtime。角色等级 1 / Tier 1；L3 仅指 NPC 模拟投入等级。她与藏法、艾妮娅尚无既定关系。GM 私有档案中的「旁注」及修会经历均不得提前作为玩家已知事实。
+
+
 ## L3 NPC 运行要求
 每位重要伙伴都必须拥有：
 - 自己的目标、欲望、恐惧与短期计划。
