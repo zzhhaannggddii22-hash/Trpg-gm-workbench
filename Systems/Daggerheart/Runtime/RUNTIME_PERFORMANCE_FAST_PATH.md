@@ -3,11 +3,13 @@
 > 目标：降低单次检定等待，不以牺牲规则正确性、玩家选择或状态安全换速度。
 > 适用：当前 ChatGPT → 私有 GitHub Actions Bridge → Python Runtime 链路。
 
-## 1. 延迟来源
+## 1. 延迟来源与实测基线
 
-当前主要延迟来自每次状态变更都要启动 GitHub Actions、检出私有 Bridge 与权威 Runtime、执行 Python 并提交持久化状态。骰子计算本身不是主要瓶颈。
+主要延迟来自每次状态变更都要启动 GitHub Actions、准备代码运行环境、执行 Python 并提交持久化状态；骰子计算本身不是主要瓶颈。
 
-因此不先优化骰子算法，也不为了省毫秒删除输入校验、规则检查、revision 检查、幂等记录或状态提交。
+2026-12-02 最近三次实际 Actions 执行，从 run started 到 completed 分别约为 12 秒、15 秒、20 秒。它们不是用户端完整等待时间：聊天宿主额外串行查询 run、jobs、日志和多个状态文件，会继续放大等待。当前传输层仍有 GitHub Actions 的冷启动下限，不能承诺瞬间完成。
+
+实时游戏请求不运行单元测试、回归测试、全仓库扫描或绑定测试；这些是工程维护任务，不是每次投掷的安全检查。
 
 ## 2. 快速检定
 
@@ -37,6 +39,34 @@
 - 实际游戏请求不再重复运行同一套自检。
 
 公共 Runtime 的单元测试仍由 Workbench 的回归 Workflow 在代码推送时执行。
+
+## 5. 每次游戏请求的必要检查与明确移除项
+
+### 必须保留（直接保护游戏状态与规则正确性）
+- `request_id` 幂等与请求指纹：防止重复投掷、重复扣费和同 ID 不同载荷。
+- `expected_revision`：防止旧状态覆盖新状态；同一战役写入继续串行。
+- Campaign 已绑定、角色 / 目标身份、必要输入和资源边界校验。
+- 绑定人物卡提供 Trait、Experience、武器、熟练值等机械数据；不信任调用方重复传入的伪造数值。
+- Runtime 规则结算、成功后的伤害阶段、玩家必须作出的真实选择。
+- 成功后原子保存 Runtime State 与 receipt；只有持久化成功才向玩家报告成功。
+
+这些不是“额外检查”，而是防止骰子结果与人物状态分离的最低安全条件。
+
+### 已从实时热路径移除 / 不得重复执行
+- 第二次 `actions/checkout`：已改为一次 `git ls-remote` 获取 Workbench main SHA，再下载同一 SHA 下的两个权威 Runtime Python 文件；receipt 记录该 source SHA，确保可追溯。
+- `actions/setup-python`：固定使用 `ubuntu-24.04` 预装的 Python 3.12，避免每次重复安装 / 配置。
+- 每次操作后的 `read_status`、额外读取 `campaign.json`：成功 receipt 已含最新 `character_status`，直接使用。
+- 成功请求的 jobs / logs 检查：只核对 request_id、Runtime 成功标记和 revision；仅失败、回执不匹配或结果不明时定向调查。
+- 日常操作中的 healthcheck、自动化测试、绑定审计、全仓库检查：全部移出实时游戏路径。
+
+### 当前工作流执行步骤
+1. Checkout 私有 Bridge（一次）。
+2. 读取 Workbench main 的单一 commit SHA，并下载 `chat_runtime_cli.py` 与 `roll_runtime.py`（同一 SHA）。
+3. 用 Runner 预装 Python 3.12 执行 Bridge + Runtime。
+4. 在一个 Git commit 中保存 receipt 与成功后的 campaign state / archive。
+5. 优先直接 push；只有发生 main 并发更新时才 fetch / rebase / retry。
+
+此改动减少一次完整 checkout 和一次 Python setup；它不能移除 GitHub Actions 启动、Runtime 源下载、状态提交这些必要传输。优化后的实际耗时尚未测量，不提前宣称已经达到某个秒数。
 
 ## 5. 安全边界与后续
 
