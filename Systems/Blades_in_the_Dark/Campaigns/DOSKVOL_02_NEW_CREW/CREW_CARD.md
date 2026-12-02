@@ -36,7 +36,7 @@
 | Wanted Level | 0 |
 | Claims | 0 |
 
-起始 2 Coin 中，支付 1 Coin 取得 Hunting Grounds 活动空间，剩余 1 Coin。Crew Coin 与 PC 个人 Coin、Stash 分开记账。
+Shadows 使用 Market 经营领域，不支付 Hunting Grounds 的 1 Coin 活动空间费用；起始 2 Coin 全部保留。Crew Coin 与 PC 个人 Coin、Stash 分开记账。
 
 ## Lair｜巢穴
 
@@ -58,7 +58,7 @@
 - 已支付 1 Coin 取得在此经营的活动空间；不额外改变 The Crows 的 Status。
 - Hunting Grounds 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
 
-当 Score 与所选 Market 经营领域相关，且属于 Shadows 的 Preferred Operation 时，相关准备 Gather Information 获得 +1d，并获得一个只能用于该次 Score 准备的额外 Downtime Activity。
+Market 是 Shadows 的经营领域，用于界定组织的活动与 XP 触发背景；它不提供标准 Hunting Grounds 的 +1d Gather Information 或额外 Downtime Activity。
 
 ## Crew Special Ability｜待选择
 
@@ -99,7 +99,7 @@ Favorite Contact 派系关系：
 
 | 派系 | 初始 Status | 状态 |
 |---|---:|---|
-| The Crows（乌鸦帮） | **0** | 用户指定；Hunting Grounds 支付 1 Coin 取得活动空间，不产生 Status 变化 |
+| The Crows（乌鸦帮） | **0** | 用户指定保持中立；与 Shadows 的 Market 领域及起始费用无关 |
 | Bluecoats（蓝衣卫） | **-1** | 用户指定最低为 –1；Favorite Contact 敌对关系 –1 |
 | Lampblacks（黑灯帮） | **+1** | Favorite Contact 友好关系 +1 |
 | The Path of Echoes（回响道途） | **+1** | 两项额外 Crew Upgrade 的帮助方 |
@@ -136,7 +136,7 @@ Favorite Contact 派系关系：
 - Crew 名称：灰栅事务所。
 - Reputation：Professional。
 - Preferred Operation：Battle。
-- Hunting Grounds：乌鸦区 3–4 个相邻街区。
+- Market：具体市场位置待确定；可考虑乌鸦区地下交易市场。
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
 **仍待补齐：**
