@@ -91,7 +91,7 @@
 | failure_with_fear | 失败且 Fear Die 较高 | GM Fear +1 | 未达成意图；重大后果；GM 接管焦点 |
 
 资源上限：
-- PC Hope：0–6。
+- PC Hope：0 至当前可用 Hope Slot 上限；基础上限为 6，Scar 永久划去 Hope Slot 后降低。
 - GM Fear：0–12。Fear 是 GM 的资源，但资源池默认向玩家公开显示。
 - 达到上限时，新增资源被截断；事件记录实际变化量，不储存隐藏溢出。
 - Critical Success 只按暴击分支结算一次 Hope，不再叠加普通 Hope 分支。
