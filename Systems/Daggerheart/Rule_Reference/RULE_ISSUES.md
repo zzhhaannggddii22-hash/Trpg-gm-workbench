@@ -189,11 +189,32 @@
 - 来源：官方 SRD 2.0 的 Making Moves / Using Adversaries；官方 Homebrew Kit 对召唤型 Environment Feature 的说明；Core Rulebook Spotlighting Features / Relentless 规则。第三方社区讨论仅作问题定位，不作为裁定依据。
 
 
-## DH-I-021｜用户指定中文版 1.3 的原始来源尚未归档
+## DH-I-021｜中文版 1.3 的完整 Core Rulebook 尚未归档
 
-- 状态：OPEN / SOURCE_FILE_NOT_ARCHIVED
-- 用户约束：实际规则运行与术语以《匕首之心》中文版 1.3 为基准。
-- 当前档案：私人库已登记中文 SRD 入口及英文 SRD 2.0；截至 2026-12-02，未找到可确认的中文版 1.3 完整规则文件/完整核心规则书原件，也没有证据证明已完成逐条导入。
-- 影响：现有 CORE_RULES_RUNTIME、GM_RUNTIME_FIELD_GUIDE 与 Reference_Data/Core_Set 数据主要由 SRD 2.0 导入，不能自动视为中文版 1.3 已核验。
-- 处理：以根目录 VERSION_BINDING.md 为运行权威；SRD 2.0 仅辅助检索和交叉核验。行动成本、Spotlight 时机、敌人行动次数、特性效果、伤害与生死相关差异，未经同版核对不得静默裁定。
-- 后续：取得/读取中文版 1.3 对应规则文本后，优先核对 DH-SPOTLIGHT、DH-GM-MOVE、DH-ENEMY-DATA、DH-ADVERSARY-ACTIONS、DH-DAMAGE、DH-REACTION、DH-RANGE、DH-CONDITION；核对完成的条目标记 VERIFIED_CN_1_3。
+- 状态：PARTIALLY_RESOLVED / FULL_RULEBOOK_NOT_ARCHIVED
+- 用户约束：实际规则运行与术语以《匕首之心》中文版 1.3 为基准；用户说明中文资料分散在对应网站，没有整合好的 PDF。
+- 已确认：中文版 HTML SRD 网站可按章节浏览、搜索正文并导出 Markdown。已建立 Systems/Daggerheart/CHINESE_HTML_SRD_SOURCE_INDEX.md，记录核心机制、运作一场游戏、敌人机制与敌人数据的页面级来源。
+- 版本标记：USER_IDENTIFIED_CN_1_3。网站页面本身没有显示可独立验证的“1.3”版本号；按用户确认绑定，不把它写成网站元数据已独立证明。
+- 影响：网站已公开章节可以直接进行逐页校准；完整 Core Rulebook 才有、网站未覆盖的规则书指导、示例或卡牌内容仍可能缺失。
+- 处理：不再等待整合 PDF。以 HTML 页面为当前中文主源，SRD 2.0 仅辅助交叉检索；页面结论写入来源索引与运行手册。
+
+
+## DH-I-022｜中文版 HTML SRD 的 GM Turn / Fear 支出运行定义
+
+- 状态：SOURCE_CHECKED_CN_HTML / FEATURE_EDGE_CASES_OPEN
+- 来源：
+  - 核心机制：https://www.daggerheart.cn/SRD/core-mechanics/
+  - 运作一场游戏：https://www.daggerheart.cn/SRD/running-a-game/
+  - 敌人机制介绍：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-mechanics/
+- 已核实：
+  - GM Turn 从 Spotlight 转移给 GM 时开始，到 Spotlight 回到玩家时结束。
+  - GM 可在任何时候执行 GM Action；其频率与强度取决于故事类型、玩家行动与场景基调。
+  - Fear Success：GM 获得 1 Fear 并执行 GM Action；Hope Failure：执行 GM Action；Fear Failure：GM 获得 1 Fear 并执行 GM Action。
+  - Hope Success 主要展示世界对成功的反应；Critical Success 给予玩家额外机会或优势。
+  - GM 花费 1 Fear 可以打断玩家夺取 Spotlight 并执行 GM Action、执行额外 GM Action、使用敌人/环境 Fear Feature，或为敌人掷骰添加 Experience。
+  - GM Action 示例包含聚焦一个敌人；核心机制页说明可以额外消耗 Fear 聚焦更多敌人。
+  - 敌人 Action 需要其获得聚焦；Reaction 在触发时生效，不要求敌人拥有 Spotlight；Passive 持续生效。
+  - 敌人 Feature 消耗的 Stress 来自该敌人自身；Fear Feature 的 Fear 成本独立于此前支付的 Spotlight/其他行动成本。
+  - 温和行动给予玩家回应窗口；强硬行动直接落实后果，玩家没有机会打断、改变或预见结果。
+- Runtime 处理：已更新 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md，并建立 CHINESE_HTML_SRD_SOURCE_INDEX.md。
+- 尚未解决：个别 Spotlighting Feature 明确授予 Spotlight 时，其自身 Fear 成本是否覆盖额外 GM Action 成本；以及它与 Relentless 次数上限的具体交互。必须按具体中文版卡面逐项判断，不用统一假设覆盖所有案例。
