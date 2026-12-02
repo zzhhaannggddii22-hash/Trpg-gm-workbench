@@ -117,6 +117,8 @@ class DaggerheartRollRuntime:
             raise ValueError("A helper may only assist once")
         if actor_id in help_ids:
             raise ValueError("The acting character cannot help themselves")
+        if flow == "reaction" and help_ids:
+            raise ValueError("Reaction Rolls cannot use Help an Ally")
         for helper_id in help_ids:
             if helper_id not in self.characters:
                 raise ValueError(f"Unknown helper: {helper_id}")
@@ -207,7 +209,10 @@ class DaggerheartRollRuntime:
                 selected_source = "advantage"
         modifier_total = draft.modifier_total
         if selected_die is not None:
-            modifier_total += selected_die if net_advantage >= 0 else -selected_die
+            # Help an Ally contributes its selected die as a bonus. Without Help,
+            # the single situational die is added for Advantage or subtracted
+            # for Disadvantage.
+            modifier_total += selected_die if (help_dice or net_advantage > 0) else -selected_die
         total = hope_die + fear_die + modifier_total
         critical = hope_die == fear_die
         success = True if critical else total >= draft.difficulty
@@ -237,8 +242,9 @@ class DaggerheartRollRuntime:
             "difficulty": draft.difficulty,
             "dice": {
                 "hope": hope_die, "fear": fear_die,
-                "advantage": advantage_die, "help": help_dice,
-                "selected_bonus_die": selected_die,
+                "situational_die": advantage_die,
+                "situational_die_type": "advantage" if net_advantage > 0 else "disadvantage" if net_advantage < 0 else None,
+                "help": help_dice, "selected_bonus_die": selected_die,
                 "selected_bonus_source": selected_source,
             },
             "modifiers": deepcopy(draft.modifiers),
@@ -281,6 +287,9 @@ class DaggerheartRollRuntime:
         if result["status"] != "awaiting_commit":
             raise ValueError("Roll is not awaiting commit")
         actor = self.characters[draft.actor_id]
+        for helper_id in draft.help_character_ids:
+            if self.characters[helper_id].hope < 1:
+                raise ValueError(f"Helper {helper_id} can no longer afford 1 Hope")
         before = {"actor_hope": actor.hope, "actor_stress": actor.stress,
                   "gm_fear": self.gm.fear}
         deltas = {"hope": 0, "fear": 0, "stress": 0, "helpers": {}}
