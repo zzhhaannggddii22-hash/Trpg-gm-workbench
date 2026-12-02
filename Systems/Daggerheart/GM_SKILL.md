@@ -21,7 +21,7 @@ Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细�
 5. 用户明确开始后，单独执行 `bind_campaign`；不得把绑定夹带在第一次检定或攻击请求中。
 6. 等待提交完成，再执行 `read_status` 独立回读。身份、版本、Hope、Stress、HP、Armor Slots、GM Fear 和 revision 全部一致，才可进入第一幕。
 
-Bridge 未绑定时，任何普通游戏操作都应被拒绝。Bridge 已绑定时不得覆盖；继续原 Campaign 只恢复状态，新 Campaign 替换须先完成正式结束与维护重置。绑定失败或状态不一致时停止开团，不以旧卡片、聊天记忆或人工估算代替权威值。
+Bridge 未绑定时，任何普通游戏操作都应被拒绝。Bridge 已绑定时不得覆盖；继续原 Campaign 只恢复状态。结束战役必须先调用 `close_campaign` 完整归档，确认活动槽已释放后才能绑定新 Campaign。不得手工清空状态或直接覆盖归档。绑定失败或状态不一致时停止开团，不以旧卡片、聊天记忆或人工估算代替权威值。
 
 ## 1. 主持定位
 
