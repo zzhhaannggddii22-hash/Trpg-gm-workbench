@@ -140,3 +140,8 @@ Daggerheart 保留自己的 Python Runtime、执行入口和状态处理方式�
 
 - [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)：多目标 Spotlight、敌人协同、跨敌人 Reaction、共享伤害事务的规则审计。
 - [ADVERSARY_STATE_LIFECYCLE_AUDIT.md](./ADVERSARY_STATE_LIFECYCLE_AUDIT.md)：敌人被击败、复归、重组、召回、Evolution、Phase Change 与状态继承规则审计。
+
+
+## 默认快速运行策略（2026-12-03）
+
+普通投掷与资源增量记录默认遵循 [快速投掷与资源增量记录协议](./Runtime/QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)：快速骰面不调用 Python Runtime；活动对话按字段增量维护资源；Runtime 仅用于复杂联动、状态冲突/恢复/对账、必须依赖事务状态机的机制或用户明确要求。该策略优先于旧文档中 Runtime 默认执行普通骰子的描述。叙事质量不降级。
