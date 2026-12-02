@@ -298,7 +298,7 @@ GM Move 是推动场景的工具，不是惩罚玩家的任意权力。后果必
 
 ### Long Rest
 - 扎营、放松或睡眠数小时。
-- 若被打断，PC 只获得 Short Rest 的收益；不要把 Long Rest 的完整恢复行动或长休刷新照常发放。
+- 若被打断，PC 只获得 Short Rest 的收益：按 Short Rest 选择两项休整行动，并应用 Short Rest 的刷新与持续效果结束规则；不要发放 Long Rest 的完整恢复行动、Long Rest 专属刷新或完整恢复。
 - 每名 PC 免费在 Loadout 与 Vault 之间移动 Domain Cards，然后选择两项休整行动；可以重复选择同一项：
   - **处理所有伤口（Tend to All Wounds）：** 为自己或一名盟友恢复全部 HP。
   - **缓解所有压力（Clear All Stress）：** 清除全部 Stress。
