@@ -124,6 +124,12 @@ Soft Move 提供信息与回应窗口；Hard Move 直接兑现后果，不额外
 - Standard / Dynamic / Long-term Countdown 的推进触发不同；NPC / Adversary / Environment Feature 的专属触发优先，不把所有倒计时都当作每次 PC Action Roll 推进。
 - 长时间跳跃用 Montage 汇总；每名 PC 使 GM 获得 1d6 Fear，并按情况推进合适的 Long-term Countdown。保持长期威胁、关系和项目变化连续，不模拟无关日常。
 
+## 10.1 NPC 的独立性与盟友运行
+
+- NPC 至少具备姓名、可识别的外在描述与自身动机；重要 NPC 应有目标、关系、资源、秘密和会自行采取的行动。
+- NPC 成为战斗盟友时，通常不需要完整 Adversary Stat Block。通过 Spotlight 聚焦其行动，呈现其参与带来的局势变化；PC 利用其帮助时，按规则给予 Advantage。
+- 没有 HP / Stress 轨道的 NPC 仍可在剧情需要时受伤或死亡；不要因没有数据块而把其视为无敌，也不要擅自给每个盟友增加完整战斗回合。
+
 ## 11. 单人游戏注意事项
 
 单人玩家不是规则默认假定的标准队伍规模；若本桌只有一名 PC，必须在 Campaign Binding 里明确记录。
