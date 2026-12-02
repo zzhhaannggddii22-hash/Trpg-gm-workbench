@@ -15,18 +15,18 @@
 
 ## 2. 日常检索顺序
 
-1. 读取根目录 VERSION_BINDING.md 与当前 Campaign 的 SYSTEM_BINDING.md。
+1. 读取根目录 VERSION_BINDING.md、CHINESE_HTML_SRD_SOURCE_INDEX.md 与当前 Campaign 的 SYSTEM_BINDING.md。
 2. 按 Rule ID 查 CORE_RULE_INDEX.md。
 3. 阅读 CORE_RULES_RUNTIME.md 对应规则步骤，并留意其 SRD 2.0 来源警示。
 4. Spotlight / GM Turn / Adversary Feature 查根目录 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md。
 5. 数值和完整条目查 LOOKUP_TABLES.md、Markdown Index 与 Reference_Data/Core_Set/ JSON。
-6. 需要确认具体中文译名或卡牌文本时，优先查已绑定的中文版 1.3 原文材料；若材料尚未归档，明确报告缺口，不假装已经核对。
+6. 需要确认具体中文译名或卡牌文本时，先查 CHINESE_HTML_SRD_SOURCE_INDEX.md，再定位对应 HTML 章节或具体敌人/环境卡面；若网站没有该条目、文本歧义或版本信息不明，明确报告缺口，不假装已经核对。
 7. Hope & Fear 扩展默认不加载；Mixed_Version 与 Optional_Procedures 不得自动载入。
 
 ## 3. 各类问题的本地入口
 
 - Action Roll、Hope/Fear、GM Move、Spotlight：CORE_RULES_RUNTIME.md、GM_RUNTIME_FIELD_GUIDE.md、GM_SPOTLIGHT_ADVERSARY_RUNTIME.md。
-- Adversary / Environment：ADVERSARY_INDEX.md、ENVIRONMENT_INDEX.md 与对应 JSON；实际特性以绑定版本的卡面为准。
+- Adversary / Environment：ADVERSARY_INDEX.md、ENVIRONMENT_INDEX.md 与对应 JSON；实际特性以绑定版本的 HTML 卡面为准，Spotlight 与 Feature 费用边界见 CHINESE_HTML_SRD_SOURCE_INDEX.md 和 RULE_ISSUES.md。
 - 伤害、Armor、Reaction、Range、Conditions：CORE_RULES_RUNTIME.md 对应 Rule ID。
 - Domain Cards、武器、护甲、物品：对应 Markdown Index 与 Core_Set JSON。
 - 休息、Countdown、Death、成长：CORE_RULES_RUNTIME.md 与专门运行文件。
