@@ -19,7 +19,7 @@
 - Armor / thresholds / Armor Score:
 - Gold / consumables:
 
-## Scene
+## Scene\n- Spotlight holder / side:\n- GM Turn status / entry trigger:\n- Adversary Spotlight usage this GM Turn (only relevant enemies; include Relentless / feature grants when applicable):\n- Trigger-watch features (only relevant pending Reactions / active Passives; do not duplicate full Stat Blocks):
 - Location / scene facts:
 - Current objective:
 - Spotlight:
