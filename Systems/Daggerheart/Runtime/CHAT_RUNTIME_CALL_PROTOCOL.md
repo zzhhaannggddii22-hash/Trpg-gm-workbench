@@ -120,8 +120,8 @@ Host 可附带 expected_revision 作为保存前置条件；它由 Host 在写�
 |---|---|
 | 普通有风险行动（无预付 Hope 成本，玩家已明确决定行动且赌注已说明） | `quick_roll(flow=action)`；单次本地 Python Runtime 调用完成掷骰与自动结果结算 |
 | 需要支付 Experience / Help Hope 成本，或玩家需要先检查准备卡 | `prepare_roll(flow=action)` → 展示成本 → 玩家确认 → `confirm_roll` |
-| 玩家攻击（无预付 Hope 成本且已明确承诺行动） | `quick_roll(flow=attack, target_id=...)` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
-| 玩家攻击（使用 Experience / Help 或需先确认资源成本） | `prepare_roll(flow=attack, target_id=...)` → 确认 → `confirm_roll` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
+| 玩家攻击（无预付 Hope 成本且已明确承诺行动） | 在一次 Python 工具调用内依次执行 `quick_roll(flow=attack, target_id=...)` → 成功才 `prepare_damage` → `roll_damage` → `apply_damage`；只有真实玩家选择时才暂停 |
+| 玩家攻击（使用 Experience / Help 或需先确认资源成本） | `prepare_roll(flow=attack, target_id=...)` → 玩家确认；随后在一次 Python 工具调用内执行 `confirm_roll`，并在成功时连续完成 `prepare_damage` → `roll_damage` → `apply_damage` |
 | 需要检定的施法 | `prepare_roll(flow=spellcast)` → 确认 → `confirm_roll`；只有规则 / 卡牌要求伤害时接 Damage 流程 |
 | 反应检定 | `prepare_roll(flow=reaction)` → 确认 → `confirm_roll`；按 Reaction 规则处理，不产生普通 Hope / Fear 资源结算 |
 | 敌人攻击 | `prepare_adversary_attack` → 如需支付 Fear 加 Experience，先展示成本 → `roll_adversary_attack` → 命中才 `prepare_adversary_damage` → `roll_damage` → 询问/处理 Armor Slot → `apply_damage` |

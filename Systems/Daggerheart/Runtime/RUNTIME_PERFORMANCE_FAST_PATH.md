@@ -31,8 +31,8 @@ Preflight 必须把本场可能使用的敌人数据装入当前上下文，至�
 2. 先使用当前场景快照、已预载敌人/NPC 数据和规则速查；普通行动不重新读取 GM Prep、人物卡、Runtime 协议或规则书。
 3. 无风险或结果确定的行动直接叙事，不为展示机制强行掷骰。
 4. 只有规则确实要求检定时，才一次性确定 Trait、Difficulty、目标、Experience、Help、修正、Range、成本和可见风险。
-5. 无预付 Hope 成本的明确行动，调用当前 Python 内核中的 chat_runtime_cli.process_request(request) 一次；需要玩家确认预付成本时，才走 prepare → 玩家确认 → confirm。
-6. 攻击成功后才进入伤害流程；失败不掷普通伤害。Armor Slot 等玩家选择必须保留。
+5. 每个玩家声明的行动默认只发起一次 Python 工具调用；其中可在同一次 Python 调用内顺序执行多个 process_request 阶段，并把每阶段返回的 state 与 runtime_snapshot 传给下一阶段。
+6. 需要玩家确认的预付成本、Armor Slot、Death Move 等真实选择处才暂停；其余自动后续（例如成功攻击后的伤害骰与目标伤害应用）在同一次 Python 调用内完成。攻击失败不掷普通伤害。
 7. 敌人行动直接按已预载 Stat Block 和当前虚构位置裁定；不把敌人当成战棋棋子，也不临时编造额外特性。
 
 ## 3. 状态与保存：少读、合并写入
@@ -40,7 +40,7 @@ Preflight 必须把本场可能使用的敌人数据装入当前上下文，至�
 - 活动对话内维护唯一的当前运行快照；每次 Runtime 成功后，立即用返回状态更新该快照。
 - 不为每个行动重新读取 GitHub HEAD、campaign.json、人物卡或 Session State。已知 revision/commit 在同一对话内持续递增和复用。
 - 没有状态变化的叙事行动不写 GitHub。
-- 有 Runtime 状态变化时，将 campaign.json 与 last_response.json 合并为同一提交；Tree、Commit、main 更新和必要回执操作由一次 Host 编排调用完成，不拆成多轮模型工具交互。
+- 有 Runtime 状态变化时，将本次玩家行动内所有自动阶段的最终 campaign.json 与 last_response.json 合并为同一提交；在行动完整结算或遇到真实玩家选择边界时保存一次。Tree、Commit、main 更新由一次 Host 编排调用完成，不拆成多轮模型工具交互。
 - Git 提交 parent 只用于确保本次保存基于已知版本；它不是要求每轮重新扫描或计算源码哈希。
 - 保存成功后直接使用本次 Python 返回的 player-safe 结果与状态投影；不再重复 read_status、重读 campaign.json、查询 workflow/jobs/logs。
 - revision/提交冲突、保存结果不明或发现状态不一致时，才进行一次定向恢复；不盲目重掷、不覆盖新状态。

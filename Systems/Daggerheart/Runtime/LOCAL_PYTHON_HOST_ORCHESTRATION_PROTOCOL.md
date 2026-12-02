@@ -38,15 +38,16 @@ When a new conversation or reset Python kernel actually needs Daggerheart rolls:
 - Expand a rule/card source only for a real exception, missing detail, or high-impact ruling.
 - Decide whether a roll is needed before calling Python.
 - Resolve all mechanics inputs before rolling.
-- Call process_request(request) once for a no-pre-cost quick_roll; use prepare → player confirmation → confirm only when the rules require a pre-roll cost.
-- Keep the same logical action together. Do not split preparation, execution, and result rendering into multiple model/tool rounds without a real player choice or unresolved dependency.
+- Use one Python tool invocation per declared player action. Within it, call process_request(request) sequentially for the required mechanics stages, passing each response's state and runtime_snapshot into the next request.
+- Chain automatic stages (for example a successful attack's damage roll and target damage application) inside that invocation. Pause only at a real player choice or unresolved rule dependency, such as a pre-roll Hope cost, Armor Slot choice, or Death Move choice.
+- Persist once after the action's automatic stages finish, or at the genuine choice boundary when a pending result must be preserved. Do not split one action into several model/tool rounds just because it contains several Runtime operations.
 
 ### C. Save only actual state changes
 
 When Runtime state changes:
 
 1. Preserve all Campaign fields not owned by this operation; update only the relevant Runtime state, revision and receipt.
-2. Write campaign.json and last_response.json together in one Git Tree using inline content.
+2. Write campaign.json and last_response.json together in one Git Tree using inline content, after the action's automatic Runtime stages have been chained.
 3. Create one commit based on the active known main commit.
 4. Update main with fast-forward-only semantics. If the known base is stale, stop and reconcile; never force-push.
 5. Use the Python player_card/state/runtime_snapshot and successful ref-update response as the operation result. Derive the player resource projection from state; do not perform an extra readback when the write response already confirms success.
