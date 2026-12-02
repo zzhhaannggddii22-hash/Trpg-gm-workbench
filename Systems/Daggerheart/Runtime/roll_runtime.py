@@ -697,6 +697,8 @@ class DaggerheartRollRuntime:
         if draft["status"] != "draft":
             raise ValueError("Adversary attack is not awaiting confirmation")
         net = len(draft["advantage_sources"]) - len(draft["disadvantage_sources"])
+        if draft["experience"] and self.gm.fear < 1:
+            raise ValueError("Not enough Fear to add an adversary Experience")
         first_die = _die(20) if d20 is None else d20
         if not isinstance(first_die, int) or not 1 <= first_die <= 20:
             raise ValueError("Adversary attack die must be d20")
@@ -1016,9 +1018,12 @@ class DaggerheartRollRuntime:
                 "kind": "adversary_attack_result",
                 "headline": result["description"],
                 "result": "命中" if result["success"] else "未命中",
-                "dice": {"d20": result["d20"]},
+                "dice": {"d20": list(result["d20"]), "selected_d20": result["selected_d20"]},
                 "choices": {
                     "attack_modifier": result["attack_modifier"],
+                    "advantage_state": result["advantage_state"],
+                    "experience": deepcopy(result["experience"]),
+                    "experience_modifier": result["experience_modifier"],
                     "total": result["total"],
                     "target_evasion": result["target_evasion"],
                     "critical": result["critical"],
