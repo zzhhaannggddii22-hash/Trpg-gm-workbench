@@ -8,7 +8,7 @@
 When a new conversation continues a TRPG campaign, or when the Python kernel has reset:
 
 1. Resolve the active Campaign and its exact system_id, rules edition/version, canonical system_entry, Campaign ID, character bindings, and Runtime revision from authoritative project records. Do not infer the system from character names or recent chat alone.
-2. Read SYSTEM_CONTEXT_PROTOCOL.md, GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md, GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md, and this file.
+2. Read `REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md` first and follow its GitHub Tree → exact path → Blob SHA procedure. Then read `SYSTEM_CONTEXT_PROTOCOL.md`, `GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md`, `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md`, and this file.
 3. Read the active system's entry protocol and only the system-specific Runtime/roll specifications it points to. Do not load other systems.
 4. Load the exact complete source files listed by that system's Runtime bootstrap manifest into the current Python kernel. Load all required dependencies; do not paste summaries, rewrite algorithms, or substitute a local approximation.
 5. Verify each loaded source against its canonical repository, main commit SHA, path, content hash, supported rules version, and declared dependency versions. Record a compact in-kernel manifest (repository, commit, paths, hashes, system/version, load timestamp).
