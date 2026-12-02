@@ -19,7 +19,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 
 ## 2. 规则资料与版本
 
-- [ ] 读取 Systems/Daggerheart/README.md 与 VERSION_BINDING.md。
+- [ ] 读取 Systems/Daggerheart/README.md、VERSION_BINDING.md 与 CHINESE_HTML_SRD_SOURCE_INDEX.md。
 - [ ] 读取当前版本对应的 CORE_RULES_RUNTIME.md、LOOKUP_TABLES.md 与 CORE_RULE_INDEX.md。
 - [ ] 角色、卡牌、敌人、环境和装备数据优先从本地 Reference_Data/Core_Set/ 检索。
 - [ ] 若本次使用的规则包含未核实条目，先检查 RULE_ISSUES.md。
