@@ -1,9 +1,9 @@
 # PREFLIGHT｜灰栅事务所战役开团前核验
 
 > Campaign：`bitd_doskvol_02_new_crew`  
-> 当前状态：`PREPARATION_READY / AWAITING_PLAYER_START`  
-> Runtime：`NOT_STARTED`  
-> **只有玩家明确说出「开始」后，才建立游戏内时间、开场场景或正式 Score。**
+> 开团前核验结果：`PREPARATION_READY / AWAITING_PLAYER_START`  
+> 初始 Runtime：`NOT_STARTED`  
+> 本页记录开团前基线。运行中的阶段和开场是否已发生，读取本战役最新有效的 [Campaign State](./CAMPAIGN_STATE.md) 和对应的实际事件交接。
 
 ## A. Campaign 隔离与规则绑定
 
@@ -74,6 +74,19 @@
 - 可以开始 Free Play，并在实际行动需要时继续完成具体位置、Loadout、目标与 Score Scope。
 - 唯一由玩家保留、尚未填写的建团机械事项，是两项自选 Crew Upgrade 的帮助／受损派系来源。若某次行动依赖该派系关系，应先补齐，不影响无关互动。
 - 通用 GM Skill 尚为 DRAFT，未经过本战役独立候选验证；不预演正式剧情，改由实际开团后的运行表现检验与迭代。
-- 当前 Runtime 仍为 `NOT_STARTED`。本文件完成不构成开始授权。
+- 本页的准备结论用于开局核验。实际是否已开场、当前阶段与续团起点，以 §H 指定的最新有效记录为准。
 
-**启动门槛：玩家明确说出「开始」。**
+## H. 开始与下次接续
+
+尚未正式开场时，只有真实玩家明确说出「开始」才授权首次呈现。引用、讨论或测试该口令属于准备。沿 [通用 Preflight 的开局回写](../../../../GM_Training/02_WORKFLOW_AND_PREFLIGHT.md#开局回写与首次恢复) 执行，运行时将状态头和 §6 更新到已有的 [Campaign State](./CAMPAIGN_STATE.md)，在 §6 维护同一份运行快照，字段沿用通用 Runtime 的约定。各时点的写法如下。
+
+| 时点 | 记录与读取 |
+|---|---|
+| 初始检查点 | 状态头保留 `PREPARATION / NOT_STARTED`，§6 的运行快照采用 `phase: NOT_STARTED`，场景为 NOT ENTERED，`entry_presented: false`，恢复模式为 NEW START，普通推进许可为 false。锁定运行身份、授权引用、实际执行者、拟进入的场景及稳定开场事件 ID；未实际发生的游戏内时间与呈现锚点留待确认。保存并读回后，按通用开局流程呈现。 |
+| 正式开场后 | 核实实际送达后，用同一开场事件 ID 记入 Session/Event Log，并在同一保存批次更新状态头为正式运行／已开始，更新 §6 为 `phase: FREE_PLAY`、实际时间与地点、当前场景及 ENTERED／ACTIVE 中适用的单值、`entry_presented: true`、实际呈现引用与 CONTINUE。已核实无活动 Score 时记 `current_score_id: null`；尚无已回应的玩家行动时保留真实空值。普通推进按授权和现行 Gate 开放。 |
+| 运行中 | §6 只更新被实际事件改变的阶段、时间／场景、活动 Score、待回应行动及事件锚点，沿通用 Runtime §13.5 的时点维护检查点。PC 与 Crew 的实际资源变动仍走各自的权威状态；从此快照引用或定向核对。 |
+| 续团恢复 | 先读取同一 Campaign 的最新有效检查点与其后的相关 Session/Event 记录，只从实际呈现锚点续接。已送达但未完整保存时，沿原事件与批次补记一次。证据不足时，先核对并只暂停依赖开场的推进。重复收到「开始」时亦用这一恢复路径。 |
+
+README 提供入口，Binding 锁定规则与初始化基线。战役生命周期和当前阶段以 Campaign State 的有效状态为准，事件由 Session/Event Log 提供证据，实际呈现依其引用核验。按 [通用 Runtime §13](../../../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#13-运行连续性与上下文恢复锚点)、§14.4-A 和 §14.9 沿用既有保存、读回和去重。
+
+运行端只具备普通聊天时，开局由能保存资料的一方提供经核验的初始检查点；聊天可沿已核验的开场执行权呈现，并导出待保存的 GM-only 变化与实际呈现引用，须读回才能视为仓库已保存。需要时用同一聊天中的可核对证据恢复待回写状态，跨聊天须实际带入对应的快照与事件/呈现来源。尚无已核验的正式启动材料时，可交付待保存的启动内容，或在明确隔离的 NON-CANON 测试中验证。
