@@ -28,7 +28,7 @@
 - Enemy stat blocks / current HP-Stress:
 - Pools / tokens / Evolution:
 - Environment features:
-- Fear (0–12):
+- Fear (0–12): current authoritative balance; on change, append a brief reason beside the update (e.g. `6→5, spend 1: adversary Fear Feature`). No separate full Fear transaction ledger or routine balance audit.
 
 ## Countdown
 | Name | Type | Start | Current | Advance trigger | Outcome at 0 |
