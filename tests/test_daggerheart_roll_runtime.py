@@ -412,6 +412,34 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(rt.damage_targets["enemy"].hp_marked, 2)
 
+    def test_48_snapshot_restore_preserves_pending_roll_and_pre_costs(self):
+        rt = self.make_runtime(hope=2, helpers={"ally": 1})
+        self.draft(rt, experiences=[{"name": "街头老练", "value": 2}], help_character_ids=["ally"])
+        first = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
+        restored = DaggerheartRollRuntime.from_snapshot_json(rt.to_snapshot_json())
+        retry = restored.roll("roll-1", dice={"hope": 1, "fear": 1, "help": [1]})
+        self.assertEqual(first, retry)
+        self.assertEqual((restored.characters["pc"].hope, restored.characters["ally"].hope), (1, 0))
+        restored.commit("roll-1")
+        self.assertEqual((restored.characters["pc"].hope, restored.characters["ally"].hope), (2, 0))
+
+    def test_49_snapshot_restore_preserves_damage_application_idempotency(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 8}])
+        rt.roll_damage("damage-1", dice={"0": [8]})
+        rt.register_damage_target(DamageTargetState("enemy", "adversary", 0, 5, 7, 12))
+        first = rt.apply_damage("damage-1", "enemy")
+        restored = DaggerheartRollRuntime.from_snapshot(rt.to_snapshot())
+        second = restored.apply_damage("damage-1", "enemy")
+        self.assertEqual(first, second)
+        self.assertEqual(restored.damage_targets["enemy"].hp_marked, 2)
+
+    def test_50_snapshot_rejects_unknown_schema_version(self):
+        with self.assertRaises(ValueError):
+            DaggerheartRollRuntime.from_snapshot({"schema": "daggerheart-roll-runtime", "schema_version": 99})
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
