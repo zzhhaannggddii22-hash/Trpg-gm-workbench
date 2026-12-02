@@ -443,14 +443,9 @@ class DaggerheartRollRuntime:
         if result["status"] != "awaiting_commit":
             raise ValueError("Roll is not awaiting commit")
         actor = self.characters[draft.actor_id]
-        cost_event = self.cost_events.get(roll_id, {
-            "before": {"actor_hope": actor.hope, "helper_hope": {}},
-            "delta": {"actor_hope": 0, "helper_hope": {}},
-            "after": {"actor_hope": actor.hope, "helper_hope": {}},
-        })
-        before = {"actor_hope": cost_event["after"]["actor_hope"],
+        before = {"actor_hope": actor.hope,
                   "actor_stress": actor.stress, "gm_fear": self.gm.fear,
-                  "helper_hope": deepcopy(cost_event["after"]["helper_hope"])}
+                  "helper_hope": {key: self.characters[key].hope for key in draft.help_character_ids}}
         deltas = {"hope": 0, "fear": 0, "stress": 0, "helpers": {}}
         if draft.flow != "reaction":
             if result["result"] in {"critical_success", "success_with_hope", "failure_with_hope"}:
@@ -477,10 +472,10 @@ class DaggerheartRollRuntime:
             "status": "committed",
         }
         result["resource_delta"] = {
-            "hope": deltas["hope"] + int(cost_event["delta"]["actor_hope"]),
+            "hope": deltas["hope"] - len(draft.experiences),
             "fear": deltas["fear"],
             "stress": deltas["stress"],
-            "helpers": deepcopy(cost_event["delta"]["helper_hope"]),
+            "helpers": {helper: -1 for helper in draft.help_character_ids},
         }
         result["resource_after"] = after
         result["status"] = "committed"
