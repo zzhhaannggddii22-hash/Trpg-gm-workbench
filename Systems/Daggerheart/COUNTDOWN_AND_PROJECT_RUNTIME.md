@@ -8,16 +8,14 @@
 
 倒计时用于表示某种效果发生前的时间或事件序列。倒计时从起始值开始；每次推进减少 1；到达 0 时触发效果。
 
-**不要把所有 Countdown 当作同一种倒计时。** 至少区分：
-- Standard Countdown：按 PC Action Roll 推进。
+**不要把所有 Countdown 当作同一种倒计时。** 中文公开规则目前可确认的类别：
+- Standard Countdown：每次 PC Action Roll 推进。
 - Dynamic Countdown：按 Action Roll 结果推进。
-- Progress Countdown：导向正向目标。
-- Consequence Countdown：导向负面后果。
-- Loop Countdown：触发后重置为起始值。
-- Increasing / Decreasing Countdown：每次循环时增加 / 减少起始值。
-- Linked Countdown：关联的 Progress 与 Consequence 根据同一次 Action Roll 同时推进。
+- Progress Countdown：Dynamic Countdown 的正向目标。
+- Consequence Countdown：Dynamic Countdown 的负面后果。
 - Long-term Countdown：在休息而非 Action Roll 后推进。
-- Random-start Countdown：起始值由随机结果决定。
+- Loop / Increasing / Decreasing / Linked：卡面或候选资料中可见的高级标签；当前公开中文 HTML SRD 核心机制页未给出完整通用定义，见 DH-I-025。不得仅凭标签推断重置值、上限变化或联动顺序。
+- Random starting value：若卡面给出骰值（如 1d8），启动时掷骰并记录实际起始值；这属于起始值生成方式，不是独立倒计时类型。
 - NPC / Adversary / Environment 特性可能定义独立触发条件和推进方式；具体文本优先。
 
 **中文版通用定义：** 敌人或环境特性只写“Countdown (n)”时，表示起始值为 n 的标准倒计时；每次 PC 进行 Action Roll 推进。标注为 Progress Countdown / Consequence Countdown 时，则属于 Dynamic Countdown，按结果表推进。特性若另写专属触发器，则该触发器覆盖对应的默认推进方式。
@@ -42,7 +40,7 @@
 - 按该表一次性推进；推进量最多为 3。
 - Progress Countdown / Consequence Countdown 是 Dynamic Countdown 的正向 / 负向版本；它们不是“标准倒计时只看方向”的标签。
 - 若结果使 Countdown 到达或低于 0，触发其效果。
-- 若存在 Linked Progress / Consequence，依据同一次 Action Roll 分别推进，不要将其中一个的结果当成另一个的触发器。
+- 若一个 Feature 明确要求同一次 Action Roll 推进多条倒计时（例如 Heist / Infiltration），按该 Feature 的说明逐条推进；不要把这种卡面程序泛化成所有 Linked Countdown 的通用规则。
 - 当多个效果同时触发且先后顺序未规定时，按控制这些效果的一方决定的顺序结算。
 
 ### Loop / Increasing / Decreasing / Linked（待中文版 1.3 通用规则核验）
