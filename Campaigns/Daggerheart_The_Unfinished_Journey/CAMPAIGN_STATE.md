@@ -10,8 +10,8 @@
 - Expansion: CORE_ONLY
 - Runtime Campaign ID: daggerheart-the-unfinished-journey
 - Runtime Character ID: cangfa
-- Runtime Revision: 8
-- Runtime Resource Authority: private GitHub Actions Runtime State
+- Runtime Revision: 13
+- Runtime Resource Authority: `Runtime/state/campaign.json`
 
 ## 当前阶段
 Preflight 已通过，正式人物卡已绑定并读回核验。等待玩家明确输入「开始」。尚未进入游戏。
@@ -24,7 +24,7 @@ Preflight 已通过，正式人物卡已绑定并读回核验。等待玩家明�
 - Session 01 以快速入场的短遭遇开始；该遭遇属于正式战役 CANON。
 - 短遭遇之后逐渐打开城镇生活、探索、委托和长期世界线。
 - 第一位 PC 级 L3 NPC 伙伴将在开局不久后引入。
-- Runtime 中藏法初始状态：HP 0/6 已标记、Hope 2/6、Stress 0/6、Armor Slots 0/2、GM Fear 0/12。
+- Runtime 中藏法初始状态：HP 0/6 已标记、Hope 2/6、Stress 0/7、Armor Slots 0/2、GM Fear 0/12。
 
 ## 尚未发生
 - Session 01 尚未开始。
