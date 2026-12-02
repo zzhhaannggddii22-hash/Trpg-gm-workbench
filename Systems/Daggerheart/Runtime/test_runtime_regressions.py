@@ -312,6 +312,32 @@ class StressAndDeathMoveTests(unittest.TestCase):
 
 
 class CliIntegrationTests(unittest.TestCase):
+    def test_rest_resolution_cli_persists_rest_counter_and_fear(self):
+        runtime = DaggerheartRollRuntime(
+            {"hero": CharacterState("hero")}, GMState()
+        )
+        runtime.damage_targets = {"hero": make_target("hero")}
+        state = {
+            "characters": {k: asdict(v) for k, v in runtime.characters.items()},
+            "gm": asdict(runtime.gm),
+            "damage_targets": {k: asdict(v) for k, v in runtime.damage_targets.items()},
+            "runtime_snapshot": runtime.to_snapshot(),
+        }
+        response = process_request({
+            "schema": "daggerheart-chat-runtime-request", "schema_version": 1,
+            "request_id": "cli-rest-1", "operation": "resolve_rest",
+            "state": state,
+            "input": {
+                "rest_type": "short", "moves": [], "tiers": {"hero": 1},
+                "pc_count": 1, "gm_fear_die": 1,
+            },
+            "test_mode": True,
+        })
+        self.assertTrue(response["ok"])
+        self.assertEqual(response["state"]["gm"]["fear"], 1)
+        self.assertEqual(response["runtime_snapshot"]["rest_state"]["consecutive_short_rests"], 1)
+        self.assertEqual(response["host_events"][0]["event_type"], "rest_resolved")
+
     def test_mark_stress_cli_persists_vulnerable_and_overflow_hp(self):
         runtime = DaggerheartRollRuntime(
             {"hero": CharacterState("hero", hope=2, stress=5, stress_max=6)},
