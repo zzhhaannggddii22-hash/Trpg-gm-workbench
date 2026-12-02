@@ -1,7 +1,7 @@
 # PREFLIGHT｜灰栅事务所战役开团前核验
 
 > Campaign：`bitd_doskvol_02_new_crew`  
-> 开团前核验结果：`PREPARATION_READY / AWAITING_PLAYER_START`  
+> 开团前核验结果：`CREW_RECONFIGURATION_PENDING / AWAITING_PLAYER_START`  
 > 初始 Runtime：`NOT_STARTED`  
 > 本页记录开团前基线。运行中的阶段和开场是否已发生，读取本战役最新有效的 [Campaign State](./CAMPAIGN_STATE.md) 和对应的实际事件交接。
 
@@ -41,7 +41,8 @@
 - [x] Crew：灰栅事务所（Greybar Company），Type：Cult（非宗教型超自然研究秘密结社）。
 - [x] 起始数值：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Coin 2、Vault Capacity 4、Heat 0、Wanted 0、Claims 0。Cult 使用 Sacred Site，不支付 Hunting Grounds 活动空间费用。
 - [ ] Cult Crew Special Ability 待从 Cult 专属能力中选择；Preferred Operation 待从 Acquisition / Augury / Consecration / Sacrifice 中选择；Sacred Site 具体位置与性质待确定。
-- [x] Cult 预设升级：Training: Resolve、Cohort: Gang / Adepts；保留 Secure Lair；原 Bravos Rigging 不再适用，建议以 Cult Rigging 替换，待用户确认。
+- [x] Cult 预设升级：Training: Resolve、Cohort: Gang / Adepts；保留已确认的 Secure Lair。
+- [ ] 额外升级建议：Cult Rigging 替代原 Bravos Rigging；待最终确认。
 - [x] Cult 起始包包含 Cohort: Gang / Adepts；具体成员、Edges 与 Flaws 待建立。
 - [x] Lair 概念已建立；Cult 的 Sacred Site 具体位置与性质待确定；The Crows Status 仍为 0，与 Sacred Site 无额外关联。
 - [x] 联系人与基本派系状态已记录：Oswin Bell；Lampblacks +1、Bluecoats −1、The Crows 0。
