@@ -229,7 +229,7 @@ class DaggerheartRollRuntime:
 
     @staticmethod
     def _draft_card(draft: RollDraft) -> dict:
-        net = len(draft.advantage_sources) - len(draft.disadvantage_sources)
+        net = len(draft.advantage_sources) + len(draft.help_character_ids) - len(draft.disadvantage_sources)
         return {
             "card_type": "roll_draft",
             "roll_id": draft.roll_id,
@@ -285,20 +285,28 @@ class DaggerheartRollRuntime:
             raise ValueError("One d6 result is required for each helper")
         if any(not isinstance(value, int) or not 1 <= value <= 6 for value in help_dice):
             raise ValueError("Help dice must be d6")
-        net_advantage = len(draft.advantage_sources) - len(draft.disadvantage_sources)
+        net_advantage = (
+            len(draft.advantage_sources) + len(draft.help_character_ids)
+            - len(draft.disadvantage_sources)
+        )
         situational_die = dice.get("advantage")
         if net_advantage == 0:
             situational_die = None
-        elif situational_die is None:
+        elif net_advantage < 0:
+            if situational_die is None:
+                situational_die = _die(6)
+        elif draft.advantage_sources and situational_die is None:
             situational_die = _die(6)
+        elif not draft.advantage_sources:
+            situational_die = None
         if situational_die is not None and (
             not isinstance(situational_die, int) or not 1 <= situational_die <= 6
         ):
             raise ValueError("Situational d6 must be between 1 and 6")
         # Help dice are external advantage dice. They stack with the actor's
         # own disadvantage, but compete with the actor's own advantage die.
-        advantage_candidates = list(help_dice)
-        if net_advantage > 0 and situational_die is not None:
+        advantage_candidates = list(help_dice) if net_advantage > 0 else []
+        if net_advantage > 0 and draft.advantage_sources and situational_die is not None:
             advantage_candidates.append(situational_die)
         selected_bonus_die = max(advantage_candidates) if advantage_candidates else None
         selected_bonus_source = None
