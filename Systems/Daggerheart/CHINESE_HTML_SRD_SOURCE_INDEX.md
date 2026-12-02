@@ -169,6 +169,10 @@
 
 来源：https://www.daggerheart.cn/SRD/core-mechanics/
 已核对主题：
+- Group Action：指定一名 Leader；其他参与者各自进行适合情境的 Reaction Roll；Leader 的 Action Roll 每有一次成功协助 +1、每有一次失败协助 -1。
+- Tag Team Roll：每位玩家每场游戏一次，可花费 3 Hope 发起；双方分别进行 Action Roll，结算前选择其中一个结果应用于双方；Hope 结果让参与者各获得 1 Hope，Fear 结果让 GM 按参与者人数获得 Fear；成功攻击时双方分别掷伤害并合并为单一来源；Countdown 将其视为一次 Action Roll。
+- Domain Cards：Loadout 最多 5 张；休息开始、Downtime Moves 前可免费在 Loadout / Vault 间调换；其他时间从 Vault 调回 Loadout 需标记 Recall Cost 对应 Stress。
+- 装备：装备 Tier 不得高于角色 Tier；Active / Inventory Weapon 数量、武器 Burden、投掷武器回收、Consumable 数量上限与换装时点，按装备规则页面和对应装备卡面核对。
 - 金币使用把、袋、箱三个单位；10 把 = 1 袋，10 袋 = 1 箱；角色最多持有 1 箱，全部金币槽满后需先花费或存放才能继续获得。
 - 可选规则允许使用“枚”作为更细单位：10 枚 = 1 把。
 - Gold / Gear / Loot 的重要性与价格可按战役基调调整；GM 可选择不追踪金币，改用符合地点和设定的简短购买清单。
