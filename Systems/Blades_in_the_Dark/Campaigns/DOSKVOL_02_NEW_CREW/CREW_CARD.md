@@ -10,7 +10,7 @@
 | 字段 | 当前值 |
 |---|---|
 | Crew Name | **灰栅事务所（Greybar Company）** |
-| Crew Type | **邪教（Cult）** |
+| Crew Type | **Cult（非宗教型秘密结社）** |
 | Reputation | **Professional（专业）** |
 | 核心定位 | 非宗教型超自然研究秘密结社；以寻宝、探索、研究和获取力量为核心 |
 | Preferred Operation | **待选择：Acquisition / Augury / Consecration / Sacrifice** |
@@ -124,7 +124,7 @@ Favorite Contact 派系关系：
 ## 建团确认状态
 
 **已由用户确认：**
-- Crew Type：邪教（Cult），叙事定位为非宗教型超自然研究秘密结社。
+- Crew Type：Cult（非宗教型秘密结社），叙事定位为非宗教型超自然研究秘密结社。
 - Cult Special Ability 与 Preferred Operation 尚待用户最终选择；Crew XP Trigger 采用本 Campaign 的研究纲领／研究准则适配。
 - The Crows：0；Bluecoats 最低 –1。
 - Lair 位于乌鸦区外侧或邻近平民区。
