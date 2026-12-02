@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 运行规则基准：用户指定的《匕首之心》中文版 1.3（原始版本文件尚待归档核验）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：candidate（64项规则与GM专项已完成桌面逻辑模拟；参考执行器109项与 Roll Adapter 83项专项自动测试均通过（GitHub Actions Run 46799484631）；Roll Adapter、伤害结算、玩家安全投影与通用宿主事件映射已实现并通过 83 项专项自动测试；聊天 UI 接入、生产 Runtime 与实际短场景仍未验收）
+> 状态：candidate（中文版 1.3 原始来源仍待归档核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与完整 PC / Adversary 战斗闭环；原生 MCP、外部通用 Resource Ledger 自动接入、角色卡同步和真实短场景仍未验收）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前阶段以基础版 Core Set 为默认规则集，先建立可准确检索、可直接主持的本地规则和数据资料，再通过短场景验证。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -38,6 +38,7 @@
 - [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
 - [Roll Runtime 宿主集成契约](./Runtime/HOST_INTEGRATION.md)：对接现有通用 GM Runtime / Resource Ledger，不新建第二套账本。
+- [Chat Runtime 调用协议](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言 / 快捷入口如何稳定调用、确认、恢复、提交和呈现玩家安全结果。
 - [Roll Adapter 自动测试](../../tests/test_daggerheart_roll_runtime.py)：28 项专项自动化回归。
 - [Roll Adapter 自动执行记录 Run 01](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：初版 28 项测试。
 - [Roll Adapter 自动执行记录 Run 02](./Testing/ROLL_RUNTIME_ADAPTER_RUN_02.md)：47/47 投掷与伤害 Runtime 测试、109/109 规则 Oracle 测试。
