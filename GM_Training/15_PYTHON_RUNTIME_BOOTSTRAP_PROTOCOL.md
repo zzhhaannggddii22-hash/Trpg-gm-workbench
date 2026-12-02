@@ -1,84 +1,50 @@
 # Python Runtime Bootstrap Protocol
 
-> Purpose: load the current system's Python code when a task actually needs it. Python state is reusable only inside the current kernel lifetime.
-> Scope: lightweight cross-system loading guidance. Each game system may keep an independent Runtime; this file does not require a shared Host or common code interface.
+> 目的：只在当前游戏确实需要 Python 规则执行时，装载该系统的权威代码。Python 内存只在当前内核生命周期内有效。
+> 原则：单人跑团优先简单、直接、可复用；不为工程完整感增加无收益步骤。
 
-## 1. When to load
+## 1. 何时装载
 
-Load or initialize Python code when:
-- a new conversation continues a campaign and the current task needs Python execution;
-- the Python kernel has reset and a later action needs the Runtime;
-- the current system's code or rules version has changed.
+仅在以下情况装载或初始化：
+- 当前 Session 将实际使用 Python Runtime；
+- 当前 Python 内核已重置；
+- 系统规则版本或 Runtime 源码发生变化。
 
-Do not load Python merely because a TRPG conversation has started. Read the current system entry and follow its declared Runtime path only when the task requires it.
+不因 TRPG 对话开始就无条件加载所有系统 Runtime。已在当前内核成功导入的模块，在内核存活期间直接复用。
 
-## 2. Basic loading procedure
+## 2. 基本装载方式
 
-1. Resolve the active Campaign, system ID, exact rules version and the system's authoritative entry.
-2. Read REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md and follow its repository/path verification requirements.
-3. Read the current system's own Runtime instructions and only the source files needed for the current execution.
-4. Load the complete required source and dependencies into the current Python kernel. Do not replace executable source with summaries or hand-written approximations.
-5. Keep already loaded static modules available for the current kernel lifetime. Do not reload or re-parse them for every roll.
-6. Read dynamic Campaign state from its designated authority when an operation depends on it. Do not treat old in-memory values as current truth.
-7. If the source, version, dependency or kernel changes, reload the affected code before relying on it.
+1. 从当前 Campaign 入口确认系统、规则版本和该系统声明的 Runtime 入口。
+2. 读取该系统 Runtime 调用说明及其声明的必要依赖。
+3. 将完整权威源码和依赖装入当前 ChatGPT Python 内核；不使用摘要或手写替代实现。
+4. 导入一次并保留模块；普通行动不重新读取源码、不重新导入、不重复检查协议。
+5. 只有内核重置、源码/规则版本变化或实际执行错误指向加载问题时，才重新装载受影响部分。
+6. 动态 Campaign 状态仍来自该 Campaign 指定的权威状态源；不要把旧的动态资源值当作永久缓存。
 
-This is a loading procedure, not a requirement to run unit tests or a full regression suite during ordinary game recovery.
+不要求普通游戏恢复运行测试、回归测试、healthcheck、源码哈希或字节长度核验。只有用户明确要求工程测试时才执行测试。
 
-## 3. Lightweight system-specific declaration
+## 3. 系统声明
 
-A system that uses Python should document, in its own directory:
-- its Runtime entry file(s);
-- how to load and call them;
-- required dependencies;
-- which rules/version they implement;
-- where any dynamic Campaign state comes from;
-- how results are saved, if the Runtime changes persistent state;
-- known limitations.
+使用 Python 的系统只需说明：
+- Runtime 入口文件；
+- 调用方式和必要依赖；
+- 对应规则版本；
+- 动态状态来源；
+- 状态变化如何保存；
+- 已知限制。
 
-This can be a short README section or a small manifest. No fixed schema is required. A system that does not need Python does not need a manifest.
+不强制采用统一接口、统一状态结构或额外 Host 架构。
 
-## 4. Daggerheart bootstrap notes
+## 4. Daggerheart
 
-### Canonical repository and state
+- 规则、Runtime 源码和 Campaign 状态的仓库入口为 zzhhaannggddii22-hash/Trpg-gm-workbench 的 main 分支。
+- 当前 Python 内核是检定执行环境；chat_runtime_cli.py 与 roll_runtime.py 是权威执行代码。需要执行时完整装载一次并复用。
+- 不执行 GitHub Actions Runtime，不调用旧 Actions Bridge，不轮询 workflow，也不把 Actions 作为故障回退路径。
+- Python Runtime 负责规则计算和生成结果；Host 负责向 Runtime 提供当前 Campaign 状态，并在状态确实改变时将完整状态与结果回执一起保存到 Campaign。
+- 同一活动对话中，保留当前已确认的 Campaign revision 和 Runtime 状态；每次成功保存后更新本地运行快照，不重复读取相同状态文件。
+- 新对话/内核重置时，从 Campaign 权威状态恢复一次；不额外运行 read_status、healthcheck 或整套测试来重复证明同一状态。
+- 若本地 Runtime 未能装载或执行失败，只暂停依赖该执行的检定/状态变更；不要改用 GitHub Actions、手工编造骰面或另建资源账本。
 
-- Rules, Runtime source, Campaign Binding, and mutable Campaign state are all authoritative in `zzhhaannggddii22-hash/Trpg-gm-workbench`, branch `main`.
-- The active Campaign declares its exact state path. For 《未竟之旅》:
-  - `Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/campaign.json`
-  - `Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/last_response.json`
-- Do not redirect state reads to `personal-context-archive` or the retired Actions Bridge.
+## 5. 其他系统
 
-### Required source loading
-
-For a new conversation or reset Python kernel, pin all source to one exact Workbench `main` commit. Read the repository retrieval protocol at the repository root, then:
-
-1. `Systems/Daggerheart/Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md`
-2. `Systems/Daggerheart/Runtime/ROLL_RUNTIME_SPEC.md`
-3. `Systems/Daggerheart/Runtime/HOST_INTEGRATION.md`
-4. `Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`
-5. `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md`
-6. `Systems/Daggerheart/Runtime/chat_runtime_cli.py`
-7. `Systems/Daggerheart/Runtime/roll_runtime.py`
-
-The two Python modules are the canonical execution core and adapter. Load both complete files from the same pinned commit; verify their Git Blob SHA and byte length after transfer into the active Python kernel. `chat_runtime_cli.py` imports the matching `roll_runtime.py`. Do not substitute excerpts, summaries, or hand-written approximations. The source declares standard-library dependencies only. Consult `RUNTIME_PERFORMANCE_FAST_PATH.md` only for performance constraints; it is not executable code.
-
-### Host and transaction boundary
-
-The GitHub connector and Python kernel are separate environments. ChatGPT Host must explicitly marshal the authoritative Campaign state into Python, execute `process_request(request)`, then persist the complete resulting `campaign.json` and `last_response.json` atomically through GitHub Git Data APIs. The commit must be parented to the exact base `main` commit and update `main` fast-forward-only (`force=false`). Preserve expected_revision, request fingerprint, idempotency, and serialized same-Campaign writes.
-
-GitHub Actions and the retired Actions Bridge are not normal execution paths and must not be silent fallbacks. The host protocol is the authority for request shape, commit construction, recovery and player-safe rendering.
-
-### Read-only recovery versus live execution
-
-A read-only `read_status` projection may be reconstructed from the latest authoritative Campaign Runtime state and checked against the latest receipt; this does not change revision or roll dice. If the Python modules have not been completely loaded and verified in the current kernel, do not execute rolls or state-changing operations. Never describe a repository snapshot as a Python execution receipt.
-
-### Activation gate and current limitation
-
-The Daggerheart rules system is `active` with `ACTIVE_WITH_LIMITS` for explicitly bound Core Set / Chinese 1.3 Campaigns. This system admission status is separate from the live Python executor status.
-
-The local Python rule execution is verified and the Host transaction orchestration is specified. A production operation is executable only after the complete modules are loaded from the pinned commit in the current kernel and the Host can complete the state+receipt transaction under the protocol above. Until then, read-only recovery and narrative preparation are allowed; any action requiring a roll or Runtime mutation is BLOCKED. Do not use manual dice, injected dice, GitHub Actions, or a second resource ledger as a workaround.
-
-## 5. Other systems
-
-Other systems are independent. They may implement their own Python Runtime, reuse a small helper when it genuinely reduces duplication, use Python only for complex or error-prone calculations, or perform simple rolls without a dedicated Runtime. Each system documents only the loading, rule, state and persistence details it actually needs.
-
-Do not require another system to copy Daggerheart's classes, CLI, state schema, Bridge, transaction flow or activation gate. Reuse only what is useful and safe for that system.
+其他系统保持独立。可以使用自己的 Python Runtime、少量通用辅助函数，或在简单机制下直接按系统规则处理。不得为了统一架构而复制 Daggerheart 的类、CLI、状态结构或事务流程。
