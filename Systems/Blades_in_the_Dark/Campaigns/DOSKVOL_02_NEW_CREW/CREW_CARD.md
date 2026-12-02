@@ -120,11 +120,12 @@ Favorite Contact 派系关系：
 
 ### 两项额外升级的派系影响
 
-建团规则还要求记录：一个帮助 Crew 取得两项额外升级的派系 +1 Status；一个因升级利益受损的派系 –2 Status。为避免突破用户指定的关系边界：
-- 帮助方与受损方尚未最终指定。
-- 不使用 The Crows 或 Bluecoats 作为这两项关系来源。
-- 不与 Favorite Contact 的 Lampblacks 关系混为同一来源。
-- 最终派系结算前，需选定两个其他派系并核对是否需要使用剩余 Coin 缓和受损关系。当前 Coin 为 1。
+已按用户在 2026-12-01 的明确决定完成结算：
+- **帮助方：回响道途（The Path of Echoes）+1 Status。** 该神秘教团支持灰栅事务所取得两项额外升级。
+- **受损方：赤烛会（The Crimson Candle）−2 Status。** 两项升级的利益使该原创神秘帮派受损。
+- 两项派系影响均已纳入 Crew 开局关系；不是待选事项。
+- 这两项 Crew Faction Status 与藏法个人对回响道途 +1、对赤烛会 −2 的关系恰好数值相同，但属于不同账目，不得重复叠加或相互替代。
+- 不使用 The Crows、Bluecoats 或 Lampblacks 作为这两项升级的派系来源。
 
 ## 未取得的组织资产
 
