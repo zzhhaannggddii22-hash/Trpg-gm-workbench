@@ -141,7 +141,17 @@ def process_request(request):
         draft = runtime.prepare(**args)
         roll_id = draft["roll_id"]
         runtime.roll(roll_id, dice=dice)
-        host_events.append(runtime.commit(roll_id))
+        runtime.commit(roll_id)
+        draft = runtime.drafts[roll_id]
+        host_events.extend(runtime.host_event_payloads(
+            roll_id,
+            resource_fields={
+                "actor_hope": f"characters.{draft.actor_id}.hope",
+                "actor_stress": f"characters.{draft.actor_id}.stress",
+                "gm_fear": "gm.fear",
+                "helpers": {key: f"characters.{key}.hope" for key in draft.help_character_ids},
+            },
+        ))
         player_card = runtime.render_payload(roll_id, viewer="player")
 
     elif operation == "confirm_roll":
@@ -150,7 +160,17 @@ def process_request(request):
             raise ValueError("input.roll_id is required")
         _allow_injected_dice(args, test_mode, ("dice",))
         result = runtime.roll(roll_id, dice=args.get("dice"))
-        host_events.append(runtime.commit(roll_id))
+        runtime.commit(roll_id)
+        draft = runtime.drafts[roll_id]
+        host_events.extend(runtime.host_event_payloads(
+            roll_id,
+            resource_fields={
+                "actor_hope": f"characters.{draft.actor_id}.hope",
+                "actor_stress": f"characters.{draft.actor_id}.stress",
+                "gm_fear": "gm.fear",
+                "helpers": {key: f"characters.{key}.hope" for key in draft.help_character_ids},
+            },
+        ))
         player_card = runtime.render_payload(roll_id, viewer="player")
 
     elif operation == "cancel_roll":
@@ -172,7 +192,7 @@ def process_request(request):
     elif operation == "prepare_damage":
         draft = runtime.prepare_damage(**args)
         damage_id = draft["damage_id"]
-        player_card = runtime.render_damage_payload(damage_id, viewer="player")
+        player_card = runtime.render_damage_payload(damage_id, viewer="player", target_id=target_id)
 
     elif operation == "roll_damage":
         damage_id = args.get("damage_id")
@@ -193,7 +213,7 @@ def process_request(request):
         outcome = runtime.apply_damage(**args)
         if damage_fields is not None:
             host_events.append(runtime.host_damage_event_payload(
-                damage_id, damage_fields=damage_fields
+                damage_id, damage_fields=damage_fields, target_id=target_id
             ))
         else:
             host_events.append(outcome)
@@ -226,13 +246,15 @@ def process_request(request):
         damage_id = draft["damage_id"]
         player_card = runtime.render_damage_payload(damage_id, viewer="player")
 
+    runtime_snapshot = runtime.to_snapshot()
+    snapshot_size = len(json.dumps(runtime_snapshot, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    if snapshot_size > 192 * 1024:
+        raise ValueError(f"Runtime snapshot exceeds 192 KiB safety budget ({snapshot_size} bytes)")
     response = {
         "schema": RESPONSE_SCHEMA, "schema_version": SCHEMA_VERSION,
         "request_id": request_id, "ok": True, "operation": operation,
-        "player_card": player_card,
-        "host_events": host_events,
-        "state": _export_state(runtime),
-        "runtime_snapshot": runtime.to_snapshot(),
+        "player_card": player_card, "host_events": host_events,
+        "state": _export_state(runtime), "runtime_snapshot": runtime_snapshot,
     }
     return response
 

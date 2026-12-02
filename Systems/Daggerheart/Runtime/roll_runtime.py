@@ -145,6 +145,7 @@ class RollDraft:
     trait_value: int
     damage_roll_required: bool = False
     target_id: str | None = None
+    weapon_profile: dict | None = None
     difficulty_visible: bool = True
     modifiers: list[dict] = field(default_factory=list)
     experiences: list[dict] = field(default_factory=list)
@@ -189,6 +190,7 @@ class DaggerheartRollRuntime:
         self, *, flow: str = "action", actor_id: str, description: str,
         difficulty: int, trait_name: str, trait_value: int,
         damage_roll_required: bool = False, target_id: str | None = None,
+        weapon_profile: dict | None = None,
         difficulty_visible: bool = True,
         modifiers: list[dict] | None = None,
         experiences: list[dict] | None = None,
@@ -228,6 +230,7 @@ class DaggerheartRollRuntime:
             trait_name=trait_name, trait_value=trait_value,
             damage_roll_required=(flow == "attack" or damage_roll_required),
             target_id=target_id,
+            weapon_profile=deepcopy(weapon_profile) if weapon_profile else None,
             difficulty_visible=difficulty_visible,
             modifiers=deepcopy(modifiers or []),
             experiences=deepcopy(experiences or []),
@@ -519,53 +522,49 @@ class DaggerheartRollRuntime:
 
 
     def to_snapshot(self) -> dict:
-        """Serialize roll mechanics and event references, never current resource balances."""
-        results = deepcopy(self.results)
-        for result in results.values():
-            result["resource_after"] = {}
-            result["pre_roll_cost_event"] = {
-                "event_id": f"roll-cost:{result['roll_id']}",
-                "event_type": "roll_pre_costs_paid",
-                "status": "committed",
-            }
-        damage_results = deepcopy(self.damage_results)
+        """Serialize a bounded recent history while retaining unresolved drafts."""
+        def bounded(mapping: dict, limit: int = 12, keep=None) -> dict:
+            retained = {k: v for k, v in mapping.items() if keep is not None and keep(v)}
+            return {**retained, **dict(list(mapping.items())[-limit:])}
+
+        drafts = bounded({k: asdict(v) for k, v in self.drafts.items()},
+                         keep=lambda v: v.get("status") == "draft")
+        damage_drafts = bounded(self.damage_drafts, keep=lambda v: v.get("status") == "draft")
+        damage_results = bounded(self.damage_results,
+                                  keep=lambda v: v.get("application_status") == "pending")
+        adversary_drafts = bounded(self.adversary_attack_drafts,
+                                   keep=lambda v: v.get("status") == "draft")
+        applications = bounded(self.damage_applications, limit=24)
+        results = bounded(self.results)
         for result in damage_results.values():
-            application = result.get("application")
-            if application:
-                application.pop("before", None)
-                application.pop("after", None)
+            for app in [result.get("application"), *result.get("applications", {}).values()]:
+                if app:
+                    app.pop("before", None)
+                    app.pop("after", None)
         return {
-            "schema": "daggerheart-roll-runtime",
-            "schema_version": 1,
-            "drafts": {key: asdict(value) for key, value in self.drafts.items()},
-            "results": results,
-            "committed_event_refs": {
-                key: {"event_id": value.get("event_id"), "event_type": value.get("event_type")}
-                for key, value in self.events.items()
-            },
-            "cost_event_refs": {
-                key: {"event_id": value.get("event_id"), "event_type": value.get("event_type")}
-                for key, value in self.cost_events.items()
-            },
-            "damage_drafts": deepcopy(self.damage_drafts),
-            "damage_results": damage_results,
-            "adversary_attack_drafts": deepcopy(self.adversary_attack_drafts),
-            "adversary_attack_results": deepcopy(self.adversary_attack_results),
+            "schema": "daggerheart-roll-runtime", "schema_version": 1,
+            "drafts": drafts, "results": results,
+            "committed_event_refs": {k: {"event_id": v.get("event_id"), "event_type": v.get("event_type")}
+                                     for k, v in bounded(self.events).items()},
+            "cost_event_refs": {k: {"event_id": v.get("event_id"), "event_type": v.get("event_type")}
+                                for k, v in bounded(self.cost_events).items()},
+            "damage_drafts": damage_drafts, "damage_results": damage_results,
+            "adversary_attack_drafts": adversary_drafts,
+            "adversary_attack_results": bounded(self.adversary_attack_results),
             "adversary_attack_cost_refs": {
-                key: {"event_id": value.get("event_id"), "event_type": value.get("event_type")}
-                for key, value in self.adversary_attack_cost_events.items()
+                k: {"event_id": v.get("event_id"), "event_type": v.get("event_type")}
+                for k, v in bounded(self.adversary_attack_cost_events).items()
             },
             "damage_application_refs": {
-                key: {
-                    "event_id": value.get("event_id"),
-                    "event_type": value.get("event_type"),
-                    "damage_id": value.get("damage_id"),
-                    "target_id": value.get("target_id"),
-                    "hp_delta": value.get("hp_delta", 0),
-                    "armor_slots_marked_now": value.get("armor_slots_marked_now", 0),
-                    "status": value.get("status"),
-                }
-                for key, value in self.damage_applications.items()
+                k: {
+                    "event_id": v.get("event_id"), "event_type": v.get("event_type"),
+                    "damage_id": v.get("damage_id"), "target_id": v.get("target_id"),
+                    "hp_delta": v.get("hp_delta", 0),
+                    "armor_slots_marked_now": v.get("armor_slots_marked_now", 0),
+                    "status": v.get("status"),
+                    "death_move_required": v.get("death_move_required", False),
+                    "adversary_defeated": v.get("adversary_defeated", False),
+                } for k, v in applications.items()
             },
         }
 
@@ -608,9 +607,16 @@ class DaggerheartRollRuntime:
         for target in runtime.damage_targets.values():
             target.validate()
         runtime.damage_applications = deepcopy(snapshot.get("damage_application_refs", {}))
-        for damage_id, event in runtime.damage_applications.items():
+        for application_key, event in list(runtime.damage_applications.items()):
+            damage_id = event.get("damage_id") or application_key.split(":", 1)[0]
+            target_id = event.get("target_id")
+            if target_id and application_key == damage_id:
+                application_key = f"{damage_id}:{target_id}"
+                runtime.damage_applications.pop(damage_id, None)
+                runtime.damage_applications[application_key] = event
             result = runtime.damage_results.get(damage_id)
             if result is not None:
+                result.setdefault("applications", {})[target_id] = deepcopy(event)
                 result["application_status"] = "applied"
                 result["application"] = deepcopy(event)
         return runtime
@@ -916,13 +922,14 @@ class DaggerheartRollRuntime:
         armor_slots_to_mark: int = 0, direct_damage: bool = False,
     ) -> dict:
         """Apply resolved damage using resistance, immunity, thresholds and Armor Slots."""
-        if damage_id in self.damage_applications:
-            return deepcopy(self.damage_applications[damage_id])
+        application_key = f"{damage_id}:{target_id}"
+        if application_key in self.damage_applications:
+            return deepcopy(self.damage_applications[application_key])
         result = self.damage_results.get(damage_id)
         if result is None:
             raise KeyError("Damage must be rolled before application")
-        if result["application_status"] != "pending":
-            raise ValueError("Damage is not awaiting application")
+        if result.get("status") != "resolved":
+            raise ValueError("Damage must be resolved before application")
         target = self.damage_targets.get(target_id)
         if target is None:
             raise KeyError("Unknown damage target")
@@ -977,7 +984,7 @@ class DaggerheartRollRuntime:
             "armor_slots_marked": target.armor_slots_marked,
         }
         event = {
-            "event_id": f"damage-apply:{damage_id}",
+            "event_id": f"damage-apply:{damage_id}:{target_id}",
             "damage_id": damage_id,
             "target_id": target_id,
             "event_type": "damage_applied",
@@ -996,9 +1003,10 @@ class DaggerheartRollRuntime:
             "adversary_defeated": target.kind == "adversary" and target.hp_marked == target.hp_max,
             "status": "committed",
         }
+        result.setdefault("applications", {})[target_id] = deepcopy(event)
+        result["application"] = deepcopy(event)  # compatibility: latest application
         result["application_status"] = "applied"
-        result["application"] = deepcopy(event)
-        self.damage_applications[damage_id] = event
+        self.damage_applications[application_key] = event
         return deepcopy(event)
 
     def render_damage_payload(self, damage_id: str) -> dict:
@@ -1166,10 +1174,11 @@ class DaggerheartRollRuntime:
             raise KeyError("Unknown roll")
         raise ValueError("viewer must be player or gm")
 
-    def player_damage_payload(self, damage_id: str) -> dict:
+    def player_damage_payload(self, damage_id: str, target_id: str | None = None) -> dict:
         if damage_id in self.damage_results:
             result = self.damage_results[damage_id]
-            application = result.get("application")
+            target_id = target_id or result.get("target_id")
+            application = result.get("applications", {}).get(target_id) if target_id else result.get("application")
             return {
                 "kind": "damage_result",
                 "headline": "伤害结算",
@@ -1219,10 +1228,15 @@ class DaggerheartRollRuntime:
             "pending_notice": _player_pending_notice("confirm_damage_roll"),
         }
 
-    def host_damage_event_payload(self, damage_id: str, *, damage_fields: dict) -> dict:
-        application = self.damage_applications.get(damage_id)
+    def host_damage_event_payload(
+        self, damage_id: str, *, damage_fields: dict, target_id: str | None = None
+    ) -> dict:
+        result = self.damage_results.get(damage_id, {})
+        target_id = target_id or result.get("target_id")
+        application_key = f"{damage_id}:{target_id}" if target_id else damage_id
+        application = self.damage_applications.get(application_key)
         if application is None:
-            raise ValueError("Damage must be applied before building its host event")
+            raise ValueError("Damage must be applied to this target before building its host event")
         target_id = application["target_id"]
         target_map = damage_fields.get(target_id, {})
         hp_field = target_map.get("hp")
@@ -1239,7 +1253,11 @@ class DaggerheartRollRuntime:
             "event_id": application["event_id"],
             "event_type": application["event_type"],
             "resource_deltas": damage_deltas,
-            "player_reply_payload": deepcopy(self.player_damage_payload(damage_id)),
+            "trigger_signals": {
+                "death_move_required": bool(application.get("death_move_required")),
+                "adversary_defeated": bool(application.get("adversary_defeated")),
+            },
+            "player_reply_payload": deepcopy(self.player_damage_payload(damage_id, target_id)),
         }
 
     def host_event_payloads(
@@ -1313,10 +1331,12 @@ class DaggerheartRollRuntime:
             payloads.append(self.host_damage_event_payload(damage_id, damage_fields=damage_fields or {}))
         return payloads
 
-    def render_damage_payload(self, damage_id: str, *, viewer: str = "player") -> dict:
+    def render_damage_payload(
+        self, damage_id: str, *, viewer: str = "player", target_id: str | None = None
+    ) -> dict:
         if viewer == "player":
             return {"component": "DaggerheartDamageCard",
-                    "data": self.player_damage_payload(damage_id)}
+                    "data": self.player_damage_payload(damage_id, target_id)}
         if viewer == "gm":
             if damage_id in self.damage_results:
                 return {"component": "DaggerheartDamageCard",
