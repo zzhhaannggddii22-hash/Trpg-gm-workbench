@@ -8,10 +8,10 @@
 ## 1. 运行前提
 
 新战役 / 新对话首次进入行动前：
-1. 确认 Campaign Binding、Core Set / 扩展范围、中文术语版本和角色卡来源。
-2. 读取私人 Bridge 的 `state/campaign.json`，确认 `bound`、`revision` 和当前战役身份。
-3. 绑定角色、GM Fear、敌人 HP / Threshold、PC HP / Armor Slots。初次绑定由首个状态变更请求提交 `state`。
-4. 绑定成功后，`campaign.json` 是本 Bridge 所管理字段的当前权威快照；不得另从聊天旧记录重建 Hope / Fear / HP / Armor。
+1. 确认 Campaign Binding、Core Set / 扩展范围、中文版 1.3 术语基准和正式角色卡来源。
+2. 读取私人 Bridge 的 `state/campaign.json`，确认 `bound`、`revision`、`binding.campaign_id`、`ruleset_version` 与角色卡 `sheet_revision`。
+3. 首次绑定必须同时提交 `state` 与 `binding`：每个 Runtime 角色有且仅有一份正式卡片来源；每名 PC 必须有匹配的 PC damage target。绑定器拒绝在静态卡片快照中重复存放当前 Hope / Stress / HP / Armor Slots / Fear。
+4. 绑定成功后，私有 `campaign.json` 是唯一实时资源权威源。Hope / Stress 属于 `runtime_state.characters[id]`；HP / Armor Slots 属于 `runtime_state.damage_targets[id]`；GM Fear 属于 `runtime_state.gm.fear`。角色卡展示值必须由静态卡片快照与这些实时字段组合生成。
 5. 当前对话中缓存最新 revision 与待处理 roll / damage / attack IDs；普通行动不反复读取全仓。
 
 如果绑定缺失、revision 冲突、角色或目标身份不清、状态损坏，阻断依赖该状态的机制行动，先恢复或核对。不得用默认角色、旧聊天数值或推测补齐。
@@ -59,7 +59,7 @@
 - **Roll 不等于 Damage**：攻击失败不掷普通伤害；成功后沿用同一攻击结果，不重复攻击检定。
 - **Damage 不等于 Apply**：伤害骰完成后，先按规则处理 Resistance / Immunity、Threshold、Armor Slot 选择，再应用。
 - **Adversary 使用 d20**：不得套用 PC Duality Dice。Fear 仅在明确选择支付敌人 Experience 时扣除。
-- **资源边界**：Hope / Fear 变化来自 Runtime 结果；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。
+- **资源边界**：Hope / Fear 变化来自 Runtime 结果；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。Hope / Stress / HP / Armor Slots / Fear 均只从私有 Bridge Runtime State 读取和写入，不向第二份角色卡账本重复应用差分。
 - **目标状态**：当前 Bridge 将 PC / Adversary HP 标记与 PC Armor Slot 标记保存在 damage_targets 中；这些字段与角色卡 / 通用 Resource Ledger 的外部自动同步尚未实现。绑定战役时必须把此事实纳入状态所有权约定，不能同时从另一份表格读写相同字段。
 - **Host events**：Bridge 私有保存返回的 host_events 供审计 / 后续 Ledger 适配。保存 event envelope 不等于通用 Resource Ledger 已应用；未接通外部 Ledger 前，以 Bridge campaign state 为本桥接字段的权威状态。
 
@@ -82,12 +82,12 @@
 - 中断发生在提交前：查看 workflow 是否完成。未完成且无状态变化时，用同一 request_id 重试。
 - 中断发生在提交后：读取保存状态与 processed_requests，恢复已有结果，不重掷。
 - 已有结果等待玩家选择：继续该选择，不创建新 Roll。
-- 角色卡、装备、卡牌、Countdown 或其他系统状态尚未纳入当前 Bridge 时，继续使用既有权威来源；不得将其伪装成已自动同步。
+- 角色卡静态数据来自已绑定的 `static_sheet` 快照；实时资源必须来自 Bridge Runtime State。装备、卡牌、Countdown 或其他尚未纳入 Bridge 的系统状态继续使用其既有权威来源，不得将其伪装成已自动同步。
 
 ## 7. 当前能力边界
 
 已端到端验证：玩家 Attack → Damage → Adversary HP；Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP；状态跨多次 Actions 恢复；Fear / HP / Armor 变化持久化。
 
-仍未完成：原生 MCP / 低延迟工具调用、角色卡导入与双向同步、外部通用 Resource Ledger 自动应用与独立 read-back、全部卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接。
+已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。仍未完成：阿蔻洛斯正式卡片完整字段与 canonical 文件尚未定稿，故尚未进行真实角色绑定；原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
