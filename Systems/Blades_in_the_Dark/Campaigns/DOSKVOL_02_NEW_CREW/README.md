@@ -1,6 +1,6 @@
 # Campaign 02｜暗夜刀锋：灰栅事务所战役
 
-> **状态：PREPARATION / NOT_STARTED**  
+> **初始状态基线：** `PREPARATION / NOT_STARTED`（当前运行状态以 [CAMPAIGN_STATE.md](./CAMPAIGN_STATE.md) 的最新有效检查点为准）  
 > **Campaign ID：** `bitd_doskvol_02_new_crew`  
 > **城市：** Doskvol  
 > **模式：** 单人玩家 + 两名由 GM 扮演的 PC-level 核心伙伴；三名角色均使用完整 PC 级资源。  
