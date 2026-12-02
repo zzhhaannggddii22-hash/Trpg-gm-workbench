@@ -180,7 +180,9 @@
 已核对主题：
 - Group Action：指定一名 Leader；其他参与者各自进行适合情境的 Reaction Roll；Leader 的 Action Roll 每有一次成功协助 +1、每有一次失败协助 -1。
 - Tag Team Roll：每位玩家每场游戏一次，可花费 3 Hope 发起；双方分别进行 Action Roll，结算前选择其中一个结果应用于双方；Hope 结果让参与者各获得 1 Hope，Fear 结果让 GM 按参与者人数获得 Fear；成功攻击时双方分别掷伤害并合并为单一来源；Countdown 将其视为一次 Action Roll。
-- Domain Cards：Loadout 最多 5 张；休息开始、Downtime Moves 前可免费在 Loadout / Vault 间调换；其他时间从 Vault 调回 Loadout 需标记 Recall Cost 对应 Stress。
+- Domain Cards（来源：https://www.daggerheart.cn/SRD/core-resources/domains/）：Loadout 最多 5 张；Vault 中的卡牌不生效；休息开始、Downtime Moves 前可免费在 Loadout / Vault 间调换；其他时间从 Vault 调回 Loadout 需标记对应 Recall Cost 数量的 Stress；升级获得的新领域卡可免费加入 Loadout。种族、社群、子职业卡不占 Loadout 上限。
+- Domain Card 全部卡面与中文名称检索：https://www.daggerheart.cn/SRD/domain-cards/；卡牌本身按职业可用 Domain、等级、Recall Cost 与 Feature 文本核对。
+- Class / Subclass 具体特性与职业专属规则：https://www.daggerheart.cn/SRD/core-resources/classes/；职业能力、子职业特性与 Multiclass 不从英文 SRD 2.0 自动推定中文译名。
 - 装备：装备 Tier 不得高于角色 Tier；Active / Inventory Weapon 数量、武器 Burden、投掷武器回收、Consumable 数量上限与换装时点，按装备规则页面和对应装备卡面核对。
 - 金币使用把、袋、箱三个单位；10 把 = 1 袋，10 袋 = 1 箱；角色最多持有 1 箱，全部金币槽满后需先花费或存放才能继续获得。
 - 可选规则允许使用“枚”作为更细单位：10 枚 = 1 把。
