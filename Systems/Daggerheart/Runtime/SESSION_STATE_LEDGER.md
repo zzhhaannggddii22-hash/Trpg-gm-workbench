@@ -9,7 +9,7 @@
 - Campaign adaptation:
 
 ## PC Snapshot
-| PC | Level / Tier | HP | Stress | Hope / Hope Slots | Armor Slots | Conditions / Scars | Traits / Evasion / Proficiency |
+| PC | Level / Tier | HP | Stress / Vulnerable | Hope / available Hope Slots | Armor Slots | Death status / Scars | Traits / Evasion / Proficiency |
 |---|---|---|---|---|---|---|
 
 ## Loadout / Gear
@@ -32,6 +32,7 @@
 - Pools / tokens / Evolution:
 - Environment features:
 - Fear (0–12): current authoritative balance; on change, append a brief reason beside the update (e.g. 6→5, spend 1: adversary Fear Feature). No separate full Fear transaction ledger or routine balance audit.
+- Per PC: Hope maximum (6 minus permanently lost Hope Slots), Vulnerable (true while Stress is full), Death status (Alive / Awaiting Death Move / Unconscious / Dead), and Scar history.
 
 ## Adversary lifecycle (only when relevant)
 | Instance ID | Stat Block | Lifecycle state | HP marked | Stress marked | Conditions / Tokens | Scene Evolution used? | Scene feature uses | Position anchor | Last transition event |
@@ -61,14 +62,16 @@
 - Damage Threshold increase applied:
 - New Domain Card / Vault / Loadout update:
 - Death Move choice / outcome (if any):
-- Scars / Hope Slots permanently crossed out:
+- Death status / wake condition (if unconscious):
+- Scars / Hope Slots permanently crossed out / current Hope maximum:
 
 ## Transaction log (only meaningful state changes)
 | Event / Rule ID | Roll or trigger | Before | Delta | After | Committed? |
 |---|---|---|---|---|---|
 
 ## Rest / refresh
-- Consecutive Short Rests since last Long Rest (0–3):
+- Consecutive completed Short Rests since last completed Long Rest (0–3; interrupted Long Rest preserves the count per current table binding):
+- Last Rest type / interrupted state:
 - Current rest type / interrupted? (Short / Long / no; yes / no):
 - Downtime moves used per PC (max 2 each):
 - PC rest benefits actually granted (for interrupted-rest resolution):
