@@ -2,7 +2,7 @@
 
 > 适用规则集：Daggerheart Core Set  
 > 规则参考：Official Daggerheart SRD 2.0（2026-08-25），并以本目录 Rule_Reference / Errata Crosscheck 为本地裁定基准  
-> 状态：IMPLEMENTATION SPEC / NOT LIVE-VALIDATED  
+> 状态：ROLL ADAPTER IMPLEMENTED / UI NOT INTEGRATED / NOT LIVE-VALIDATED  
 > 目的：把高频投掷转化为可复用、可暂停、可审计的运行流程；不改变规则，也不把参考执行器误称为生产 Runtime。
 
 ## 0. 版本边界与术语
@@ -272,7 +272,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 | DH-ROLL-024 | Spellcast 造成伤害 | 同时遵循 Attack 与 Damage 流程 |
 | DH-ROLL-025 | 任何 Roll Card 重绘 / 恢复 | 已掷骰不重掷，已提交资源不重复变化 |
 
-## 9. 第一阶段交付边界
+## 9. 当前实现状态\n\n已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction 的投掷入口、骰面注入与生成、修正、优势/劣势、Help、结果分类、资源提交、结果缓存、重复提交保护及 UI-ready JSON envelope。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 27 项通过；参考执行器独立回归仍为 109 项。\n\n当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。Experience 的 Hope 支付与完整时机、卡牌专属修正、Group Action / Tag Team、伤害骰细节、GM 后果与 Countdown 的事务衔接仍待后续实现。\n\n## 10. 第一阶段交付边界
 
 第一阶段只验收：
 - Roll Draft / Roll Resolver / Result Card 的数据契约；
@@ -290,7 +290,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 - 所有战斗、休息、升级与死亡流程 UI；
 - 实际桌面 / 玩家短场景验收。
 
-## 10. 已知风险与需继续核验
+## 11. 已知风险与需继续核验
 
 - 本规范以 SRD 2.0 和现有项目规则摘要为基准；完整 Core Rulebook 的未公开内容仍需合法来源逐项补齐。
 - Advantage / Disadvantage、Help、Experience 与特定能力可能存在文本限定；实现时必须保留来源和规则 ID，不能只依赖通用加值逻辑。
@@ -298,7 +298,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 - 角色状态、装备阈值、领域卡使用次数、临时效果和场景 Countdown 需要与本 Roll 的事务边界明确关联。
 - 当前系统保持 candidate；规范完成不代表实际跑团验收通过。
 
-## 11. 官方与项目内核验入口
+## 12. 官方与项目内核验入口
 
 - Official SRD 2.0: https://www.daggerheart.com/srd/
 - Official Downloads / Core Errata: https://www.daggerheart.com/downloads/
@@ -306,4 +306,4 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 - GM 运行专题：../GM_RUNTIME_FIELD_GUIDE.md
 - 规则疑点登记：../Rule_Reference/RULE_ISSUES.md
 - 勘误交叉核验：../Rule_Reference/ERRATA_CROSSCHECK.md
-- 参考执行器（仅测试 Oracle）：../Testing/daggerheart_reference_engine.py
+- 参考执行器（仅测试 Oracle）：../Testing/daggerheart_reference_engine.py\n- Roll Adapter：./roll_runtime.py\n- Roll Adapter 自动化测试：../../../tests/test_daggerheart_roll_runtime.py
