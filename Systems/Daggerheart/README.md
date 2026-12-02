@@ -16,7 +16,7 @@
 - **混合章节隔离。** SRD 2.0 的 Character Creation、Classes、Domains 章节列出 Core 与扩展选项，整段单独存档；默认 Core 数据库不加载它们。
 - **可选战役程序隔离。** Supplemental Campaign Mechanics 单独保存，不默认纳入常规流程。
 - 条目来源无法区分时标记 `VERSION_UNRESOLVED`，不擅自进入默认运行。
-- SRD 2.0 对基础规则的措辞修订可以采用，但要记录与 Core Set 印刷文本、官方勘误之间的差异。
+- SRD 2.0 对基础规则的措辞修订不得自动覆盖中文版 1.3；先确认版本适用性与差异，再记录是否采纳。
 
 ## 权威来源与中文资料
 
