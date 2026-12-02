@@ -1,18 +1,49 @@
-# Daggerheart｜本地优先检索协议\n\n> 运行基准：用户指定的中文版 1.3；默认 Core Set，Hope & Fear 扩展关闭。\n> 先读根目录 VERSION_BINDING.md。
+# Daggerheart｜本地优先检索协议
 
-## 适用版本与裁定权威
-当前 Campaign Binding 先确定准确版本、获准桌规、规则原文及适用勘误。中文版 1.3 是用户指定的运行基准；本地 SRD 2.0 摘要与结构化数据仅为辅助参考。当前档案尚未找到可确认的中文版 1.3 完整规则原件，因此不得把 SRD 2.0 的差异当作中文版 1.3 的已核结论。规则冲突写入 [规则疑点](./RULE_ISSUES.md)，影响行动成本、聚焦时机、行动次数、伤害或生死的缺口须先核对，不得猜测。
+> 运行基准：用户指定的《匕首之心》中文版 1.3；默认 Core Set，Hope & Fear 扩展关闭。
+> 首先读取根目录 VERSION_BINDING.md。
 
-## 日常检索\n1. 先读根目录 [VERSION_BINDING.md](../VERSION_BINDING.md) 与当前 Campaign 的 SYSTEM_BINDING.md。\n2. 按 Rule ID 查 CORE_RULE_INDEX.md 和 CORE_RULES_RUNTIME.md。\n3. Spotlight / GM Turn / Adversary Feature 查根目录 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md；规则细节回到对应 Rule ID 与中文版 1.3。\n4. 再查 LOOKUP_TABLES.md、Markdown Index 与 Reference_Data/Core_Set/ JSON。\n5. Hope & Fear 默认不加载；Mixed_Version 与 Optional_Procedures 不得自动载入。
-- 行动掷骰、Hope/Fear、伤害、休整、死亡、倒计时：查 CORE_RULES_RUNTIME.md 与 LOOKUP_TABLES.md。
-- 创建角色：查 CHARACTER_OPTIONS_INDEX.md 与 Core Set classes/subclasses/domains/ancestries/communities。
-- 武器、护甲、物品：查 GEAR_INDEX.md 与 Core Set 对应 JSON。
-- 敌人、环境：查对应索引后读取完整 Stat Block。
-- Hope & Fear 默认不加载。只有 Campaign 明确启用时才读取扩展目录。
-- Mixed_Version 与 Optional_Procedures 不得自动载入。
+## 1. 版本与裁定权威
 
-## 联网条件\n仅在本地缺项、官方勘误/版本变化、数据疑似错误、SRD 未覆盖、中文 1.3 来源冲突或用户要求新资料时定向回查。回查后记录来源、版本、许可和影响，再更新本地索引。常规规则不重复搜索。
-仅在本地缺项、官方勘误/版本变化、数据疑似错误、SRD 未覆盖或用户要求新资料时回查。回查后记录来源、版本、许可和影响，再更新本地索引。
+中文版 1.3 是用户指定的实际运行基准。公开 Workbench 当前保存的规则摘要与结构化数据主要来自官方 SRD 2.0 的 Core 子集；它们是本地辅助资料，不代表已逐条通过中文版 1.3 核验。
 
-## 版权边界
-SRD 2.0 Public Game Content 可在 DPCGL 条件下本地整理；商业规则书非 SRD 正文、Campaign Frame 全文、地图、艺术与付费工具不得因放入私人仓库就视为可自由复制。用户提供合法材料时，可按其授权范围建立私人检索摘要或索引。
+当前私人档案已登记中文 SRD 入口，但尚未找到可确认的中文版 1.3 完整规则原件。因此：
+- 不把 SRD 2.0 的差异自动视为中文版 1.3 的规则；
+- 不以英文术语覆盖中文版 1.3 已确认的译名；
+- 对行动成本、Spotlight 时机、敌人行动次数、特性效果、伤害或生死有影响的版本缺口，标记 DISPUTED / VERSION_UNRESOLVED；
+- 不为填补缺口自行猜测或引入其他 TRPG 的相似机制。
+
+## 2. 日常检索顺序
+
+1. 读取根目录 VERSION_BINDING.md 与当前 Campaign 的 SYSTEM_BINDING.md。
+2. 按 Rule ID 查 CORE_RULE_INDEX.md。
+3. 阅读 CORE_RULES_RUNTIME.md 对应规则步骤，并留意其 SRD 2.0 来源警示。
+4. Spotlight / GM Turn / Adversary Feature 查根目录 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md。
+5. 数值和完整条目查 LOOKUP_TABLES.md、Markdown Index 与 Reference_Data/Core_Set/ JSON。
+6. 需要确认具体中文译名或卡牌文本时，优先查已绑定的中文版 1.3 原文材料；若材料尚未归档，明确报告缺口，不假装已经核对。
+7. Hope & Fear 扩展默认不加载；Mixed_Version 与 Optional_Procedures 不得自动载入。
+
+## 3. 各类问题的本地入口
+
+- Action Roll、Hope/Fear、GM Move、Spotlight：CORE_RULES_RUNTIME.md、GM_RUNTIME_FIELD_GUIDE.md、GM_SPOTLIGHT_ADVERSARY_RUNTIME.md。
+- Adversary / Environment：ADVERSARY_INDEX.md、ENVIRONMENT_INDEX.md 与对应 JSON；实际特性以绑定版本的卡面为准。
+- 伤害、Armor、Reaction、Range、Conditions：CORE_RULES_RUNTIME.md 对应 Rule ID。
+- Domain Cards、武器、护甲、物品：对应 Markdown Index 与 Core_Set JSON。
+- 休息、Countdown、Death、成长：CORE_RULES_RUNTIME.md 与专门运行文件。
+- 版本差异和未解决边界：VERSION_BINDING.md、SOURCE_REGISTER.md、RULE_ISSUES.md。
+
+## 4. 什么时候联网
+
+仅在以下情况定向回查：
+- 本地 Rule ID 未覆盖；
+- 用户指定版本与本地资料出现差异；
+- 官方勘误或版本变化可能改变结论；
+- 数据疑似抽取错误；
+- 特定卡牌、敌人、环境的触发条件、成本或例外无法确认；
+- 用户明确要求寻找新资料或最新更新。
+
+常规主持不重复搜索网页。已核验结论写回本地资料，之后优先复用。单纯因为后果严重，不自动重复联网；先检查本地规则是否覆盖输入、结算顺序和例外。
+
+## 5. 版权与来源边界
+
+SRD 2.0 Public Game Content 可按 DPCGL 条件整理；商业规则书非 SRD 正文、Campaign Frame 全文、地图、艺术与付费工具不得因放入私人仓库就视为可自由复制。用户提供合法材料时，可按其授权范围建立私人检索摘要、页码索引与 Rule ID 映射。
