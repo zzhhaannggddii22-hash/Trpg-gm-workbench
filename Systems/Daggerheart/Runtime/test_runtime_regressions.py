@@ -171,7 +171,36 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(runtime.characters["hero"].death_status, "alive")
         self.assertEqual(runtime.gm.fear, 0)
         self.assertTrue(event["gm_consequence_required"])
+        self.assertTrue(event["gm_fear_resolution_required"])
+        self.assertTrue(event["consecutive_short_rest_resolution_required"])
         self.assertFalse(event["long_term_countdown_choice_required"])
+        with self.assertRaisesRegex(ValueError, "counter ruling"):
+            runtime.resolve_rest(
+                rest_type="short", moves=[], tiers={"hero": 1, "ally": 1},
+                pc_count=2, gm_fear_die=1,
+            )
+        ruling = runtime.resolve_interrupted_long_rest_counter("preserve")
+        self.assertEqual(ruling["rule_issue"], "DH-I-019")
+        self.assertFalse(runtime.rest_state["counter_resolution_pending"])
+
+    def test_interrupted_long_rest_counter_can_be_ruled_as_short_or_long(self):
+        count_as_short = self.make_runtime()
+        count_as_short.rest_state["consecutive_short_rests"] = 1
+        count_as_short.resolve_rest(
+            rest_type="long", interrupted=True, moves=[],
+            tiers={"hero": 1}, pc_count=1,
+        )
+        count_as_short.resolve_interrupted_long_rest_counter("count_as_short")
+        self.assertEqual(count_as_short.rest_state["consecutive_short_rests"], 2)
+
+        reset_as_long = self.make_runtime()
+        reset_as_long.rest_state["consecutive_short_rests"] = 2
+        reset_as_long.resolve_rest(
+            rest_type="long", interrupted=True, moves=[],
+            tiers={"hero": 1}, pc_count=1,
+        )
+        reset_as_long.resolve_interrupted_long_rest_counter("reset_as_long")
+        self.assertEqual(reset_as_long.rest_state["consecutive_short_rests"], 0)
 
     def test_three_completed_short_rests_require_long_rest(self):
         runtime = self.make_runtime()
