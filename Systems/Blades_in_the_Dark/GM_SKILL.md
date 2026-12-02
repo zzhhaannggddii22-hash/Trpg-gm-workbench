@@ -1,7 +1,7 @@
 # Blades in the Dark｜GM Skill
 
 > system_id: blades_in_the_dark  
-> 状态：DRAFT / 待候选验证  
+> 状态：ACTIVE / 当前有效主持规范  
 > 本文件定义 AI GM 如何主持本系统。规则数值以锁定版本的 Rule Reference 与来源原文为准；本文件不代替规则书。
 
 ## 1. GM 的工作是什么
