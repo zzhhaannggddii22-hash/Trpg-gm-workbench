@@ -183,6 +183,15 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(ruling["rule_issue"], "DH-I-019")
         self.assertFalse(runtime.rest_state["counter_resolution_pending"])
 
+    def test_interrupted_long_rest_requires_short_rest_move_choices(self):
+        runtime = self.make_runtime(pc_count=2)
+        with self.assertRaisesRegex(ValueError, "Unsupported Short Rest move"):
+            runtime.resolve_rest(
+                rest_type="long", interrupted=True,
+                moves=[{"character_id": "ally", "move": "tend_to_all_wounds", "target_id": "hero"}],
+                tiers={"hero": 1, "ally": 1}, pc_count=2,
+            )
+
     def test_interrupted_long_rest_counter_can_be_ruled_as_short_or_long(self):
         count_as_short = self.make_runtime()
         count_as_short.rest_state["consecutive_short_rests"] = 1
