@@ -12,9 +12,10 @@ This document binds the Daggerheart-specific roll resolver to the repository's e
 
 Supported operations in v1:
 - `healthcheck` — report the CLI contract and supported operations;
-- `prepare_roll` — create a pending roll draft and return a player-safe card;
-- `confirm_roll` — execute the pending roll, commit its outcome, and return the player-safe result plus private host state/events;
-- `cancel_roll` — cancel an unconfirmed draft without spending resources.
+- `prepare_roll` / `confirm_roll` / `cancel_roll` — player Action, Attack, Spellcast and Reaction roll lifecycle;
+- `prepare_damage` / `roll_damage` / `apply_damage` — player damage lifecycle, including thresholds, Armor Slots and host-ledger mapping;
+- `prepare_adversary_attack` / `roll_adversary_attack` — adversary d20 attack lifecycle;
+- `prepare_adversary_damage` — prepare damage for a successful adversary attack.
 
 Request envelope:
 - `schema`: `daggerheart-chat-runtime-request`;
