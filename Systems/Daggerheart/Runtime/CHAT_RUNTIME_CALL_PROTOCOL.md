@@ -145,7 +145,7 @@
 
 已端到端验证：玩家 Attack → Damage → Adversary HP；Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP；状态跨多次 Actions 恢复；Fear / HP / Armor 变化持久化。
 
-已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。现已具备 `bind_campaign`、`close_campaign`、只读 `read_status` 的完整战役生命周期入口；关闭时先归档完整状态，归档不可覆盖，revision 跨战役保持单调递增。阿蔻洛斯正式人物卡已在私人角色库建立并完成 v1.5 完整性修订，但尚未绑定到正式 Runtime。正式绑定仍须在 Preflight 中核对唯一 canonical source、sheet_id / sheet_revision、完整静态快照和初始资源。原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
+已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。现已具备 `bind_campaign`、`close_campaign`、只读 `read_status` 的完整战役生命周期入口；关闭时先归档完整状态，归档不可覆盖，revision 跨战役保持单调递增。藏法完整人物主卡位于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；《未竟之旅》战役副本位于 Campaigns/Daggerheart_The_Unfinished_Journey/PC_CANGFA.md，当前 manifest 仍引用战役副本。现有活动绑定的 sheet_revision 指向旧版副本，Runtime static_sheet 缺少人类种族特性与高城之民社群特性，且 runtime_state.characters.cangfa.stress_max=6，与人类「精力充沛」后的正式压力上限 7 不符。角色卡文件已更新不代表绑定快照已迁移；完成经验证的静态快照迁移与 Stress 上限校准前，暂停依赖压力上限的正式机制结算，不得直接手改 campaign.json 或以静态卡覆盖动态资源。原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
 
