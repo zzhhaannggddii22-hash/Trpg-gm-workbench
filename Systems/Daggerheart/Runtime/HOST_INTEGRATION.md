@@ -69,8 +69,8 @@ The host remains responsible for `event_revision_id`, `batch_id`, `base_revision
 
 - Hope, Fear and Stress balances are owned by the existing Resource Ledger / active Runtime State.
 - `to_snapshot()` stores roll drafts, resolved dice, idempotency events, damage rolls and damage application records. It deliberately omits character and GM resource balances.
-- `from_snapshot(..., characters=..., gm=...)` requires the host to inject authoritative current balances.
-- DamageTargetState stores current HP and Armor Slot state for the in-memory adapter; when persisted, those fields must be reconciled with the campaign's authoritative Runtime State / character data.
+- `from_snapshot(..., characters=..., gm=..., damage_targets=...)` requires the host to inject authoritative current balances and current target HP / Armor Slot state.
+- DamageTargetState stores current HP and Armor Slot state only in the working adapter. These fields are never written into the roll snapshot; the host must hydrate them from authoritative Campaign Runtime State / character data.
 - A duplicate event is a verify/read operation. The host must not apply the same `event_id` twice.
 - If host persistence fails or read-back disagrees, keep the batch INCOMPLETE / DISPUTED according to the generic Runtime protocol. Do not continue as though the player-facing state is committed.
 
