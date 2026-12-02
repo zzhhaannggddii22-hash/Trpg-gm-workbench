@@ -57,7 +57,7 @@ events = runtime.host_event_payloads(
 )
 ```
 
-The adapter emits an ordered list. Each item contains:
+The adapter emits an ordered list. It works on deep copies of all injected state, so the host's authoritative objects are not mutated before ledger application. Each item contains:
 - `event_id`: stable event identity from the Daggerheart adapter;
 - `event_type`: pre-roll cost, roll resolution or damage application;
 - `resource_deltas`: canonical field-path deltas for the host ledger;
@@ -69,7 +69,7 @@ The host remains responsible for `event_revision_id`, `batch_id`, `base_revision
 
 - Hope, Fear and Stress balances are owned by the existing Resource Ledger / active Runtime State.
 - `to_snapshot()` stores roll drafts, resolved dice, idempotency events, damage rolls and damage application records. It deliberately omits character and GM resource balances.
-- `from_snapshot(..., characters=..., gm=..., damage_targets=...)` requires the host to inject authoritative current balances and current target HP / Armor Slot state.
+- `from_snapshot(..., characters=..., gm=..., damage_targets=...)` requires the host to inject authoritative current balances and current target HP / Armor Slot state. These are copied into a working state and are not mutated in the host.
 - DamageTargetState stores current HP and Armor Slot state only in the working adapter. These fields are never written into the roll snapshot; the host must hydrate them from authoritative Campaign Runtime State / character data.
 - A duplicate event is a verify/read operation. The host must not apply the same `event_id` twice.
 - If host persistence fails or read-back disagrees, keep the batch INCOMPLETE / DISPUTED according to the generic Runtime protocol. Do not continue as though the player-facing state is committed.
