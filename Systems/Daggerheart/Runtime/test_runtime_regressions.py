@@ -159,6 +159,16 @@ class RestResolutionTests(unittest.TestCase):
         self.assertFalse(event["domain_card_loadout_vault_swap_allowed"])
         self.assertFalse(event["domain_card_usage_refresh_required"])
 
+    def test_completed_long_rest_wakes_unconscious_pcs_and_emits_wake_event(self):
+        runtime = self.make_runtime(hp_marked=6, death_status="unconscious")
+        event = runtime.resolve_rest(
+            rest_type="long", moves=[], tiers={"hero": 1},
+            pc_count=1, gm_fear_die=1,
+        )
+        self.assertEqual(runtime.characters["hero"].death_status, "alive")
+        self.assertEqual(event["wake_events"][0]["event_type"], "death_move_wake")
+        self.assertEqual(event["wake_events"][0]["source"], "long_rest")
+
     def test_interrupted_long_rest_grants_short_rest_benefit_only(self):
         runtime = self.make_runtime(hp_marked=6, pc_count=2, death_status="unconscious")
         event = runtime.resolve_rest(
@@ -473,6 +483,7 @@ class CliIntegrationTests(unittest.TestCase):
         self.assertEqual(response["state"]["gm"]["fear"], 1)
         self.assertEqual(response["runtime_snapshot"]["rest_state"]["consecutive_short_rests"], 1)
         self.assertEqual(response["host_events"][0]["event_type"], "rest_resolved")
+        self.assertEqual(response["host_events"][1]["event_type"], "rest_fear_gained")
 
     def test_mark_stress_cli_persists_vulnerable_and_overflow_hp(self):
         runtime = DaggerheartRollRuntime(
