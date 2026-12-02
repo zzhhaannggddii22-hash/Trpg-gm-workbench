@@ -14,7 +14,7 @@
 ## Verified
 
 The private GitHub Actions validation run completed successfully:
-- Bridge validation and bound-sheet regression tests: passed.
+- Bridge validation, bound-sheet resolution, production dice-injection rejection, weapon selection, and derived combat migration tests: passed.
 - Runtime regression tests for multi-target damage, target-scoped idempotency across snapshot restore, selected weapon profile persistence, bounded snapshots, and cost/outcome event emission: passed.
 
 The live request workflow also completed successfully after removal of the test step. These checks validate the committed code paths; they do not constitute a full campaign playthrough.
@@ -32,6 +32,5 @@ These need separate, rule-accurate interfaces. They should be added only when th
 
 ## Open audit items
 
-- Multi-target adversary attack semantics still need confirmation against the Chinese 1.3 rules before implementation. Multi-target damage application is now supported, but this does not imply that one adversary attack roll automatically hits every target.
 - Multi-target adversary attack semantics still need confirmation against the Chinese 1.3 rules before implementation. Multi-target damage application is now supported, but this does not imply that one adversary attack roll automatically hits every target.
 - The snapshot history window is intentionally bounded. Long-term campaign history belongs in the campaign archive, not in every live Runtime request.
