@@ -245,6 +245,79 @@ def _json_bytes(value: dict) -> bytes:
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
+PRODUCTION_OPERATIONS = {"prepare_roll", "quick_roll", "confirm_roll", "cancel_roll"}
+
+
+def _resolve_roll_input(campaign: dict, operation: str, raw_input: dict) -> dict:
+    """Resolve PC mechanical values from the bound sheet; never trust caller-supplied duplicates."""
+    args = dict(raw_input)
+    if operation in {"confirm_roll", "cancel_roll"}:
+        if set(args) != {"roll_id"}:
+            raise RuntimeError(f"{operation} accepts only roll_id")
+        return args
+
+    actor_id = args.get("actor_id")
+    bindings = campaign["binding"]["character_bindings"]
+    binding = bindings.get(actor_id)
+    if not binding:
+        raise RuntimeError("actor_id is not a bound player character")
+    static = binding.get("static_sheet", {})
+    traits = static.get("traits", {})
+    flow = args.get("flow", "action")
+    if flow not in {"action", "attack", "spellcast", "reaction"}:
+        raise RuntimeError("Unsupported roll flow")
+    if "trait_value" in args or "weapon_profile" in args:
+        raise RuntimeError("trait_value and weapon_profile are resolved from the bound character sheet")
+
+    if flow == "attack":
+        weapon = static.get("primary_weapon")
+        if not isinstance(weapon, dict):
+            raise RuntimeError("Bound primary weapon profile is missing")
+        trait_name = weapon.get("attack_trait")
+        if args.get("trait_name") not in (None, trait_name):
+            raise RuntimeError("Attack trait must match the bound primary weapon")
+        args["trait_name"] = trait_name
+        args["weapon_profile"] = dict(weapon)
+        if not args.get("target_id"):
+            raise RuntimeError("Attack requires a scene target_id")
+    elif flow == "spellcast":
+        trait_name = static.get("spellcast_trait")
+        if not trait_name:
+            raise RuntimeError("Bound spellcast trait is missing")
+        if args.get("trait_name") not in (None, trait_name):
+            raise RuntimeError("Spellcast trait must match the bound character sheet")
+        args["trait_name"] = trait_name
+    else:
+        trait_name = args.get("trait_name")
+        if trait_name not in traits:
+            raise RuntimeError("Action / Reaction requires a valid bound trait_name")
+
+    args["trait_value"] = traits.get(args["trait_name"])
+    if not isinstance(args["trait_value"], int):
+        raise RuntimeError("Bound trait value is missing or invalid")
+    if not isinstance(args.get("difficulty"), int) or not isinstance(args.get("description"), str):
+        raise RuntimeError("difficulty and description are required")
+
+    selected = args.get("experiences", [])
+    if not isinstance(selected, list):
+        raise RuntimeError("experiences must be a list of selected Experience names")
+    bound_experiences = {item["name"]: item["value"] for item in static.get("experiences", [])}
+    resolved = []
+    for item in selected:
+        name = item if isinstance(item, str) else item.get("name") if isinstance(item, dict) and set(item) == {"name"} else None
+        if not name or name not in bound_experiences:
+            raise RuntimeError("Experience selection must match a name on the bound character sheet")
+        resolved.append({"name": name, "value": bound_experiences[name]})
+    args["experiences"] = resolved
+
+    helpers = args.get("help_character_ids", [])
+    if not isinstance(helpers, list) or any(helper not in bindings for helper in helpers):
+        raise RuntimeError("Help may reference only bound player characters")
+    if operation == "quick_roll" and (resolved or helpers):
+        raise RuntimeError("quick_roll cannot spend Hope; use prepare_roll and confirm_roll")
+    return args
+
+
 def _process_pending() -> dict:
     base_sha = _main_head()
     tree_sha = _commit_tree_sha(base_sha)
@@ -318,15 +391,16 @@ def _process_pending() -> dict:
 
     info = _load_runtime(base_sha)
     cli = info["cli"]
-    if operation not in cli.SUPPORTED_OPERATIONS or operation == "healthcheck":
-        raise RuntimeError(f"Unsupported production operation: {operation}")
+    if operation not in cli.SUPPORTED_OPERATIONS or operation not in PRODUCTION_OPERATIONS:
+        raise RuntimeError(f"Operation is not enabled in this bridge release: {operation}")
 
+    resolved_input = _resolve_roll_input(campaign, operation, queued.get("input", {}))
     runtime_request = {
         "schema": queued["schema"],
         "schema_version": queued["schema_version"],
         "request_id": request_id,
         "operation": operation,
-        "input": queued.get("input", {}),
+        "input": resolved_input,
         "state": campaign["runtime_state"],
     }
     runtime_response = cli.process_request(runtime_request)
