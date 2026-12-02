@@ -158,8 +158,9 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.draft(rt, help_character_ids=["ally-a", "ally-b"])
         result = rt.roll("roll-1", dice={"hope": 5, "fear": 2, "help": [2, 6]})
         self.assertEqual(result["total"], 15)
-        event = rt.commit("roll-1")
-        self.assertEqual(event["delta"]["helpers"], {"ally-a": -1, "ally-b": -1})
+        self.assertEqual(result["resource_delta"]["helpers"], {"ally-a": -1, "ally-b": -1})
+        self.assertEqual((rt.characters["ally-a"].hope, rt.characters["ally-b"].hope), (1, 0))
+        rt.commit("roll-1")
         self.assertEqual((rt.characters["ally-a"].hope, rt.characters["ally-b"].hope), (1, 0))
 
     def test_19_cancelled_draft_has_no_state_side_effects(self):
@@ -190,7 +191,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt = self.make_runtime()
         self.draft(rt, flow="attack")
         result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
-        self.assertEqual(result["next_step"], "damage_or_effect_resolution")
+        self.assertEqual(result["next_step"], "damage_roll")
 
     def test_23_attack_failure_does_not_route_to_damage_step(self):
         rt = self.make_runtime()
@@ -228,6 +229,50 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
             rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
         self.assertEqual(rt.characters["pc"].hope, 2)
         self.assertEqual(rt.gm.fear, 0)
+
+    def test_29_help_dice_stack_with_actor_disadvantage(self):
+        rt = self.make_runtime(helpers={"ally": 2})
+        self.draft(rt, disadvantage_sources=["bad footing"], help_character_ids=["ally"])
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "advantage": 5, "help": [4]})
+        self.assertEqual(result["total"], 11)
+        self.assertEqual(result["dice"]["selected_bonus_die"], 4)
+        self.assertEqual(result["dice"]["disadvantage_penalty"], 5)
+
+    def test_30_help_dice_compete_with_actor_advantage(self):
+        rt = self.make_runtime(helpers={"ally": 2})
+        self.draft(rt, advantage_sources=["high ground"], help_character_ids=["ally"])
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "advantage": 2, "help": [6]})
+        self.assertEqual(result["total"], 18)
+        self.assertEqual(result["dice"]["selected_bonus_die"], 6)
+        self.assertEqual(result["dice"]["selected_bonus_source"], "help")
+
+    def test_31_experience_is_added_and_paid_before_result(self):
+        rt = self.make_runtime(hope=2)
+        self.draft(rt, experiences=[{"name": "街头老练", "value": 2}])
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        self.assertEqual(result["total"], 14)
+        self.assertEqual(rt.characters["pc"].hope, 1)
+        self.assertEqual(result["resource_delta"]["hope"], -1)
+        self.assertEqual(result["pre_roll_cost_event"]["event_type"], "roll_pre_costs_paid")
+        rt.commit("roll-1")
+        self.assertEqual(rt.characters["pc"].hope, 2)
+
+    def test_32_experience_cannot_be_used_without_hope(self):
+        rt = self.make_runtime(hope=0)
+        with self.assertRaises(ValueError):
+            self.draft(rt, experiences=[{"name": "街头老练", "value": 2}])
+
+    def test_33_spellcast_without_damage_routes_to_effect_resolution(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="spellcast")
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        self.assertEqual(result["next_step"], "spell_effect_resolution")
+
+    def test_34_spellcast_with_damage_routes_to_damage_roll(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="spellcast", damage_roll_required=True)
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        self.assertEqual(result["next_step"], "damage_roll")
 
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
