@@ -188,7 +188,17 @@
 - 可选规则允许使用“枚”作为更细单位：10 枚 = 1 把。
 - Gold / Gear / Loot 的重要性与价格可按战役基调调整；GM 可选择不追踪金币，改用符合地点和设定的简短购买清单。
 
-## 10. 引用与维护方式
+## 10. Countdown Feature 卡面审计
+
+来源：
+- 环境数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/environment-data/
+- 敌人数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
+
+已逐项核验并记录的代表性卡面包括：环境侧的 Impending Collapse、The Summoning、Twists and Turns、On My Signal、Bodyguards、I Must Not Fail!、Open Water、Pirates!、Creepy Doll Collection、Endless Sands、Siege Weapons、Choking Ash、Razor-Sharp Terrain、The Dragon Wakes、Treasure Hoard、Don’t Make Waves、Imperial Decree；敌人侧的 Stolen Armor、Masterwork Armor、Diamond Hide、Circle of Defilement、Colossus Crafter、Forsaken、Time Looper、Apocalyptic Thrashing。
+
+完整启动 / 推进 / 归零 / 取消 / 重掷 / 跨倒计时效果表见 [FEATURE_COUNTDOWN_AUDIT.md](./FEATURE_COUNTDOWN_AUDIT.md)。本轮属于代表性卡面核验，不代表全体 Feature 穷尽审计。卡面未列专属推进触发器时，回退到对应 Countdown 类型的通用规则；不得把缺省触发器误记为“永不推进”。
+
+## 11. 引用与维护方式
 
 - 本地文档引用本索引中的具体 URL，不复制整章原文。
 - Spotlight Feature 的具体费用分类与代表性卡面处理见 SPOTLIGHT_FEATURE_AUDIT.md。
