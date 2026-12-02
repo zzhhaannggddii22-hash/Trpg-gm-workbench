@@ -219,6 +219,8 @@ class DaggerheartRollRuntime:
             raise ValueError("Unsupported roll flow")
         if actor_id not in self.characters:
             raise ValueError("Unknown acting character")
+        if self.characters[actor_id].death_status != "alive":
+            raise ValueError("A character who is defeated, unconscious, or dead cannot take an ordinary action")
         if difficulty < 0:
             raise ValueError("Difficulty cannot be negative")
         if not trait_name:
@@ -990,6 +992,8 @@ class DaggerheartRollRuntime:
             move_name = raw.get("move")
             if actor_id not in self.characters:
                 raise ValueError(f"Unknown downtime move character: {actor_id}")
+            if self.characters[actor_id].death_status != "alive":
+                raise ValueError(f"Unconscious or dead character cannot take a Downtime Move: {actor_id}")
             valid_moves = {"tend_to_wounds", "clear_stress", "repair_armor", "prepare",
                            "tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "work_on_project"}
             if move_name not in valid_moves:
@@ -1010,6 +1014,8 @@ class DaggerheartRollRuntime:
                 for participant in participants:
                     if participant not in self.characters or participant not in tiers:
                         raise ValueError(f"Unknown Prepare participant: {participant}")
+                    if self.characters[participant].death_status != "alive":
+                        raise ValueError(f"Unconscious or dead character cannot join Prepare: {participant}")
                     used[participant] += 1
             else:
                 participants = [actor_id]
@@ -1402,6 +1408,12 @@ class DaggerheartRollRuntime:
         if target is None:
             raise KeyError("Unknown damage target")
         target.validate()
+        if target.kind == "pc":
+            actor = self.characters.get(target_id)
+            if actor is None:
+                raise ValueError("PC damage target has no bound character state")
+            if actor.death_status != "alive":
+                raise ValueError("A defeated or unconscious PC cannot be targeted")
         if not isinstance(armor_slots_to_mark, int) or armor_slots_to_mark < 0:
             raise ValueError("Armor Slots to mark must be a non-negative integer")
         if armor_slots_to_mark > target.armor_slots_per_hit_limit:
