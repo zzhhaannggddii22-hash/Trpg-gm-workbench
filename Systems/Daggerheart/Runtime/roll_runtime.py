@@ -532,6 +532,8 @@ class DaggerheartRollRuntime:
             },
             "damage_drafts": deepcopy(self.damage_drafts),
             "damage_results": damage_results,
+            "adversary_attack_drafts": deepcopy(self.adversary_attack_drafts),
+            "adversary_attack_results": deepcopy(self.adversary_attack_results),
             "damage_application_refs": {
                 key: {
                     "event_id": value.get("event_id"),
@@ -574,6 +576,8 @@ class DaggerheartRollRuntime:
         }
         runtime.damage_drafts = deepcopy(snapshot.get("damage_drafts", {}))
         runtime.damage_results = deepcopy(snapshot.get("damage_results", {}))
+        runtime.adversary_attack_drafts = deepcopy(snapshot.get("adversary_attack_drafts", {}))
+        runtime.adversary_attack_results = deepcopy(snapshot.get("adversary_attack_results", {}))
         runtime.damage_targets = deepcopy(damage_targets)
         for target in runtime.damage_targets.values():
             target.validate()
