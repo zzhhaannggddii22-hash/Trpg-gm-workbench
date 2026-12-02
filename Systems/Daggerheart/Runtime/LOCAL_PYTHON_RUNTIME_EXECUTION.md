@@ -26,6 +26,8 @@
 
 用户上传的 Runtime 文件是当前会话执行来源。仓库中的同名源码用于版本与维护参考；不得悄悄换用不同版本。
 
+> **执行文件版本边界：** 本次优化交付的是一组配套文件 `chat_runtime_cli.py` + `roll_runtime.py`。其中 `roll_runtime.py` 保持用户本次上传版本原样；`chat_runtime_cli.py` 增加了常驻 Session 与复合行动入口。正式运行必须使用这组配套文件，不得将优化版 adapter 与其他版本的 roll_runtime.py 混搭。仓库中的同名文件若尚未包含 `runtime_session_id`、`resolve_pc_attack` 与 `resolve_adversary_attack`，只能作为历史维护参考，不得替代本次交付的执行文件。
+
 ## 3. 每次行动的调用方式
 
 每个活动 Campaign 使用一个稳定的 `runtime_session_id`。在当前 Python 环境中，adapter 会保留该 Session 的活动 Runtime 实例；正常行动不再从 `runtime_snapshot` 重建。
