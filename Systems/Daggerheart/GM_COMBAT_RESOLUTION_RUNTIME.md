@@ -75,7 +75,7 @@ Reaction 是对攻击或危险的应对，不是每次攻击的固定附加骰�
 
 1. 敌人进行非攻击 Action Roll 或 Reaction Roll 时，掷 d20；结果达到或超过该次行动的 Difficulty 即成功。
 2. GM 可在敌人掷骰前花费 1 Fear，将敌人 Stat Block 中相关 Experience 加值加入结果；敌人 Reaction Roll 也采用同一处理方式。
-3. 敌人攻击 PC 时，掷 d20 并加敌人 ATK；总值达到或超过目标 Evasion 即命中。GM 可在掷骰前给予敌人 Advantage / Disadvantage，或花费 1 Fear 加入相关 Experience。
+3. 敌人攻击 PC 时，掷 d20 并加敌人 ATK；总值达到或超过目标 Evasion 即命中。GM 可在掷骰前给予敌人 Advantage / Disadvantage，或花费 1 Fear 加入相关 Experience。若敌人攻击掷骰掷出自然 20，自动命中并额外增加伤害骰可掷出的最高值（固定伤害修正不翻倍）。
 4. 敌人 Action 以外的其他行为通常直接成功；若 GM 认为其行为可能失败，应让相关 PC 进行 Reaction Roll。只有在 PC 无法影响的戏剧性/困难任务中，才考虑让敌人自己进行 Action Roll。
 5. 敌人 Action 若攻击多个 PC，只进行一次攻击掷骰，并将同一结果分别与每个目标的 Evasion 比较；伤害按该 Action 的文本结算。
 
