@@ -178,8 +178,8 @@ class DaggerheartRollRuntime:
         if draft.status != "draft":
             raise ValueError("Roll draft is not awaiting confirmation")
         dice = deepcopy(dice or {})
-        hope_die = int(dice.get("hope", _die(12)))
-        fear_die = int(dice.get("fear", _die(12)))
+        hope_die = int(dice["hope"] if "hope" in dice else _die(12))
+        fear_die = int(dice["fear"] if "fear" in dice else _die(12))
         if not 1 <= hope_die <= 12 or not 1 <= fear_die <= 12:
             raise ValueError("Hope and Fear dice must each be d12")
         help_dice = list(dice.get("help", []))
@@ -211,7 +211,11 @@ class DaggerheartRollRuntime:
         total = hope_die + fear_die + modifier_total
         critical = hope_die == fear_die
         success = True if critical else total >= draft.difficulty
-        if critical:
+        if draft.flow == "reaction":
+            result_kind = "reaction_critical" if critical else (
+                "reaction_success" if success else "reaction_failure"
+            )
+        elif critical:
             result_kind = "critical_success"
         elif success and hope_die > fear_die:
             result_kind = "success_with_hope"
