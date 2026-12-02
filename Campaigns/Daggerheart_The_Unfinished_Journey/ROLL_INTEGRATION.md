@@ -47,7 +47,7 @@ Bridge 在调用 CLI 前自动解析绑定人物卡：
 - 所有正式 Action / Attack / Spellcast / Reaction、伤害骰、Adversary 攻击和伤害应用，默认通过私有 GitHub Actions Bridge 执行。
 - 传输方式是更新私有仓库 TRPG/Daggerheart_Runtime_Bridge/requests/current.json 并推送 main；push 自动触发 .github/workflows/daggerheart-chat-runtime.yml。不是手动 workflow_dispatch，也不是本地手算。
 - 每次请求使用唯一 request_id 与当前 expected_revision；等待 Actions 成功后读取结果和最新 character_status。
-- 新会话只调用一次 read_status 恢复当前状态；不重跑 Preflight、不重审人物卡、不重复跑测试。绑定只执行一次，普通操作不得携带 state 或 binding。
+- 新对话恢复既有战役时，正常执行本战役 Preflight 与正式人物卡 / Runtime 绑定审计，再调用一次 read_status 恢复实时状态；不执行自动化测试、回归测试或工程验收。只有用户明确提出专门测试 / 工程验收时才执行。绑定只执行一次，普通操作不得携带 state 或 binding。
 - 正式调用不得设置 test_mode 或注入骰面。
 - 若 Actions 失败、revision 冲突或结果无法读回，停止本次机制推进，不猜测结果、不重掷。
 
