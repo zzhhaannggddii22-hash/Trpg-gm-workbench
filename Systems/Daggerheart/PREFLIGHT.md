@@ -61,7 +61,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 场景入口、角色可知信息、NPC 动机、威胁与至少一个可行动目标已准备。
 - [ ] 若有战斗，检查 Battle Points、敌人 Tier/Type、目标、场地、危险和退出路径。
 - [ ] 环境 Feature、敌人 Action / Reaction / Passive / Fear Feature 的触发条件与资源成本清楚。
-- [ ] Countdown 有类型、起始值、推进条件、触发结果和状态记录方式。
+- [ ] Countdown 已区分：普通 Countdown (n) = Standard；Progress / Consequence Countdown = Dynamic；Long-term 按休息推进。Loop / Increasing / Decreasing / Linked 的通用语义仍按 DH-I-025 标记待核，不凭标签自行推断重置或上限变化。每条倒计时均记录起始值、专属推进条件、触发结果与取消 / 重掷状态。
 - [ ] 为需要的信息设置多个可行调查/互动路径，不把唯一线索或单一成功检定作为硬锁。
 
 ## 6. 运行状态
