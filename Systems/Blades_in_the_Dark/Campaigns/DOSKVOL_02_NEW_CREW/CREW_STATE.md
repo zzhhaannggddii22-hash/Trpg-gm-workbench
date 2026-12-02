@@ -12,17 +12,17 @@
 | Crew Name | **灰栅事务所（Greybar Company）** | 当前基线 |
 | Reputation | **Professional（专业）** | 当前基线 |
 | 核心定位 | 非宗教型超自然研究秘密结社，以寻宝、探索、研究和获取力量为核心 | 用户已确认方向 |
-| Preferred Operation | 待选择：Acquisition / Augury / Consecration / Sacrifice | 待用户选择 |
+| Preferred Operation | **Acquisition（获取）** | 已确定 |
 | Crew XP Trigger | 推进结社共同的超自然研究纲领，或在行动中体现共同研究准则 | Campaign 适配 Cult 规则 |
-| Crew Special Ability | 待从 Cult 专属能力中选择 | 待用户选择 |
+| Crew Special Ability | **Chosen（天选）** | 已确定 |
 
 灰栅事务所采用 Cult Crew 的规则框架，但不是宗教团体，而是以超自然研究、力量获取与秘密探索为共同目标的结社。三名核心成员因共同经历的超自然事故及其后续追查而聚集；组织的主要实践方式是寻宝、探险、研究异常现象与获取超自然遗物。组织道德水平总体尚可，有野心与行动底线，不以盲目崇拜或不择手段为默认原则。其长期目标仍包括追查并解决事故源头、掌控并增强三人的超自然力量、取得财富与社会地位；组织构成目标比例仍为约一半宝藏猎人、四分之一佣兵打手、四分之一帮派组织。客户业务只是收入、掩护或行动入口，不是默认主循环。
 
 小狼女是受到保护的贵族小姐，不是事务所雇员。三名核心角色是 Crew 的核心成员与实际决策者；机构可以另有雇员、临时合作者和组织级 Cohort。
 
-## 2. Crew Special Ability｜待选择
+## 2. Crew Special Ability｜Chosen（天选）
 
-Cult Crew Ability 尚待从 Cult 专属能力列表中选择。此前推荐的 Ghost Echoes 属于 Shadows，不能用于 Cult；待核对 Cult 能力文本后再作选择。
+每名 PC 可在 **Attune（调谐）、Study（研究）或 Sway（动摇）** 中独立选择一项，行动评级 +1，最高提升至 3。开局分配：藏法 Attune 2→3；小狼女 Sway 0→1；融合骑士 Study 2→3。该奖励不计入建卡时分配的 7 点行动点。
 
 ## 3. 起始 Crew 数值
 
@@ -50,22 +50,23 @@ Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin�
 
 - 已购买 Secure Lair：巢穴具有锁、警报与陷阱；第二级的对抗灵体奥术防御尚未购买。
 - 选址原则：靠近乌鸦区的外围交通节点，或位于相邻的平民／工人居住区；具体街区、门牌、邻居和建筑前史留待进一步确定。
-- 根据地位置与 Sacred Site 分开记录：事务所的巢穴与研究圣所可以是不同地点。
+- 巢穴与 Sacred Sites 经营领域分开记录；Sacred Sites 不要求在建团时指定一座固定建筑或地址。
 - 该据点不是旧战役北针事务所的建筑或资产。
 
-## 5. Sacred Site｜圣所
+## 5. Sacred Sites｜超自然行动领域
 
-**圣所位置与性质：待确定。** 它是结社用于持续研究、保存资料、进行实验或接触超自然现象的固定地点，不预设为宗教神殿，也不要求存在被崇拜的神明。
+Cult 的 Sacred Sites 是其特殊经营领域，代表组织围绕超自然场所、遗物与力量开展行动；不是必须在建团时指定地址的固定建筑，也不是额外 Claim。每次行动可针对不同遗迹、异常地点、地下空间或灵体活动区域。
 
-- Cult 使用 Sacred Site，不使用 Market 或标准 Hunting Grounds。
-- 不支付 Hunting Grounds 的活动空间费用，因此保留起始 2 Coin。
-- The Crows 初始 Status 仍为 **0（中立）**，与 Sacred Site 不产生额外关系变化。
-- Sacred Site 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
-- 不获得标准 Hunting Grounds 的 +1d Gather Information 与额外 Downtime Activity 奖励。
+- Cult 不使用标准 Hunting Grounds 或 Market。
+- 不支付标准 Hunting Grounds 的 1 Coin 活动空间费用，起始 2 Coin 全部保留。
+- 不产生 Hunting Grounds 的 +1d Gather Information 或额外 Downtime Activity 奖励。
+- Sacred Sites 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
+- The Crows 初始 Status 仍为 0，与 Sacred Sites 无额外关系变化。
+- Preferred Operation 已确定为 **Acquisition**。
 
 ## 6. Preferred Operation｜偏好业务
 
-待从 Acquisition、Augury、Consecration、Sacrifice 中选择。它们是 Cult 的偏好活动选项，不代表组织必须以宗教方式行动；最终选择应服务于超自然研究与寻宝方向。
+已确定为 **Acquisition（获取）**。原版活动目标是取得奥术遗物并使其与神明建立联系；本 Campaign 将其叙事适配为取得奥术／超自然遗物，并通过研究、调谐或实验理解和掌握其力量，不引入神明或崇拜要求。
 
 ## 7. 起始 Upgrades｜四项升级
 
@@ -73,18 +74,23 @@ Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin�
 |---|---|---|---|
 | Training: Resolve（意志训练） | Cult 预设 | 对应 Downtime Training 时，Resolve XP 训练收益提高 | 起始预设 |
 | Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | 起始组织级秘术学徒帮众；成员细节待建立 | 起始预设 |
-| Cult Rigging（秘教装备改装） | 建议替换原勇士专属升级 | 文件与奥术工具获得免费 Load | 待用户确认 |
+| Cult Rigging（秘教装备改装） | 已选额外升级 | 每次 Score 可携带价值 2 Load 的文件或奥术工具而不计 Load | 已确定 |
 | Secure Lair（安全巢穴） | 用户已选自选 | 巢穴具有锁、警报与陷阱；第二级增加对抗灵体的奥术防御 | 用户已确认 |
 
 选择逻辑：
 - Cult 预设升级为 **Training: Resolve + Cohort: Gang / Adepts**。
 - 保留已确认的通用 **Secure Lair**。
-- 原 **Bravos Rigging** 不适用；建议以 Cult 专属 **Cult Rigging** 替代，使文件与奥术工具获得免费 Load。该项待用户确认。
+- 原 **Bravos Rigging** 不适用；现已由 Cult 专属 **Cult Rigging** 替代，使价值 2 Load 的文件或奥术工具不计 Load。
 - 当前方案仍为四项起始升级：两项 Cult 预设，加 Cult Rigging 与 Secure Lair。
 
 ### 起始 Cohort｜Gang / Adepts
 
-Cult 预设包含一支 Gang / Adepts。它是组织级秘术学徒帮众，不是三名 PC-level 核心角色的替代品，也不提供免费辅助骰池。具体成员、Edges、Flaws 与组织定位待建立。
+- 类型：Gang；专长：Adepts（学者、工匠、神秘学者与炼金术士）。
+- Tier 0 基线：Quality 0、Scale 0，规模 1–2 人。
+- Edge：**Loyal**；Flaw：**Principled**。沿用此前已确认的 Cohort 特质组合。
+- 未购买 Elite Adepts，不获得额外 +1d。
+- 组织用途：基础超自然研究、文献整理、奥术器材维护与实验协助。具体成员身份和姓名待实际出场时建立。
+- Cohort 不替代三名 PC-level 核心角色，也不提供免费辅助骰池；独立行动按 Quality 掷骰，PC 监督或参与时按 Teamwork 规则处理。
 
 ## 8. 起始派系关系｜当前基线
 
@@ -160,12 +166,12 @@ Crew XP Trigger（Cult 的 Campaign 适配）：
 - **奥斯温·贝尔货栈的确切门牌：** 不影响 Crew 初始机械状态，可在实际接触时落地。
 - **具体 Score 的个人 Loadout：** 每次 Score 根据计划和角色选择，不预先固定在人物卡中。
 
-以下仍保留为当前基线：Crew Name 灰栅事务所、Reputation Professional、Secure Lair、Favorite Contact Oswin Bell。Preferred Operation、Crew Special Ability、Sacred Site 具体位置，以及 Cult Rigging 是否作为另一项额外升级，待用户确认。
+以下仍保留为当前基线：Crew Name 灰栅事务所、Reputation Professional、Secure Lair、Cult Rigging、Chosen、Acquisition、Favorite Contact Oswin Bell。Lair 的具体街区与门牌、货栈具体门牌，以及尚未揭示的超自然研究对象细节不影响开局机械状态。
 
 ---
 
 ## 建团完成状态
 
-Crew 已切换为 Cult；开局机械基线正在按新类型重整。两项额外升级的帮助／受损派系来源保留为回响道途 +1、赤烛会 −2。Crew Ability、Preferred Operation、Sacred Site 位置与 Cult Rigging 替换选择尚待确认。
+Crew 的 Cult 机械配置已完成：Chosen、Acquisition、Cult Rigging + Secure Lair、Gang / Adepts（Loyal + Principled）。超自然源头与研究对象特征有意保持未知，不构成开局机械阻塞。两项额外升级的帮助／受损派系来源保留为回响道途 +1、赤烛会 −2。
 
 **本 Campaign 仍为 PREPARATION / NOT_STARTED。** 本文件的建立、Crew 机械方案与组织背景整理都不启动游戏内时间，不生成开场场景，也不启动 Score。只有用户明确说「开始」后才进入正式游戏。
