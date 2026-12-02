@@ -49,12 +49,13 @@ Do not repeat bootstrap, source hashing, byte-length checks, imports or health c
 
 After Python returns a candidate state and receipt:
 
-1. Preserve the complete Campaign document and every existing top-level field. Update only the operation-owned fields and revision / idempotency records required by the Runtime contract.
+1. Preserve the complete Campaign document and every existing top-level field, including `binding`, `bound`, `revision`, `runtime_state`, `last_request_id`, `last_operation`, `last_player_card`, `last_host_events`, `last_character_status`, `last_archived_campaign`, `adaptability_rerolls`, `processed_requests`, `schema` and `schema_version`. Update only fields owned by this operation.
 2. Use Git Tree API entries with `path`, `mode: "100644"`, `type: "blob"`, and inline `content` for both `campaign.json` and `last_response.json`. This creates both blobs within one Tree operation; do not make separate `create_blob` calls for each file.
 3. Create one commit whose sole parent is the exact base commit from §3A.
 4. Move `main` with `force=false`. The parent relationship provides fast-forward-only protection; if main has moved, the update must fail rather than overwrite it.
-5. Read `last_response.json` exactly once after the ref update. Verify request_id, `runtime.ok=true`, `exit_code=0` and the returned revision.
+5. The receipt must carry the request_id / fingerprint, operation, source commit, base commit, resulting revision, Runtime response, player_card and character_status. Read `last_response.json` exactly once after the ref update. Verify request_id, `runtime.ok=true`, `exit_code=0` and the returned revision.
 6. The committed receipt already contains `player_card` and `character_status`; use those projections directly. Do not re-read `campaign.json`, run `read_status`, or inspect successful jobs / logs.
+7. For damage, call `apply_damage` only when the target exists in Runtime `damage_targets`. Unregistered adversaries / Minions remain under their stat-block-specific GM state handling; roll damage through Runtime, then apply the returned damage under the relevant enemy rule and update Session State. Do not create a second HP ledger.
 
 Run the GitHub sequence in one Host orchestration invocation, with dependent calls awaited in order. Do not split Tree, commit, ref update and receipt read-back into separate model tool turns.
 

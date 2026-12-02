@@ -25,6 +25,7 @@
 4. 成功后掷 **Proficiency d4** 伤害；失败不掷普通伤害，除非具体能力另有规定。
 5. 攻击 Critical Success 时，按 DH-ATTACK 的暴击伤害规则处理。
 6. 徒手攻击不自动获得武器的固定伤害加值、武器特性或武器 Range；以当前动作的实际可达范围和场景为准。
+7. Runtime 伤害阶段使用 `dice_groups=[{\"count\": Proficiency, \"sides\": 4, \"source\": \"unarmed\"}]`、`flat_modifier=0`、`damage_type=\"physical\"`；不要传入角色主武器的 weapon_profile。
 
 **常见误区**
 - 不要把徒手攻击误用为长杖 / 主武器攻击。
@@ -36,7 +37,7 @@
 
 - 普通无预付 Hope 成本的 Action / Attack / Spellcast：使用 `quick_roll`。
 - 使用 Experience / Help，或存在投掷前 Hope 成本：`prepare_roll` → 展示成本 → 玩家确认 → `confirm_roll`。
-- Attack 成功且需要伤害：`prepare_damage` → `roll_damage` → 处理目标防护 / 玩家选择 → `apply_damage`。
+- Attack 成功且需要伤害：`prepare_damage` → `roll_damage`。若目标已注册在 Runtime 的 `damage_targets`，再按防护选择执行 `apply_damage`；若目标是未注册的敌人 / Minion，则按敌人卡面与专属规则应用伤害，并更新 Session State，不要对不存在的 Runtime target 调用 `apply_damage`。
 - Attack 失败：不进入普通伤害阶段。
 - Reaction：使用 Reaction 专属流程，不套用 Hope / Fear 资源变化。
 - 无风险、结果确定或只是移动到可达位置：直接叙事，不为掷骰而掷骰。
