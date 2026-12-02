@@ -86,8 +86,9 @@ checkpoint:
   last_event_id: null
   unapplied_event_ids: []
   applied_event_ids: []
-  reconciliation_manifest_refs: []
-  manifest_chain_head: GB-001-INITIAL-PREPARE
+  reconciliation_manifest_refs:
+    - "RUNTIME/GM_BATCHES/GB_001_INITIAL_PUBLISHED.md"
+  manifest_chain_head: GB-001-INITIAL-PUBLISHED
 resume:
   mode: NEW_START
   can_advance: false
@@ -101,10 +102,10 @@ resume:
   pending_player_action: null
 persistence:
   batch_id: BATCH_GB_001_INITIAL
-  status: APPLIED_PENDING_READBACK
-  repository_commit_read: d4cb5a7f5d13d72cbb5cac9f6109f2814b34e0dc
+  status: PUBLISHED
+  repository_commit_read: 9185b5dbfbe76551b6b52afea9420a14e7ab72f7
   prepare_manifest_ref: "RUNTIME/GM_BATCHES/GB_001_INITIAL_PREPARE.md"
-  published_checkpoint_ref: PENDING_READBACK
+  published_checkpoint_ref: "GB-R1-INITIAL / 9185b5dbfbe76551b6b52afea9420a14e7ab72f7"
   t0_mode: UNKNOWN
   t0_mode_authority_ref: NOT_APPLICABLE
 ```
