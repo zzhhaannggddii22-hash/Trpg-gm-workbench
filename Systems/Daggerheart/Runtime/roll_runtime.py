@@ -82,14 +82,25 @@ class CharacterState:
     stress: int = 0
     stress_max: int = 6
     vulnerable: bool = False
+    hope_max: int = MAX_HOPE
+    death_status: str = "alive"
+    scars: list[dict] = field(default_factory=list)
 
     def validate(self) -> None:
         if not self.character_id:
             raise ValueError("character_id is required")
-        if not 0 <= self.hope <= MAX_HOPE:
-            raise ValueError("Hope must be between 0 and 6")
-        if not 0 <= self.stress <= self.stress_max:
+        if not isinstance(self.hope_max, int) or isinstance(self.hope_max, bool) or not 0 <= self.hope_max <= MAX_HOPE:
+            raise ValueError("Hope maximum must be between 0 and 6")
+        if not isinstance(self.hope, int) or isinstance(self.hope, bool) or not 0 <= self.hope <= self.hope_max:
+            raise ValueError("Hope is outside its available Hope Slots")
+        if not isinstance(self.stress, int) or isinstance(self.stress, bool) or not 0 <= self.stress <= self.stress_max:
             raise ValueError("Stress is outside its valid range")
+        if self.vulnerable != (self.stress == self.stress_max):
+            raise ValueError("Vulnerable must reflect a fully marked Stress track")
+        if self.death_status not in {"alive", "awaiting_death_move", "unconscious", "dead"}:
+            raise ValueError("Unsupported character death status")
+        if not isinstance(self.scars, list):
+            raise ValueError("Scars must be a list")
 
 
 @dataclass
@@ -925,6 +936,189 @@ class DaggerheartRollRuntime:
             raise ValueError("Damage target already registered")
         self.damage_targets[target.target_id] = deepcopy(target)
 
+    def mark_stress(self, character_id: str, amount: int = 1) -> dict:
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount < 1:
+            raise ValueError("Stress amount must be a positive integer")
+        actor = self.characters.get(character_id)
+        target = self.damage_targets.get(character_id)
+        if actor is None or target is None or target.kind != "pc":
+            raise ValueError("Stress marking requires a PC with an HP track")
+        actor.validate()
+        target.validate()
+        if actor.death_status != "alive":
+            raise ValueError("Character cannot mark Stress while not alive")
+        before = {"stress": actor.stress, "hp_marked": target.hp_marked}
+        stress_marked = min(amount, actor.stress_max - actor.stress)
+        overflow = amount - stress_marked
+        actor.stress += stress_marked
+        actor.vulnerable = actor.stress == actor.stress_max
+        hp_marked = min(overflow, target.hp_max - target.hp_marked)
+        target.hp_marked += hp_marked
+        death_move_required = target.hp_marked == target.hp_max and before["hp_marked"] < target.hp_max
+        if death_move_required:
+            actor.death_status = "awaiting_death_move"
+        return {
+            "event_id": f"stress-mark:{uuid.uuid4()}",
+            "event_type": "stress_marked",
+            "character_id": character_id,
+            "stress_marked": stress_marked,
+            "hp_marked_instead": hp_marked,
+            "stress_after": actor.stress,
+            "hp_marked_after": target.hp_marked,
+            "vulnerable": actor.vulnerable,
+            "death_move_required": death_move_required,
+            "before": before,
+            "status": "committed",
+        }
+
+    def clear_stress(self, character_id: str, amount: int) -> dict:
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount < 1:
+            raise ValueError("Stress clearance must be a positive integer")
+        actor = self.characters.get(character_id)
+        if actor is None:
+            raise KeyError("Unknown character")
+        actor.validate()
+        before = actor.stress
+        cleared = min(before, amount)
+        actor.stress -= cleared
+        actor.vulnerable = actor.stress == actor.stress_max
+        return {
+            "event_id": f"stress-clear:{uuid.uuid4()}",
+            "event_type": "stress_cleared",
+            "character_id": character_id,
+            "stress_cleared": cleared,
+            "stress_before": before,
+            "stress_after": actor.stress,
+            "vulnerable": actor.vulnerable,
+            "status": "committed",
+        }
+
+    def resolve_death_move(
+        self, character_id: str, choice: str, *, level: int,
+        gm_approved: bool = False, hope_die: int | None = None,
+        fear_die: int | None = None, hp_recovery: int = 0,
+        stress_clearance: int = 0,
+    ) -> dict:
+        actor = self.characters.get(character_id)
+        target = self.damage_targets.get(character_id)
+        if actor is None or target is None or target.kind != "pc":
+            raise ValueError("Death Move requires a player character")
+        actor.validate()
+        target.validate()
+        if actor.death_status != "awaiting_death_move" or target.hp_marked < target.hp_max:
+            raise ValueError("Character is not awaiting a Death Move")
+        if not isinstance(level, int) or isinstance(level, bool) or not 1 <= level <= 10:
+            raise ValueError("Character level must be between 1 and 10")
+        before = {
+            "death_status": actor.death_status, "hope": actor.hope,
+            "hope_max": actor.hope_max, "stress": actor.stress,
+            "hp_marked": target.hp_marked,
+        }
+        if choice == "blaze_of_glory":
+            if gm_approved is not True:
+                raise ValueError("Blaze of Glory requires explicit GM approval")
+            actor.death_status = "dead"
+            outcome = {
+                "event_type": "death_move_blaze_of_glory",
+                "automatic_critical_success": True,
+                "death_status": "dead",
+            }
+        elif choice == "avoid_death":
+            die = secrets.randbelow(12) + 1 if hope_die is None else hope_die
+            if not isinstance(die, int) or isinstance(die, bool) or not 1 <= die <= 12:
+                raise ValueError("Avoid Death Hope Die must be a d12")
+            scarred = die <= level
+            if scarred:
+                actor.hope_max = max(0, actor.hope_max - 1)
+                actor.hope = min(actor.hope, actor.hope_max)
+                actor.scars.append({
+                    "source": "avoid_death", "hope_die": die,
+                    "level": level, "hope_slot_lost": True,
+                })
+            actor.death_status = "dead" if actor.hope_max == 0 else "unconscious"
+            outcome = {
+                "event_type": "death_move_avoid_death",
+                "hope_die": die, "scarred": scarred,
+                "hope_max_after": actor.hope_max,
+                "death_status": actor.death_status,
+                "wake_condition": "ally_heals_at_least_1_hp_or_party_completes_long_rest",
+            }
+        elif choice == "risk_it_all":
+            hope = secrets.randbelow(12) + 1 if hope_die is None else hope_die
+            fear = secrets.randbelow(12) + 1 if fear_die is None else fear_die
+            if any(not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= 12 for v in (hope, fear)):
+                raise ValueError("Risk It All requires two d12 results")
+            if hope == fear:
+                hp_before, stress_before = target.hp_marked, actor.stress
+                target.hp_marked = 0
+                actor.stress = 0
+                actor.vulnerable = False
+                actor.death_status = "alive"
+                outcome = {
+                    "event_type": "death_move_risk_it_all_critical",
+                    "hope_die": hope, "fear_die": fear,
+                    "hp_recovered": hp_before, "stress_cleared": stress_before,
+                    "death_status": "alive",
+                }
+            elif hope > fear:
+                if any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in (hp_recovery, stress_clearance)):
+                    raise ValueError("Recovery allocations must be non-negative integers")
+                if hp_recovery + stress_clearance != hope:
+                    raise ValueError("HP recovery plus Stress clearance must equal the Hope Die result")
+                hp_actual = min(hp_recovery, target.hp_marked)
+                stress_actual = min(stress_clearance, actor.stress)
+                target.hp_marked -= hp_actual
+                actor.stress -= stress_actual
+                actor.vulnerable = actor.stress == actor.stress_max
+                actor.death_status = "alive"
+                outcome = {
+                    "event_type": "death_move_risk_it_all_survived",
+                    "hope_die": hope, "fear_die": fear,
+                    "hp_recovered": hp_actual, "stress_cleared": stress_actual,
+                    "unused_recovery": hope - hp_actual - stress_actual,
+                    "death_status": "alive",
+                }
+            else:
+                actor.death_status = "dead"
+                outcome = {
+                    "event_type": "death_move_risk_it_all_death",
+                    "hope_die": hope, "fear_die": fear,
+                    "death_status": "dead",
+                }
+        else:
+            raise ValueError("Death Move choice must be blaze_of_glory, avoid_death, or risk_it_all")
+        outcome.update({
+            "event_id": f"death-move:{character_id}:{uuid.uuid4()}",
+            "character_id": character_id, "choice": choice,
+            "before": before,
+            "after": {
+                "death_status": actor.death_status, "hope": actor.hope,
+                "hope_max": actor.hope_max, "stress": actor.stress,
+                "hp_marked": target.hp_marked,
+            },
+            "status": "committed",
+        })
+        return outcome
+
+    def wake_unconscious_character(self, character_id: str, *, source: str) -> dict | None:
+        actor = self.characters.get(character_id)
+        target = self.damage_targets.get(character_id)
+        if actor is None or target is None:
+            raise KeyError("Unknown character")
+        if actor.death_status != "unconscious":
+            return None
+        if source == "healing" and target.hp_marked >= target.hp_max:
+            raise ValueError("At least 1 HP must be restored before waking")
+        if source not in {"healing", "long_rest"}:
+            raise ValueError("Unsupported wake source")
+        actor.death_status = "alive"
+        return {
+            "event_id": f"death-wake:{character_id}:{uuid.uuid4()}",
+            "event_type": "death_move_wake",
+            "character_id": character_id, "source": source,
+            "death_status": "alive", "status": "committed",
+        }
+
     def apply_damage(
         self, damage_id: str, target_id: str, *,
         armor_slots_to_mark: int = 0, direct_damage: bool = False,
@@ -991,6 +1185,10 @@ class DaggerheartRollRuntime:
             "hp_marked": target.hp_marked,
             "armor_slots_marked": target.armor_slots_marked,
         }
+        if target.kind == "pc" and target_id in self.characters and (
+            target.hp_marked == target.hp_max and before["hp_marked"] < target.hp_max
+        ):
+            self.characters[target_id].death_status = "awaiting_death_move"
         event = {
             "event_id": f"damage-apply:{damage_id}:{target_id}",
             "damage_id": damage_id,
