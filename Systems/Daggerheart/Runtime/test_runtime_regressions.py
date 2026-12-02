@@ -1,6 +1,8 @@
 """Regression tests for Daggerheart Runtime damage, snapshots, and event payloads."""
 import unittest
+from dataclasses import asdict
 
+from chat_runtime_cli import process_request
 from roll_runtime import (
     CharacterState, DamageTargetState, DaggerheartRollRuntime, GMState, RollDraft,
 )
@@ -87,6 +89,64 @@ class SnapshotAndWeaponTests(unittest.TestCase):
             gm=runtime.gm, damage_targets={},
         )
         self.assertEqual(next(iter(restored.drafts.values())).weapon_profile["name"], "短弓")
+
+
+class CliIntegrationTests(unittest.TestCase):
+    def test_apply_damage_returns_the_selected_targets_updated_card(self):
+        runtime = DaggerheartRollRuntime(
+            {"hero": CharacterState("hero")}, GMState()
+        )
+        runtime.damage_targets = {"hero": make_target("hero")}
+        runtime.damage_results["cli-hit"] = {
+            "damage_id": "cli-hit", "status": "resolved",
+            "application_status": "pending", "target_id": None,
+            "damage_type": "physical", "total": 5, "groups": [],
+            "flat_modifier": 0, "critical": False, "critical_bonus": 0,
+            "formula": "5 + 0 + 0",
+        }
+        state = {
+            "characters": {k: asdict(v) for k, v in runtime.characters.items()},
+            "gm": asdict(runtime.gm),
+            "damage_targets": {k: asdict(v) for k, v in runtime.damage_targets.items()},
+            "runtime_snapshot": runtime.to_snapshot(),
+        }
+        response = process_request({
+            "schema": "daggerheart-chat-runtime-request", "schema_version": 1,
+            "request_id": "cli-apply-1", "operation": "apply_damage",
+            "state": state, "input": {"damage_id": "cli-hit", "target_id": "hero"},
+        })
+        self.assertTrue(response["ok"])
+        self.assertEqual(
+            response["player_card"]["data"]["current_resources"]["hp_marked"], 2
+        )
+        self.assertTrue(response["host_events"][0]["death_move_required"] is False)
+
+    def test_confirm_roll_returns_cost_and_outcome_host_events(self):
+        runtime = DaggerheartRollRuntime(
+            {"hero": CharacterState("hero", hope=2)}, GMState()
+        )
+        draft = runtime.prepare(
+            actor_id="hero", description="Test", difficulty=0,
+            trait_name="本能", trait_value=1,
+            experiences=[{"name": "经历", "value": 2}],
+        )
+        state = {
+            "characters": {k: asdict(v) for k, v in runtime.characters.items()},
+            "gm": asdict(runtime.gm), "damage_targets": {},
+            "runtime_snapshot": runtime.to_snapshot(),
+        }
+        response = process_request({
+            "schema": "daggerheart-chat-runtime-request", "schema_version": 1,
+            "request_id": "cli-roll-1", "operation": "confirm_roll",
+            "state": state,
+            "input": {"roll_id": draft["roll_id"], "dice": {"hope": 10, "fear": 2}},
+            "test_mode": True,
+        })
+        self.assertTrue(response["ok"])
+        self.assertEqual(
+            [event["event_type"] for event in response["host_events"]],
+            ["roll_pre_costs_paid", "roll_resolved"],
+        )
 
 
 class HostEventTests(unittest.TestCase):
