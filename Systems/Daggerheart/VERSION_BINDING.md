@@ -3,7 +3,7 @@
 > 当前 Campaign 运行基准：用户指定的《匕首之心》中文版 1.3。
 > 默认规则集：Core Set。
 > 默认扩展范围：CORE_ONLY。
-> 状态：USER_BASELINE_SELECTED / SOURCE_FILE_NOT_ARCHIVED。
+> 状态：USER_BASELINE_SELECTED / HTML_SOURCE_INDEXED / FULL_RULEBOOK_NOT_ARCHIVED。
 
 ## 1. 绑定结论
 
