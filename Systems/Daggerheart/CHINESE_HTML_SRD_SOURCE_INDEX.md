@@ -216,3 +216,20 @@
 - 重要规则的核对记录应保留章节标题、关键结论、核对日期和未解决边界。
 - 页面若改版或章节拆分，更新链接和索引；不要因网页 URL 改变而直接丢失既有结论。
 - 规则运行优先读本地手册；只有规则缺项、争议、网站更新或用户提出质疑时才回查网站。
+
+## 12. 敌人协同与跨单位 Reaction
+
+来源：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
+
+已核对的代表性卡面：
+- Jagged Knife Lieutenant / Tactician：聚焦领袖时标记 Stress，同时聚焦两名盟友。
+- Head Guard / Rally Guards、On My Signal：一次 Feature 聚焦多名盟友；倒计时触发弓箭手攻击，并按卡面合并同一目标伤害。
+- Spellblade / Move as a Unit：一次支付 2 Fear 聚焦最多五名盟友。
+- Secret-Keeper / Seize Your Moment、Our Master’s Will、Fallen Hounds：多目标聚焦与盟友聚焦 Reaction 的交叉触发；多目标 Reaction 频率保留待核。
+- Giant Beastmaster / Two as One、Deadly Companion：Passive 扩展聚焦与召唤后立即聚焦。
+- Master Assassin / Strike as One：按未标记 Stress 数量聚焦其他刺客。
+- Vault Guardian Turret / Concentrate Fire：另一敌人造成伤害时，将炮台伤害加到原伤害掷骰；混合伤害类型交互保留待核。
+- Vampire Lord / Hellwing、Bloodbath：受伤触发与后续 Spotlight 触发分属不同事件。
+
+具体事件边界、成本记账、伤害事务区分及未决问题见 [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)。以上为代表性卡面核验，不代表敌人数据页全部协同 Feature 已穷尽。
+
