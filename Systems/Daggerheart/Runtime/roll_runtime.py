@@ -22,6 +22,32 @@ FLOW_IDS = {
 }
 MAX_HOPE = 6
 MAX_FEAR = 12
+PLAYER_RESULT_LABELS = {
+    "critical_success": "暴击成功",
+    "success_with_hope": "希望成功",
+    "success_with_fear": "恐惧成功",
+    "failure_with_hope": "希望失败",
+    "failure_with_fear": "恐惧失败",
+    "reaction_success": "反应成功",
+    "reaction_failure": "反应失败",
+    "reaction_critical": "反应暴击",
+}
+PLAYER_PENDING_LABELS = {
+    "confirm_roll": "等待确认投掷",
+    "damage_roll": "等待伤害掷骰",
+    "spell_effect_resolution": "等待施法效果结算",
+    "apply_reaction_outcome": "等待反应效果结算",
+    "gm_consequence": "等待场景后果处理",
+    "gm_move": "等待场景推进",
+    "narrative_resolution": "等待叙事结果确认",
+    "apply_damage": "等待伤害应用",
+    "damage_applied": "伤害已应用",
+    "confirm_damage_roll": "等待确认伤害掷骰",
+}
+
+
+def _player_pending_notice(value: str) -> str:
+    return PLAYER_PENDING_LABELS.get(value, "等待后续结算")
 
 
 def _die(sides: int) -> int:
@@ -735,7 +761,11 @@ class DaggerheartRollRuntime:
                 "hope": result["dice"]["hope"],
                 "fear": result["dice"]["fear"],
                 "situational_die": result["dice"]["situational_die"],
-                "situational_die_type": result["dice"]["situational_die_type"],
+                "situational_die_type": (
+                    "优势" if result["dice"]["situational_die_type"] == "advantage"
+                    else "劣势" if result["dice"]["situational_die_type"] == "disadvantage"
+                    else None
+                ),
                 "help": list(result["dice"]["help"]),
                 "selected_bonus_die": result["dice"]["selected_bonus_die"],
                 "disadvantage_penalty": result["dice"]["disadvantage_penalty"],
@@ -752,7 +782,7 @@ class DaggerheartRollRuntime:
             return {
                 "kind": "roll_result",
                 "headline": result["description"],
-                "result": result["result"],
+                "result": PLAYER_RESULT_LABELS.get(result["result"], "投掷完成"),
                 "dice": dice,
                 "choices": choices,
                 "resource_changes": {
@@ -763,7 +793,7 @@ class DaggerheartRollRuntime:
                 },
                 "current_resources": {"hope": actor.hope, "stress": actor.stress},
                 "narrative": None,
-                "pending_notice": result["next_step"],
+                "pending_notice": _player_pending_notice(result["next_step"]),
             }
         draft = self.drafts.get(roll_id)
         if draft is None:
@@ -782,13 +812,13 @@ class DaggerheartRollRuntime:
         return {
             "kind": "roll_draft",
             "headline": draft.description,
-            "result": "awaiting_confirmation",
+            "result": "等待确认",
             "dice": None,
             "choices": choices,
             "resource_changes": {"hope": 0, "stress": 0},
             "current_resources": {"hope": actor.hope, "stress": actor.stress},
             "narrative": None,
-            "pending_notice": "confirm_roll",
+            "pending_notice": _player_pending_notice("confirm_roll"),
         }
 
     def render_payload(self, roll_id: str, *, viewer: str = "player") -> dict:
@@ -816,6 +846,7 @@ class DaggerheartRollRuntime:
                 "dice": deepcopy(result["groups"]),
                 "choices": {
                     "damage_type": result["damage_type"],
+                    "damage_type_label": {"physical": "物理", "magic": "魔法", "mixed": "混合"}.get(result["damage_type"], "未知"),
                     "flat_modifier": result["flat_modifier"],
                     "critical": result["critical"],
                     "critical_bonus": result["critical_bonus"],
@@ -828,7 +859,7 @@ class DaggerheartRollRuntime:
                 ),
                 "current_resources": deepcopy(application["after"]) if application else {},
                 "narrative": None,
-                "pending_notice": "damage_applied" if application else "apply_damage",
+                "pending_notice": _player_pending_notice("damage_applied" if application else "apply_damage"),
             }
         draft = self.damage_drafts.get(damage_id)
         if draft is None:
@@ -836,7 +867,7 @@ class DaggerheartRollRuntime:
         return {
             "kind": "damage_draft",
             "headline": "伤害结算",
-            "result": "awaiting_confirmation",
+            "result": "等待确认",
             "dice": None,
             "choices": {
                 "dice_groups": deepcopy(draft["dice_groups"]),
@@ -847,7 +878,7 @@ class DaggerheartRollRuntime:
             "resource_changes": {},
             "current_resources": {},
             "narrative": None,
-            "pending_notice": "confirm_damage_roll",
+            "pending_notice": _player_pending_notice("confirm_damage_roll"),
         }
 
     def host_event_payloads(
