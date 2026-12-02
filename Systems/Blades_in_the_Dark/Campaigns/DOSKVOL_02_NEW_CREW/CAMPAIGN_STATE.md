@@ -89,7 +89,8 @@ checkpoint:
     - EVT_GB_001_OPENING
   reconciliation_manifest_refs:
     - "RUNTIME/GM_BATCHES/GB_001_INITIAL_PUBLISHED.md"
-  manifest_chain_head: GB-001-INITIAL-PUBLISHED
+    - "RUNTIME/GM_BATCHES/GB_001_PRESENT_PUBLISHED.md"
+  manifest_chain_head: GB-001-PRESENT-PUBLISHED
 resume:
   mode: CONTINUE
   can_advance: true
@@ -103,10 +104,10 @@ resume:
   pending_player_action: null
 persistence:
   batch_id: BATCH_GB_001_PRESENT
-  status: APPLIED_PENDING_READBACK
+  status: PUBLISHED
   repository_commit_read: d99506be55629cc6f899f2be6479d1c04d178b27
   prepare_manifest_ref: "RUNTIME/GM_BATCHES/GB_001_PRESENT_PREPARE.md"
-  published_checkpoint_ref: PENDING_READBACK
+  published_checkpoint_ref: "GB-R2-OPENING / eeb237127c080887b2167ce93fafaa84146e9e20"
   t0_mode: UNKNOWN
   t0_mode_authority_ref: NOT_APPLICABLE
 ```
