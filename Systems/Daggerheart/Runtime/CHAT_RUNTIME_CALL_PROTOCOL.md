@@ -172,7 +172,7 @@
 2. 私有 Runtime 的最新状态；不得用上次对话里的资源数字代替。
 3. Runtime 未管理的卡牌指示物等独立 Session State。
 
-渲染必须遵循私人角色库 `TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md` 当前版本中的 **Canonical visual layout**。该标准记录了 2026-12-02 用户明确认可的新版排版：资源区保留原布局，仅修正生命与护甲勾选语义；其他区域按属性与经历、种族与社群、职业与子职业、领域卡、武器、护甲、装备与物品、魔法物品、背景与关系的顺序重新组织。
+渲染必须遵循私人角色库 `zzhhaannggddii22-hash/personal-context-archive` 中 `TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md` 当前版本的 **Canonical visual layout**（https://github.com/zzhhaannggddii22-hash/personal-context-archive/blob/main/TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md）。该标准记录了 2026-12-02 用户明确认可的新版排版：资源区保留原布局，仅修正生命与护甲勾选语义；其他区域按属性与经历、种族与社群、职业与子职业、领域卡、武器、护甲、装备与物品、魔法物品、背景与关系的顺序重新组织。
 
 禁止：
 - 仅输出普通 Markdown 表格或简化文字摘要来代替完整人物卡界面。
