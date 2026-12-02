@@ -11,14 +11,14 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 
 - [ ] 存在独立的 SYSTEM_BINDING.md。
 - [ ] system_id 为 daggerheart，规则版本明确为 Core Set 或明确指定的版本。
-- [ ] 官方 SRD / Core Rulebook 版本与已采用的 Errata 已记录。
+- [ ] Campaign 运行基准绑定为用户指定的中文版 1.3；其原始来源文件/章节是否已归档必须如实记录。SRD 2.0 只作辅助参考，不自动覆盖中文版 1.3。\n- [ ] 官方勘误的适用版本与采用范围已记录；存在冲突的条目标记 DISPUTED。
 - [ ] 扩展范围明确；默认 CORE_ONLY。若启用 Hope & Fear，逐项列明，不用“整套扩展”含混授权。
 - [ ] 任何桌面适配与可选规则都有明确记录及用户批准。
 - [ ] 这是新 Campaign / 新 Session / Candidate 测试，不继承其他系统角色卡或状态。
 
 ## 2. 规则资料与版本
 
-- [ ] 读取 Systems/Daggerheart/README.md。
+- [ ] 读取 Systems/Daggerheart/README.md 与 VERSION_BINDING.md。
 - [ ] 读取当前版本对应的 CORE_RULES_RUNTIME.md、LOOKUP_TABLES.md 与 CORE_RULE_INDEX.md。
 - [ ] 角色、卡牌、敌人、环境和装备数据优先从本地 Reference_Data/Core_Set/ 检索。
 - [ ] 若本次使用的规则包含未核实条目，先检查 RULE_ISSUES.md。
@@ -55,7 +55,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 
 ## 6. GM 准备
 
-- [ ] 阅读 GM_SKILL.md，确认场景叙事与规则运行边界。
+- [ ] 阅读 GM_SKILL.md 与 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md，确认场景叙事、Spotlight、GM Turn 和敌人特性触发流程。
 - [ ] 场景以局势和动机为主，不预写固定剧情。
 - [ ] GM Moves 与 Fear 消耗有明确叙事目的。
 - [ ] 玩家知道角色可观察到的事实与主要风险。
