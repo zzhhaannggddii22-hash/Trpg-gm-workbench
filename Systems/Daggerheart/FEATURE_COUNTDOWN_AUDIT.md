@@ -88,7 +88,7 @@
 | 幼年闪光蜓 / Hallucinatory Breath | 幼年闪光蜓第一次受到伤害时启动 Loop Countdown (1d6) | 卡面未列专属推进触发器，按 Countdown 通用规则 | 触发时对正前方远距离范围目标释放幻觉气体；失败目标标记 Stress 并失去 Hope |
 | 守密人 / Summoning Ritual | 守密人第一次获得 Spotlight 时启动 Countdown (6) | 守密人每标记 1 HP，推进相同数量 | 触发时在近距离范围召唤小型恶魔 |
 | 愤怒恶魔 / Blood and Souls | 恶魔视野内出现首次攻击时启动 Loop Countdown (6) | PC 使用暴力 Action 时 -1 | 触发时在近距离范围召唤 1d4 只小型恶魔 |
-| 无头骑士 / Death Glare | GM 花费 1 Fear 指定远距离范围内 PC；其 Presence Reaction 失败并标记 1 HP 后，启动 Doom Countdown (4) | 无头骑士每次获得 Spotlight 时 -1 | 触发时目标执行 Death Move；无头骑士被击败或 PC 休整时，所有 Doom Countdowns 结束 |
+| 无头骑士 Dullahan / Death Glare | GM 花费 1 Fear 指定远距离范围内 PC；其 Presence Reaction 失败并标记 1 HP 后，启动 Doom Countdown (4) | 无头骑士每次获得 Spotlight 时 -1 | 触发时目标执行 Death Move；无头骑士被击败或 PC 休整时，所有 Doom Countdowns 结束 |
 | 君主 / Casus Belli | 君主首次显露战争野心后，GM 花费 1 Fear 启动 Long-term Countdown (8) | 按 Long-term Countdown 通用规则，在休息时推进 | 触发时君主获得足以动员全国参战的正当理由与支持力量；GM 获得 1d4 Fear |
 | 至高死灵师 / Your Life Is Mine | 至高死灵师标记 6 或更多 HP 后启动 Loop Countdown (2d6) | 卡面未列专属推进触发器，按 Countdown 通用规则 | 触发时对近距离范围内一个生物造成 2d10+6 直接魔法伤害；随后按目标因此标记的 HP 数量清除自身 Stress 或恢复 HP |
 | 堕天术士 / Shackles of Guilt | 堕天术士第一次获得 Spotlight 时启动 Loop Countdown (2d6) | 卡面未列专属推进触发器，按 Countdown 通用规则 | 触发时远距离范围内目标 Vulnerable 并标记 1 Stress；目标可通过风度或力量掷骰挣脱，失败失去 Hope |
@@ -176,7 +176,7 @@
   - Juvenile Flickerfly / Hallucinatory Breath
   - Secret-Keeper / Summoning Ritual
   - Demon of Wrath / Blood and Souls
-  - Headless Knight / Death Glare
+  - Dullahan / Death Glare
   - Monarch / Casus Belli
   - Arch-Necromancer / Your Life Is Mine
   - Fallen Sorcerer / Shackles of Guilt
