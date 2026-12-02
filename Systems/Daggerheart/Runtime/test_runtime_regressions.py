@@ -231,8 +231,8 @@ class CliIntegrationTests(unittest.TestCase):
             "state": state,
             "input": {"character_id": "hero", "choice": "avoid_death", "level": 1, "hope_die": 1},
         }
-        rejected = process_request(request)
-        self.assertFalse(rejected["ok"])
+        with self.assertRaisesRegex(ValueError, "Injected dice are allowed only in test_mode"):
+            process_request(request)
         request["test_mode"] = True
         accepted = process_request(request)
         self.assertTrue(accepted["ok"])
