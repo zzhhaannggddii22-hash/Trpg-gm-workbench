@@ -134,7 +134,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
     def test_15_advantage_and_disadvantage_cancel(self):
         rt = self.make_runtime()
         self.draft(rt, advantage_sources=["high ground"], disadvantage_sources=["darkness"])
-        card = rt.render_payload("roll-1")["data"]
+        card = rt.render_payload("roll-1", viewer="gm")["data"]
         self.assertEqual(card["advantage_state"], "none")
         result = rt.roll("roll-1", dice={"hope": 5, "fear": 2, "advantage": 6})
         self.assertIsNone(result["dice"]["selected_bonus_die"])
@@ -342,7 +342,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt.prepare_damage("roll-1", damage_id="damage-1",
                           dice_groups=[{"count": 1, "sides": 8}])
         rt.roll_damage("damage-1", dice={"0": [3]})
-        payload = rt.render_damage_payload("damage-1")
+        payload = rt.render_damage_payload("damage-1", viewer="gm")
         self.assertEqual(payload["component"], "DaggerheartDamageCard")
         self.assertEqual(payload["data"]["application_status"], "pending")
 
