@@ -194,4 +194,13 @@ Temporary 与 Special Condition 不要混为一类。敌人清除 Temporary 状�
 - 多单位聚焦、召唤后即时聚焦与群体攻击的具体卡面边界，按协同审计文档执行；未明确的伤害类型叠加和 Reaction 顺序继续标记待核。
 
 叙事只呈现玩家需要理解的因果与结果。内部可以把事件拆分为 Attack / Damage / HPMarked 等记录，但不要把每个内部阶段都写成一段旁白；规则结算完成后，用连贯动作表现协同。
+## 11. Defeated 与状态生命周期结算
 
+敌人标记最后 HP 即被击败；被击败的叙事结果不固定为死亡。遇到复归、重组、召回、Evolution 或 Phase Change 时，按 [ADVERSARY_STATE_LIFECYCLE_AUDIT.md](./ADVERSARY_STATE_LIFECYCLE_AUDIT.md) 执行：
+
+- 先记录最后 HP 标记事件，再检查所有以 Damage、HPMarked、LastHP 或 Defeated 为触发条件的 Reaction / Passive / Evolution。
+- 区分“受到伤害”与“标记 HP”：Mountain Troll 的 Stolen Armor 在受到伤害时推进，即使减伤后没有标记 HP 也不能漏掉；Phoenix Fireseed 则按实际标记的每 1 HP 召唤。
+- 对反射伤害建立独立的反向伤害结果，重新检查目标防护与触发器；卡面未写 Direct Damage 时不得擅自视为 Direct Damage，伤害类型未写明时保留待核。
+- 状态恢复严格按卡面：清除 HP 不等于清除 Stress；清除 HP 与 Stress 不等于清除 Conditions、Tokens 或 Countdown。
+- Evolution 与 Phase Change 分开处理；替换 Stat Block 时，未明确的旧状态继承不得静默全清或全继承。
+- 所有新召唤、重组、召回和替换实体都必须建立独立实例状态，防止同名敌人共用 HP / Stress / Token。
