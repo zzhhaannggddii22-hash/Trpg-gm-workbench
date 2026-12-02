@@ -91,6 +91,186 @@ class SnapshotAndWeaponTests(unittest.TestCase):
         self.assertEqual(next(iter(restored.drafts.values())).weapon_profile["name"], "短弓")
 
 
+class CountdownResolutionTests(unittest.TestCase):
+    def make_runtime(self):
+        return DaggerheartRollRuntime({"hero": CharacterState("hero")}, GMState())
+
+    def action_roll(self, runtime, hope, fear, difficulty):
+        draft = runtime.prepare(
+            flow="action", actor_id="hero", description="Countdown test",
+            difficulty=difficulty, trait_name="本能", trait_value=0,
+        )
+        runtime.roll(draft["roll_id"], dice={"hope": hope, "fear": fear})
+        runtime.commit(draft["roll_id"])
+        return draft["roll_id"], runtime.results[draft["roll_id"]]["result"]
+
+    def test_standard_countdown_advances_on_action_but_not_reaction(self):
+        runtime = self.make_runtime()
+        runtime.add_countdown(
+            countdown_id="standard-1", name="巡逻队抵达",
+            countdown_type="standard", start=3,
+            effect="巡逻队抵达现场",
+        )
+        roll_id, _ = self.action_roll(runtime, 10, 2, 0)
+        self.assertEqual(runtime.countdowns["standard-1"]["current"], 2)
+        self.assertEqual(
+            runtime.countdown_events_by_roll[roll_id][0]["event_type"],
+            "countdown_advanced",
+        )
+        reaction = runtime.prepare(
+            flow="reaction", actor_id="hero", description="Dodge",
+            difficulty=10, trait_name="敏捷", trait_value=0,
+        )
+        runtime.roll(reaction["roll_id"], dice={"hope": 10, "fear": 2})
+        runtime.commit(reaction["roll_id"])
+        self.assertEqual(runtime.countdowns["standard-1"]["current"], 2)
+        self.assertEqual(runtime.countdown_events_by_roll[reaction["roll_id"]], [])
+
+    def test_dynamic_countdown_uses_the_five_result_mapping(self):
+        cases = [
+            (2, 10, 100, "failure_with_fear", 0, 3),
+            (10, 2, 100, "failure_with_hope", 0, 2),
+            (2, 10, 0, "success_with_fear", 1, 1),
+            (10, 2, 0, "success_with_hope", 2, 0),
+            (6, 6, 0, "critical_success", 3, 0),
+        ]
+        for hope, fear, difficulty, expected, progress, consequence in cases:
+            with self.subTest(result=expected):
+                runtime = self.make_runtime()
+                runtime.add_countdown(
+                    countdown_id="progress", name="援军到达",
+                    countdown_type="progress", start=10, effect="援军到达",
+                )
+                runtime.add_countdown(
+                    countdown_id="consequence", name="警报升级",
+                    countdown_type="consequence", start=10, effect="警报升级",
+                )
+                roll_id, actual = self.action_roll(runtime, hope, fear, difficulty)
+                self.assertEqual(actual, expected)
+                events = {e["countdown_id"]: e for e in runtime.countdown_events_by_roll[roll_id]}
+                self.assertEqual(events["progress"]["amount"], progress)
+                self.assertEqual(events["consequence"]["amount"], consequence)
+                self.assertEqual(runtime.countdowns["progress"]["current"], 10 - progress)
+                self.assertEqual(runtime.countdowns["consequence"]["current"], 10 - consequence)
+
+    def test_countdown_zero_emits_effect_and_can_be_closed(self):
+        runtime = self.make_runtime()
+        runtime.add_countdown(
+            countdown_id="last-step", name="门锁解除",
+            countdown_type="standard", start=1,
+            effect="门锁完全解除",
+        )
+        roll_id, _ = self.action_roll(runtime, 10, 2, 0)
+        event = runtime.countdown_events_by_roll[roll_id][0]
+        self.assertEqual(event["event_type"], "countdown_triggered")
+        self.assertEqual(event["trigger_effect"], "门锁完全解除")
+        closed = runtime.close_countdown("last-step", reason="效果已处理")
+        self.assertEqual(closed["event_type"], "countdown_closed")
+        self.assertEqual(runtime.countdowns["last-step"]["status"], "ended")
+
+    def test_long_term_and_feature_countdowns_require_manual_advancement(self):
+        runtime = self.make_runtime()
+        runtime.add_countdown(
+            countdown_id="long-1", name="调查期限",
+            countdown_type="long_term", start=3, effect="期限届满",
+        )
+        runtime.add_countdown(
+            countdown_id="feature-1", name="仪式蓄能",
+            countdown_type="feature", start=2, effect="仪式完成",
+            advance_trigger="每当施法者受到伤害时",
+        )
+        roll_id, _ = self.action_roll(runtime, 10, 2, 0)
+        self.assertEqual(runtime.countdowns["long-1"]["current"], 3)
+        self.assertEqual(runtime.countdowns["feature-1"]["current"], 2)
+        with self.assertRaisesRegex(ValueError, "manual advancement"):
+            runtime.advance_countdown(
+                "long-1", source_event_id="rest-1", reason="长休"
+            ) if False else runtime.advance_countdown(
+                "feature-1", amount=1, source_event_id="feature-1", reason="manual"
+            ) if False else runtime._advance_countdown(
+                "long-1", 1, source_event_id="not-manual",
+                reason="test", allow_automatic=True,
+            )
+        long_event = runtime.advance_countdown(
+            "long-1", source_event_id="rest-1", reason="长休选择推进"
+        )
+        feature_event = runtime.advance_countdown(
+            "feature-1", amount=2, source_event_id="feature-trigger-1",
+            reason="仪式受到伤害触发",
+        )
+        self.assertEqual(long_event["after"], 2)
+        self.assertEqual(feature_event["event_type"], "countdown_triggered")
+
+    def test_countdown_registration_random_start_and_idempotency(self):
+        runtime = self.make_runtime()
+        first = runtime.add_countdown(
+            countdown_id="random-1", name="随机倒计时",
+            countdown_type="long_term", start_die_sides=8,
+            effect="随机事件发生",
+        )
+        start = first["countdown"]["start"]
+        self.assertIn(start, range(1, 9))
+        duplicate = runtime.add_countdown(
+            countdown_id="random-1", name="随机倒计时",
+            countdown_type="long_term", start_die_sides=8,
+            effect="随机事件发生",
+        )
+        self.assertTrue(duplicate["duplicate"])
+        self.assertEqual(duplicate["countdown"]["start"], start)
+        with self.assertRaisesRegex(ValueError, "Countdown type"):
+            runtime.add_countdown(
+                countdown_id="linked", name="Linked",
+                countdown_type="linked", start=4, effect="Unsupported",
+            )
+
+    def test_countdown_idempotency_and_state_survive_snapshot(self):
+        runtime = self.make_runtime()
+        runtime.add_countdown(
+            countdown_id="standard-1", name="巡逻队抵达",
+            countdown_type="standard", start=3, effect="巡逻队抵达",
+        )
+        roll_id, _ = self.action_roll(runtime, 10, 2, 0)
+        snapshot = runtime.to_snapshot()
+        restored = DaggerheartRollRuntime.from_snapshot(
+            snapshot, characters=runtime.characters,
+            gm=runtime.gm, damage_targets={},
+        )
+        before = restored.countdowns["standard-1"]["current"]
+        restored.commit(roll_id)
+        self.assertEqual(restored.countdowns["standard-1"]["current"], before)
+        self.assertEqual(len(restored.countdown_events_by_roll[roll_id]), 1)
+
+    def test_quick_roll_cli_returns_automatic_countdown_events(self):
+        runtime = self.make_runtime()
+        runtime.add_countdown(
+            countdown_id="standard-1", name="巡逻队抵达",
+            countdown_type="standard", start=3, effect="巡逻队抵达",
+        )
+        state = {
+            "characters": {k: asdict(v) for k, v in runtime.characters.items()},
+            "gm": asdict(runtime.gm), "damage_targets": {},
+            "runtime_snapshot": runtime.to_snapshot(),
+        }
+        response = process_request({
+            "schema": "daggerheart-chat-runtime-request", "schema_version": 1,
+            "request_id": "cli-countdown-1", "operation": "quick_roll",
+            "state": state,
+            "input": {
+                "flow": "action", "actor_id": "hero",
+                "description": "Test action", "difficulty": 0,
+                "trait_name": "本能", "trait_value": 0,
+                "dice": {"hope": 10, "fear": 2},
+            },
+            "test_mode": True,
+        })
+        self.assertTrue(response["ok"])
+        self.assertEqual(response["runtime_snapshot"]["countdowns"]["standard-1"]["current"], 2)
+        self.assertIn(
+            "countdown_advanced",
+            [event["event_type"] for event in response["host_events"]],
+        )
+
+
 class RestResolutionTests(unittest.TestCase):
     def make_runtime(self, *, stress=0, hp_marked=0, hope=2, pc_count=1, death_status="alive"):
         characters = {
