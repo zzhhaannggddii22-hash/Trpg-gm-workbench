@@ -170,6 +170,8 @@ UI 必须将 Reaction Roll 标为“反应”，并明确显示“本次不产�
 - 命中后按 Stat Block 掷伤害骰。
 - 自然 20 的自动命中与额外伤害按敌人攻击规则处理。
 - 不使用 PC Duality Dice UI，不生成 PC Hope / GM Fear 的 Duality Dice 结果。
+- Adversary attack Runtime 使用 d20 + Attack Modifier 对比目标 PC Evasion；自然 20 自动命中并触发伤害骰最大值加成，自然 1 不自动失败。
+- 命中后进入 Incoming Damage Roll；未命中不掷伤害。敌人攻击本身不改变 PC Hope / GM Fear。只有 Stat Block / 特性明确要求时才额外调用 Reaction Roll。
 
 ## 6. UI 交互契约
 
@@ -287,7 +289,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction、Experience 预支付、Help 计入 Advantage 来源并参与一对一抵消；优势骰池仅取最高值、资源事务、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 66 项通过；Core 参考执行器独立回归仍为 109 项。
 
-当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。尚未连接持久化角色卡 / 战役状态与实际聊天 UI；卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。通用 Runtime / Resource Ledger 字段映射契约已实现，但生产宿主尚未调用。伤害应用目前支持通用 PC / Adversary 状态对象，但尚未与正式角色卡快照同步。Roll snapshot 不保存 Hope / Fear / Stress、HP 或 Armor Slot 当前余额；恢复时必须由宿主从现有 Resource Ledger / Runtime State 注入当前余额。Adapter 对宿主注入状态使用隔离副本，不能在 Ledger 应用前修改宿主权威对象。
+当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。尚未连接持久化角色卡 / 战役状态与实际聊天 UI；卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。通用 Runtime / Resource Ledger 字段映射契约已实现，但生产宿主尚未调用。伤害应用目前支持通用 PC / Adversary 状态对象，但尚未与正式角色卡快照同步。Roll snapshot 不保存 Hope / Fear / Stress、HP 或 Armor Slot 当前余额；恢复时必须由宿主从现有 Resource Ledger / Runtime State 注入当前余额。Adversary attack 的 d20 流程已独立实现，不调用 PC Duality Dice。Adapter 对宿主注入状态使用隔离副本，不能在 Ledger 应用前修改宿主权威对象。
 
 ## 10. 第一阶段交付边界
 
