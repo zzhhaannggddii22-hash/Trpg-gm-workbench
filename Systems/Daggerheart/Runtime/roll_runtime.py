@@ -179,6 +179,9 @@ class DaggerheartRollRuntime:
             raise KeyError("Unknown roll draft")
         if draft.status != "draft":
             raise ValueError("Roll draft is not awaiting confirmation")
+        for helper_id in draft.help_character_ids:
+            if self.characters[helper_id].hope < 1:
+                raise ValueError(f"Helper {helper_id} can no longer afford 1 Hope")
         dice = deepcopy(dice or {})
         hope_die = int(dice["hope"] if "hope" in dice else _die(12))
         fear_die = int(dice["fear"] if "fear" in dice else _die(12))
