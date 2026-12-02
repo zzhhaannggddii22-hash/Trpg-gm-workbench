@@ -92,7 +92,7 @@
 
 资源上限：
 - PC Hope：0–6。
-- GM Fear：0–12。
+- GM Fear：0–12。Fear 是 GM 的资源，但资源池默认向玩家公开显示。
 - 达到上限时，新增资源被截断；事件记录实际变化量，不储存隐藏溢出。
 - Critical Success 只按暴击分支结算一次 Hope，不再叠加普通 Hope 分支。
 - Action Roll 的结果资源变化与 GM Move 是两个相关但独立的处理阶段；不能把每个 Fear 结果固定解释为攻击，也不能把每个 GM Move 都收费。
@@ -181,7 +181,7 @@ UI 必须将 Reaction Roll 标为“反应”，并明确显示“本次不产�
 
 至少显示：
 - 当前玩家角色 Hope（数值 / 6）；
-- GM Fear（数值 / 12），默认仅 GM 可见；Campaign 可以显式设置桌面公开；
+- GM Fear（数值 / 12），默认向玩家公开显示；若某 Campaign 明确采用 GM-only 可见性，必须由 Campaign Binding 显式配置。
 - 当前 PC HP、Stress、Armor Slots；
 - 当前活动条件与正在进行的 Roll / pending decision。
 
@@ -204,7 +204,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 - `render_payload(roll_id, viewer="player")` 默认只返回玩家投影；GM 完整数据必须显式调用 `viewer="gm"`。
 - 玩家投影字段严格限定为通用 Runtime §14.19 allowlist：`kind`、`headline`、`result`、`dice`、`choices`、`resource_changes`、`current_resources`、`narrative`、`pending_notice`。
-- 玩家投影不得包含 GM Fear 余额、内部 roll_id / event_id、Ledger / Manifest 标识或 GM-only 后果；隐藏 Difficulty 时不输出其数值。
+- 玩家投影应包含公开 Fear 余额与本次变化；不得包含内部 roll_id / event_id、Ledger / Manifest 标识或 GM-only 后果。隐藏 Difficulty 时不输出其数值。
 - 伤害卡使用同一 allowlist；内部目标 ID 不进入玩家投影。
 - UI 只渲染获准投影，不负责规则裁定、投骰或修改资源。宿主必须先完成 Roll / Damage 的规则提交，再渲染最新投影。
 - 快照仅保存投掷/伤害流程与事件信息，不复制 Hope / Fear / Stress 余额。恢复时从既有 Resource Ledger / Runtime State 注入当前资源，避免建立第二份资源权威。
@@ -220,8 +220,8 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 ### 可见性
 
-- 玩家可见：自己的骰面、修正、行动结果、自己角色资源变化和公开场景状态。
-- GM 可见：GM Fear、隐藏 Difficulty（若启用隐藏难度）、GM-only 后果草案、隐藏敌人状态。
+- 玩家可见：自己的骰面、修正、行动结果、自己角色资源变化、公开 Fear 池和公开场景状态。
+- GM 可见：隐藏 Difficulty（若启用隐藏难度）、GM-only 后果草案、隐藏敌人状态，以及完整的 GM 资源审计信息。
 - 共享视图：可由 Campaign Binding 显式指定。
 - UI 不得因渲染同一 Roll Card 而意外泄露 GM-only 字段。
 
