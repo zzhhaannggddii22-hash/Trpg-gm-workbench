@@ -31,8 +31,8 @@ Preflight 必须把本场可能使用的敌人数据装入当前上下文，至�
 2. 先使用当前场景快照、已预载敌人/NPC 数据和规则速查；普通行动不重新读取 GM Prep、人物卡、Runtime 协议或规则书。
 3. 无风险或结果确定的行动直接叙事，不为展示机制强行掷骰。
 4. 只有规则确实要求检定时，才一次性确定 Trait、Difficulty、目标、Experience、Help、修正、Range、成本和可见风险。
-5. 每个玩家声明的行动默认只发起一次 Python 工具调用；其中可在同一次 Python 调用内顺序执行多个 process_request 阶段，并把每阶段返回的 state 与 runtime_snapshot 传给下一阶段。
-6. 需要玩家确认的预付成本、Armor Slot、Death Move 等真实选择处才暂停；其余自动后续（例如成功攻击后的伤害骰与目标伤害应用）在同一次 Python 调用内完成。攻击失败不掷普通伤害。
+5. 每个玩家声明的行动默认只发起一次 Python 工具调用；优先使用复合 operation（PC 攻击用 resolve_pc_attack，敌人攻击用 resolve_adversary_attack），避免把自动阶段拆成多轮请求。
+6. 需要玩家确认的预付成本、Armor Slot、Death Move 等真实选择处才暂停；其余自动后续在同一次 Python 调用内完成。攻击失败不掷普通伤害。
 7. 敌人行动直接按已预载 Stat Block 和当前虚构位置裁定；不把敌人当成战棋棋子，也不临时编造额外特性。
 
 ## 3. 状态与存档：当前对话维护，检查点保存
@@ -58,3 +58,12 @@ Preflight 必须把本场可能使用的敌人数据装入当前上下文，至�
 ## 5. 性能判断
 
 优先减少模型与工具往返、重复文件读取和重复规则核验。不要把骰子计算微优化当成主要提速手段，也不报告未经实际端到端测量的固定耗时。
+
+
+## 6. 活动 Runtime 常驻与响应精简
+
+- 每个活动 Campaign 使用稳定的 `runtime_session_id`；首次请求传完整 state，后续请求复用 Python 环境内的活动 Runtime 实例。
+- 普通行动默认使用 compact 响应，不导出完整 state / runtime_snapshot；玩家卡片和事件只返回当前结算所需信息。
+- Session 结束、明确保存、交接/切换或重大状态变化时才使用 checkpoint 响应导出完整 state 与 runtime_snapshot。
+- Python 内核重置后，使用最近一次检查点恢复；不要把进程内缓存当成跨内核持久存储。
+- 旧式不带 Session ID 的 stateless/full 请求仍可兼容，但正式战役不再每轮重建快照。
