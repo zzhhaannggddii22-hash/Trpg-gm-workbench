@@ -281,52 +281,57 @@ GM Move 是推动场景的工具，不是惩罚玩家的任意权力。后果必
 - 升级新获得的 Domain Card 可免费立即放入 Loadout；若已满，仍需把另一张卡移入 Vault。升级时也可将一张已获得领域卡替换为一张等级相同或更低的新卡。
 - 用途次数限制按卡牌文本记录；某些特性根据 Trait 修正赋予次数，修正为 +0 或更低时得到 0 次。
 
-## 18. DH-REST｜休息与 Downtime
+## 18. DH-REST｜休整与 Downtime
 
-每名 PC 每次休息最多执行 2 个 Downtime Move。队伍在 Short Rest 与 Long Rest 之间选择；连续 3 次 Short Rest 后，下次必须 Long Rest。
+**中文版 HTML SRD 核对结果：** 每名 PC 在一次休息期间最多执行 2 个休整行动；队伍选择 Short Rest 或 Long Rest。连续进行了 3 次 Short Rest 后，下次休整必须为 Long Rest。
 
 ### Short Rest
-- 约 1 小时游戏内时间；若被敌人打断，本次不获得休息收益。
-- 每名 PC 可先免费调整 Loadout / Vault，再选择 2 个 Downtime Moves（可重复）：
-  - Tend to Wounds：自己或盟友清除 1d4 + Tier HP。
-  - Clear Stress：清除 1d4 + Tier Stress。
-  - Repair Armor：清除自己或盟友 1d4 + Tier Armor Slots。
-  - Prepare：独自准备获得 1 Hope；与至少一名队友共同准备时，参与者各获得 2 Hope。
-- 结束时刷新 per-rest 次数，并结束持续至 next rest 的效果。
+- 约 1 小时游戏内时间。
+- 若被打断（例如遭遇敌人攻击），PC 不获得本次短休收益。
+- 每名 PC 免费在 Loadout 与 Vault 之间移动 Domain Cards，然后选择两项休整行动；可以重复选择同一项：
+  - **处理伤口（Tend to Wounds）：** 为自己或一名盟友恢复 1d4 + Tier HP。
+  - **缓解压力（Clear Stress）：** 清除 1d4 + Tier Stress。
+  - **修理护甲（Repair Armor）：** 为自己或一名盟友清除 1d4 + Tier 已标记 Armor Slots。
+  - **做好准备（Prepare）：** 独自准备获得 1 Hope；若与队伍中一名或多名成员共同准备，参与者每人获得 2 Hope。
+- 结束时刷新所有“每次休息 X 次”与“每短休 X 次”的次数；结束“持续至下次休息”的效果。
 - GM 获得 1d4 Fear。
 
 ### Long Rest
-- 在营地休息/睡眠数小时；若被打断，只获得 Short Rest 收益。
-- 每名 PC 可先免费调整 Loadout / Vault，再选择 2 个：
-  - Tend to All Wounds：自己或盟友清除全部 HP。
-  - Clear All Stress：清除全部 Stress。
-  - Repair All Armor：清除自己或盟友全部已标记 Armor Slots。
-  - Prepare：独自准备获得 1 Hope；与至少一名队友共同准备时，参与者各获得 2 Hope。
-  - Work on a Project：需 GM 批准，创建 Countdown；简单项目每次使用自动推进，复杂项目由 GM 决定是否掷 Action Roll 推进。
-- 结束时刷新 per-rest / per-long-rest 次数，并结束相应持续效果。
-- GM 获得 1d4 + PC 数量 Fear；通常推进一个与当前局势相关的 Long-term Countdown 一次。若具体卡牌、环境、Campaign 规则规定了不同推进条件，按其文本处理。
-- 中断边界：规则明确 PC 的恢复收益如何降级，但未明确中断的 Short / Long Rest 是否仍触发 GM Fear 与 Long-term Countdown 后果。当前参考执行器不自动结算这些 GM 后果，并返回 gm_consequence_required 标记，要求 Campaign Binding / 桌面裁定；中断 Long Rest 只发放 Short Rest 的 PC 收益且不改变 Short Rest 连续次数；中断 Short Rest 不发放 PC 收益。这里的“不自动结算”不等于官方确认 GM 后果为 0。
+- 扎营、放松或睡眠数小时。
+- 若被打断，PC 只获得 Short Rest 的收益；不要把 Long Rest 的完整恢复行动或长休刷新照常发放。
+- 每名 PC 免费在 Loadout 与 Vault 之间移动 Domain Cards，然后选择两项休整行动；可以重复选择同一项：
+  - **处理所有伤口（Tend to All Wounds）：** 为自己或一名盟友恢复全部 HP。
+  - **缓解所有压力（Clear All Stress）：** 清除全部 Stress。
+  - **修理所有护甲（Repair All Armor）：** 为自己或一名盟友清除全部已标记 Armor Slots。
+  - **做好充分准备（Prepare）：** 独自准备获得 1 Hope；若与队伍中一名或多名成员共同准备，参与者每人获得 2 Hope。
+  - **推进长期项目（Work on a Project）：** 经 GM 同意，为长期项目建立 Countdown；每次选择该行动可自动推进，或由 GM 决定通过 Action Roll 推进。简单项目通常自动推进；复杂项目通常需要掷骰。
+- 结束时刷新所有“每次休息一次”与“每长休一次”的次数；结束“持续至下次休息”与“持续至下次长休”的效果。
+- GM 获得 1d4 + PC 数量 Fear，并且可以推进 GM 选择的一个 Long-term Countdown。该倒计时推进是 GM 的选择，不是所有倒计时自动推进。
+
+### 中断休息的未决边界
+- 中文规则明确 PC 收益：中断 Short Rest = 无短休收益；中断 Long Rest = 只获得 Short Rest 收益。
+- 中文规则未明确中断的休息是否仍触发 GM Fear 收入、Long-term Countdown 推进，也未明确中断 Long Rest 是否影响连续 Short Rest 计数。
+- 按 DH-I-019 处理：不要静默推断 GM 后果为 0，也不要自动结算；Campaign Binding 必须指定桌面裁定。
 
 ## 19. DH-COUNTDOWN｜倒计时
 
-详细的 Countdown 类型、动态推进表、事件去重、项目推进与 GM Long-term Countdown 运行步骤见 [COUNTDOWN_AND_PROJECT_RUNTIME.md](./COUNTDOWN_AND_PROJECT_RUNTIME.md)。
+完整类型、推进时机与项目运行流程见 [COUNTDOWN_AND_PROJECT_RUNTIME.md](../COUNTDOWN_AND_PROJECT_RUNTIME.md)。
 
-- Countdown 从起始值开始，每次推进减少 1；降至 0 时触发。
-- Standard Countdown：每次玩家进行 Action Roll 时减少 1。
-- Dynamic Countdown：依掷骰结果推进，单次最多推进 3。
-- Long-term Countdown：通常在休息后推进。
-- Progress / Consequence 推进表：
+- Countdown 从起始值开始；每次推进减少 1，达到 0 时触发其效果。
+- **Standard Countdown：** 每当 PC 进行一次 Action Roll 时推进 1。
+- **Dynamic Countdown：** 根据该次 Action Roll 结果推进，最多推进 3；分 Progress（正向目标）与 Consequence（负面后果）两种。
 
-| 掷骰结果 | Progress 减少 | Consequence 减少 |
+| Action Roll 结果 | Progress Countdown 减少 | Consequence Countdown 减少 |
 |---|---:|---:|
-| Failure with Fear | 0 | 3 |
-| Failure with Hope | 0 | 2 |
-| Success with Fear | 1 | 1 |
-| Success with Hope | 2 | 0 |
+| Fear Failure | 0 | 3 |
+| Hope Failure | 0 | 2 |
+| Fear Success | 1 | 1 |
+| Hope Success | 2 | 0 |
 | Critical Success | 3 | 0 |
 
-- 其他变体包括随机起始值、Loop、Increasing / Decreasing、Linked。
-- 倒计时记录类型、起始值、当前值、触发条件、推进事件与触发后结果。同一 Action Roll 不得对同一 Countdown 重复推进。
+- 进阶类型：随机起始值、Loop（触发后重置）、Increasing / Decreasing（每轮循环调整起始值）、Linked（关联的 Progress 与 Consequence 根据同一次掷骰同时推进）、Long-term（在休息而非 Action Roll 后推进）。
+- NPC Feature / Adversary / Environment 可能有自己的触发条件和专属倒计时推进方式；优先遵循其文本，不把所有 Countdown 都套用 Standard 规则。
+- 记录每次推进的触发事件，防止同一次 Action Roll 或同一个触发被重复推进。倒计时到 0 后立即结算效果，再按其类型重置或结束。
 
 ## 20. DH-NPC｜GM NPC
 
@@ -395,8 +400,9 @@ Hope & Fear 对应数据单独放在 `Reference_Data/Hope_and_Fear/`，默认关
 
 ## 24. DH-LEVEL-UP｜成长与升级
 
-- GM 判断达到叙事里程碑时，全队同步升级；通常约每 3 次 Session 一个里程碑，这是节奏指导而非硬性计时。
+**中文版 HTML SRD 核对结果：** GM 判断队伍达成叙事重要节点时，全队同时升级；通常约每 3 场游戏，但这是节奏参考，不是固定经验值门槛。
 - 共 10 级、4 个 Tier：Tier 1 = Lv1；Tier 2 = Lv2–4；Tier 3 = Lv5–7；Tier 4 = Lv8–10。
+- 每次升级都必须完成下列四步；不能把 Step 4 的领域卡获取误算为 Step 2 的两项 Advancement 之一。
 
 ### Step 1｜Tier Achievement
 
@@ -448,13 +454,13 @@ Hope & Fear 对应数据单独放在 `Reference_Data/Hope_and_Fear/`，默认关
 
 ## 25. DH-DEATH｜死亡行动
 
-PC 标记最后一个 HP 时立即进行 Death Move，选择一项：
+PC 标记最后一个 HP 时，视为被击败，并立即选择一项 Death Move：
 
-1. **Blaze of Glory：** 角色进行最后行动；经 GM 同意，该行动自动 Critical Success，随后角色死亡。
-2. **Avoid Death：** 角色昏迷，不能移动、行动或成为攻击目标。盟友清除其至少 1 HP，或队伍完成 Long Rest 后醒来。昏迷后掷 Hope Die；若点数 ≤ 角色等级，获得 Scar：永久划掉一个 Hope Slot，并与 GM 确定长期叙事影响及可能的恢复方式。若最后一个 Hope Slot 也被划掉，角色旅程结束。
-3. **Risk It All：** 掷 Duality Dice。Hope Die 更高：角色存活，清除总量等于 Hope Die 点数的 HP 和/或 Stress；Fear Die 更高：角色死亡；双骰相同：存活并清除全部 HP 与 Stress。
+1. **光荣就义（Blaze of Glory）：** 角色进行最后一次行动；经 GM 同意，该行动自动 Critical Success，随后角色死亡。GM 同意是规则条件，不能擅自把所有临终行动自动判为 Critical。
+2. **回避死亡（Avoid Death）：** 角色暂时昏迷，不能移动、行动或成为攻击目标。盟友为其恢复至少 1 HP，或队伍完成 Long Rest 后醒来。昏迷后掷 Hope Die；若点数 ≤ 角色等级，获得一道 Scar：永久划去一个 Hope Slot，并与 GM 确定长期叙事影响及可能的恢复方式。若划去最后一个 Hope Slot，角色旅程终结。
+3. **孤注一掷（Risk It All）：** 掷 Duality Dice。Hope Die 更高：角色存活，恢复/清除合计等于 Hope Die 点数的 HP 和/或 Stress，可自行分配；Fear Die 更高：角色死亡；双骰相同（Critical Success）：角色存活并恢复全部 HP、清除全部 Stress。
 
-死亡 PC 的替代角色通常在下次 Session 前创建，等级与队伍其他 PC 当前等级相同。
+若角色死亡，在下一场游戏前创建一名与队伍其他 PC 当前等级相同的新角色。
 
 ## 26. 运行状态最小账本
 
