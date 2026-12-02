@@ -55,28 +55,64 @@
 
 ### 6.1 初始运行检查点
 
-以下记录是本 Campaign 当前已核验的初始基线，**不是永久适用的运行时静态值**。当前状态仍为 `PREPARATION / NOT_STARTED`，因为尚无玩家明确授权开场。只有玩家明确说出「开始」后，才按 Campaign Preflight §H 与通用 Preflight 的开局回写流程更新本节及状态头。
+玩家已于本对话明确授权「开始游戏」。首次开场初始化已建立；开场场景尚未向玩家呈现，普通推进许可仍关闭。完成呈现后，按同一开场事件 ID 回写正式 ACTIVE 状态。
 
 ```yaml
 campaign_id: bitd_doskvol_02_new_crew
+run_id: RUN_GB_001
+session_id: SESSION_001
+module_id: null
 runtime:
   phase: NOT_STARTED
   resume_mode: NEW_START
   current_score_id: null
-  current_scene_id: null
+  current_scene_id: SCN_GB_001_OPENING
   scene_status: NOT_ENTERED
   entry_presented: false
   ordinary_progress_authorized: false
-  game_time: null
-  location: null
+  game_time: "Campaign Day 1, morning; exact calendar date not established"
+  location: "Greybar Company Lair, outer edge of Crow's Foot, near a worker residential district; exact street address not established"
+  present_characters:
+    - PC_PLAYER_ZANGFA
+    - PC_COMPANION_LYCAN
+    - PC_COMPANION_FUSED_KNIGHT
+  active_clocks: []
+  active_factions: []
   last_confirmed_event_id: null
   pending_player_action: null
+checkpoint:
+  revision: GB-R1-INITIAL
+  branch: ACTIVE
+  last_event_id: null
+  unapplied_event_ids: []
+  applied_event_ids: []
+  reconciliation_manifest_refs: []
+  manifest_chain_head: GB-001-INITIAL-PREPARE
+resume:
+  mode: NEW_START
+  can_advance: false
+  scene_id: SCN_GB_001_OPENING
+  opening_event_id: EVT_GB_001_OPENING
+  opening_authorization_ref: "User message in current conversation: 开始游戏吧"
+  opening_executor_ref: "Current conversation GM"
+  entry_presented: false
+  last_presented_event_id: null
+  last_answered_event_id: null
+  pending_player_action: null
+persistence:
+  batch_id: BATCH_GB_001_INITIAL
+  status: APPLIED_PENDING_READBACK
+  repository_commit_read: d4cb5a7f5d13d72cbb5cac9f6109f2814b34e0dc
+  prepare_manifest_ref: "RUNTIME/GM_BATCHES/GB_001_INITIAL_PREPARE.md"
+  published_checkpoint_ref: PENDING_READBACK
+  t0_mode: UNKNOWN
+  t0_mode_authority_ref: NOT_APPLICABLE
 ```
 
-- `current_score_id: null` 表示已核验当前没有活动 Score；若后续建立 Score，改为其实际 ID。
-- `current_scene_id: null`、`game_time: null` 与 `location: null` 表示尚未建立正式开场场景、游戏内时间和地点；正式开场后填写实际值。
-- `active_clocks` 当前为空是已核验的初始事实；后续按实际建立和关闭的时钟更新，不因本节初始值而重置。
-- 两项自选 Crew Upgrade 的派系帮助方与受损方仍由玩家保留，不在运行快照中推定。
+- 本次开场以事务所巢穴作为 Free Play 起点；精确街道门牌尚未建立，不影响场景定位。
+- `current_score_id: null`、无活动 Clock；开场不自动生成委托或 Score。
+- 三名角色在初始场景中均位于事务所巢穴；各自即时情绪与当下目标不预设。
+- 本次开场尚未呈现；只有实际呈现后才把 `scene_status` 改为 ENTERED／ACTIVE、将 `entry_presented` 改为 true 并开放普通推进。
 
 ### 6.2 运行中更新与续团权威来源
 
