@@ -82,3 +82,17 @@
 - 任何涉及玩家预付 Hope、Help、或其他明确选择的行动，不得被复合操作绕过确认。
 
 底层规则骰子与资源结算仍由 DaggerheartRollRuntime 负责；优化只减少 Runtime 恢复、快照导出和 Python 请求往返，不改变规则结果。
+
+
+## 7. 当前默认策略覆盖（2026-12-03）
+
+本节由 `QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md` 设定，优先于本文件前文中将 Runtime 作为默认骰子执行器的表述。
+
+- 普通检定默认走快速路径：玩家提供骰面时直接使用；否则 GM 直接生成 Hope / Fear 两个 D12 数值。不调用 Python Runtime。
+- 普通攻击在同一轮完成命中与伤害处理，不拆成多轮；只有真实玩家选择处暂停。
+- 资源使用活动对话中的 Quick Resource State 与增量事件维护，只更新受影响字段，不重读/重写整张人物卡，不全量重算。
+- Python Runtime 仅用于复杂联动、状态冲突/恢复/对账、必须依赖 Runtime 事务状态机的机制，或用户明确要求 Runtime 测试。
+- 进入 Runtime 例外路径时，本文件原有的模块装载、Session 复用、复合行动、快照和失败处理规范仍然有效。
+- GitHub 仍只用于明确检查点和交接，不进入普通行动热路径。
+
+详见 [快速投掷与资源增量记录协议](./QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)。
