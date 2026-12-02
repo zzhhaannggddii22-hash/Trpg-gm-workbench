@@ -192,83 +192,56 @@
 
 ## 人物卡显示固定入口（强制）
 
-当用户说「显示人物卡」「查看人物卡」「刷新人物卡」时，必须同时读取：
-1. 战役绑定来源中的最新静态人物卡（本战役为 `Campaigns/Daggerheart_The_Unfinished_Journey/PC_CANGFA.md`）。
-2. 私有 Runtime 的最新状态；不得用上次对话里的资源数字代替。
-3. Runtime 未管理的卡牌指示物等独立 Session State。
+当用户说「显示人物卡」「查看人物卡」「刷新人物卡」时，使用系统级模板，不得将模板定义成藏法或任何单一角色的专属规范。
 
-渲染必须遵循私人角色库 `zzhhaannggddii22-hash/personal-context-archive` 中 `TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md` 当前版本的 **Canonical visual layout**（https://github.com/zzhhaannggddii22-hash/personal-context-archive/blob/main/TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md）。该标准记录了 2026-12-02 用户明确认可的新版排版：资源区保留原布局，仅修正生命与护甲勾选语义；其他区域按属性与经历、种族与社群、职业与子职业、领域卡、武器、护甲、装备与物品、魔法物品、背景与关系的顺序重新组织。
-
-禁止：
-- 仅输出普通 Markdown 表格或简化文字摘要来代替完整人物卡界面。
-- 自行重新设计、移动或重排已批准的资源区。
-- 将静态初始值冒充 Runtime 当前值。
-- 将本地勾选状态写回人物卡或 Runtime。
-- 在来源读取失败时静默使用旧对话数据。
-
-必须先完成身份、sheet_revision、资源上限及状态所有权核验，再在当前对话中构建完整的移动端交互式人物卡。刷新按钮只发起新一轮读取请求；下一轮必须重新读取数据，不得沿用旧快照。
-
-
-## 人物卡最终视觉模板锁定（跨对话强制）
-
-本节优先级高于一般玩家投影和通用人物卡展示习惯。人物卡显示请求不是 Runtime 操作，不得因此触发绑定、迁移、掷骰或状态写入。
+### 适用范围
+- 《匕首之心》所有 PC。
+- PC 级别 L3 NPC。
+- 不适用于普通 NPC / 敌方卡，除非用户明确要求使用 PC 卡结构。
 
 ### 固定读取流程
-1. 读取本战役绑定静态卡 `Campaigns/Daggerheart_The_Unfinished_Journey/PC_CANGFA.md`，并核对角色身份与主卡一致。
-2. 读取当前活动战役 Runtime 的 `read_status` 投影，确认 campaign、revision、角色身份及 HP / Hope / Stress / Armor 当前值和上限。
-3. 读取当前活动 Session State（协议第 1 节所指的 SESSION_STATE / 最近交接记录），取得 Unleash Chaos 当前指示物数及本场 session 标识。
-4. 若这是明确的新游戏 Session，按卡牌规则将 Unleash Chaos 初始化为 2/2，并将初始化写入该 Session State；若只是新开 Chat 继续同一 Session，必须沿用原 Session State，不得重置。
-5. 若 Session State 缺失或不可读取，不得把 2/2 当成当前值；必须明确报告该项来源不可用。2/2 是每场游戏开始时的初始化规则，不是每次新对话的默认回退。
-6. 绝不把 GM Fear 投影到玩家人物卡。Fear 可继续存在于 GM Runtime / 结算流程，但玩家人物卡不显示恐惧栏、Fear 数值或恐惧资源控件。
+1. 根据当前战役 manifest / roster，确定目标角色的 canonical sheet source、角色类型（PC 或 PC 级别 L3 NPC）、character_id、sheet_id 与 sheet_revision。
+2. 读取该角色最新正式人物卡，核对身份、构建、资源上限、能力、领域卡、装备和物品。
+3. 读取当前活动战役 Runtime 的 read_status，取得该角色 Runtime 管理的当前 HP / Hope / Stress / Armor 状态及对应上限。不要读取或展示 GM Fear 作为玩家角色资源。
+4. 读取 Runtime 未管理的卡牌指示物等独立 Session State，取得当前 Session 标识和计数器状态。
+5. 新 Chat 继续同一 Session 时沿用 Session State；只有明确开始一场新游戏时，才按卡牌规则初始化该场 Session 的指示物。Session State 不可读取时明确显示不可用，不得将初始值冒充当前值。
+6. 显示请求本身不触发 bind、migrate、roll、资源写入或剧情推进。
 
 ### 固定渲染顺序
-1. 人物身份与标题。
+1. 角色身份与标题。
 2. 核心战斗数值。
-3. **独立、完整的原资源块**：保留既有布局、分组、顺序、槽位样式与层级；不得拆成四张网格小卡，不得移入分页，不得自行重排。
+3. 独立完整的「战斗资源」区块，严格复刻系统级展示标准的截图布局，保持在分页之外。
 4. 五个分页，固定顺序与名称：**属性经历 / 职业能力 / 领域卡 / 装备物品 / 背景**。
-5. 分页切换只改变分页内容，不能隐藏或改变上方资源块。
+5. 分页切换只改变分页内容，不得隐藏或重排资源区。
+
+### 战斗资源区 — 不得近似重画
+必须遵循私人角色库 `TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md` v1.8：
+- 顺序固定为：生命 HP → 希望 Hope → 压力 Stress → 护甲槽 Armor → 释放混沌 · 指示物（或其他适用的卡牌计数器）。
+- 每行包含左侧标题、右侧当前值/上限、独立圆形记录控件、控件下方语义说明和分隔线。
+- HP / Hope / Stress 使用横向单行槽位；Armor / 指示物使用带名称的双列槽位。
+- 卡牌定义了补充操作时，在计数器说明下方显示全宽操作按钮；Unleash Chaos 的角色专属操作标签为「标记 1 压力，补满指示物」。
+- 记录控件点击后必须只触发一次状态变化，并同步更新当前值/上限；不得嵌套交互控件。
+- 压力、HP、Hope、Armor 上限和卡牌容量均从目标角色正式卡及规则派生，禁止写死藏法数值。
+- 玩家人物卡不显示 GM Fear。
+- 未经独立授权 Runtime 事务，所有 UI 标记和补充按钮只更新本地快照，不能声称已持久化。
 
 ### 分页视觉验收
-- 属性经历：按用户截图使用两列属性 tile；属性名中性色，数值正值使用正向强调色、负值使用警示色、零值使用中性色；经历为独立边框列表，名称加粗、加值使用右侧小 Tag。
-- 职业能力：职业与子职业分组；使用类别 Tag、施法属性等元数据；消耗/触发以 Tag 呈现；多选效果使用列表。
-- 领域卡：每张卡独立完整卡片；标题醒目，领域/等级 Tag 置于右上；类型与回想费用为次级元数据；核心公式/伤害骰突出显示；消耗和触发使用补充 Tag；指示物、持续、恢复、重置规则用分隔线和独立小节呈现。
-- 装备物品：武器、护甲、普通装备、消耗品、传家宝、魔法物品分组；武器与护甲各自独立卡片，关键数值先展示。
-- 背景：背景、外貌/性格/兴趣、关系、未回答或有意留白项目分区展示。
+- **属性经历**：两列属性 tile；属性名中性色，正数正向色、负数警示色、零中性色；经历独立边框列表，名称加粗，加值以右侧 Tag 显示。
+- **职业能力**：按职业/子职业分组。每项能力独立卡片，必须显示来源类别 Tag、资源消耗 Tag、触发 Tag（适用时）、效果；多选效果使用列表；未解锁能力明确标记。
+- **领域卡**：每张独立卡片；标题醒目，领域/等级 Tag 置右上；类型与回想费用作为次级元数据；突出骰式、伤害、范围或其他关键机制；资源消耗和触发使用独立 Tag；指示物容量、恢复、持续和重置规则独立分区。
+- **装备物品**：武器、护甲、普通装备、消耗品、传家宝、魔法物品分组。治疗药剂等消耗品必须将实际效果突出显示，例如「恢复 1d4 HP」，并显示数量与消耗品 Tag。
+- **背景**：背景、外貌/性格/兴趣、关系、已回答与有意留白项目分区展示。
 
-### 渲染前自检（每次必须执行）
-- [ ] 资源块是分页外的独立模块，原布局完整保留。
-- [ ] 玩家人物卡中没有 Fear / 恐惧显示。
-- [ ] 五个分页名称、顺序完全正确。
-- [ ] 属性 tile 与经历列表符合截图基准。
-- [ ] 职业能力、领域卡具有类别/消耗/触发 Tag 与重点机制可视化。
-- [ ] Unleash Chaos 当前值来自 Session State；新 Session 才初始化 2/2。
-- [ ] Runtime 数值来自当前 read_status，不从聊天记忆猜测。
-- [ ] 新对话与当前对话使用同一模板，不得回退为 Markdown 摘要或简化卡片。
+### 渲染前强制检查
+- [ ] 使用的是系统级 PC / PC 级别 L3 NPC 模板，不是某个角色的专属布局。
+- [ ] 战斗资源区结构、顺序、槽位、计数、说明、分隔线和补充操作与截图一致。
+- [ ] 资源记录控件确实可操作、计数联动，且每次点击只触发一次。
+- [ ] 角色上限来自目标角色正式卡，不使用模板常量。
+- [ ] 没有 Fear 玩家资源栏。
+- [ ] 五个分页名称和顺序正确。
+- [ ] 职业能力和领域卡具备类别、消耗、触发 Tag 及机制重点可视化。
+- [ ] 消耗品的效果被突出显示。
+- [ ] 当前资源来自其权威状态源；本地标记不冒充持久化。
+- [ ] 新对话与旧对话使用同一模板。
 
-该模板以私人角色库 `TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md` 的 v1.6 为视觉权威。若历史实现细节缺失，保留上述结构与视觉语义，禁止擅自发明新的资源布局。
-
-
-## 2026-12-02 UI regression correction — system-wide PC / PC-grade L3 NPC template
-
-The authoritative display standard is system-wide, not character-specific:
-`personal-context-archive/TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md`. It applies to all Daggerheart PCs and PC-grade L3 NPCs; it does not apply to adversaries or ordinary NPC stat blocks. Cangfa is only one example character.
-
-The screenshot-traced resource component is a required template, not an inspiration:
-- Header: 战斗资源.
-- Rows in exact order: 生命 HP → 希望 Hope → 压力 Stress → 护甲槽 Armor → 释放混沌 · 指示物 (or another applicable card counter).
-- Every row includes a left title, right-aligned current/maximum, individual circular recording controls, semantic helper text, and a divider.
-- HP / Hope / Stress use a horizontal row of individual slots. Armor and token slots use individually named controls in a two-column arrangement.
-- Render a full-width replenishment action directly under a counter when the character's card defines one. For Unleash Chaos, the action is “标记 1 压力，补满指示物”; it must update local Stress and token marks immediately and be disabled if no Stress can be marked.
-- The resource component stays above and outside the five tabs. No redesign into resource tiles/cards is permitted.
-- No Fear resource appears on the player-facing card.
-- Values and maxima are character-specific. Never hardcode Cangfa's Stress 7 or another character's Stress 6 into the system template.
-
-Ability, domain-card and equipment visual rules are mandatory:
-- Abilities must show source/category, cost and trigger as distinct tags; costs cannot be buried in prose.
-- Domain cards must show domain/level, type, Recall cost, range, prominent formula/effect, cost/trigger tags and counter lifecycle.
-- Consumables must surface use effects as prominent visual outcomes (e.g. “恢复 1d4 HP”), with quantity and consumable tag.
-- A rendered character card that omits slot-recording controls, the replenishment action, cost tags, domain-card metadata or consumable effect visualization fails the acceptance baseline.
-
-Before returning a character card, run the system-wide acceptance checklist in the authoritative display standard. If a source is missing, show that specific field as unavailable; do not replace the template with a simplified card.
-
-This is a presentation-only rule. Local checkboxes and buttons do not persist campaign state unless an explicitly authorized Runtime transaction is separately executed and confirmed.
+如任一检查不通过，不得声称已呈现最终版本；应指出具体缺失并修正后再展示。不得用普通 Markdown 摘要或自行设计的近似资源卡替代。
