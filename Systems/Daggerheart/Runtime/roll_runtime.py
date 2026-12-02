@@ -1029,8 +1029,9 @@ class DaggerheartRollRuntime:
                     "critical": result["critical"],
                     "damage_type": result["damage_type"],
                 },
-                "resource_changes": {},
+                "resource_changes": {"fear": result["resource_delta"]["gm_fear"]},
                 "current_resources": {
+                    "fear": self.gm.fear,
                     "hp_marked": target.hp_marked,
                     "armor_slots_marked": target.armor_slots_marked,
                 },
@@ -1051,8 +1052,9 @@ class DaggerheartRollRuntime:
                 "target_evasion": draft["target_evasion"],
                 "damage_type": draft["damage_type"],
             },
-            "resource_changes": {},
+            "resource_changes": {"fear": 0},
             "current_resources": {
+                "fear": self.gm.fear,
                 "hp_marked": target.hp_marked,
                 "armor_slots_marked": target.armor_slots_marked,
             },
@@ -1111,11 +1113,14 @@ class DaggerheartRollRuntime:
                 "choices": choices,
                 "resource_changes": {
                     "hope": result["resource_delta"]["hope"],
+                    "fear": result["resource_delta"]["fear"],
                     "stress": result["resource_delta"]["stress"],
                     "experience_hope_cost": result["experience_hope_cost"],
                     "help_count": len(draft.help_character_ids),
                 },
-                "current_resources": {"hope": actor.hope, "stress": actor.stress},
+                "current_resources": {
+                    "hope": actor.hope, "fear": self.gm.fear, "stress": actor.stress,
+                },
                 "narrative": None,
                 "pending_notice": _player_pending_notice(result["next_step"]),
             }
@@ -1139,8 +1144,10 @@ class DaggerheartRollRuntime:
             "result": "等待确认",
             "dice": None,
             "choices": choices,
-            "resource_changes": {"hope": 0, "stress": 0},
-            "current_resources": {"hope": actor.hope, "stress": actor.stress},
+            "resource_changes": {"hope": 0, "fear": 0, "stress": 0},
+            "current_resources": {
+                "hope": actor.hope, "fear": self.gm.fear, "stress": actor.stress,
+            },
             "narrative": None,
             "pending_notice": _player_pending_notice("confirm_roll"),
         }
