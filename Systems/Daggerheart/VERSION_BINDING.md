@@ -33,11 +33,13 @@
 
 | 资料 | 当前用途 | 版本状态 |
 |---|---|---|
-| CORE_RULES_RUNTIME.md | 高频规则运行摘要 | SRD 2.0 导入；待按中文版 1.3 校准 |
-| GM_RUNTIME_FIELD_GUIDE.md | Hope/Fear、GM Move、Spotlight 运行参考 | SRD 2.0 参考；待按中文版 1.3 校准 |
+| CORE_RULES_RUNTIME.md | 高频规则运行摘要 | 已按中文版 HTML SRD 校准主要公开规则；未覆盖的完整规则书内容保留缺口 |
+| GM_RUNTIME_FIELD_GUIDE.md | Hope/Fear、GM Move、Spotlight 运行参考 | 已按中文版 HTML SRD 校准主要主持流程；具体卡面例外仍逐项核对 |
 | GM_SKILL.md | 主持原则与叙事方法 | 可沿用通用主持原则；规则细节受版本绑定约束 |
 | GM_SPOTLIGHT_ADVERSARY_RUNTIME.md | Spotlight / GM Turn / 敌人特性运行流程 | 已按中文版 HTML SRD 核对 GM Turn 边界、GM Action、Fear 支出用途及 Feature 路由；特定 Feature 的覆盖/叠加仍逐项核对 |
 | GM_COMBAT_RESOLUTION_RUNTIME.md | Reaction / Damage / Armor / Range / Conditions 战斗结算 | 已按中文版 HTML SRD 核对基础结算顺序、PC/敌人掷骰差异、护甲、范围移动与标准状态；特定卡牌效果仍逐项核对 |
+| COUNTDOWN_AND_PROJECT_RUNTIME.md | 标准/动态/长期倒计时与长期项目 | 已按中文版 HTML SRD 校准倒计时类型、推进时机与项目推进；特性专属触发按卡面处理 |
+| SESSION_STATE_LEDGER.md | 角色、资源、休整、倒计时与死亡/升级状态 | 已增加休整、倒计时、升级与死亡所需状态字段 |
 | Reference_Data/Core_Set/*.json | 角色、卡牌、敌人、环境与装备检索候选 | 来自 SRD 2.0 Core 子集；不得假定所有条目均与中文版 1.3 完全一致 |
 | GLOSSARY.md | 中英检索键与当前工作译名 | 待与中文版 1.3 术语逐项统一 |
 
@@ -67,8 +69,8 @@
 对网站已公开的中文版规则章节，直接按 HTML 页面建立来源定位并完成校准；对网站未覆盖、但完整 Core Rulebook 才有的材料，若用户之后提供可读取的原始文件/章节材料：
 - 保留原件及其版本信息；
 - 建立章节、页码、卡牌到 Rule ID 的定位索引；
-- 优先校准 Spotlight、GM Turn、Adversary Features、伤害、Reaction、Armor、Range、Conditions；
-- 之后再校准 Rest、Countdown、Death、Domain Cards 和其他长期规则；
-- 只将完成同版核对的条目标记为 VERIFIED_CN_1_3。
+- 优先继续核对网站已公开章节中尚未穷尽的具体 Adversary / Environment / Domain / Equipment 卡面与规则例外；
+- 对公开网站未覆盖的完整 Core Rulebook 主持指导、示例和卡牌资料，取得可读取原件后再补齐；
+- 只将完成同版核对的条目标记为 SOURCE_CHECKED_CN_HTML / USER_IDENTIFIED_CN_1_3，并保留网站版本标识缺失这一限制。
 
 在完整 Core Rulebook 尚未归档前，本工程可以继续依据网站已公开章节完善主持流程和本地检索结构；网站未覆盖的规则书内容仍保留缺口，不得宣称所有机制已通过中文版 1.3 的逐条验收。
