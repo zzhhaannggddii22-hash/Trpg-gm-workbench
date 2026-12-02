@@ -86,6 +86,8 @@ class DamageTargetState:
     severe_threshold: int
     armor_slots: int = 0
     armor_slots_marked: int = 0
+    armor_slots_per_hit_limit: int = 1
+    armor_reduction_per_slot: int = 1
     resistances: list[str] = field(default_factory=list)
     immunities: list[str] = field(default_factory=list)
 
@@ -100,6 +102,8 @@ class DamageTargetState:
             raise ValueError("Adversaries do not use PC Armor Slots in this adapter")
         if not 0 <= self.armor_slots_marked <= self.armor_slots:
             raise ValueError("Invalid Armor Slot state")
+        if self.armor_slots_per_hit_limit < 1 or self.armor_reduction_per_slot < 1:
+            raise ValueError("Armor Slot limits and reduction must be positive")
         valid_types = {"physical", "magic"}
         if not set(self.resistances).issubset(valid_types) or not set(self.immunities).issubset(valid_types):
             raise ValueError("Resistance and immunity types must be physical or magic")
@@ -725,8 +729,10 @@ class DaggerheartRollRuntime:
         target.validate()
         if not isinstance(armor_slots_to_mark, int) or armor_slots_to_mark < 0:
             raise ValueError("Armor Slots to mark must be a non-negative integer")
-        if armor_slots_to_mark > 1:
-            raise ValueError("Only one Armor Slot can be marked per incoming attack")
+        if armor_slots_to_mark > target.armor_slots_per_hit_limit:
+            raise ValueError(
+                f"Target can mark at most {target.armor_slots_per_hit_limit} Armor Slot(s) on this incoming attack"
+            )
         if direct_damage and armor_slots_to_mark:
             raise ValueError("Direct damage cannot be reduced by marking Armor Slots")
         available_slots = target.armor_slots - target.armor_slots_marked
@@ -754,7 +760,9 @@ class DaggerheartRollRuntime:
             initial_severity = 2
         else:
             initial_severity = 1
-        final_severity = max(0, initial_severity - armor_slots_to_mark)
+        final_severity = max(
+            0, initial_severity - armor_slots_to_mark * target.armor_reduction_per_slot
+        )
         hp_to_mark = min(final_severity, target.hp_max - target.hp_marked)
         before = {
             "hp_marked": target.hp_marked,
