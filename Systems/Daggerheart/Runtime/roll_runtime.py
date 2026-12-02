@@ -894,7 +894,12 @@ class DaggerheartRollRuntime:
                      "armor_slots": application["armor_slots_marked_now"]}
                     if application else {}
                 ),
-                "current_resources": deepcopy(application["after"]) if application else {},
+                "current_resources": (
+                    {
+                        "hp_marked": self.damage_targets[application["target_id"]].hp_marked,
+                        "armor_slots_marked": self.damage_targets[application["target_id"]].armor_slots_marked,
+                    } if application else {}
+                ),
                 "narrative": None,
                 "pending_notice": _player_pending_notice("damage_applied" if application else "apply_damage"),
             }
@@ -931,49 +936,56 @@ class DaggerheartRollRuntime:
         if roll_id not in self.events:
             raise ValueError("Commit the roll before building host event payloads")
         draft = self.drafts[roll_id]
-        cost_event = self.cost_events.get(roll_id)
+        cost_event = self.cost_events.get(roll_id, {})
         outcome_event = self.events[roll_id]
+        result = self.results[roll_id]
         player_payload = self.player_reply_payload(roll_id)
         payloads = []
 
         if cost_event:
             deltas = {}
-            actor_cost = int(cost_event["delta"]["actor_hope"])
+            actor_cost = -len(draft.experiences)
             if actor_cost:
                 field = resource_fields.get("actor_hope")
                 if not field:
                     raise ValueError("resource_fields.actor_hope is required for Experience costs")
                 deltas[field] = actor_cost
             helper_fields = resource_fields.get("helpers", {})
-            for helper_id, delta in cost_event["delta"]["helper_hope"].items():
+            for helper_id in draft.help_character_ids:
+                delta = -1
                 field = helper_fields.get(helper_id)
                 if not field:
                     raise ValueError(f"Missing Resource Ledger field for helper {helper_id}")
                 deltas[field] = delta
             if deltas:
                 payloads.append({
-                    "event_id": cost_event["event_id"],
-                    "event_type": cost_event["event_type"],
+                    "event_id": cost_event.get("event_id", f"roll-cost:{roll_id}"),
+                    "event_type": cost_event.get("event_type", "roll_pre_costs_paid"),
                     "resource_deltas": deltas,
                     "player_reply_payload": deepcopy(player_payload),
                 })
 
         outcome_deltas = {}
+        automatic_deltas = {
+            "hope": int(result["resource_delta"]["hope"]) + len(draft.experiences),
+            "fear": int(result["resource_delta"]["fear"]),
+            "stress": int(result["resource_delta"]["stress"]),
+        }
         mapping = {
             "hope": resource_fields.get("actor_hope"),
             "fear": resource_fields.get("gm_fear"),
             "stress": resource_fields.get("actor_stress"),
         }
         for key, field in mapping.items():
-            delta = int(outcome_event["delta"].get(key, 0))
+            delta = automatic_deltas[key]
             if delta:
                 if not field:
                     raise ValueError(f"resource_fields mapping is required for {key}")
                 outcome_deltas[field] = delta
         if outcome_deltas:
             payloads.append({
-                "event_id": outcome_event["event_id"],
-                "event_type": outcome_event["event_type"],
+                "event_id": outcome_event.get("event_id", f"roll-commit:{roll_id}"),
+                "event_type": outcome_event.get("event_type", "roll_resolved"),
                 "resource_deltas": outcome_deltas,
                 "player_reply_payload": deepcopy(player_payload),
             })
