@@ -100,7 +100,7 @@ Soft Move 提供信息与回应窗口；Hard Move 直接兑现后果，不额外
 ## 8. 敌人与环境
 
 - Adversary Stat Block 中的 Motives & Tactics 是行为驱动力，不是装饰性文字。
-- Action 在其获得 Spotlight 时使用；Reaction 按触发发生；Passive 持续生效；Fear Feature 明确消耗 Fear。
+- Feature 的基本类型为 Action / Reaction / Passive：Action 在敌人获得 Spotlight 时使用；Reaction 按触发发生；Passive 持续生效。Fear 是叠加在相应 Feature 上的成本标签，不是第四种类型；标注 Fear 成本时按卡面支付。
 - 记录敌人独立 Stress、Token、共享 Pool、Countdown 和 Evolution；不混淆敌人自己的资源与 GM Fear。
 - Environment 既可能是探索地点，也可能是社交局势、穿越危险或事件；其 Feature 应持续改变现场条件。
 - 遭遇预算用 Battle Points 起步，但不能替代目标、场地、敌人动机与战术分析。
