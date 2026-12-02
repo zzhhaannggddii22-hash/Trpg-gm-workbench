@@ -246,3 +246,29 @@
 - [ ] 新对话与当前对话使用同一模板，不得回退为 Markdown 摘要或简化卡片。
 
 该模板以私人角色库 `TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md` 的 v1.6 为视觉权威。若历史实现细节缺失，保留上述结构与视觉语义，禁止擅自发明新的资源布局。
+
+
+## 2026-12-02 UI regression correction — system-wide PC / PC-grade L3 NPC template
+
+The authoritative display standard is system-wide, not character-specific:
+`personal-context-archive/TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md`. It applies to all Daggerheart PCs and PC-grade L3 NPCs; it does not apply to adversaries or ordinary NPC stat blocks. Cangfa is only one example character.
+
+The screenshot-traced resource component is a required template, not an inspiration:
+- Header: 战斗资源.
+- Rows in exact order: 生命 HP → 希望 Hope → 压力 Stress → 护甲槽 Armor → 释放混沌 · 指示物 (or another applicable card counter).
+- Every row includes a left title, right-aligned current/maximum, individual circular recording controls, semantic helper text, and a divider.
+- HP / Hope / Stress use a horizontal row of individual slots. Armor and token slots use individually named controls in a two-column arrangement.
+- Render a full-width replenishment action directly under a counter when the character's card defines one. For Unleash Chaos, the action is “标记 1 压力，补满指示物”; it must update local Stress and token marks immediately and be disabled if no Stress can be marked.
+- The resource component stays above and outside the five tabs. No redesign into resource tiles/cards is permitted.
+- No Fear resource appears on the player-facing card.
+- Values and maxima are character-specific. Never hardcode Cangfa's Stress 7 or another character's Stress 6 into the system template.
+
+Ability, domain-card and equipment visual rules are mandatory:
+- Abilities must show source/category, cost and trigger as distinct tags; costs cannot be buried in prose.
+- Domain cards must show domain/level, type, Recall cost, range, prominent formula/effect, cost/trigger tags and counter lifecycle.
+- Consumables must surface use effects as prominent visual outcomes (e.g. “恢复 1d4 HP”), with quantity and consumable tag.
+- A rendered character card that omits slot-recording controls, the replenishment action, cost tags, domain-card metadata or consumable effect visualization fails the acceptance baseline.
+
+Before returning a character card, run the system-wide acceptance checklist in the authoritative display standard. If a source is missing, show that specific field as unavailable; do not replace the template with a simplified card.
+
+This is a presentation-only rule. Local checkboxes and buttons do not persist campaign state unless an explicitly authorized Runtime transaction is separately executed and confirmed.
