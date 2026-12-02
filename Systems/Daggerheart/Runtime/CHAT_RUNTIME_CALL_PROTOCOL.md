@@ -67,7 +67,7 @@
 7. 再执行一次只读 `read_status`，独立核对角色身份、Hope / Stress / HP / Armor Slots、GM Fear 和 revision。
 8. 只有写入结果与独立回读一致，才能进入第一幕。任一步失败都停止开团，不用聊天记录或旧卡片数值补洞。
 
-`bind_campaign` 只建立正式 Campaign 与初始资源，不掷骰、不推进时间、不触发 GM Move。Bridge 已绑定时再次调用会拒绝；普通游戏操作在未绑定时也会拒绝。继续既有 Campaign 不重新绑定，只需 `read_status` 恢复状态。结束 Campaign 时使用 `close_campaign`，必须提供 `confirm_close=true`、完全匹配的 `campaign_id` 和最新 `expected_revision`；Bridge 先保存不可覆盖的完整归档，再清空活动槽并递增 revision。归档成功后才允许绑定下一场 Campaign。
+`bind_campaign` 只建立正式 Campaign 与初始资源，不掷骰、不推进时间、不触发 GM Move。Bridge 已绑定时再次调用会拒绝；普通游戏操作在未绑定时也会拒绝。继续既有 Campaign 不重新绑定，只需 `read_status` 恢复状态。\n\n既有活动 Campaign 的人物卡静态快照更新使用独立的 `migrate_character_binding` 事务：请求必须携带当前 `expected_revision`，并精确匹配当前 `sheet_id`、`sheet_revision`、`source_ref` 作为迁移前置条件；同时提交完整的新 `static_sheet`、目标 `sheet_revision` / `source_ref` 和经人物卡复核确认的资源上限。事务只更新指定角色的静态绑定快照及明确列出的派生上限（例如 Stress max），自动递增 revision；必须保留 Hope、Stress 当前值、HP 标记、Armor Slots 标记、GM Fear、Runtime Snapshot、未完成草稿和其他角色状态。该操作不关闭/重开 Campaign、不重置资源、不掷骰、不推进剧情。迁移失败时原状态保持不变。结束 Campaign 时使用 `close_campaign`，必须提供 `confirm_close=true`、完全匹配的 `campaign_id` 和最新 `expected_revision`；Bridge 先保存不可覆盖的完整归档，再清空活动槽并递增 revision。归档成功后才允许绑定下一场 Campaign。
 
 如果绑定缺失、revision 冲突、角色或目标身份不清、状态损坏，阻断依赖该状态的机制行动，先恢复或核对。不得用默认角色、旧聊天数值或推测补齐。
 
@@ -145,7 +145,7 @@
 
 已端到端验证：玩家 Attack → Damage → Adversary HP；Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP；状态跨多次 Actions 恢复；Fear / HP / Armor 变化持久化。
 
-已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。现已具备 `bind_campaign`、`close_campaign`、只读 `read_status` 的完整战役生命周期入口；关闭时先归档完整状态，归档不可覆盖，revision 跨战役保持单调递增。藏法完整人物主卡位于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；《未竟之旅》战役副本位于 Campaigns/Daggerheart_The_Unfinished_Journey/PC_CANGFA.md，当前 manifest 仍引用战役副本。现有活动绑定的 sheet_revision 指向旧版副本，Runtime static_sheet 缺少人类种族特性与高城之民社群特性，且 runtime_state.characters.cangfa.stress_max=6，与人类「精力充沛」后的正式压力上限 7 不符。角色卡文件已更新不代表绑定快照已迁移；完成经验证的静态快照迁移与 Stress 上限校准前，暂停依赖压力上限的正式机制结算，不得直接手改 campaign.json 或以静态卡覆盖动态资源。原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
+已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。现已具备 `bind_campaign`、`migrate_character_binding`、`close_campaign`、只读 `read_status` 的战役生命周期与角色卡迁移入口；关闭时先归档完整状态，归档不可覆盖，revision 跨战役保持单调递增。藏法完整人物主卡位于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；《未竟之旅》战役副本位于 Campaigns/Daggerheart_The_Unfinished_Journey/PC_CANGFA.md，当前 manifest 仍引用战役副本。现有活动绑定的 sheet_revision 指向旧版副本，Runtime static_sheet 缺少人类种族特性与高城之民社群特性，且 runtime_state.characters.cangfa.stress_max=6，与人类「精力充沛」后的正式压力上限 7 不符。角色卡文件已更新不代表绑定快照已迁移；完成经验证的静态快照迁移与 Stress 上限校准前，暂停依赖压力上限的正式机制结算，不得直接手改 campaign.json 或以静态卡覆盖动态资源。原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
 
