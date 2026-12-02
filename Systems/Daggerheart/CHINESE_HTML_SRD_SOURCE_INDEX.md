@@ -243,3 +243,16 @@
 已核对代表性卡面：Spellbound Armor / Clatter & Recombobulate、Skeleton Warrior / Won’t Stay Dead、Phantom / Lingering Haunt、Spectral Captain / Unending Battle、Phoenix / Fireseed 与 Resurrection、Mountain Troll / Stolen Armor、Bugboar / Warheart、Minor Chaos Elemental / Magical Reflection、Atototl / Archer’s Bane，以及 Entombed Empress、Guahalan Fang Lord、Shapeshifting Fiend 和 Volcanic Dragon 的 Phase Change。
 
 状态恢复范围、HP 与 Stress 的差异、复归后的 Spotlight、Evolution 与 Phase Change 的边界及未决继承问题见 [ADVERSARY_STATE_LIFECYCLE_AUDIT.md](./ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
+
+## 14. Minion / Horde / Group Attack 伤害规则
+
+来源：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-mechanics/ 与 https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
+
+已核对通则与代表性卡面：
+- Minion (X)：受到任何伤害即被击败；PC 每造成 X 点伤害，可额外击败一个攻击范围内、该次攻击本可命中的 Minion。
+- Giant Rat / Sellsword / Skeleton Dredge / Viper / Darkweave Crawler 等卡面均使用 Minion (X) 与 Group Attack。
+- Group Attack：一次共享攻击掷骰，成功后按每名参与敌人的卡面伤害结算，并合并同一目标受到的同时伤害。
+- Mosquitoes / Horde (1d4+1)：当集群标记一半或更多 HP 时，普通攻击改为造成特性指定伤害。
+- Horde 类型的 X/HP 表示每个 HP 所代表的生物数量；不等同于 Horde (X) 特性。
+
+Roll Adapter 对 Minion (X) 的额外合法目标尚未自动化，运行边界见 [GM_COMBAT_RESOLUTION_RUNTIME.md](./GM_COMBAT_RESOLUTION_RUNTIME.md) 与 [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)。
