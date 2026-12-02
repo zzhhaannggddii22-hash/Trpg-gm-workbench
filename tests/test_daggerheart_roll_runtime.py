@@ -5,7 +5,7 @@ from pathlib import Path
 
 RUNTIME_DIR = Path(__file__).resolve().parents[1] / "Systems" / "Daggerheart" / "Runtime"
 sys.path.insert(0, str(RUNTIME_DIR))
-from roll_runtime import CharacterState, DamageTargetState, GMState, DaggerheartRollRuntime
+from roll_runtime import CharacterState, DamageTargetState, GMState, DaggerheartRollRuntime, resolve_roll_shortcut
 
 
 class DaggerheartRollRuntimeTests(unittest.TestCase):
@@ -696,6 +696,17 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         result = rt.roll_adversary_attack("enemy-attack", d20=1)
         self.assertTrue(result["success"])
         self.assertFalse(result["critical"])
+
+    def test_73_common_slash_shortcuts_resolve_to_shared_flow_ids(self):
+        self.assertEqual(resolve_roll_shortcut("/行动"), "action")
+        self.assertEqual(resolve_roll_shortcut("/攻击 目标"), "attack")
+        self.assertEqual(resolve_roll_shortcut("/施法"), "spellcast")
+        self.assertEqual(resolve_roll_shortcut("/反应"), "reaction")
+
+    def test_74_unknown_or_empty_shortcut_does_not_create_a_roll_flow(self):
+        self.assertIsNone(resolve_roll_shortcut("/资源"))
+        self.assertIsNone(resolve_roll_shortcut("普通文本"))
+        self.assertIsNone(resolve_roll_shortcut(""))
 
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
