@@ -169,7 +169,9 @@
 - 状态：OPEN / TABLE_RULING_REQUIRED
 - 官方明确内容：中断 Short Rest 时，PC 不获得休息收益；中断 Long Rest 时，PC 只获得 Short Rest 收益。正常 Short Rest 时 GM 获得 1d4 Fear；正常 Long Rest 时 GM 获得 1d4 + PC 数量 Fear，并推进一个 Long-term Countdown。
 - 未明确内容：官方文本没有单独说明中断的 Short / Long Rest 是否仍触发 GM 的 Fear 与 Countdown 后果，也没有说明中断 Long Rest 是否改变连续 Short Rest 计数。
-- 当前参考执行器策略：中断 Long Rest 只发放 Short Rest 的 PC 收益；中断 Short Rest 不发放 PC 收益。两种情况均不自动结算 GM Fear / Countdown，并返回 gm_consequence_required 标记，要求 Campaign Binding / 桌面裁定；中断 Long Rest 不改变连续 Short Rest 计数。这里的“不自动结算”不等于官方确认 GM 后果为 0。
+- 当前 Runtime 策略：中断 Short Rest 不发放 PC 休息收益；中断 Long Rest 只发放 Short Rest 的 PC 收益，必须选择 Short Rest 行动。两种情况均不自动结算 GM Fear / Long-term Countdown，并返回 GM 裁定信号；这里的“不自动结算”不等于官方确认 GM 后果为 0。
+- 中断 Long Rest 后，连续 Short Rest 计数进入待裁定状态；Runtime 会阻止下一次休整，直到桌面明确选择：`count_as_short`（计为一次短休）、`reset_as_long`（计为长休并重置计数）或 `preserve`（保持原计数）。这三个选项是显式桌面裁定，不代表官方文本规定了其中任一项。
+- 正常 Short Rest / Long Rest 的 Fear 与 Countdown 按各自规则自动处理；中断时的 GM 后果必须由 GM 依据 Campaign Binding / 桌面裁定决定。
 - 后续处理：实际开团前在 Campaign Binding 中明确采用的桌面裁定；若后续官方 FAQ / Errata 给出明确说明，再替换本地策略。
 - 来源：中文版 HTML SRD 核心机制页“休整”与“休整的后果”章节：https://www.daggerheart.cn/SRD/core-mechanics/；公开文本本身没有说明中断时 GM 后果是否触发。
 
