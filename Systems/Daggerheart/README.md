@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 规则基线：Daggerheart Core Set  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：candidate（64项规则与GM专项已完成桌面逻辑模拟；参考执行器109项自动化测试全部通过（GitHub Actions Run 46150141666）；Roll Adapter 已实现并通过 27 项专项自动测试；聊天 UI 接入、生产 Runtime 与实际短场景仍未验收）
+> 状态：candidate（64项规则与GM专项已完成桌面逻辑模拟；参考执行器109项自动化测试全部通过（GitHub Actions Run 46150141666）；Roll Adapter 已实现并通过 28 项专项自动测试；聊天 UI 接入、生产 Runtime 与实际短场景仍未验收）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前阶段以基础版 Core Set 为默认规则集，先建立可准确检索、可直接主持的本地规则和数据资料，再通过短场景验证。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -83,6 +83,6 @@
 
 ## 初版建设状态
 
-已完成：来源与许可登记、Core / Hope & Fear 数据拆分、规则索引、核心运行手册、常用难度与遭遇检索表、敌人/环境索引、译名表、版本差异登记、Errata 抽样核验、GM Skill、Preflight 草案、64 项规则/GM 桌面逻辑模拟、109 项已验证参考执行器自动化测试（Run 10），以及 GM 专题与二元骰概率研究。
+已完成：来源与许可登记、Core / Hope & Fear 数据拆分、规则索引、核心运行手册、常用难度与遭遇检索表、敌人/环境索引、译名表、版本差异登记、Errata 抽样核验、GM Skill、Preflight 草案、64 项规则/GM 桌面逻辑模拟、109 项已验证参考执行器自动化测试（Run 11），以及 GM 专题与二元骰概率研究。
 
 待完成：将 Roll Adapter 接入角色卡 / 场景状态和实际聊天 UI；补齐 Group Action、Tag Team、Experience 成本时机、伤害骰与 Countdown 事务衔接；穷尽核对官方 Core Errata、取得合法核心规则书后补齐 SRD 未覆盖的 GM 指导与示例、执行剩余规则正反例回归、外部 Blind GM 测试（测试包已准备）和实际短场景实测。
