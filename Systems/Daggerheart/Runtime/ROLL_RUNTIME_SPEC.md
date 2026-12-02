@@ -274,9 +274,9 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 ## 9. 当前实现状态
 
-已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction 的投掷入口、骰面注入与生成、修正、优势/劣势、Help、结果分类、资源提交、结果缓存、重复提交保护及 UI-ready JSON envelope。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 28 项通过；参考执行器独立回归仍为 109 项。
+已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction、Experience 预支付、Help 与普通 Advantage / Disadvantage 的正确叠加、资源事务、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity 和应用事件去重。投掷与伤害卡均提供 UI-ready JSON envelope。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 47 项通过；Core 参考执行器独立回归仍为 109 项。
 
-当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。Experience 的 Hope 支付与完整时机、卡牌专属修正、Group Action / Tag Team、伤害骰细节、GM 后果与 Countdown 的事务衔接仍待后续实现。
+当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。尚未连接持久化角色卡 / 战役状态与实际聊天 UI；卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。伤害应用目前支持通用 PC / Adversary 状态对象，但尚未与正式角色卡快照同步。
 
 ## 10. 第一阶段交付边界
 
