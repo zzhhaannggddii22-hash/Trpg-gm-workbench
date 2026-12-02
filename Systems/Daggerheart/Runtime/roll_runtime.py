@@ -1326,5 +1326,3 @@ class DaggerheartRollRuntime:
                         "data": deepcopy(self.damage_drafts[damage_id])}
             raise KeyError("Unknown damage roll")
         raise ValueError("viewer must be player or gm")
-
-
