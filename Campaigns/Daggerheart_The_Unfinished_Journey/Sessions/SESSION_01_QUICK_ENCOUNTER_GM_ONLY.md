@@ -62,7 +62,7 @@
 - 旧桥、受困车夫、驮兽与上涨水位是场景压力，不额外创造一个未核验的环境敌人数据块。
 - 玩家行动确有不确定性与风险时才要求动作掷骰；先说明角色能理解的主要风险。
 - 桥体进一步损坏、驮兽冲撞或货物落水，应根据实际行动和已建立位置关系处理，不预设固定伤害。
-- 若发生伤害，按藏法已绑定的 HP、阈值、Armor Score 与 Armor Slots 结算；必须调用 GitHub Actions Runtime。
+- 若发生伤害，按藏法已绑定的 HP、阈值、Armor Score 与 Armor Slots 结算；使用当前对话 Python 内核中已装载的本地 Daggerheart Runtime 处理角色资源与伤害流程，不调用 GitHub Actions Runtime。
 - 不为了展示机制强行触发所有规则。
 
 ### 单人风险控制
