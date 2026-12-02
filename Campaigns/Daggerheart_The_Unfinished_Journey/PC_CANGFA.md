@@ -112,7 +112,7 @@
 转移者拥有独立人格。过去的记忆只以零碎片段、行为习惯和情绪残留存在；不构成完整人生回忆，不以原主意识对话，不替玩家决定行动。灵魂转移原因与过程未知。
 
 ## 数据权威与绑定
-- 当前战役绑定来源：本文件（Runtime manifest source_ref）。角色主卡另存于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Akoros_Character_Sheet_v1.0.md；两份文件须保持一致，并在 Runtime 静态快照迁移完成前视为版本不同步。
+- 当前战役绑定来源：本文件（Runtime manifest source_ref）。角色主卡另存于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；两份文件须保持一致，并在 Runtime 静态快照迁移完成前视为版本不同步。
 - 静态字段：身份、属性、经历、种族/社群特性、职业/子职业、等级、领域卡、装备、物品与能力文本。
 - 动态资源：私有 Daggerheart Runtime Bridge 的 Runtime State。Hope / Stress 位于角色 Runtime 数据；HP / Armor Slots 位于对应 PC damage target；GM Fear 位于 GM Runtime 数据。
 - 角色卡快照不得包含或覆盖绑定后的当前 Hope、Stress、HP 标记、Armor Slots 标记或 GM Fear。
