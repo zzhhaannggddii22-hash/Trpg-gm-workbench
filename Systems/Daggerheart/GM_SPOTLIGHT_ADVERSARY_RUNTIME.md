@@ -191,6 +191,7 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 - Rule_Reference/CORE_RULE_INDEX.md：Rule ID 导航。
 - Rule_Reference/CORE_RULES_RUNTIME.md：基础机制运行摘要。
 - CHINESE_HTML_SRD_SOURCE_INDEX.md：中文版 HTML SRD 页面级来源索引。
+- FEATURE_CROSS_TRIGGER_AUDIT.md：Spotlight、Reaction、Countdown 与 Damage 的交叉触发样例及事件防重。
 - SPOTLIGHT_FEATURE_AUDIT.md：Feature 授予 Spotlight、额外行动成本与代表性敌人/环境卡面审计。
 - GM_RUNTIME_FIELD_GUIDE.md：Hope / Fear、GM Move 与 Spotlight 参考。
 - GM_DESIGN_FIELD_GUIDE.md：战斗叙事、后果选择与敌人行为。
