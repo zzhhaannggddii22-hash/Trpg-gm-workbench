@@ -1,7 +1,7 @@
 # PC｜藏法
 
 规则：Daggerheart Core Set；《匕首之心》中文版 1.3。
-本文件是《未竟之旅》的战役人物卡副本，当前 Runtime manifest 仍引用此路径；藏法的完整角色主卡位于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md。两份静态卡应保持一致，但 Runtime 的 static_sheet 是绑定时快照，不会因文件更新自动变化。实时资源由私有 GitHub Actions Runtime 独占。
+本文件是《未竟之旅》的战役人物卡及本战役 Runtime 绑定来源；藏法的完整角色主卡位于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md。两份静态卡应保持一致。Runtime 的 static_sheet 是版本化绑定快照，只有执行正式迁移事务才会更新，不会因文件编辑自动变化。实时资源由私有 GitHub Actions Runtime 独占。
 
 ## 身份
 - 姓名：藏法
@@ -95,7 +95,7 @@
 | Proficiency | 1 |
 | 等级 / Tier | 1 / 1 |
 
-上述为角色创建时的静态上限与初始快照。注意：当前活动 Runtime 仍保存 stress_max=6，与本人物卡应有的 7 不一致；这是待迁移问题，不代表已修正 Runtime。正式同步完成后，当前 Hope、Stress、HP 标记、护甲槽标记及 GM Fear 只以私有 Runtime State 为准；不得从本文件或聊天历史覆盖实时值。
+上述为角色创建时的静态上限与初始快照。Runtime 的静态绑定快照必须与本卡版本一致；每次恢复战役时应通过 read_status 核对资源上限与当前值。当前 Hope、Stress、HP 标记、护甲槽标记及 GM Fear 只以私有 Runtime State 为准；不得从本文件或聊天历史覆盖实时值。
 
 ## 背景
 藏法出身没落贵族家庭，离开家族庇护范围后独自在外生活。灰帆镇外围有一处家族旧产业，现作为他的住处；房屋可居住但需要维护。他有少量积蓄，没有稳定收入，偶尔通过委托、出售发现的物品或运用魔法与社交能力获得报酬。
@@ -112,8 +112,8 @@
 转移者拥有独立人格。过去的记忆只以零碎片段、行为习惯和情绪残留存在；不构成完整人生回忆，不以原主意识对话，不替玩家决定行动。灵魂转移原因与过程未知。
 
 ## 数据权威与绑定
-- 当前战役绑定来源：本文件（Runtime manifest source_ref）。角色主卡另存于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；两份文件须保持一致，并在 Runtime 静态快照迁移完成前视为版本不同步。
+- 当前战役绑定来源：本文件（Runtime manifest source_ref）。角色主卡另存于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；两份文件须保持一致。每次修改静态构建数据后，都必须通过正式迁移事务更新 Runtime 快照与 sheet_revision。
 - 静态字段：身份、属性、经历、种族/社群特性、职业/子职业、等级、领域卡、装备、物品与能力文本。
 - 动态资源：私有 Daggerheart Runtime Bridge 的 Runtime State。Hope / Stress 位于角色 Runtime 数据；HP / Armor Slots 位于对应 PC damage target；GM Fear 位于 GM Runtime 数据。
-- 角色卡快照不得包含或覆盖绑定后的当前 Hope、Stress、HP 标记、Armor Slots 标记或 GM Fear。
+- 角色卡快照不得包含或覆盖绑定后的当前 Hope、Stress、HP 标记、Armor Slots 标记或 GM Fear。Runtime 静态快照的迁移必须保留这些动态资源及未完成的 Runtime Snapshot。
 - 每次新会话恢复先调用 Runtime 的 read_status；每次正式掷骰、伤害与资源结算默认调用 GitHub Actions Runtime。
