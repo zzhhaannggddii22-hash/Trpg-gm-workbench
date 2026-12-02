@@ -197,3 +197,17 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 - GM_DESIGN_FIELD_GUIDE.md：战斗叙事、后果选择与敌人行为。
 - Rule_Reference/ADVERSARY_INDEX.md 与 Reference_Data/Core_Set/adversaries.json：敌人检索和完整特性。
 - Rule_Reference/RULE_ISSUES.md：待核对的 Spotlight / Feature 成本边界。
+
+## 10. 多单位 Spotlight 与敌人协同
+
+当某项 Feature 一次聚焦多名盟友时，按 [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md) 处理：
+
+- Feature 的 Fear / Stress 成本按整项卡面效果结算，不按盟友人数重复收费，除非卡面明确逐目标收费。
+- 每名实际获得 Spotlight 的敌人仍是独立对象：分别检查其 Relentless (X) 次数、Spotlight 触发器、Slow / Token、状态与合法行动。
+- 聚焦盟友可能触发其他敌人的 Reaction；不能只检查发起聚焦的领袖。
+- 召唤并立即聚焦的新敌人也要进入同一检查流程。
+- 不把多目标聚焦自动扩张成卡面没有授予的攻击或额外 GM Action。
+- 多个 Reaction 同时满足时，全部登记；顺序未明确且会改变结果时保留为待核，不以叙事先后伪造优先级。
+
+**叙事呈现原则：** 内部完成目标名单、次数、成本和触发检查后，再把协同表现为指挥、齐射、掩护或包抄。不要在玩家视角中展示逐项规则检查，也不要为展示规则而让叙事停顿。
+
