@@ -4,7 +4,7 @@
 > **Campaign ID：** `bitd_doskvol_02_new_crew`  
 > **城市：** Doskvol  
 > **模式：** 单人玩家 + 两名由 GM 扮演的 PC-level 核心伙伴；三名角色均使用完整 PC 级资源。  
-> **开局结构：** Crew-first；开局 Crew 为 **灰栅事务所（Greybar Company）**，类型为 **勇士（Bravos）**。
+> **开局结构：** Crew-first；开局 Crew 为 **灰栅事务所（Greybar Company）**，类型为 **暗影（Shadows）**。
 
 本 Campaign 是独立新战役，不是《灰烬与欠账》的续篇、重置副本或分支状态。旧战役的角色、关系、资产、Crew、Score、派系状态和历史事件均不继承。
 
