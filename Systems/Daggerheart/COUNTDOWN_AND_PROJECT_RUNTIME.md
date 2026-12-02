@@ -83,7 +83,21 @@
 4. 到 0 时立即执行特性效果，之后按 Loop / 特性文本决定重置、结束或持续。
 5. 触发的 Reaction、伤害、Condition 与 Spotlight 依各自规则结算，不把 Countdown 的推进当成效果本身。
 
-## 5. 最小状态记录
+## 5. 中文版敌人 / 环境卡面的特性倒计时样例
+
+这些例子说明：Feature-defined Countdown 的启动、推进与取消条件由具体卡面决定，不能套用 Standard / Dynamic Countdown 的默认触发。
+
+| 卡面 | 倒计时类型 / 启动 | 推进触发 | 结果 / 例外 |
+|---|---|---|---|
+| 持弓警卫队长 On My Signal | Countdown (5)，警卫队长第一次获得 Spotlight 时启动 | PC 进行攻击掷骰时推进 | 触发后远距离内持弓警卫攻击最近目标；多人命中同一目标时合并伤害 |
+| 废弃矿井 Impending Collapse | Countdown (2)，PC 第一次掷出 Fear 结果时启动 | 每次 PC 掷出 Fear 结果推进 | 触发时全队进行敏捷 Reaction Roll；失败承受伤害并被瓦砾束缚 |
+| 汹涌河流 Dangerous Crossing | Progress Countdown (4)，开始渡河时启动 | 按队伍推进进展倒计时 | PC 掷出 Fear Failure 时，立即成为 Undertow 的目标；不需要再花费 Fear 发动该 Action |
+| 邪教仪式 The Summoning | Countdown (6)，PC 进入场景或仪式开始时启动 | PC 掷出 Fear 结果时推进 | 触发时召唤小型恶魔；仪式主祭提前被击败则倒计时结束且不产生效果 |
+| 海滩日 R&R | 无需建立额外倒计时 | 休息时生效 | PC 获得额外一次休整行动；GM 不获得 Fear，Long-term Countdown 不推进 |
+
+运行时应先检查环境/敌人 Feature 的启动条件、推进触发器与取消条件，再检查通用倒计时类型。环境特性可以覆盖通用休息后果；例如 R&R 休息时不结算 GM Fear 和 Long-term Countdown 推进。
+
+## 6. 最小状态记录
 
 | 字段 | 内容 |
 |---|---|
@@ -98,7 +112,7 @@
 
 每次推进记录简短原因即可，不需要建立第二套繁重审计系统。若一次事件可能推进多个倒计时，逐个核对各自触发器。
 
-## 6. 叙事呈现
+## 7. 叙事呈现
 
 - Progress Countdown：让玩家感受到接近目标的迹象，例如解码出现规律、盟友准备就绪、仪式结构逐渐稳定。
 - Consequence Countdown：逐步呈现危险逼近的信号，推进到 0 时兑现已经建立的威胁。
@@ -106,7 +120,7 @@
 - Long-term Countdown：在休整、准备、时间跳跃或长期项目中呈现变化，避免每次都只播报数字。
 - 计时器是机制，不是玩家必然知道的 UI。除非角色能观察或推断其节奏，不必公开精确剩余点数。
 
-## 7. 资料来源与未决边界
+## 8. 资料来源与未决边界
 
 - 核心机制：https://www.daggerheart.cn/SRD/core-mechanics/
 - 运作一场游戏：https://www.daggerheart.cn/SRD/running-a-game/
