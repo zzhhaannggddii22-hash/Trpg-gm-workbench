@@ -70,8 +70,16 @@
 抽样定位样本：
 - Construct：Relentless (2)、Weak Structure、Trample、Overload（Reaction）、Death Quake（Reaction）。
 - Minor Demon：Relentless (2)、All Must Fall（Passive）、Hellfire（Action）、Reaper（Reaction）、Momentum（Reaction）。
-- Raging River 的 Patient Hunter：Action，支付 1 Fear 召唤 Glass Snake，并明确使其立即获得 Spotlight 使用 Spinning Serpent。这里 Spotlight 是该 Action 的明示效果，应按一项 Feature 的完整效果执行，不额外拆成第二笔 GM Action。
-- Glass Snake 的 Spitter：Action，支付 1 Fear 引入 Spitter Die，并写明 Glass Snake 可在本 GM Turn 获得第二次 Spotlight；文本没有明确写出第二次 Spotlight 是否还需按常规支付 Fear，保留为具体边界问题。
+- Construct 的 Overload（Reaction）：标记 1 Stress 获得伤害加值后，可再次获得 Spotlight；卡面没有额外 Fear 成本。
+- Glass Snake 的 Spitter（Action）：支付 1 Fear 引入 Spitter Die，且明确允许玻璃蛇在本 GM Turn 获得第二次 Spotlight；第二次 Spotlight 属于该 Feature 效果，不额外支付通用 Fear。
+- Jagged Knife Lieutenant 的 Tactician（Action）：标记 1 Stress，同时聚焦近距离内两名盟友。
+- Master Assassin 的 Strike as One（Action）：标记 1 Stress，聚焦数量等于其未标记 Stress 的其他刺客。
+- Head Guard 的 Rally Guards（Action）：支付 2 Fear，聚焦警卫队长及最多 2d4 名盟友。
+- Giant Beastmaster 的 Two as One（Passive）与 Deadly Companion（Action）：分别允许聚焦其控制的 Tier 1 动物，以及召唤后立即聚焦动物。
+- Chaos Skull 的 Siphon Magic（Action）：支付 1 Fear，成功后立即再次获得 Spotlight。
+- Failed Experiment 的 Lurching Lunge（Action）：标记 1 Stress，以额外 GM Action 聚焦自己，明确替代支付 Fear。
+- Shark 的 Blood in the Water（Reaction）：标记 1 Stress，立即聚焦鲨鱼并移动攻击。
+- Skeleton Warrior 的 Won't Stay Dead（Reaction）与 Realm-Breaker 的 Phase Change：在满足条件时授予聚焦。
 - 这些样本可用于检查“同一敌人同时具有多种 Feature 时，是否按类型正确路由”，但不能替代其他敌人卡面核对。
 
 ## 5. 已可直接写入 Runtime 的结论
@@ -86,7 +94,8 @@
 
 ## 6. 暂不写死的边界
 
-- 某个 Feature 明确授予敌人 Spotlight 时，必须先判断 Spotlight 是否就是该 Feature 的效果（如 Patient Hunter），还是另行授予额外 Spotlight 次数（如 Spitter）。前者按 Feature 完整效果处理；后者是否还需支付常规额外 GM Action 的 Fear，需结合卡面与 GM Action 通则核对。
+- 已明确写入具体卡面并完成区分：Feature 明确授予 Spotlight / 再次 Spotlight 时，按其完整效果处理，不额外追加通用 Fear；Relentless (X) 明确要求照常支付 Fear。代表性卡面审计见 SPOTLIGHT_FEATURE_AUDIT.md。
+- 尚未穷尽全部敌人和环境卡面；未列入审计的特殊 Feature 仍需逐项核对，不能机械推广。
 - Feature 授予的再次 Spotlight 与 Relentless (X) 的次数如何交互：需要结合具体卡面与版本文本。
 - 用户称网站内容对应中文版 1.3；网站页面没有显示可独立读取的 1.3 版本号。工程按用户指定绑定，但应记录该版本识别来源。
 - 网站是公开 SRD，不等于完整 Core Rulebook。SRD 未覆盖的规则书示例、完整主持指导和特定卡牌仍可能缺失。
@@ -180,6 +189,7 @@
 ## 10. 引用与维护方式
 
 - 本地文档引用本索引中的具体 URL，不复制整章原文。
+- Spotlight Feature 的具体费用分类与代表性卡面处理见 SPOTLIGHT_FEATURE_AUDIT.md。
 - 重要规则的核对记录应保留章节标题、关键结论、核对日期和未解决边界。
 - 页面若改版或章节拆分，更新链接和索引；不要因网页 URL 改变而直接丢失既有结论。
 - 规则运行优先读本地手册；只有规则缺项、争议、网站更新或用户提出质疑时才回查网站。
