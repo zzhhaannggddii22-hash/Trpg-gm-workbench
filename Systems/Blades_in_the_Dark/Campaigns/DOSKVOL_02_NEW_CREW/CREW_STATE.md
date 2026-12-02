@@ -1,6 +1,6 @@
 # CREW STATE｜开局 Crew 状态
 
-> 状态：BASELINE_ESTABLISHED / PREPARATION  
+> 状态：CREW_RECONFIGURATION_PENDING / PREPARATION  
 > Campaign：`bitd_doskvol_02_new_crew`  
 > 本文件与 CREW_CARD.md 共同构成灰栅事务所开局基线。已确认的选择按卡面执行；此前提出的推荐方案作为当前默认配置。两项额外升级的派系影响已按用户 2026-12-01 的明确决定结算。战役仍处于 PREPARATION / NOT_STARTED。
 
