@@ -92,7 +92,7 @@ Shadows 的预设升级不包含 Cohort。原 Bravos 起始包中的 Gang / Thug
 
 | 派系 | 推荐初始 Status | 来源与理由 |
 |---|---:|---|
-| The Crows（乌鸦帮） | **0** | 用户指定保持中立；Hunting Grounds 支付 1 Coin 取得活动空间，不产生 Status 变化 |
+| The Crows（乌鸦帮） | **0** | 用户指定保持中立；与 Shadows 的 Market 领域及起始费用无关 |
 | Bluecoats（蓝衣卫） | **-1** | 用户指定最低为 –1；由 Favorite Contact 敌对关系产生 –1，不再叠加升级受损关系 |
 | 其他派系 | 0 | 暂不建立额外关系 |
 
@@ -128,14 +128,14 @@ Faction Status 的建团来源记录：
 | 两项自选升级的受损方 | The Crimson Candle（赤烛会） | -2 |
 | Favorite Contact 友好派系 | Lampblacks | +1 |
 | Favorite Contact 敌对派系 | Bluecoats | -1 |
-| Hunting Grounds 活动空间 | The Crows | 0（支付 1 Coin） |
+| Shadows 的 Market 领域 | 无 | 不产生额外派系 Status 变化 |
 
 **用户指定的结算目标：**
 - The Crows：**0**
 - Bluecoats：**-1**
 - 其他派系：暂时保持 0，除非建团关系来源另有明确选择。
 
-升级帮助方与受损方已确定为回响道途与赤烛会，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。起始资金仍按支付 1 Coin 取得 Hunting Grounds 活动空间后留存 1 Coin 记录。
+升级帮助方与受损方已确定为回响道途与赤烛会，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。Shadows 使用 Market，不支付 Hunting Grounds 活动空间费用，起始 2 Coin 全部保留。
 
 ## 11. 起始 Claims 与后续路线
 
