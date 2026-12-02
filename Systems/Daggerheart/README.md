@@ -53,7 +53,6 @@
 - [Roll Adapter 自动执行记录 Run 11](./Testing/ROLL_RUNTIME_ADAPTER_RUN_11.md)：75/75 PC / Adversary 投掷、伤害、投影、宿主事件、状态恢复、快捷入口与免疫伤害边界测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 12](./Testing/ROLL_RUNTIME_ADAPTER_RUN_12.md)：83/83 PC / Adversary 投掷、敌方优势劣势、Fear/Experience、伤害、投影、宿主事件与快照恢复测试、109/109 规则 Oracle 测试。
 - [版本绑定](./VERSION_BINDING.md)：中文版 1.3 的运行权威、来源优先级和版本冲突处理。
-- [中文版 HTML SRD 来源索引](./CHINESE_HTML_SRD_SOURCE_INDEX.md)：核心机制、运作一场游戏、敌人机制与敌人数据的页面级来源定位和核对结论。
 - [Spotlight 与敌人特性运行流程](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)：GM Turn、聚焦转移、Action / Reaction / Passive / Fear Feature 的触发路由及叙事转译。
 - [战斗结算运行流程](./GM_COMBAT_RESOLUTION_RUNTIME.md)：Reaction、伤害、Armor、Range 与 Conditions 的触发顺序、结算和叙事呈现。
 - [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
