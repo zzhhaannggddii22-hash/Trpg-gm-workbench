@@ -54,11 +54,13 @@ After the first successful bind, callers must omit both `state` and `binding`. T
 
 ## Rendering rule
 
+After every successful Runtime commit, the Bridge returns a `character_status` projection containing current Hope, Stress, HP, Armor Slot marks, capacities, sheet revision and campaign revision. The read-only `read_status` operation returns the same projection during session recovery without incrementing revision or rolling dice.
+
 A displayed character card is composed from:
 1. the bound static sheet snapshot; and
 2. the current resource values read from the authoritative Runtime state.
 
-The renderer must never prefer old values embedded in the original character-sheet file or chat history. After each successful state-changing request, the host confirms the new revision and uses the returned authoritative state for the next player-facing card. If the state commit fails or the revision does not advance as expected, do not announce that the character sheet has updated.
+The renderer must use the latest `character_status` projection for all current resources and must never prefer old values embedded in the original character-sheet file or chat history. After each successful state-changing request, the host confirms the new revision and uses the returned authoritative state for the next player-facing card. If the state commit fails or the revision does not advance as expected, do not announce that the character sheet has updated.
 
 ## Transaction mapping
 
@@ -77,7 +79,7 @@ A sheet change must never overwrite live Hope, Stress, HP, Armor Slots or GM Fea
 
 ## Current implementation boundary
 
-The private Bridge now persists campaign identity, formal sheet references, a static sheet snapshot, and fixed resource ownership paths on first bind. It rejects missing or duplicate sheet/resource ownership at binding time. The Runtime's live resource state remains in one place.
+The private Bridge now persists campaign identity, formal sheet references, a static sheet snapshot, and fixed resource ownership paths on first bind. It rejects missing sheet bindings, missing PC damage targets and mutable resource duplication in the static snapshot. Every successful operation returns a current character-status projection; duplicate retries return the original projection; `read_status` provides a read-only recovery path. The Runtime's live resource state remains in one place.
 
 The actual 阿蔻洛斯 sheet is not yet ready for binding: the current character-building work has not finalized all mechanical fields or established a canonical complete sheet source. Do not bind a partial or synthetic card as the production character. A synthetic binding can be used for isolated contract tests only.
 
