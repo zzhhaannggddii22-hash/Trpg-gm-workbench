@@ -2,9 +2,9 @@
 
 > system_id: `daggerheart`  
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
-> 运行规则基准：用户指定的《匕首之心》中文版 1.3（原始版本文件尚待归档核验）  
+> 运行规则基准：用户指定的《匕首之心》中文版 1.3（以分散的中文版 HTML SRD 页面为当前主源）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：candidate（中文版 1.3 原始来源仍待归档核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与完整 PC / Adversary 战斗闭环；原生 MCP、外部通用 Resource Ledger 自动接入、角色卡同步和真实短场景仍未验收）
+> 状态：candidate（中文版 HTML SRD 已建立页面级来源索引；完整 Core Rulebook 未归档，网站未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与完整 PC / Adversary 战斗闭环；原生 MCP、外部通用 Resource Ledger 自动接入、角色卡同步和真实短场景仍未验收）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前阶段以基础版 Core Set 为默认规则集，先建立可准确检索、可直接主持的本地规则和数据资料，再通过短场景验证。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -20,10 +20,10 @@
 
 ## 权威来源与中文资料
 
-1. **当前运行权威**：用户指定的中文版 1.3。其原始来源文件尚未归档核验；取得后用于确认中文规则正文、术语与卡牌文本。官方 Core Rulebook / Core Errata 用于版本和差异交叉核验。
+1. **当前运行权威**：用户指定的中文版 1.3。当前资料分散在中文版 HTML SRD 网站，按章节页面逐项核对；完整 Core Rulebook 尚未归档，网站未覆盖的内容仍保留缺口。官方 Core Rulebook / Core Errata 用于版本和差异交叉核验。
 2. **公开规则参考**：[官方 SRD 2.0](https://www.daggerheart.com/srd/)。它属于 DPCGL 2.0 明确列出的 Public Game Content，可按许可条件使用。
 3. **官方辅助材料**：[官方 Downloads](https://www.daggerheart.com/downloads/)，其中 Core 与 Hope & Fear 的角色卡、卡牌、GM Guide、地图材料和勘误分栏。
-4. **中文检索**：[匕首之心 HTML SRD](https://www.daggerheart.cn/SRD/)，用于中文阅读与定位，版本覆盖和翻译差异需核对。
+4. **中文主源**：[匕首之心 HTML SRD](https://www.daggerheart.cn/SRD/)，用于中文阅读、正文搜索和页面 Markdown 导出；按页面与章节进行校准，不等待整合 PDF。版本识别按用户确认绑定，网站未覆盖的内容继续标记缺口。
 5. **中文主持研究**：[Role Initiative｜匕首之心](https://ttrpg.shinkan42.cn/rule/dagger_heart/)，用于机制解释、角色创建、战斗、敌人与主持方法研究；不替代官方原文。
 6. **官方简体中文版**：核心规则书与《希望与恐惧》中文版项目已完成众筹；众筹项目页曾公布预计 2027 年 6 月交付；但官方 2026-07-30 的 Daggerheart Next 更新将简体中文版 Core Set 与 Hope & Fear 标为 Q4 2026。两个公开时间点不一致，当前应视为待确认的出版计划，不以任一日期保证实际到货。交付前不将未取得的中文版作为规则来源。
 
@@ -53,6 +53,7 @@
 - [Roll Adapter 自动执行记录 Run 11](./Testing/ROLL_RUNTIME_ADAPTER_RUN_11.md)：75/75 PC / Adversary 投掷、伤害、投影、宿主事件、状态恢复、快捷入口与免疫伤害边界测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 12](./Testing/ROLL_RUNTIME_ADAPTER_RUN_12.md)：83/83 PC / Adversary 投掷、敌方优势劣势、Fear/Experience、伤害、投影、宿主事件与快照恢复测试、109/109 规则 Oracle 测试。
 - [版本绑定](./VERSION_BINDING.md)：中文版 1.3 的运行权威、来源优先级和版本冲突处理。
+- [中文版 HTML SRD 来源索引](./CHINESE_HTML_SRD_SOURCE_INDEX.md)：核心机制、运作一场游戏、敌人机制与敌人数据的页面级来源定位和核对结论。
 - [Spotlight 与敌人特性运行流程](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)：GM Turn、聚焦转移、Action / Reaction / Passive / Fear Feature 的触发路由及叙事转译。
 - [战斗结算运行流程](./GM_COMBAT_RESOLUTION_RUNTIME.md)：Reaction、伤害、Armor、Range 与 Conditions 的触发顺序、结算和叙事呈现。
 - [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
