@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 运行规则基准：用户指定的《匕首之心》中文版 1.3（以分散的中文版 HTML SRD 页面为当前主源）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：active（ACTIVE_WITH_LIMITS；允许明确绑定的正式 Campaign 在中文版 1.3 / Core Set 范围内运行；完整 Core Rulebook 未归档、中文 HTML SRD 未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；2026-12-02 Runtime / Bridge 加固回归 35 + 33 项通过；旧 Bridge 的状态持久化、幂等重试、revision 冲突保护与 PC / Adversary 攻防链路已有专项验证；当前正式路径为本地 Python Host，事务编排协议已定义，真实正式行动的端到端提交仍按 Host 协议逐笔确认；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未由 Runtime 自动实现；原生 MCP 与外部通用 Resource Ledger 自动接入未验收；正式角色卡和真实 Campaign 绑定已建立，真实短场景仍需继续验证）
+> 状态：active（ACTIVE_WITH_LIMITS；允许在已核实的规则与 Runtime 能力范围内运行中文版 1.3 / Core Set；完整 Core Rulebook 未归档、中文 HTML SRD 未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项历史专项测试通过；正式骰子执行路径为每个新 ChatGPT Python 环境加载 chat_runtime_cli.py 与 roll_runtime.py 一次，直接调用 process_request；Host / Bridge / GitHub Actions / Vercel Queue 架构已废弃；当前对话维护活动 Runtime state，Campaign 文件只作存档检查点；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未由 Runtime 自动实现；真实短场景仍需继续验证）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前已开放正式 Campaign 运行，默认规则集为基础版 Core Set，正式运行版本以各 Campaign 明确绑定的中文版 1.3 为准。`active` 仅表示可在已核实的规则与 Runtime 能力范围内正式运行，不代表完整 Core Rulebook 已归档或所有机制均已实现。遇到来源未覆盖、版本无法确认或 Runtime 未实现的机制，必须按本目录规则缺口处理：只暂停受影响的裁定，继续不依赖该缺口的互动；不得以其他系统规则或即兴机制填补。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -54,9 +54,8 @@
 - [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。
 - [Runtime 加固与剩余缺口（2026-12-02）](./Runtime/RUNTIME_HARDENING_2026-12-02.md)：多目标伤害、武器绑定、Stress / Death Move / Rest 状态闭环、事件回传、快照限长及剩余边界。
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
-- [Roll Runtime 宿主集成契约](./Runtime/HOST_INTEGRATION.md)：对接现有通用 GM Runtime / Resource Ledger，不新建第二套账本。
 - [Chat Runtime 调用协议](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言 / 快捷入口如何稳定调用、确认、恢复、提交和呈现玩家安全结果。
-- [本地 Python Host 编排协议](./Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md)：Python 规则执行、GitHub 私有状态读写、原子提交、CAS 并发保护、幂等恢复与叙事并行边界。
+- [本地 Python Runtime 执行规范](./Runtime/LOCAL_PYTHON_RUNTIME_EXECUTION.md)：每个新 Python 环境加载两个 Runtime 文件一次，直接调用 process_request；活动状态传递与存档检查点规则。
 - [Roll Adapter 自动测试](../../tests/test_daggerheart_roll_runtime.py)：28 项专项自动化回归。
 - [Roll Adapter 自动执行记录 Run 01](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：初版 28 项测试。
 - [Roll Adapter 自动执行记录 Run 02](./Testing/ROLL_RUNTIME_ADAPTER_RUN_02.md)：47/47 投掷与伤害 Runtime 测试、109/109 规则 Oracle 测试。
@@ -98,9 +97,9 @@
 - [规则来源登记](./Rule_Reference/SOURCE_REGISTER.md)：官方、中文和社区资料。
 - [规则疑点登记](./Rule_Reference/RULE_ISSUES.md)：来源差异、版本疑点和未解决问题。
 - [Core Errata 交叉核验](./Rule_Reference/ERRATA_CROSSCHECK.md)：旧版官方勘误与 SRD 2.0 当前条目逐项抽样对照。
-- [Preflight](./PREFLIGHT.md)：Campaign / Session 开始前核验；新 Campaign 必须在第一幕前完成正式角色卡绑定与独立状态回读。
-- [角色卡绑定与资源所有权](./Runtime/CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)：静态角色卡、实时资源单一权威源、Campaign Start Gate、归档关闭与跨战役 revision 生命周期。
-- [低延迟检定与性能约定](./Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md)：无预付 Hope 成本的快速检定、Bridge 热路径与验证任务移出实时请求流程。
+- [Preflight](./PREFLIGHT.md)：Campaign / Session 开始前核验；确认人物卡、初始 Runtime state 与场景资料，不依赖 Host / Bridge 绑定接口。
+- [角色卡数据与资源所有权](./Runtime/CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)：静态人物卡、活动 Runtime state 与跨会话存档检查点的边界。
+- [低延迟检定与性能约定](./Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md)：普通行动直接推进，本地 Python 快速检定，存档检查点移出实时请求流程。
 - [回归测试矩阵](./Testing/CORE_RULE_RUNTIME_REGRESSION.md)：64 项规则与 GM 专项已完成桌面逻辑模拟（非程序自动测试）；参考执行器 109 项代码自动化测试全部通过（Run 11），新增 Countdown / Project 与 Long Rest Move 限制回归已通过；详见 [自动化执行记录 Run 11](./Testing/AUTOMATED_REFERENCE_EXECUTION_11.md)、[GM 专项桌面模拟记录](./Testing/GM_DESK_SIMULATION_01.md) 与 [第二轮 GM 场景复核](./Testing/GM_SCENARIO_REVALIDATION_02.md)。内部 GM 场景模拟已覆盖社交、探索和战斗流程；[外部盲测执行协议](./Testing/EXTERNAL_BLIND_GM_TEST_01_EXECUTION_PROTOCOL.md)、[玩家简报](./Testing/EXTERNAL_BLIND_GM_TEST_01_PLAYER_BRIEF.md)、[GM Oracle](./Testing/EXTERNAL_BLIND_GM_TEST_01_GM_ORACLE.md) 与 [评估表](./Testing/EXTERNAL_BLIND_GM_TEST_01_SCORECARD.md) 已准备，实际执行仍待验证。
 - [术语表](./Rule_Reference/GLOSSARY.md)：中英术语与暂定工作译名。
 - [Hope & Fear 扩展隔离清单](./Expansions/Hope_and_Fear/README.md)：扩展默认关闭及启用条件。
