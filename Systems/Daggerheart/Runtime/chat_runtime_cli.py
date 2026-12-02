@@ -236,6 +236,7 @@ def process_request(request):
         player_card = {"component": "DaggerheartResourceCard", "data": {"kind": "stress_cleared", **outcome}}
 
     elif operation == "resolve_death_move":
+        _allow_injected_dice(args, test_mode, ("hope_die", "fear_die"))
         outcome = runtime.resolve_death_move(**args)
         host_events.append(outcome)
         player_card = {"component": "DaggerheartDeathMoveCard", "data": outcome}
