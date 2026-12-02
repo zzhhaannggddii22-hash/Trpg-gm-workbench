@@ -272,7 +272,13 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 | DH-ROLL-024 | Spellcast 造成伤害 | 同时遵循 Attack 与 Damage 流程 |
 | DH-ROLL-025 | 任何 Roll Card 重绘 / 恢复 | 已掷骰不重掷，已提交资源不重复变化 |
 
-## 9. 当前实现状态\n\n已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction 的投掷入口、骰面注入与生成、修正、优势/劣势、Help、结果分类、资源提交、结果缓存、重复提交保护及 UI-ready JSON envelope。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 28 项通过；参考执行器独立回归仍为 109 项。\n\n当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。Experience 的 Hope 支付与完整时机、卡牌专属修正、Group Action / Tag Team、伤害骰细节、GM 后果与 Countdown 的事务衔接仍待后续实现。\n\n## 10. 第一阶段交付边界
+## 9. 当前实现状态
+
+已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction 的投掷入口、骰面注入与生成、修正、优势/劣势、Help、结果分类、资源提交、结果缓存、重复提交保护及 UI-ready JSON envelope。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 28 项通过；参考执行器独立回归仍为 109 项。
+
+当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。Experience 的 Hope 支付与完整时机、卡牌专属修正、Group Action / Tag Team、伤害骰细节、GM 后果与 Countdown 的事务衔接仍待后续实现。
+
+## 10. 第一阶段交付边界
 
 第一阶段只验收：
 - Roll Draft / Roll Resolver / Result Card 的数据契约；
@@ -306,4 +312,6 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 - GM 运行专题：../GM_RUNTIME_FIELD_GUIDE.md
 - 规则疑点登记：../Rule_Reference/RULE_ISSUES.md
 - 勘误交叉核验：../Rule_Reference/ERRATA_CROSSCHECK.md
-- 参考执行器（仅测试 Oracle）：../Testing/daggerheart_reference_engine.py\n- Roll Adapter：./roll_runtime.py\n- Roll Adapter 自动化测试：../../../tests/test_daggerheart_roll_runtime.py
+- 参考执行器（仅测试 Oracle）：../Testing/daggerheart_reference_engine.py
+- Roll Adapter：./roll_runtime.py
+- Roll Adapter 自动化测试：../../../tests/test_daggerheart_roll_runtime.py
