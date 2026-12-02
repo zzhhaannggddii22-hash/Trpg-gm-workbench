@@ -6,7 +6,7 @@ This module is not a complete GM runtime or character-sheet database.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from copy import deepcopy
 import secrets
 import uuid
@@ -67,6 +67,7 @@ class RollDraft:
     trait_name: str
     trait_value: int
     modifiers: list[dict] = field(default_factory=list)
+    experiences: list[dict] = field(default_factory=list)
     advantage_sources: list[str] = field(default_factory=list)
     disadvantage_sources: list[str] = field(default_factory=list)
     help_character_ids: list[str] = field(default_factory=list)
@@ -74,7 +75,11 @@ class RollDraft:
 
     @property
     def modifier_total(self) -> int:
-        return self.trait_value + sum(int(item["value"]) for item in self.modifiers)
+        return (
+            self.trait_value
+            + sum(int(item["value"]) for item in self.modifiers)
+            + sum(int(item["value"]) for item in self.experiences)
+        )
 
 
 class DaggerheartRollRuntime:
@@ -86,6 +91,7 @@ class DaggerheartRollRuntime:
         self.drafts: dict[str, RollDraft] = {}
         self.results: dict[str, dict] = {}
         self.events: dict[str, dict] = {}
+        self.cost_events: dict[str, dict] = {}
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -94,6 +100,7 @@ class DaggerheartRollRuntime:
         self, *, flow: str = "action", actor_id: str, description: str,
         difficulty: int, trait_name: str, trait_value: int,
         modifiers: list[dict] | None = None,
+        experiences: list[dict] | None = None,
         advantage_sources: list[str] | None = None,
         disadvantage_sources: list[str] | None = None,
         help_character_ids: list[str] | None = None,
@@ -129,6 +136,7 @@ class DaggerheartRollRuntime:
             description=description, difficulty=difficulty,
             trait_name=trait_name, trait_value=trait_value,
             modifiers=deepcopy(modifiers or []),
+            experiences=deepcopy(experiences or []),
             advantage_sources=list(advantage_sources or []),
             disadvantage_sources=list(disadvantage_sources or []),
             help_character_ids=help_ids,
@@ -136,6 +144,15 @@ class DaggerheartRollRuntime:
         for item in draft.modifiers:
             if not isinstance(item.get("value"), int) or not item.get("source"):
                 raise ValueError("Each modifier requires integer value and source")
+        experience_names = [item.get("name") for item in draft.experiences]
+        if any(not name for name in experience_names) or len(experience_names) != len(set(experience_names)):
+            raise ValueError("Each Experience must have a unique non-empty name")
+        for item in draft.experiences:
+            if not isinstance(item.get("value"), int):
+                raise ValueError("Each Experience requires an integer modifier")
+        required_actor_hope = len(draft.experiences)
+        if self.characters[actor_id].hope < required_actor_hope:
+            raise ValueError("Not enough Hope to utilize selected Experiences")
         self.drafts[roll_id] = draft
         return self._draft_card(draft)
 
@@ -152,6 +169,9 @@ class DaggerheartRollRuntime:
             "trait": {"name": draft.trait_name, "value": draft.trait_value},
             "difficulty": draft.difficulty,
             "modifiers": deepcopy(draft.modifiers),
+            "experiences": deepcopy(draft.experiences),
+            "experience_hope_cost": len(draft.experiences),
+            "pre_roll_hope_cost": len(draft.experiences) + len(draft.help_character_ids),
             "advantage_sources": list(draft.advantage_sources),
             "disadvantage_sources": list(draft.disadvantage_sources),
             "advantage_state": "advantage" if net > 0 else "disadvantage" if net < 0 else "none",
@@ -193,31 +213,69 @@ class DaggerheartRollRuntime:
         if any(not isinstance(value, int) or not 1 <= value <= 6 for value in help_dice):
             raise ValueError("Help dice must be d6")
         net_advantage = len(draft.advantage_sources) - len(draft.disadvantage_sources)
-        advantage_die = dice.get("advantage")
+        situational_die = dice.get("advantage")
         if net_advantage == 0:
-            advantage_die = None
-        elif advantage_die is None:
-            advantage_die = _die(6)
-        if advantage_die is not None and (not isinstance(advantage_die, int) or not 1 <= advantage_die <= 6):
-            raise ValueError("Advantage die must be d6")
-        candidates = list(help_dice)
-        if net_advantage > 0 and advantage_die is not None:
-            candidates.append(advantage_die)
-        selected_die = max(candidates) if candidates else (
-            advantage_die if net_advantage < 0 else None
-        )
-        selected_source = None
-        if selected_die is not None:
-            if help_dice and selected_die in help_dice:
-                selected_source = "help"
+            situational_die = None
+        elif situational_die is None:
+            situational_die = _die(6)
+        if situational_die is not None and (
+            not isinstance(situational_die, int) or not 1 <= situational_die <= 6
+        ):
+            raise ValueError("Situational d6 must be between 1 and 6")
+        # Help dice are external advantage dice. They stack with the actor's
+        # own disadvantage, but compete with the actor's own advantage die.
+        advantage_candidates = list(help_dice)
+        if net_advantage > 0 and situational_die is not None:
+            advantage_candidates.append(situational_die)
+        selected_bonus_die = max(advantage_candidates) if advantage_candidates else None
+        selected_bonus_source = None
+        if selected_bonus_die is not None:
+            if net_advantage > 0 and situational_die == selected_bonus_die:
+                selected_bonus_source = "advantage"
             else:
-                selected_source = "advantage" if net_advantage > 0 else "disadvantage"
+                selected_bonus_source = "help"
+        disadvantage_penalty = situational_die if net_advantage < 0 else 0
         modifier_total = draft.modifier_total
-        if selected_die is not None:
-            # Help an Ally contributes its selected die as a bonus. Without Help,
-            # the single situational die is added for Advantage or subtracted
-            # for Disadvantage.
-            modifier_total += selected_die if (help_dice or net_advantage > 0) else -selected_die
+        if selected_bonus_die is not None:
+            modifier_total += selected_bonus_die
+        if disadvantage_penalty:
+            modifier_total -= disadvantage_penalty
+
+        # Hope costs are paid at roll confirmation, before the dice result is
+        # exposed. Replays return the stored result and never charge again.
+        actor = self.characters[draft.actor_id]
+        actor_hope_cost = len(draft.experiences)
+        if actor.hope < actor_hope_cost:
+            raise ValueError("Not enough Hope to utilize selected Experiences")
+        for helper_id in draft.help_character_ids:
+            if self.characters[helper_id].hope < 1:
+                raise ValueError(f"Helper {helper_id} can no longer afford 1 Hope")
+        cost_before = {
+            "actor_hope": actor.hope,
+            "helper_hope": {key: self.characters[key].hope for key in draft.help_character_ids},
+        }
+        if actor_hope_cost:
+            actor.hope -= actor_hope_cost
+        for helper_id in draft.help_character_ids:
+            self.characters[helper_id].hope -= 1
+        cost_after = {
+            "actor_hope": actor.hope,
+            "helper_hope": {key: self.characters[key].hope for key in draft.help_character_ids},
+        }
+        cost_delta = {
+            "actor_hope": -actor_hope_cost,
+            "helper_hope": {key: -1 for key in draft.help_character_ids},
+        }
+        cost_event = {
+            "event_id": f"roll-cost:{roll_id}",
+            "roll_id": roll_id,
+            "event_type": "roll_pre_costs_paid",
+            "before": cost_before,
+            "delta": cost_delta,
+            "after": cost_after,
+            "status": "committed",
+        }
+        self.cost_events[roll_id] = cost_event
         total = hope_die + fear_die + modifier_total
         critical = hope_die == fear_die
         success = True if critical else total >= draft.difficulty
@@ -247,12 +305,24 @@ class DaggerheartRollRuntime:
             "difficulty": draft.difficulty,
             "dice": {
                 "hope": hope_die, "fear": fear_die,
-                "situational_die": advantage_die,
+                "situational_die": situational_die,
                 "situational_die_type": "advantage" if net_advantage > 0 else "disadvantage" if net_advantage < 0 else None,
-                "help": help_dice, "selected_bonus_die": selected_die,
-                "selected_bonus_source": selected_source,
+                "help": help_dice,
+                "selected_bonus_die": selected_bonus_die,
+                "selected_bonus_source": selected_bonus_source,
+                "disadvantage_penalty": disadvantage_penalty,
             },
             "modifiers": deepcopy(draft.modifiers),
+            "experiences": deepcopy(draft.experiences),
+            "experience_hope_cost": actor_hope_cost,
+            "pre_roll_cost_event": deepcopy(cost_event),
+            "modifier_breakdown": {
+                "trait": draft.trait_value,
+                "experiences": deepcopy(draft.experiences),
+                "other_modifiers": deepcopy(draft.modifiers),
+                "selected_bonus_die": selected_bonus_die,
+                "disadvantage_penalty": disadvantage_penalty,
+            },
             "modifier_total": modifier_total,
             "formula": f"{hope_die} + {fear_die} + {modifier_total}",
             "total": total,
@@ -292,11 +362,14 @@ class DaggerheartRollRuntime:
         if result["status"] != "awaiting_commit":
             raise ValueError("Roll is not awaiting commit")
         actor = self.characters[draft.actor_id]
-        for helper_id in draft.help_character_ids:
-            if self.characters[helper_id].hope < 1:
-                raise ValueError(f"Helper {helper_id} can no longer afford 1 Hope")
-        before = {"actor_hope": actor.hope, "actor_stress": actor.stress,
-                  "gm_fear": self.gm.fear}
+        cost_event = self.cost_events.get(roll_id, {
+            "before": {"actor_hope": actor.hope, "helper_hope": {}},
+            "delta": {"actor_hope": 0, "helper_hope": {}},
+            "after": {"actor_hope": actor.hope, "helper_hope": {}},
+        })
+        before = {"actor_hope": cost_event["before"]["actor_hope"],
+                  "actor_stress": actor.stress, "gm_fear": self.gm.fear,
+                  "helper_hope": deepcopy(cost_event["before"]["helper_hope"])}
         deltas = {"hope": 0, "fear": 0, "stress": 0, "helpers": {}}
         if draft.flow != "reaction":
             if result["result"] in {"critical_success", "success_with_hope", "failure_with_hope"}:
@@ -309,10 +382,6 @@ class DaggerheartRollRuntime:
                 deltas["stress"] = actor.stress - before["actor_stress"]
                 if was_full and actor.stress < actor.stress_max:
                     actor.vulnerable = False
-            for helper_id in draft.help_character_ids:
-                helper = self.characters[helper_id]
-                helper.hope -= 1
-                deltas["helpers"][helper_id] = -1
         after = {"actor_hope": actor.hope, "actor_stress": actor.stress,
                  "gm_fear": self.gm.fear,
                  "helper_hope": {key: self.characters[key].hope for key in draft.help_character_ids},
@@ -327,8 +396,10 @@ class DaggerheartRollRuntime:
             "status": "committed",
         }
         result["resource_delta"] = {
-            "hope": deltas["hope"], "fear": deltas["fear"],
-            "stress": deltas["stress"], "helpers": deltas["helpers"],
+            "hope": deltas["hope"] - int(cost_event["delta"]["actor_hope"]),
+            "fear": deltas["fear"],
+            "stress": deltas["stress"],
+            "helpers": deepcopy(cost_event["delta"]["helper_hope"]),
         }
         result["resource_after"] = after
         result["status"] = "committed"
