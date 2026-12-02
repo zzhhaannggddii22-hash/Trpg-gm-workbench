@@ -6,9 +6,10 @@ This module is not a complete GM runtime or character-sheet database.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from copy import deepcopy
 from math import ceil
+import json
 import secrets
 import uuid
 
@@ -458,6 +459,64 @@ class DaggerheartRollRuntime:
         self.events[roll_id] = deepcopy(event)
         return deepcopy(event)
 
+
+    def to_snapshot(self) -> dict:
+        """Serialize the complete in-memory runtime state for host persistence."""
+        return {
+            "schema": "daggerheart-roll-runtime",
+            "schema_version": 1,
+            "characters": {key: asdict(value) for key, value in self.characters.items()},
+            "gm": asdict(self.gm),
+            "drafts": {key: asdict(value) for key, value in self.drafts.items()},
+            "results": deepcopy(self.results),
+            "events": deepcopy(self.events),
+            "cost_events": deepcopy(self.cost_events),
+            "damage_drafts": deepcopy(self.damage_drafts),
+            "damage_results": deepcopy(self.damage_results),
+            "damage_targets": {key: asdict(value) for key, value in self.damage_targets.items()},
+            "damage_applications": deepcopy(self.damage_applications),
+        }
+
+    def to_snapshot_json(self) -> str:
+        return json.dumps(self.to_snapshot(), ensure_ascii=False, sort_keys=True)
+
+    @classmethod
+    def from_snapshot(cls, snapshot: dict) -> "DaggerheartRollRuntime":
+        if snapshot.get("schema") != "daggerheart-roll-runtime" or snapshot.get("schema_version") != 1:
+            raise ValueError("Unsupported Daggerheart runtime snapshot")
+        characters = {
+            key: CharacterState(**value)
+            for key, value in snapshot.get("characters", {}).items()
+        }
+        gm = GMState(**snapshot.get("gm", {}))
+        runtime = cls(characters, gm)
+        runtime.drafts = {
+            key: RollDraft(**value)
+            for key, value in snapshot.get("drafts", {}).items()
+        }
+        runtime.results = deepcopy(snapshot.get("results", {}))
+        runtime.events = deepcopy(snapshot.get("events", {}))
+        runtime.cost_events = deepcopy(snapshot.get("cost_events", {}))
+        runtime.damage_drafts = deepcopy(snapshot.get("damage_drafts", {}))
+        runtime.damage_results = deepcopy(snapshot.get("damage_results", {}))
+        runtime.damage_targets = {
+            key: DamageTargetState(**value)
+            for key, value in snapshot.get("damage_targets", {}).items()
+        }
+        runtime.damage_applications = deepcopy(snapshot.get("damage_applications", {}))
+        for target in runtime.damage_targets.values():
+            target.validate()
+        return runtime
+
+    @classmethod
+    def from_snapshot_json(cls, snapshot_json: str) -> "DaggerheartRollRuntime":
+        try:
+            snapshot = json.loads(snapshot_json)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("Invalid runtime snapshot JSON") from exc
+        if not isinstance(snapshot, dict):
+            raise ValueError("Runtime snapshot must be a JSON object")
+        return cls.from_snapshot(snapshot)
 
     def prepare_damage(
         self, attack_roll_id: str, *, dice_groups: list[dict],
