@@ -47,8 +47,8 @@
 
 ## 6. Crew 与运行状态
 
-- Crew 在战役开场时已经成立（Crew-first）；Crew 类型已切换为暗影（Shadows）。Crew Special Ability 尚待选择，推荐 Ghost Echoes（幽灵回声）；Preferred Operation 尚待从 Burglary / Espionage / Robbery / Sabotage 中选择。
-- Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。Crew 已切换为 Shadows；Market 位置、Crew Ability、Preferred Operation 与起始自选升级替换项仍待最终确认。两项额外升级的派系影响已确定：回响道途 +1、赤烛会 −2。
+- Crew 在战役开场时已经成立（Crew-first）；Crew 类型已切换为邪教（Cult），叙事定位为非宗教型超自然研究秘密结社。Crew Special Ability 尚待从 Cult 专属能力中选择；Preferred Operation 尚待从 Acquisition / Augury / Consecration / Sacrifice 中选择。Crew XP Trigger 采用 Campaign 适配：推进共同研究纲领，或在行动中体现共同研究准则。
+- Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。Crew 已切换为 Cult；Sacred Site 位置、Crew Ability、Preferred Operation 与 Cult Rigging 是否作为额外升级仍待最终确认。两项额外升级的派系影响已确定：回响道途 +1、赤烛会 −2。
 - 两项额外 Crew Upgrade 的派系帮助方与受损方已确定并记录在 Crew Card / Crew State；切换 Crew Type 不自动改变这些独立派系账目。
 
 ### 6.1 初始运行检查点
