@@ -16,11 +16,11 @@
 - [x] 护甲法师布衣（法师长袍）保留原选择；Armor Score、附魔阈值加值与最终阈值已核对
 - [x] 家族戒指、小型治疗药剂及携行物保留
 - [x] HP、Evasion、Armor Slots、伤害阈值、Stress 上限 7（人类「精力充沛」加成已计入）、Hope 初始值、Proficiency 已核对
-- [x] 旧私有 GitHub Actions Bridge 的历史调用通道已验证；当前正常路径为本地 Python Host 编排
+- [x] 正式骰子执行路径确定：每个新 Python 环境加载 chat_runtime_cli.py 与 roll_runtime.py 一次，直接调用 process_request；Host / Bridge / Actions 已废弃
 - [x] 藏法正式人物卡绑定已保留；迁移后 Runtime Revision 13
-- [x] 绑定后 read_status 独立读回成功；资源唯一权威为本战役 `Runtime/state/campaign.json`
-- [x] Runtime Host 从绑定人物卡解析 Trait、Experience、Spellcast Trait、主武器伤害、Evasion 与 HP/Armor 结算映射
-- [x] Bridge 专项自动测试 4/4 通过；生产绑定没有进行测试投掷
+- [x] 人物卡静态数据已核对；活动对话中的最新 Runtime state 为实时资源权威，`Runtime/state/campaign.json` 仅作为跨会话存档检查点
+- [x] GM 根据正式人物卡提供 Trait、Experience、Spellcast Trait、主武器伤害、Evasion 与 HP/Armor 结算所需输入
+- [x] 已废弃 Bridge 专项接口；正常 Preflight 与游戏中不运行测试或 healthcheck
 
 ## 开场与规则准备
 - [x] 完成正式开场遭遇：涨水前的旧渡桥
@@ -34,11 +34,11 @@
 - [x] 运行时资源唯一权威与 Session State 投影边界已明确
 
 ## 当前状态
-- [x] Session 01 State 已初始化并与 Runtime Revision 13 对照
-- [x] GM Fear 初始为 0：新战役尚无 Fear 收入；之后按核心规则获取并跨场次保留
+- [x] Session 01 State 已初始化；当前活动状态以本对话最新 Runtime 返回值为准
+- [x] GM Fear 初始值按中文版 1.3 与 PC 数量核对；之后按核心规则获取并跨场次保留
 - [x] Session Log 保持空白；没有发生任何投掷、伤害、资源消耗或剧情事件
 - [x] 已完成 Preflight；等待玩家明确输入「开始」
 - [ ] 玩家尚未说「开始」；因此不得打开场景或推进剧情
 
 ## 结论
-没有阻止正式开场的准备问题。正式人物卡绑定已保留；Runtime State 位于本战役目录，规则和遭遇数据已准备就绪。唯一剩余门槛是玩家明确开始；在此之前保持 NOT_STARTED / NOT_OPENED。
+没有阻止正式开场的准备问题。正式人物卡来源与初始 Runtime state 已核对；本地 Python Runtime 文件可直接执行，Campaign 目录保存跨会话检查点。唯一剩余门槛是玩家明确开始；在此之前保持 NOT_STARTED / NOT_OPENED。
