@@ -27,6 +27,11 @@
 | 超级风暴 / Stormfront | 风暴抵达时启动标准 Countdown (8) | 每当 PC 掷出 Hope 结果时 -1 | 触发时风暴消散或转移；若 Stormheart 召唤的风暴核心敌人仍存活，倒计时暂停；该敌人被击败后风暴结束 |
 | 沉没城塞 / Underwater Environment | 每名需要呼吸空气的生物启动独立 Air Supply Countdown，起始值为 3 + 其 Tier | 每次执行 Action -1；PC Action Roll 失败或掷出 Fear 时，GM 可用 GM Move 额外推进；Fear Failure 时可额外推进两次 | 归零后，PC 在水下每次执行 Action 都必须标记 Stress，直到重新浮出水面；成功 Knowledge 或 Instinct Roll 找到气穴可将倒计时重置为起始值 |
 | 火山喷发 / Vent Toxic Gas | PC 进入毒云时启动个人 Air Supply Countdown，起始值为 3 + 其 Tier | 每次执行 Action -1；PC Action Roll 失败或掷出 Fear 时，GM 可用 GM Move 额外推进；Fear Failure 时可额外推进两次 | 归零后，PC 只要仍在毒云内执行 Action 就必须标记 Stress，直到逃离毒云 |
+| 山隘 / Icy Winds | PC 进入山隘时启动 Loop Countdown (4) | 卡面未列专属推进触发器；按普通 Countdown 默认推进规则处理 | 触发时所有在山隘穿行的角色进行力量 Reaction Roll；失败标记 Stress；适合极寒天气的服装提供 Advantage；Loop 的通用触发后重置规则待核 |
+| 鬼城 / Apocalypse Then | GM 花费 1 Fear 启动 Progress Countdown (5)，灾难幻景同时重演 | 按 Progress Countdown 的 Dynamic Advancement 表推进 | 触发时队伍完成倒计时并逃离灾难；需通过不断出现的威胁与历史线索推动进展 |
+| 星界 / Matter Is Illusion | 队伍横越星界时启动 Countdown (10) | 每次使用 Knowledge、Instinct 或 Presence 进行的相关 Action Roll 按标准 Countdown 规则推进 | Fear Failure 时，一名 PC 受到 3d8 直接魔法伤害；触发时完成横越 |
+| 审判 / Trial by Jury | 法庭宣布开庭、控方陈述案情后启动 Countdown (9) | 每当 PC 进行 Action Roll 时 -1 | 触发时 PC 与 GM 分别掷裁决骰；队伍总结果不低于 GM 即判无罪 |
+| 休憩之地 / R&R | PC 在该环境中休息时生效；无需建立额外 Countdown | 不推进 Long-term Countdown | PC 获得额外一次 Downtime Move；GM 不获得休息 Fear，Long-term Countdown 也不推进 |
 | 混沌界域 / Impossible Architecture | 穿越界域时使用 Progress Countdown (8) | 按 Progress Countdown 的 Dynamic Advancement 表推进 | 每次检定失败，PC 除正常后果外额外标记 Stress |
 | 篡夺神位 / Final Preparations | 环境首次获得 Spotlight 时，指定篡位者并启动 Long-term Countdown (8) | 按 Long-term Countdown 通用规则推进；Long-term Countdown 可在休息推进 | 触发时聚焦环境并进入 Beginning of the End；环境仍在场时 GM Fear 上限临时提高到 15 |
 | 篡夺神位 / Beginning of the End | Final Preparations 触发时启动标准 Divine Siege Countdown (10)，并聚焦篡位者 | 启动时立即 -1；每次 PC Action Roll 按标准规则 -1；篡位者受到重度或更严重伤害时 +1 | 触发时篡位者摧毁界域屏障并弑神；GM 获得等同于篡位者未标记 HP 的 Fear，并可免费额外执行一次 Godslayer GM Action |
@@ -54,6 +59,7 @@
 - Infiltration 的两条 Dynamic Countdown 必须由同一次 PC Action Roll 同步推进；不能分开掷骰，也不能把一次结果只应用到其中一条。
 - Underwater Environment 与 Vent Toxic Gas 都是**每名 PC 独立**的空气倒计时。每次 Action 的基础推进与 GM 因失败 / Fear 追加的推进要分开记；Fear Failure 的额外推进按卡面允许两次处理。Air Pockets 重置的是起始值，不是清除倒计时。
 - Open Water 的恶劣天气 / 怪物反应会检查倒计时推进后的奇偶值；推进后必须先结算这些依赖当前数值的 Reaction，再继续其他场景处理。
+- R&R 是环境对休息通则的明确覆盖：额外一次 Downtime Move、GM 不获得 Fear、Long-term Countdown 不推进。
 - Stormheart 对 Stormfront 的影响是暂停推进，敌人被击败后直接结束环境；不要把暂停误记为倒计时清零或重置。
 - Mystical Defenses 的卡面同时规定“失败或 Fear 结果触发陷阱”和“必须完成 Countdown 才能登顶”；其 Countdown (12) 按中文版通用定义属于标准倒计时，每次 PC Action Roll 推进。陷阱触发与 Countdown 推进是两个不同规则点，同一次掷骰可以同时满足二者。
 - Beginning of the End 的 Divine Siege Countdown 是标准 Countdown (10)：启动时先下调 1；之后每次 PC Action Roll 按标准规则推进；篡位者受到重度或更严重伤害时则上调 1。每次调整都应记录事件来源，不能把伤害导致的 +1 漏掉。
@@ -138,6 +144,11 @@
 
 - 中文环境数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/environment-data/
   - Alchemist’s Abandoned Workshop / It’s Alive!
+  - Mountain Pass / Icy Winds
+  - Ghost City / Apocalypse Then
+  - Astral Plane / Matter Is Illusion
+  - Trial by Jury / Jury Countdown
+  - R&R / Long-term Countdown suppression
   - Cliffside Ascent / The Climb
   - Heist / Infiltration
   - Abandoned Mine / Impending Collapse
