@@ -1,9 +1,12 @@
 # Daggerheart Runtime｜轻量性能优化约定
 
 > 目标：降低单次检定等待，不以牺牲规则正确性、玩家选择或状态安全换速度。
-> 适用：当前 ChatGPT → 私有 GitHub Actions Bridge → Python Runtime 链路。
+> 状态：本文中的 GitHub Actions 优化记录属于历史链路资料；用户已指定本地 Python 权威 Runtime 为正常执行目标，Actions 不得作为常规执行路径或静默回退。
+> 适用：历史 Actions Bridge 性能记录与本地 Python Runtime 迁移约束。
 
 ## 1. 延迟来源与实测基线
+
+> 当前执行状态以 CHAT_RUNTIME_CALL_PROTOCOL.md §10 和 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 为准。此前 12/15/20 秒及 14 秒数据仅描述旧 Actions 链路；Python 模拟微基准不是权威 Runtime 端到端成绩。
 
 主要延迟来自每次状态变更都要启动 GitHub Actions、准备代码运行环境、执行 Python 并提交持久化状态；骰子计算本身不是主要瓶颈。
 
