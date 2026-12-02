@@ -91,6 +91,128 @@ class SnapshotAndWeaponTests(unittest.TestCase):
         self.assertEqual(next(iter(restored.drafts.values())).weapon_profile["name"], "短弓")
 
 
+class RestResolutionTests(unittest.TestCase):
+    def make_runtime(self, *, stress=0, hp_marked=0, hope=2, pc_count=1, death_status="alive"):
+        characters = {
+            "hero": CharacterState(
+                "hero", hope=hope, stress=stress, stress_max=6,
+                vulnerable=(stress == 6), death_status=death_status,
+            )
+        }
+        targets = {"hero": make_target("hero")}
+        if pc_count == 2:
+            characters["ally"] = CharacterState("ally", hope=2)
+            targets["ally"] = make_target("ally")
+        runtime = DaggerheartRollRuntime(characters, GMState())
+        runtime.damage_targets = targets
+        return runtime
+
+    def test_short_rest_applies_two_moves_and_gm_fear(self):
+        runtime = self.make_runtime(stress=4, hp_marked=2)
+        event = runtime.resolve_rest(
+            rest_type="short",
+            moves=[
+                {"character_id": "hero", "move": "tend_to_wounds"},
+                {"character_id": "hero", "move": "clear_stress"},
+            ],
+            tiers={"hero": 1}, pc_count=1, gm_fear_die=2,
+        )
+        self.assertEqual(runtime.damage_targets["hero"].hp_marked, 0)
+        self.assertLess(runtime.characters["hero"].stress, 4)
+        self.assertEqual(event["fear_event"]["requested_gain"], 2)
+        self.assertEqual(event["consecutive_short_rests"], 1)
+        self.assertIn("per_short_rest", event["refresh_triggers"])
+
+    def test_long_rest_restores_tracks_and_adds_pc_count_to_fear(self):
+        runtime = self.make_runtime(stress=6, hp_marked=6)
+        runtime.characters["hero"].vulnerable = True
+        event = runtime.resolve_rest(
+            rest_type="long",
+            moves=[
+                {"character_id": "hero", "move": "tend_to_all_wounds"},
+                {"character_id": "hero", "move": "clear_all_stress"},
+            ],
+            tiers={"hero": 1}, pc_count=1, gm_fear_die=1,
+        )
+        self.assertEqual(runtime.damage_targets["hero"].hp_marked, 0)
+        self.assertEqual(runtime.characters["hero"].stress, 0)
+        self.assertFalse(runtime.characters["hero"].vulnerable)
+        self.assertEqual(event["fear_event"]["requested_gain"], 2)
+        self.assertTrue(event["long_term_countdown_choice_required"])
+        self.assertEqual(event["consecutive_short_rests"], 0)
+
+    def test_interrupted_short_rest_grants_no_pc_or_gm_benefits(self):
+        runtime = self.make_runtime(stress=4, hp_marked=2)
+        event = runtime.resolve_rest(
+            rest_type="short", interrupted=True,
+            moves=[{"character_id": "hero", "move": "clear_stress"}],
+            tiers={"hero": 1}, pc_count=1,
+        )
+        self.assertEqual(runtime.characters["hero"].stress, 4)
+        self.assertEqual(runtime.damage_targets["hero"].hp_marked, 2)
+        self.assertEqual(runtime.gm.fear, 0)
+        self.assertTrue(event["gm_consequence_required"])
+        self.assertEqual(event["refresh_triggers"], [])
+
+    def test_interrupted_long_rest_grants_short_rest_benefit_only(self):
+        runtime = self.make_runtime(hp_marked=6, death_status="unconscious")
+        event = runtime.resolve_rest(
+            rest_type="long", interrupted=True,
+            moves=[{"character_id": "hero", "move": "tend_to_all_wounds"}],
+            tiers={"hero": 1}, pc_count=1,
+        )
+        self.assertGreater(runtime.damage_targets["hero"].hp_marked, 0)
+        self.assertLess(runtime.damage_targets["hero"].hp_marked, 6)
+        self.assertEqual(runtime.characters["hero"].death_status, "alive")
+        self.assertEqual(runtime.gm.fear, 0)
+        self.assertTrue(event["gm_consequence_required"])
+        self.assertFalse(event["long_term_countdown_choice_required"])
+
+    def test_three_completed_short_rests_require_long_rest(self):
+        runtime = self.make_runtime()
+        for _ in range(3):
+            runtime.resolve_rest(
+                rest_type="short", moves=[], tiers={"hero": 1},
+                pc_count=1, gm_fear_die=1,
+            )
+        with self.assertRaisesRegex(ValueError, "Three consecutive Short Rests"):
+            runtime.resolve_rest(
+                rest_type="short", moves=[], tiers={"hero": 1},
+                pc_count=1, gm_fear_die=1,
+            )
+        runtime.resolve_rest(
+            rest_type="long", moves=[], tiers={"hero": 1},
+            pc_count=1, gm_fear_die=1,
+        )
+        self.assertEqual(runtime.rest_state["consecutive_short_rests"], 0)
+
+    def test_group_prepare_uses_one_move_per_participant(self):
+        runtime = self.make_runtime(pc_count=2)
+        event = runtime.resolve_rest(
+            rest_type="short",
+            moves=[{"character_id": "hero", "move": "prepare", "participants": ["hero", "ally"]}],
+            tiers={"hero": 1, "ally": 1}, pc_count=2, gm_fear_die=1,
+        )
+        self.assertEqual(runtime.characters["hero"].hope, 4)
+        self.assertEqual(runtime.characters["ally"].hope, 4)
+        self.assertEqual(event["moves_used"], {"hero": 1, "ally": 1})
+
+    def test_environment_override_can_suppress_rest_fear_and_countdown(self):
+        runtime = self.make_runtime()
+        event = runtime.resolve_rest(
+            rest_type="long", moves=[], tiers={"hero": 1}, pc_count=1,
+            environment_override={
+                "source": "Beach Day: R&R",
+                "suppress_gm_fear": True,
+                "suppress_long_term_countdown": True,
+                "extra_downtime_moves": 1,
+            },
+        )
+        self.assertIsNone(event["fear_event"])
+        self.assertFalse(event["long_term_countdown_choice_required"])
+        self.assertEqual(runtime.gm.fear, 0)
+
+
 class StressAndDeathMoveTests(unittest.TestCase):
     def make_runtime(self, *, stress=0, stress_max=6, hp_marked=0, hp_max=6, hope_max=6):
         actor = CharacterState(
