@@ -7,12 +7,20 @@
 
 ## 1. 运行前提
 
-新战役 / 新对话首次进入行动前：
-1. 确认 Campaign Binding、Core Set / 扩展范围、中文版 1.3 术语基准和正式角色卡来源。
-2. 读取私人 Bridge 的 `state/campaign.json`，确认 `bound`、`revision`、`binding.campaign_id`、`ruleset_version` 与角色卡 `sheet_revision`。
-3. 首次绑定必须同时提交 `state` 与 `binding`：每个 Runtime 角色有且仅有一份正式卡片来源；每名 PC 必须有匹配的 PC damage target。绑定器拒绝在静态卡片快照中重复存放当前 Hope / Stress / HP / Armor Slots / Fear。
-4. 绑定成功后，私有 `campaign.json` 是唯一实时资源权威源。Hope / Stress 属于 `runtime_state.characters[id]`；HP / Armor Slots 属于 `runtime_state.damage_targets[id]`；GM Fear 属于 `runtime_state.gm.fear`。角色卡展示值必须由静态卡片快照与这些实时字段组合生成。
-5. 当前对话中缓存最新 revision 与待处理 roll / damage / attack IDs；普通行动不反复读取全仓。
+### 新 Campaign 的固定启动顺序
+
+新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式绑定。必须先完成 Preflight 的角色卡核验，再执行独立的 `bind_campaign` 事务：
+
+1. 调用 `read_status`，确认 Bridge 当前为未绑定状态；若已有活动 Campaign，禁止覆盖，先按正式结束/替换流程处理。
+2. 确认正式角色卡 canonical source、`sheet_id`、`sheet_revision`，完整核验角色机械数据。
+3. 生成静态 `static_sheet` 与初始 Runtime `state`。静态卡片不包含当前 Hope / Stress / HP / Armor Slots / Fear；这些实时资源只进入 Runtime State。
+4. 生成 `binding` manifest：`campaign_id`、`campaign_name`、`ruleset=daggerheart`、`ruleset_version=zh-CN-1.3`，以及每名 PC 唯一的角色卡来源和静态快照。
+5. 向玩家展示角色卡和初始资源摘要，核对确认后，使用 `operation=bind_campaign`、新的 `request_id`、当前 `expected_revision`，一次提交 `binding` 与完整初始 `state`。
+6. 等待 Actions 完成，确认 `campaign_bound=true`、campaign_id、revision 和每名 PC 的 `character_status`。
+7. 再执行一次只读 `read_status`，独立核对角色身份、Hope / Stress / HP / Armor Slots、GM Fear 和 revision。
+8. 只有写入结果与独立回读一致，才能进入第一幕。任一步失败都停止开团，不用聊天记录或旧卡片数值补洞。
+
+`bind_campaign` 只建立正式 Campaign 与初始资源，不掷骰、不推进时间、不触发 GM Move。Bridge 已绑定时再次调用会拒绝；普通游戏操作在未绑定时也会拒绝。继续既有 Campaign 不重新绑定，只需 `read_status` 恢复状态。
 
 如果绑定缺失、revision 冲突、角色或目标身份不清、状态损坏，阻断依赖该状态的机制行动，先恢复或核对。不得用默认角色、旧聊天数值或推测补齐。
 
@@ -25,7 +33,7 @@
 - `expected_revision`：本轮已确认的最新 revision
 - `operation` 与操作参数 `input`
 
-只有首次绑定请求携带完整 `state`。绑定后，**请求不得再携带 state**，由 Bridge 自动恢复保存状态和 Runtime snapshot。
+只有独立的 `bind_campaign` 请求携带完整 `state` 与 `binding`。普通游戏操作不得隐式绑定；绑定后，**请求不得再携带 state 或 binding**，由 Bridge 自动恢复保存状态和 Runtime snapshot。
 
 提交后：
 1. 等待对应 GitHub Actions run 完成。
