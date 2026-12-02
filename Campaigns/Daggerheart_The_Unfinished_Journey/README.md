@@ -1,0 +1,42 @@
+# 未竟之旅｜阿寇洛斯的长期战役
+
+> Campaign Status: ACTIVE_PREPARATION  
+> Canon: FORMAL_CAMPAIGN  
+> system_id: daggerheart  
+> Ruleset: 《匕首之心》中文版 1.3 / Daggerheart Core Set  
+> Expansion: CORE_ONLY（Hope & Fear 扩展关闭；Core 基础 Hope / Fear 规则正常使用）
+
+## 战役定位
+《未竟之旅》是一场长期单人冒险战役。体验方向参考《诡秘之主》所呈现的长期世界沉浸感：世界有自身历史、社会结构、组织、传闻、隐秘和日常生活；角色从具体的人与事出发，逐渐认识世界更深处的层次。采用传统冒险、探索、奇遇的基调。
+
+这不是围绕灵魂转移谜团展开的单线解谜。阿寇洛斯有自己的生活、欲望、选择和冒险理由；灵魂转移只是人物背景的一部分。
+
+## 世界与起点
+- 世界：埃尔维恩（暂名）
+- 起点：边境贸易城镇「灰帆镇」（暂名）
+- 据点：灰帆镇外围的一处旧宅，属于阿寇洛斯当前的独立落脚点
+- 初始状态：离开家族庇护、没有稳定收入，靠委托与个人能力维持生活
+
+## Session 结构
+- Session 01：以一个快速入场的短遭遇开场，让玩家迅速进入行动状态并熟悉核心机制。
+- 短遭遇是正式长战役的第一段内容，不是测试桌、独立模组或非正史事件。
+- 开场之后自然进入更广阔的灰帆镇生活、委托、探索与人际网络。
+- 尽快引入第一位 PC 级 L3 NPC 伙伴；该 NPC 有自己的目标、判断、行动和成长，不是玩家的附属工具人。
+
+## 目录
+- SYSTEM_BINDING.md：规则系统与版本绑定
+- CAMPAIGN_STATE.md：当前战役状态
+- WORLD_CANON.md：世界与起点 CANON
+- PC_AKOULOS.md：玩家人物卡
+- NPC_ROSTER.md：NPC 总表与角色独立性要求
+- Sessions/SESSION_01_PREP_GM_ONLY.md：Session 01 幕后准备
+- Sessions/SESSION_01_STATE.md：Session 01 状态
+- Sessions/SESSION_01_LOG.md：Session 01 实际记录
+- PREFLIGHT.md：开团前检查
+
+## 运行原则
+- 只使用 main，直接维护主线。
+- 过去发生的事实不被随意改写；可以补充此前未知但合理的细节。
+- 当下与未来的行动会改变人物、关系、组织与世界状态。
+- 规则服务于沉浸和叙事；但规则触发、数值与资源结算必须准确。
+- 玩家说“开始”之前只做准备，不进入场景。
