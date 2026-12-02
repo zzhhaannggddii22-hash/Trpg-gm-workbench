@@ -40,7 +40,7 @@
 - [核心规则索引](./Rule_Reference/CORE_RULE_INDEX.md)：Rule Area 与 Rule ID 导航。
 - [Countdown 与长期项目运行程序](./Rule_Reference/COUNTDOWN_AND_PROJECT_RUNTIME.md)：Standard / Dynamic / Long-term Countdown、Work on a Project 与休息期间的世界推进。
 - [核心规则运行手册](./Rule_Reference/CORE_RULES_RUNTIME.md)：已规范化的高频核心机制，可按触发直接调用。
-- [通用 TRPG Runtime 执行架构](../../GM_Training/16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)：Python Host、复杂检定管线、状态事务与系统适配器的跨系统公共底座；Daggerheart 只维护本系统规则效果。
+- [通用 TRPG Python Runtime 使用原则](../../GM_Training/16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)：Python 加载、复杂检定、随机数与状态处理的轻量可选实践；Daggerheart 保留独立 Runtime。
 - [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。
 - [Runtime 加固与剩余缺口（2026-12-02）](./Runtime/RUNTIME_HARDENING_2026-12-02.md)：多目标伤害、武器绑定、Stress / Death Move / Rest 状态闭环、事件回传、快照限长及剩余边界。
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
