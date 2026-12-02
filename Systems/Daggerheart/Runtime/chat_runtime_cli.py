@@ -31,8 +31,8 @@ SUPPORTED_OPERATIONS = (
     "prepare_damage", "roll_damage", "apply_damage",
     "prepare_adversary_attack", "roll_adversary_attack",
     "prepare_adversary_damage",
-    "mark_stress", "clear_stress", "resolve_death_move", "resolve_rest",
-    "resolve_interrupted_long_rest_counter",
+    "mark_stress", "clear_stress", "resolve_death_move", "complete_blaze_of_glory",
+    "resolve_rest", "resolve_interrupted_long_rest_counter",
 )
 
 
@@ -258,6 +258,14 @@ def process_request(request):
         host_events.append(outcome)
         player_card = {
             "component": "DaggerheartRestCard",
+            "data": outcome,
+        }
+
+    elif operation == "complete_blaze_of_glory":
+        outcome = runtime.complete_blaze_of_glory(**args)
+        host_events.append(outcome)
+        player_card = {
+            "component": "DaggerheartDeathMoveCard",
             "data": outcome,
         }
 
