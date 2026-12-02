@@ -71,3 +71,16 @@ Where local-only marks are used, state clearly that they are a local display sna
 ## Approved system-specific layouts take precedence
 
 A system-specific character-card supplement may define a user-approved, concrete layout with fixed resource blocks, tabs, colors, tags and component hierarchy. When such a supplement exists, it is mandatory and takes precedence over generic visual interpretation. Do not simplify, rearrange, or replace an accepted layout merely to satisfy generic mobile-first preferences. New conversations must retrieve and apply the current system-specific supplement before rendering.
+
+## Character-card display scope — avoid unnecessary state retrieval
+
+When the user asks only to display, render, refresh, or update the presentation of an existing character card:
+
+1. Read the character's latest formal character sheet and the applicable current display standard/template.
+2. Do **not** additionally read campaign Runtime, Session State, campaign state, roll history, or other runtime/session artifacts merely as a default part of character-card rendering.
+3. Do not run Preflight, audits, tests, or unrelated project workflows for a display-only request.
+4. Use the static character data from the formal sheet. For mutable resource values that are not already explicitly supplied in the current request/context, label them as not synchronized / unavailable in this display snapshot; do not invent current values or silently reset them to starting values.
+5. Read Runtime or Session State only when the user explicitly asks to synchronize live resource values, inspect current session state, resolve/continue play, or perform another task that actually depends on those sources.
+6. A request to refresh the **display** means refresh the sheet/template rendering, not automatically refresh every campaign subsystem.
+
+This is a scope-control rule: retrieve only the authoritative sources necessary for the task the user actually requested. It overrides broader default retrieval suggestions in display workflows unless the user explicitly requests live-state synchronization.
