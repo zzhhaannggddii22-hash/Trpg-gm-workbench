@@ -44,6 +44,15 @@
 | Target | Condition / effect | Source | Start event | Clear / refresh trigger |
 |---|---|---|---|---|
 
+## Advancement / Death state
+- Current Level / Tier per PC:
+- Advancement slots selected / remaining:
+- Tier Achievement applied (Lv2 / Lv5 / Lv8):
+- Damage Threshold increase applied:
+- New Domain Card / Vault / Loadout update:
+- Death Move choice / outcome (if any):
+- Scars / Hope Slots permanently crossed out:
+
 ## Transaction log (only meaningful state changes)
 | Event / Rule ID | Roll or trigger | Before | Delta | After | Committed? |
 |---|---|---|---|---|---|
