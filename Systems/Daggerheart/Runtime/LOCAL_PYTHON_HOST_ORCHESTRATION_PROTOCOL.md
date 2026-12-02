@@ -121,6 +121,6 @@ The local rule execution core is verified when both canonical modules are loaded
 - enforce expected_revision and Git ref compare-and-swap;
 - atomically commit campaign state and receipt;
 - recover idempotently from conflicts and unknown commit outcomes;
-- render the committed player-safe payload with the canonical user-approved dice-result template.
+- render the committed player-safe payload with `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0.
 
 A successful local roll test alone does not satisfy the full activation gate.
