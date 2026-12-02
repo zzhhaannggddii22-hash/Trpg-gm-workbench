@@ -45,13 +45,42 @@
 - 融合骑士面罩内通常只能看到黑暗；若将光源伸入，才能发现里面是不可名状、蠕动的肉体组织。他进食时会掀开部分面罩。
 - 旧战役中的奥兰、罗文、薇拉、莉莎、北针事务所、旧关系、旧资源、旧 Score 与旧事件均不属于本 Campaign CANON。
 
-## 6. Crew 与游戏状态
+## 6. Crew 与运行状态
 
 - Crew 在战役开场时已经成立（Crew-first）；Crew 类型勇士（Bravos），特殊能力烈火淬炼（Forged in the Fire）已确认。
 - Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。用户已确认的字段以文件中的确认标记为准；两项自选升级对应的帮助／受损派系由用户之后自行处理，GM 不擅自指定。
 - 两名自选 Crew Upgrade 的派系帮助方（+1）与受损方（−2）由玩家保留，尚未指定；不由 GM 擅自补填。
-- 当前没有进行中的 Score，没有已接受委托，没有活动时钟，也没有已确认的派系行动。
-- 不因 Campaign 已建立就自动开始游戏。
+
+### 6.1 初始运行检查点
+
+以下记录是本 Campaign 当前已核验的初始基线，**不是永久适用的运行时静态值**。当前状态仍为 `PREPARATION / NOT_STARTED`，因为尚无玩家明确授权开场。只有玩家明确说出「开始」后，才按 Campaign Preflight §H 与通用 Preflight 的开局回写流程更新本节及状态头。
+
+```yaml
+campaign_id: bitd_doskvol_02_new_crew
+runtime:
+  phase: NOT_STARTED
+  resume_mode: NEW_START
+  current_score_id: null
+  current_scene_id: null
+  scene_status: NOT_ENTERED
+  entry_presented: false
+  ordinary_progress_authorized: false
+  game_time: null
+  location: null
+  last_confirmed_event_id: null
+  pending_player_action: null
+```
+
+- `current_score_id: null` 表示已核验当前没有活动 Score；若后续建立 Score，改为其实际 ID。
+- `current_scene_id: null`、`game_time: null` 与 `location: null` 表示尚未建立正式开场场景、游戏内时间和地点；正式开场后填写实际值。
+- `active_clocks` 当前为空是已核验的初始事实；后续按实际建立和关闭的时钟更新，不因本节初始值而重置。
+- 两项自选 Crew Upgrade 的派系帮助方与受损方仍由玩家保留，不在运行快照中推定。
+
+### 6.2 运行中更新与续团权威来源
+
+正式开场送达并完成对应保存读回后，将本节更新为实际 `phase`、场景状态、时间、地点、当前 Score ID、最后确认事件与待回应玩家行动。后续只更新被实际事件改变的字段，并按通用 Runtime §13.5 建立检查点。PC、Crew、Faction、Clock 与人物状态仍由各自权威文件或现有事件记录拥有；本节保存运行阶段与续团所需的最小锚点，不复制第二套资源账本。
+
+续团时，以本节最新有效检查点及其后的相关 Session/Event 记录恢复当前状态。若本节内容仍是初始基线而已存在有效开场事件，按事件证据恢复并补记；若保存或呈现证据缺失，只暂停依赖缺项的推进，不把初始值覆盖成当前事实，也不重演已送达的开场。
 
 ## 7. 启动门槛
 
