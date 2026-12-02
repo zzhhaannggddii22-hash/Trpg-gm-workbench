@@ -123,6 +123,8 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(event["fear_event"]["requested_gain"], 2)
         self.assertEqual(event["consecutive_short_rests"], 1)
         self.assertIn("per_short_rest", event["refresh_triggers"])
+        self.assertTrue(event["domain_card_loadout_vault_swap_allowed"])
+        self.assertTrue(event["domain_card_usage_refresh_required"])
 
     def test_long_rest_restores_tracks_and_adds_pc_count_to_fear(self):
         runtime = self.make_runtime(stress=6, hp_marked=6)
@@ -154,6 +156,8 @@ class RestResolutionTests(unittest.TestCase):
         self.assertEqual(runtime.gm.fear, 0)
         self.assertTrue(event["gm_consequence_required"])
         self.assertEqual(event["refresh_triggers"], [])
+        self.assertFalse(event["domain_card_loadout_vault_swap_allowed"])
+        self.assertFalse(event["domain_card_usage_refresh_required"])
 
     def test_interrupted_long_rest_grants_short_rest_benefit_only(self):
         runtime = self.make_runtime(hp_marked=6, pc_count=2, death_status="unconscious")
@@ -186,6 +190,28 @@ class RestResolutionTests(unittest.TestCase):
             pc_count=1, gm_fear_die=1,
         )
         self.assertEqual(runtime.rest_state["consecutive_short_rests"], 0)
+
+    def test_rest_counter_survives_runtime_snapshot_round_trip(self):
+        runtime = self.make_runtime()
+        runtime.resolve_rest(
+            rest_type="short", moves=[], tiers={"hero": 1},
+            pc_count=1, gm_fear_die=1,
+        )
+        restored = DaggerheartRollRuntime.from_snapshot(
+            runtime.to_snapshot(), characters=runtime.characters,
+            gm=runtime.gm, damage_targets=runtime.damage_targets,
+        )
+        self.assertEqual(restored.rest_state["consecutive_short_rests"], 1)
+        for _ in range(2):
+            restored.resolve_rest(
+                rest_type="short", moves=[], tiers={"hero": 1},
+                pc_count=1, gm_fear_die=1,
+            )
+        with self.assertRaisesRegex(ValueError, "Three consecutive Short Rests"):
+            restored.resolve_rest(
+                rest_type="short", moves=[], tiers={"hero": 1},
+                pc_count=1, gm_fear_die=1,
+            )
 
     def test_group_prepare_uses_one_move_per_participant(self):
         runtime = self.make_runtime(pc_count=2)
@@ -307,6 +333,17 @@ class StressAndDeathMoveTests(unittest.TestCase):
         self.assertFalse(event["scarred"])
         self.assertEqual(runtime.characters["hero"].hope_max, 6)
         self.assertEqual(runtime.characters["hero"].death_status, "unconscious")
+
+    def test_last_hope_slot_scar_ends_the_journey_without_wake_condition(self):
+        runtime = self.make_runtime(hp_marked=6, hp_max=6, hope_max=1)
+        runtime.characters["hero"].hope = 1
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        event = runtime.resolve_death_move(
+            "hero", "avoid_death", level=1, hope_die=1
+        )
+        self.assertEqual(runtime.characters["hero"].hope_max, 0)
+        self.assertEqual(runtime.characters["hero"].death_status, "dead")
+        self.assertIsNone(event["wake_condition"])
 
     def test_risk_it_all_hope_higher_survives_with_allocated_recovery(self):
         runtime = self.make_runtime(stress=3, hp_marked=6, hp_max=6)
