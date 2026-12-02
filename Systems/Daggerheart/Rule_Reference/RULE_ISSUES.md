@@ -174,20 +174,23 @@
 - 来源：官方 Daggerheart SRD 休息与 Downtime Consequences 章节；SRD 2.0 第 52 页第三方索引仅作页码定位，仍以官方 PDF 为准。
 
 
-## DH-I-020｜Feature 授予 Spotlight 与通用额外 Spotlight Fear 成本
+## DH-I-020｜Feature 授予 Spotlight 与通用额外 GM Action Fear 成本
 
 - 状态：PARTIALLY_RESOLVED / FEATURE_SPECIFIC_CASES_PENDING
-- 已确认的一般规则：
-  - GM 普通地 Spotlight 额外 Adversary 时支付 1 Fear。
-  - Adversary / Environment Fear Feature 的成本，须在此前已支付的抢夺 Spotlight 或其他能力成本之外另行支付。
-  - Relentless (X) 允许同一 Adversary 在一个 GM Turn 内多次获得 Spotlight，并明确要求按常规支付 Fear。
-  - 明确授予一个或多个 Adversary Spotlight 的 Spotlighting Feature，除非其文本另有要求，通常不需要额外 Fear；且不能在该 Spotlighting Feature 授予的 Spotlight 尚未结束时链式触发另一项 Spotlighting Feature。
-- 具体案例：
-  - Raging River 的 Patient Hunter：支付 1 Fear 召唤 Glass Snake，并写明其立即获得 Spotlight 使用 Spinning Serpent。当前按“Fear Feature 的 1 Fear 已支付；立即 Spotlight 属于该 Feature 的效果”处理，不再机械叠加普通额外 Spotlight 的 1 Fear。
-  - Glass Snake 的 Spitter：支付 1 Fear 引入 Spitter Die，并允许 Glass Snake 在本 GM Turn 再次获得 Spotlight。SRD 文字没有明确说明这次额外 Spotlight 是否另付 1 Fear；在官方 FAQ / Errata 澄清前标记 DISPUTED，不自动作出双重收费或免费处理。
-- 当前参考执行器已支持 Spotlighting Feature 的逐目标 Spotlight 锁、禁止链式触发，以及每个明确授予 Spotlight 的 Feature 成本覆盖；普通额外 Spotlight、Relentless 重复 Spotlight 与 Fear Feature 独立成本仍分开结算。Glass Snake Spitter 的第二次 Spotlight 费用仍待官方澄清。
-- 来源：官方 SRD 2.0 的 Making Moves / Using Adversaries；官方 Homebrew Kit 对召唤型 Environment Feature 的说明；Core Rulebook Spotlighting Features / Relentless 规则。第三方社区讨论仅作问题定位，不作为裁定依据。
-
+- 中文版 HTML SRD 已确认的一般规则：
+  - GM 花费 1 Fear 可以执行一次额外 GM Action；GM Action 示例明确包含“聚焦一个敌人”。
+  - GM 花费 1 Fear 可以打断玩家夺取 Spotlight 并执行一次 GM Action。
+  - 使用敌人或环境 Fear Feature 需要花费 1 Fear；该 Feature 成本独立于此前已花费的 Spotlight/其他行动成本。
+  - Relentless (X) 明确允许同一敌人在一个 GM Turn 内多次获得 Spotlight，并要求照常花费 Fear。
+- 中文页面中的两个具体案例：
+  - Raging River 的 Patient Hunter（环境 Action）：支付 1 Fear 召唤 Glass Snake，并明确让它立即获得 Spotlight 使用 Spinning Serpent。此处 Spotlight 是 Patient Hunter 这一 Action 的明示效果；按一项 Feature 的完整效果处理，不额外拆成第二笔 GM Action。
+  - Glass Snake 的 Spitter（敌人 Action）：支付 1 Fear 引入 Spitter Die，并写明 Glass Snake 可以在该 GM Turn 中获得第二次 Spotlight。卡面没有明确写出第二次 Spotlight 是否还需按常规支付 Fear；保留 DISPUTED，不擅自判定免费或重复收费。
+- 规则区分：
+  - “Action / Reaction / Passive”是敌人 Feature 的三种类型。
+  - “Fear Feature”不是第四种 Feature 类型，而是要求 GM 支付 Fear 的高影响效果标签；Action 或 Reaction 也可能带 Fear 成本。
+  - Feature 自身的 Fear 成本，与 GM 为额外 GM Action / 打断玩家所支付的 Fear，只有在确实存在两笔不同成本时才分别支付。若 Spotlight 是某项 Feature 明示效果，不应未经文本依据再拆成一次额外 GM Action。
+- Runtime 处理：GM_SPOTLIGHT_ADVERSARY_RUNTIME.md 已按上述规则区分“Feature 效果内含 Spotlight”与“Feature 赋予额外 Spotlight 次数”；玻璃蛇 Spitter 仍保留未决状态。
+- 来源：中文版 HTML SRD 核心机制、运作一场游戏、敌人机制介绍、环境数据（Raging River / Patient Hunter）与敌人数据（Glass Snake / Spitter）。详见 CHINESE_HTML_SRD_SOURCE_INDEX.md。
 
 ## DH-I-021｜中文版 1.3 的完整 Core Rulebook 尚未归档
 
