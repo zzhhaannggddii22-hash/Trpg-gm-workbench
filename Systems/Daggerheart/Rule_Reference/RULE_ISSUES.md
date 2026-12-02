@@ -328,3 +328,11 @@
 - 处理：按每张卡的明文次数限制追踪；复归本身不自动重置已经消费的场景次数。没有明示限制的卡面不得套用其他卡的次数限制，也不得仅凭复归假设可无限触发。
 - 运行文件：[ADVERSARY_STATE_LIFECYCLE_AUDIT.md](../ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
 
+## DH-I-030｜Minion (X) 的额外击败目标尚未接入 Roll Adapter
+
+- 状态：RUNTIME_ADAPTER_GAP / GM_SIDE_RESOLUTION_REQUIRED
+- 规则来源：中文版敌人机制页与敌人数据页；Giant Rat、Sellsword、Skeleton Dredge、Viper、Darkweave Crawler 等卡面。
+- 规则本身明确：Minion 受到任何伤害即被击败；PC 每对该 Minion 造成 X 点伤害，可额外击败一个位于攻击范围内且该次攻击本可命中的 Minion。
+- 当前实现边界：Roll Adapter 可通过单体 HP / 阈值数据处理普通 Minion 的单体击败，但没有自动选择并应用 Minion (X) 的额外合法目标。它也不掌握攻击范围内完整敌人集合，因此不能安全地自行推断目标。
+- 处理：GM 必须根据场景位置和本次攻击的有效目标范围选择额外目标，并将每个额外击败作为同一攻击结果的状态变化更新。不得把额外击败数按场上总人数自动扣除，也不得声称 Adapter 已自动结算。
+- 相关运行文件：[GM_COMBAT_RESOLUTION_RUNTIME.md](../GM_COMBAT_RESOLUTION_RUNTIME.md)、[ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](../ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)。
