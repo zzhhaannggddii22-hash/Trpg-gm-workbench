@@ -2,9 +2,9 @@
 
 > 适用范围：`system_id: daggerheart`。默认规则集为 Core Set，`expansion_scope: CORE_ONLY`。  
 > 当前状态：candidate / 首轮本地规则运行手册已建立。  
-> 公开规则基准：Official Daggerheart SRD v2.0（2026-08-25）。
+> 运行规则基准：用户指定的《匕首之心》中文版 1.3。\n> 公开辅助参考：Official Daggerheart SRD v2.0（2026-08-25）；尚未完成与中文版 1.3 的逐条核对。
 
-## 1. 版本锁定
+## 1. 版本锁定\n\n首先读取系统根目录的 [VERSION_BINDING.md](../VERSION_BINDING.md)。中文版 1.3 是当前运行基准；SRD 2.0 仅作辅助参考，不能在未核对时覆盖该基准。
 
 每次规则检索首先确认：
 
