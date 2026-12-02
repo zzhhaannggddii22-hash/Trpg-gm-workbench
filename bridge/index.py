@@ -497,7 +497,8 @@ async def healthcheck(authorization: str | None = Header(default=None)):
         return {
             "ok": bool(result.get("ok")),
             "runtime": result.get("runtime"),
-            "supported_operations": result.get("supported_operations", []),
+            "runtime_supported_operations": result.get("supported_operations", []),
+            "enabled_operations": sorted(PRODUCTION_OPERATIONS),
             "source_commit": source_commit,
             "source_files": info["files"],
         }
@@ -570,7 +571,7 @@ button{padding:10px 16px;border:0;border-radius:8px;background:#b8d4ff;color:#14
       var result=await call("/api/bridge/healthcheck");
       healthy=!!result.ok;
       stateEl.textContent=healthy?"Runtime 已连接，正在监听队列":"Runtime 检查失败";
-      log("Runtime "+(healthy?"可用":"不可用")+"；源码 commit "+result.source_commit+"；支持操作 "+result.supported_operations.length+" 项。");
+      log("Runtime "+(healthy?"可用":"不可用")+"；源码 commit "+result.source_commit+"；支持操作 "+result.enabled_operations.length+" 项。");
       return healthy;
     }catch(error){healthy=false;stateEl.textContent="连接失败";log("Healthcheck: "+error.message);return false;}
   }
