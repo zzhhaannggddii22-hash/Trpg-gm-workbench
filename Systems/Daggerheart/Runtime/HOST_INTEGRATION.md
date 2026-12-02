@@ -74,7 +74,7 @@ The host remains responsible for `event_revision_id`, `batch_id`, `base_revision
 - A duplicate event is a verify/read operation. The host must not apply the same `event_id` twice.
 - If host persistence fails or read-back disagrees, keep the batch INCOMPLETE / DISPUTED according to the generic Runtime protocol. Do not continue as though the player-facing state is committed.
 
-For an adversary attack, no PC Hope / GM Fear event is emitted. Use `render_adversary_attack_payload()` for the player-safe incoming attack card, then `host_damage_event_payload()` after damage has been applied to map HP / Armor Slot deltas into the host ledger.
+For an adversary attack, no PC Hope is generated and no GM Fear is generated. Use `render_adversary_attack_payload()` for the player-safe incoming attack card. If the GM spends 1 Fear to add an adversary Experience, map that separate cost with `host_adversary_attack_event_payload()`. Then use `host_damage_event_payload()` after damage has been applied to map HP / Armor Slot deltas into the host ledger.
 
 ## Player projection security
 
