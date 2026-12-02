@@ -50,7 +50,7 @@ def _github(method: str, path: str, payload: dict | None = None) -> dict:
         headers={
             "Accept": "application/vnd.github+json",
             "Authorization": "Bearer " + token,
-            "X-GitHub-Api-Version": "2026-03-10",
+            "X-GitHub-Api-Version": "2022-11-28",
             "Content-Type": "application/json",
             "User-Agent": "trpg-gm-workbench-runtime-bridge",
         },
@@ -344,18 +344,18 @@ def _process_pending() -> dict:
     if campaign.get("binding", {}).get("campaign_id") != CAMPAIGN_ID or not campaign.get("bound"):
         raise RuntimeError("Active Campaign binding does not match this bridge")
 
-    fingerprint = _canonical_fingerprint(queued) if isinstance(queued, dict) else None
+    queue_fingerprint = _canonical_fingerprint(queued) if isinstance(queued, dict) else None
     processed = campaign.setdefault("processed_requests", {})
     prior = processed.get(request_id) if isinstance(processed, dict) else None
     if prior:
-        if prior.get("request_fingerprint") != fingerprint:
+        if prior.get("queue_fingerprint") != queue_fingerprint:
             raise RuntimeError("IDEMPOTENCY_REJECTED: request_id was already used with a different payload")
         if request_id == campaign.get("last_request_id"):
             # The previous commit already contains the canonical receipt. Only remove this duplicate queue item.
             new_sha = _write_atomic(base_sha, tree_sha, {PENDING_PATH: None}, f"Bridge: discard duplicate {request_id}")
             return {"status": "duplicate", "request_id": request_id, "main_commit": new_sha}
         duplicate_receipt = _receipt(
-            request_id, fingerprint, prior.get("operation", operation), base_sha, base_sha,
+            request_id, prior.get("request_fingerprint"), prior.get("operation", operation), base_sha, base_sha,
             int(prior.get("revision", campaign.get("revision", 0))),
             {"exit_code": 0, "ok": True, "duplicate": True},
             prior.get("player_card"), prior.get("host_events"),
@@ -403,6 +403,7 @@ def _process_pending() -> dict:
         "input": resolved_input,
         "state": campaign["runtime_state"],
     }
+    request_fingerprint = _canonical_fingerprint(runtime_request)
     runtime_response = cli.process_request(runtime_request)
     if not runtime_response.get("ok"):
         raise RuntimeError("Canonical Runtime returned ok=false")
@@ -422,7 +423,8 @@ def _process_pending() -> dict:
     campaign["last_host_events"] = host_events
     campaign["last_character_status"] = status
     processed[request_id] = {
-        "request_fingerprint": fingerprint,
+        "request_fingerprint": request_fingerprint,
+        "queue_fingerprint": queue_fingerprint,
         "revision": next_revision,
         "operation": operation,
         "player_card": player_card,
@@ -434,7 +436,7 @@ def _process_pending() -> dict:
             processed.pop(old_id, None)
 
     receipt = _receipt(
-        request_id, fingerprint, operation, base_sha, base_sha, next_revision,
+        request_id, request_fingerprint, operation, base_sha, base_sha, next_revision,
         {"exit_code": 0, "ok": True, "response": runtime_response},
         player_card, host_events, status,
     )
@@ -453,7 +455,7 @@ def _process_pending() -> dict:
         latest_raw, _ = _read_file(CAMPAIGN_PATH, latest_sha)
         latest_campaign = json.loads(latest_raw.decode("utf-8"))
         committed = latest_campaign.get("processed_requests", {}).get(request_id)
-        if committed and committed.get("request_fingerprint") == fingerprint:
+        if committed and committed.get("request_fingerprint") == request_fingerprint:
             return {"status": "committed_after_recovery_check", "request_id": request_id, "main_commit": latest_sha}
         if latest_sha != base_sha:
             return {
