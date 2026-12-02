@@ -308,3 +308,30 @@ The reusable render source is the single layout/component reference. Character-s
 
 此项为默认执行要求，不需要玩家在每次行动前重复提出。
 
+
+
+## 10. 本地 Python 权威 Runtime 执行状态（用户指定，优先于旧 Actions 热路径）
+
+用户已明确指定：正式游戏中的检定应由当前对话 Python 内核直接执行已验证的权威 Daggerheart Runtime；不要每次行动触发 GitHub Actions。首次装载并核验后，在同一 Python 内核生命周期内复用模块与绑定数据，不重复读取源码。此要求同时受通用协议 `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md` §8 约束。
+
+### 10.1 启用条件
+
+本地 Daggerheart Runtime 只有在以下条件全部满足后才可标记为 ACTIVE：
+- 完整 `chat_runtime_cli.py`、`roll_runtime.py` 及必要依赖已实际装载进 Python 内核，且源码 commit SHA 与 Workbench `main` 的权威版本一致；
+- 当前 Campaign Binding、正式人物卡静态快照、Runtime revision 和所有动态资源来源已核对；
+- Python 执行结果可通过安全、幂等、串行的事务写回私人 Runtime 状态，不能只在聊天或 Python 内存里改变 Hope / Fear / HP / Stress / Armor；
+- `player_card` 与 `character_status` 从同一次权威执行回执生成，并按本协议 §5.1 转成 DIL 原生骰子结果卡；
+- 已完成端到端验证并分别测量意图识别、规则/参数路由、Runtime、事务提交、玩家投影与页面输出阶段。
+
+### 10.2 当前状态与阻断行为
+
+截至本节写入时，当前 Python 内核虽然能在同一对话内保留变量和已导入模块，但 Python 执行环境与 GitHub Connector 隔离，不能直接读取私人仓库源码或调用 Connector 完成 Runtime 事务提交；Python 本身也没有网络访问。此前测得的 Python 微基准及本地模拟管线不是权威 Daggerheart Runtime 的端到端验证。
+
+因此当前状态为 `BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE`，不是 ACTIVE。**用户已明确要求不使用 GitHub Actions 作为正常游戏检定路径；在本地执行桥梁完成前，不得静默回退到旧 Actions Bridge，不得用手写/简化骰子算法冒充 Runtime。** 若玩家提出需要正式检定的行动，先说明本地权威执行器尚未就绪并暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
+
+### 10.3 缓存与恢复
+
+- 同一 Python 内核存活期间，首次成功装载的权威模块、依赖、源码 SHA、Campaign Binding 和只读静态数据可缓存复用。
+- 每次行动仍须读取/确认最新的动态 revision 或通过安全事务接口取得当前状态；不得缓存 Hope、Fear、HP、Stress、Armor 等动态余额作为长期权威值。
+- 新对话或内核重置后，Python 内存不保证存在；从 canonical source 重新装载一次并核验，不得声称跨对话常驻。
+- 本地执行 ACTIVE 后，原 §2 中等待 Actions 的步骤及 §9 中等待 Bridge/Actions 的叙事并行说明，仅在用户明确批准临时回退时适用；正常路径改为等待本地 Runtime 与权威事务回执。
