@@ -28,21 +28,21 @@
 1. Campaign Binding 的 system_id = blades_in_the_dark。
 2. 规则版本明确，中文 SRD 修订号或官方规则版次有记录。
 3. 已确认本桌采用的术语表、可选扩展与设定资料来源。
-4. 读取 PC Sheets、Crew Sheet、当前状态快照、活跃派系与项目钟。
-5. 明确当前处于 Free Play、Score 或 Downtime 的哪一阶段。
-6. 读取当前 Campaign README 与其声明的 Campaign-specific Preflight / Experience Scope / Character Runtime；若有专属体验约束或人物表演 Runtime，它们是本桌主持的必需输入，不能只用通用 GM Skill 或旧 Campaign 文档替代。只读取当前场景相关人物卡，不要求每轮重复加载全部资料。
+4. 读取当前 Campaign README 与其声明的 Campaign-specific Preflight / Experience Scope / Character Runtime。若有专属体验约束或人物表演 Runtime，用其约束本桌；已核验、仍有效的内容随会话复用。
+5. 从当前有效 Campaign Runtime / Campaign State 及近端有效事件确定运行模式、阶段与当前 Score。开局材料中的状态和值用于初始化；已有运行记录时，按通用 [Runtime Control §13.2–§13.5](../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#132-续团快照的最低字段) 恢复。未开团时，按本战役的开始授权办理。
+6. 读取与当前行动有关的角色、Crew、活跃派系与项目钟。恢复会话先取当前快照及其后受影响的事件；再补本场缺失或已变化的权威片段。
 
-锁定快照：
+锁定快照。以下示例已核实为无独立模组、无活动 Score 的 Free Play。实际 `phase` 取 `NOT_STARTED`、`FREE_PLAY`、`SCORE` 或 `DOWNTIME` 中与有效状态一致的单一值。模组和活动 Score 的 ID 用实际 ID 字符串；`null` 表示已核实无对应对象。快照的可选列表和未核验字段按 [系统 Preflight §G](./PREFLIGHT.md#g-session-启动快照) 处理。
 
 ```yaml
 active_system:
   system_id: blades_in_the_dark
   ruleset_version: "<exact selected version>"
   campaign_id: "<campaign_id>"
-  module_id: "<module_id or null>"
+  module_id: null
 runtime:
-  phase: FREE_PLAY | SCORE | DOWNTIME
-  current_score_id: "<score_id or null>"
+  phase: FREE_PLAY
+  current_score_id: null
 ```
 
 同一 Session 中不得静默切换规则版本。若版本/来源缺失或冲突，只暂停依赖该规则的裁定，不冻结无关互动。
@@ -99,14 +99,13 @@ Crew 保存：
 流程：
 1. 让玩家说清想做什么；使用角色目标和 NPC 目标推进场景。
 2. 如果是常识或对角色可直接获知的信息，直接回答。
-3. 获取信息时先给出角色可直接获知的内容。《灰烬与欠账》按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1.10 分流；其余战役按绑定版本的 Gather Information 和行动流程处理。
+3. 在 Free Play 中遇到需要专门设计的普通局面，可直接用 [持续冒险 §3.5](../../GM_Training/CONTINUOUS_ADVENTURE_RUNTIME.md#35-遭遇是持续局势不是单次行动题)；调查或操作空间时按其 §3.8。获取信息时先给出角色可直接获知的内容。《灰烬与欠账》按 [Deep Cuts v1.0 运行手册](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md) §1.10 分流；其余战役按绑定版本的 Gather Information 和行动流程处理。
 4. NPC 或派系的行动须有既有动机、机会、权限、资源和游戏内时间。已建立的事务到了行动窗口、条件实际改变，或重新接触时需要衔接此人的状态，就按 [Character Simulation §6.1、§6.4](../../GM_Training/CHARACTER_SIMULATION_SKILL.md) 核算相关的 L3 事务，玩家无须问起或派工。根据实际条件与适用裁定落实执行、受阻、推迟、改做别的或放弃；仍在计划中的事只保留触发条件。实际结果若影响下一次行动或判断，按原流程更新现有状态或事件中的相关部分，避免重复结算。
 
    对 PC 只呈现他此刻能观察、获告或介入的相关结果。地点、物件或人物的时间安排有了变化，可以直接从变化接着演。玩家主动留意的普通细节可以展开；无人要继续的日常可以安静结束。谈话停顿与现实等待不推进离场事务。只有达到下一项的机会条件，才处理机会或 Score。
-5. **主动机会扫描与调用 Score Design Skill：** 在 Free Play 的自然停顿、重要关系/派系变化、当前任务关闭或 Downtime 收束时，先检查玩家已有目标与尚未处理的机会，再观察 PC 关系、L3 伙伴自主行动、NPC/Faction 动机与资源、当前任务后果及城市可观察变化。发现值得追求的新机会，或需要把玩家目标转化为可执行行动时，GM 自行读取并调用系统级 [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)，不得等待玩家提醒。
-   - 玩家尚未选择机会：只形成轻量 Opportunity Seed，说明来源、为什么现在、角色可能在意的利益、可见入口、主要风险及信息边界；向玩家呈现后仍留在 Free Play。
-   - 玩家明确选择具体目标，或当前局势已经进入必须回应的行动：再扩展为完整 Score Scope，进入 Score Setup。
-   - 已被拒绝、忽略或仍无变化的机会不反复推送；只有局势发生实质变化时才重新评估。
+5. **主动识别机会。** 在任务或 Downtime 收束、自然过场或相关事务的触发条件改变时，先沿用玩家现有目标。只有当前目标需要可行动入口、已有后果形成新机会，或某个相关人物/派系的条件实际改变时，优先查看直接相关的少量状态或事件。若有可追求目标、可见入口和可信的时机，调用 [SCORE_DESIGN_SKILL.md §2.0](./SCORE_DESIGN_SKILL.md) 或复用本会话已核验的同节内容，形成轻量 Opportunity Seed。没有相关变化和入口时直接继续 Free Play；曾被拒绝或忽略的机会等前提实质改变再考虑。
+   - Seed 只保留来源、时机、当前利害、可接触的入口与主要风险。可以自然露出，是否追求由玩家决定。
+   - 玩家选择一个具体 Score 目标后按 §5 扩展；主动找上门的危险按实际行动响应，是否进入 Score 仍由 §5 的触发和本桌规则决定。
 
 Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前先完成一套“任务准备清单”。主动生成机会不等于强迫玩家接单：可以没有新机会；可以只呈现一个正在发生的局势；玩家也可以拒绝、忽略或提出自己的目标。未被玩家选择的机会保持为潜在局势，不自动成为当前 Score 或 Campaign CANON。主动机会扫描属于 GM 的内部判断，不代表需要向玩家呈现事件；若扫描没有发现与当前局势存在实际因果联系的变化或机会，就不产生新的叙事内容。
 
@@ -229,7 +228,7 @@ Free Play 不强制每个对话都掷骰，也不要求玩家在接到任务前�
 6. 记录 Coin/Rep 支出、Stress、Harm、Heat、项目钟、资源或能力状态变化。
 7. 正式活动次数用完后，仍可继续普通 Free Play 行动。
 8. 处理本轮相关 L3、NPC/Faction 世界行动（见第 9 节及 Campaign Downtime Runtime），并更新其造成的关系、资源与局势变化。
-9. Downtime 结束前，先检查当前任务是否仍有未解决阶段，以及玩家是否已表达继续意向；有明确继续意向时优先准备该阶段，不另造任务替代；尚未决定时只呈现现有待办方向，不替玩家启动。当前任务已关闭时，再结合 PC 近期目标、L3 伙伴自主行动、NPC/Faction 动态、关系债务与行动余波，判断是否自然形成新机会。若有，调用系统级 [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：未被选择时只做轻量 Opportunity Seed，玩家选择后才扩展完整 Scope；若无则不制造事件。将玩家角色有资格察觉的机会带入 Free Play，不倾倒 GM-only 资料，也不替玩家选择。
+9. Downtime 结束前，先检查当前任务是否仍有未解决阶段，以及玩家是否已表达继续意向；有明确继续意向时优先准备该阶段，尚未决定时只呈现现有待办方向。当前任务已关闭时，转用 [§4 的机会扫描](#4-free-play-runtime)，只把玩家角色有资格察觉的内容带入 Free Play。
 10. 若 PC 拥有 Ritual / Alchemist / Artificer / Strange Methods 等能力，只有在对应仪式、发明或打造事件触发时才加载 [ARCANE_AND_CRAFTING_RUNTIME.md](./Rule_Reference/ARCANE_AND_CRAFTING_RUNTIME.md)。
 
 **Downtime 窗口校准：**
@@ -280,7 +279,7 @@ Downtime Activity 选择项：
 ## 12. GM 行为调用
 
 - Free Play：从 PC 正在做的事和当前可感知的局面继续。按 §4 区分普通活动、实际变化和可追求的机会。有明确新机会时接原有调度；安静收工、等人和闲谈都能自然结束。
-- **主动 Scope 职责：** GM 必须主动观察战役状态并判断何时需要创造/完善 Score 机会。出现可追求机会时，先读取系统级 SCORE_DESIGN_SKILL.md，再按 Campaign 的事实锚点、机会池和专属约束准备；不得等玩家发出“请设计 Score”的指令。此调用是 GM 内部准备，不代表机会自动成为玩家接受的任务。
+- **Scope 调度：** 机会沿用 §4；玩家选择 Score 目标后走 §5，阶段是否独立按 §5.1。已发生且会改变下一行动的结果进入同一局势的状态差分或父级长任务；脱离当前目标的机会保留为潜在入口。
 - Score：聚焦当前遭遇与玩家行动；一次行动处理一个有意义的目标及其风险，不拆成无意义的微动作。调查与信息收集为行动提供方向，不应成为默认主循环。
 - 长任务：按独立目标拆成多个子 Scope；每个子 Scope 正常进入和关闭 Score，阶段之间按虚构时间及 Campaign Binding 处理 Downtime。
 - 《灰烬与欠账》每次 Threat Roll 前：按 Deep Cuts 检查目标、实际方法、预期效果与所有威胁；不得掷后补写威胁。
