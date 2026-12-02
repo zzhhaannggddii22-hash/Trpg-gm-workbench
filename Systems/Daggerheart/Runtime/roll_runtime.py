@@ -1,0 +1,329 @@
+"""Daggerheart roll runtime adapter.
+
+A small, deterministic-core adapter for Action and Reaction rolls.
+The host supplies character/scene data and may inject dice for tests.
+This module is not a complete GM runtime or character-sheet database.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, asdict
+from copy import deepcopy
+import secrets
+import uuid
+
+
+FLOW_IDS = {
+    "action": "DH-ROLL-ACTION",
+    "attack": "DH-ROLL-ATTACK",
+    "spellcast": "DH-ROLL-SPELLCAST",
+    "reaction": "DH-ROLL-REACTION",
+}
+MAX_HOPE = 6
+MAX_FEAR = 12
+
+
+def _die(sides: int) -> int:
+    return secrets.randbelow(sides) + 1
+
+
+def _bounded_delta(value: int, delta: int, maximum: int) -> tuple[int, int]:
+    after = min(maximum, max(0, value + delta))
+    return after, after - value
+
+
+@dataclass
+class CharacterState:
+    character_id: str
+    hope: int = 2
+    stress: int = 0
+    stress_max: int = 6
+    vulnerable: bool = False
+
+    def validate(self) -> None:
+        if not self.character_id:
+            raise ValueError("character_id is required")
+        if not 0 <= self.hope <= MAX_HOPE:
+            raise ValueError("Hope must be between 0 and 6")
+        if not 0 <= self.stress <= self.stress_max:
+            raise ValueError("Stress is outside its valid range")
+
+
+@dataclass
+class GMState:
+    fear: int = 0
+
+    def validate(self) -> None:
+        if not 0 <= self.fear <= MAX_FEAR:
+            raise ValueError("Fear must be between 0 and 12")
+
+
+@dataclass
+class RollDraft:
+    roll_id: str
+    flow: str
+    actor_id: str
+    description: str
+    difficulty: int
+    trait_name: str
+    trait_value: int
+    modifiers: list[dict] = field(default_factory=list)
+    advantage_sources: list[str] = field(default_factory=list)
+    disadvantage_sources: list[str] = field(default_factory=list)
+    help_character_ids: list[str] = field(default_factory=list)
+    status: str = "draft"
+
+    @property
+    def modifier_total(self) -> int:
+        return self.trait_value + sum(int(item["value"]) for item in self.modifiers)
+
+
+class DaggerheartRollRuntime:
+    """Stateful roll lifecycle with idempotent resolution and UI-ready payloads."""
+
+    def __init__(self, characters: dict[str, CharacterState], gm: GMState):
+        self.characters = characters
+        self.gm = gm
+        self.drafts: dict[str, RollDraft] = {}
+        self.results: dict[str, dict] = {}
+        self.events: dict[str, dict] = {}
+        for character in self.characters.values():
+            character.validate()
+        self.gm.validate()
+
+    def prepare(
+        self, *, flow: str = "action", actor_id: str, description: str,
+        difficulty: int, trait_name: str, trait_value: int,
+        modifiers: list[dict] | None = None,
+        advantage_sources: list[str] | None = None,
+        disadvantage_sources: list[str] | None = None,
+        help_character_ids: list[str] | None = None,
+        roll_id: str | None = None,
+    ) -> dict:
+        if flow not in FLOW_IDS:
+            raise ValueError("Unsupported roll flow")
+        if actor_id not in self.characters:
+            raise ValueError("Unknown acting character")
+        if difficulty < 0:
+            raise ValueError("Difficulty cannot be negative")
+        if not trait_name:
+            raise ValueError("Trait name is required")
+        if not isinstance(trait_value, int):
+            raise ValueError("Trait value must be an integer")
+        roll_id = roll_id or str(uuid.uuid4())
+        if roll_id in self.drafts or roll_id in self.results:
+            raise ValueError("roll_id already exists")
+        help_ids = list(help_character_ids or [])
+        if len(help_ids) != len(set(help_ids)):
+            raise ValueError("A helper may only assist once")
+        if actor_id in help_ids:
+            raise ValueError("The acting character cannot help themselves")
+        for helper_id in help_ids:
+            if helper_id not in self.characters:
+                raise ValueError(f"Unknown helper: {helper_id}")
+            if self.characters[helper_id].hope < 1:
+                raise ValueError(f"Helper {helper_id} cannot afford 1 Hope")
+        draft = RollDraft(
+            roll_id=roll_id, flow=flow, actor_id=actor_id,
+            description=description, difficulty=difficulty,
+            trait_name=trait_name, trait_value=trait_value,
+            modifiers=deepcopy(modifiers or []),
+            advantage_sources=list(advantage_sources or []),
+            disadvantage_sources=list(disadvantage_sources or []),
+            help_character_ids=help_ids,
+        )
+        for item in draft.modifiers:
+            if not isinstance(item.get("value"), int) or not item.get("source"):
+                raise ValueError("Each modifier requires integer value and source")
+        self.drafts[roll_id] = draft
+        return self._draft_card(draft)
+
+    @staticmethod
+    def _draft_card(draft: RollDraft) -> dict:
+        net = len(draft.advantage_sources) - len(draft.disadvantage_sources)
+        return {
+            "card_type": "roll_draft",
+            "roll_id": draft.roll_id,
+            "flow": draft.flow,
+            "flow_id": FLOW_IDS[draft.flow],
+            "actor_id": draft.actor_id,
+            "description": draft.description,
+            "trait": {"name": draft.trait_name, "value": draft.trait_value},
+            "difficulty": draft.difficulty,
+            "modifiers": deepcopy(draft.modifiers),
+            "advantage_sources": list(draft.advantage_sources),
+            "disadvantage_sources": list(draft.disadvantage_sources),
+            "advantage_state": "advantage" if net > 0 else "disadvantage" if net < 0 else "none",
+            "help_character_ids": list(draft.help_character_ids),
+            "helper_hope_cost": len(draft.help_character_ids),
+            "status": draft.status,
+            "requires_confirmation": True,
+        }
+
+    def cancel(self, roll_id: str) -> dict:
+        draft = self.drafts.get(roll_id)
+        if draft is None:
+            raise KeyError("Unknown roll draft")
+        if draft.status != "draft":
+            raise ValueError("Only an unconfirmed draft can be cancelled")
+        draft.status = "cancelled"
+        return {"roll_id": roll_id, "status": "cancelled", "state_changed": False}
+
+    def roll(self, roll_id: str, *, dice: dict | None = None) -> dict:
+        """Confirm and roll once. Inject dice as {hope, fear, advantage?, help:[...]} for tests."""
+        if roll_id in self.results:
+            return deepcopy(self.results[roll_id])
+        draft = self.drafts.get(roll_id)
+        if draft is None:
+            raise KeyError("Unknown roll draft")
+        if draft.status != "draft":
+            raise ValueError("Roll draft is not awaiting confirmation")
+        dice = deepcopy(dice or {})
+        hope_die = int(dice.get("hope", _die(12)))
+        fear_die = int(dice.get("fear", _die(12)))
+        if not 1 <= hope_die <= 12 or not 1 <= fear_die <= 12:
+            raise ValueError("Hope and Fear dice must each be d12")
+        help_dice = list(dice.get("help", []))
+        if len(help_dice) != len(draft.help_character_ids):
+            raise ValueError("One d6 result is required for each helper")
+        if any(not isinstance(value, int) or not 1 <= value <= 6 for value in help_dice):
+            raise ValueError("Help dice must be d6")
+        net_advantage = len(draft.advantage_sources) - len(draft.disadvantage_sources)
+        advantage_die = dice.get("advantage")
+        if net_advantage == 0:
+            advantage_die = None
+        elif advantage_die is None:
+            advantage_die = _die(6)
+        if advantage_die is not None and (not isinstance(advantage_die, int) or not 1 <= advantage_die <= 6):
+            raise ValueError("Advantage die must be d6")
+        candidates = list(help_dice)
+        if net_advantage > 0 and advantage_die is not None:
+            candidates.append(advantage_die)
+        selected_die = max(candidates) if candidates else None
+        selected_source = None
+        if selected_die is not None:
+            if help_dice and selected_die in help_dice:
+                selected_source = "help"
+            else:
+                selected_source = "advantage"
+        modifier_total = draft.modifier_total
+        if selected_die is not None:
+            modifier_total += selected_die if net_advantage >= 0 else -selected_die
+        total = hope_die + fear_die + modifier_total
+        critical = hope_die == fear_die
+        success = True if critical else total >= draft.difficulty
+        if critical:
+            result_kind = "critical_success"
+        elif success and hope_die > fear_die:
+            result_kind = "success_with_hope"
+        elif success:
+            result_kind = "success_with_fear"
+        elif hope_die > fear_die:
+            result_kind = "failure_with_hope"
+        else:
+            result_kind = "failure_with_fear"
+        draft.status = "rolled"
+        result = {
+            "card_type": "roll_result",
+            "roll_id": roll_id,
+            "flow": draft.flow,
+            "flow_id": FLOW_IDS[draft.flow],
+            "actor_id": draft.actor_id,
+            "description": draft.description,
+            "trait": {"name": draft.trait_name, "value": draft.trait_value},
+            "difficulty": draft.difficulty,
+            "dice": {
+                "hope": hope_die, "fear": fear_die,
+                "advantage": advantage_die, "help": help_dice,
+                "selected_bonus_die": selected_die,
+                "selected_bonus_source": selected_source,
+            },
+            "modifiers": deepcopy(draft.modifiers),
+            "modifier_total": modifier_total,
+            "formula": f"{hope_die} + {fear_die} + {modifier_total}",
+            "total": total,
+            "success": success,
+            "critical": critical,
+            "result": result_kind,
+            "resource_delta": {"hope": 0, "fear": 0, "stress": 0,
+                               "helpers": {helper: 0 for helper in draft.help_character_ids}},
+            "resource_after": {},
+            "next_step": self._next_step(draft.flow, result_kind),
+            "status": "awaiting_commit",
+        }
+        self.results[roll_id] = result
+        return deepcopy(result)
+
+    @staticmethod
+    def _next_step(flow: str, result_kind: str) -> str:
+        if flow in {"attack", "spellcast"} and result_kind in {
+            "critical_success", "success_with_hope", "success_with_fear"
+        }:
+            return "damage_or_effect_resolution"
+        if flow == "reaction":
+            return "apply_reaction_outcome"
+        if result_kind == "success_with_fear":
+            return "gm_consequence"
+        if result_kind in {"failure_with_hope", "failure_with_fear"}:
+            return "gm_move"
+        return "narrative_resolution"
+
+    def commit(self, roll_id: str) -> dict:
+        if roll_id in self.events:
+            return deepcopy(self.events[roll_id])
+        result = self.results.get(roll_id)
+        draft = self.drafts.get(roll_id)
+        if result is None or draft is None:
+            raise KeyError("Roll must be rolled before commit")
+        if result["status"] != "awaiting_commit":
+            raise ValueError("Roll is not awaiting commit")
+        actor = self.characters[draft.actor_id]
+        before = {"actor_hope": actor.hope, "actor_stress": actor.stress,
+                  "gm_fear": self.gm.fear}
+        deltas = {"hope": 0, "fear": 0, "stress": 0, "helpers": {}}
+        if draft.flow != "reaction":
+            if result["result"] in {"critical_success", "success_with_hope", "failure_with_hope"}:
+                actor.hope, deltas["hope"] = _bounded_delta(actor.hope, 1, MAX_HOPE)
+            elif result["result"] in {"success_with_fear", "failure_with_fear"}:
+                self.gm.fear, deltas["fear"] = _bounded_delta(self.gm.fear, 1, MAX_FEAR)
+            if result["critical"]:
+                was_full = actor.stress == actor.stress_max
+                actor.stress = max(0, actor.stress - 1)
+                deltas["stress"] = actor.stress - before["actor_stress"]
+                if was_full and actor.stress < actor.stress_max:
+                    actor.vulnerable = False
+            for helper_id in draft.help_character_ids:
+                helper = self.characters[helper_id]
+                helper.hope -= 1
+                deltas["helpers"][helper_id] = -1
+        after = {"actor_hope": actor.hope, "actor_stress": actor.stress,
+                 "gm_fear": self.gm.fear,
+                 "helper_hope": {key: self.characters[key].hope for key in draft.help_character_ids},
+                 "actor_vulnerable": actor.vulnerable}
+        event = {
+            "event_id": f"roll-commit:{roll_id}",
+            "roll_id": roll_id,
+            "event_type": "roll_resolved",
+            "before": before,
+            "delta": deltas,
+            "after": after,
+            "status": "committed",
+        }
+        result["resource_delta"] = {
+            "hope": deltas["hope"], "fear": deltas["fear"],
+            "stress": deltas["stress"], "helpers": deltas["helpers"],
+        }
+        result["resource_after"] = after
+        result["status"] = "committed"
+        draft.status = "committed"
+        self.events[roll_id] = deepcopy(event)
+        return deepcopy(event)
+
+    def render_payload(self, roll_id: str) -> dict:
+        """Return one UI-ready envelope for the current draft or resolved result."""
+        if roll_id in self.results:
+            return {"component": "DaggerheartRollCard",
+                    "data": deepcopy(self.results[roll_id])}
+        if roll_id in self.drafts:
+            return {"component": "DaggerheartRollCard",
+                    "data": self._draft_card(self.drafts[roll_id])}
+        raise KeyError("Unknown roll")
