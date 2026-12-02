@@ -36,24 +36,22 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 每张领域卡的级别、职业领域归属、使用次数和刷新条件已核验。
 - [ ] 单人队伍或特殊人数配置已明确标注；不自动补入 NPC 队友资源。
 
-## 4. 正式角色卡绑定（Campaign Start Gate）
+## 4. 正式角色卡与本地 Runtime 初始状态
 
-本节是每次新 Campaign 开始时的强制步骤，不是可选的后台整理。必须在第一幕、第一次检定、第一次资源变化之前完成。Session 延续同一 Campaign 时不重复绑定，但必须先读取权威状态。
+本节用于确保人物卡和初始资源正确；不依赖独立 Host / Bridge 生命周期接口。
 
-- [ ] 从当前 Campaign `Runtime/state/campaign.json` 执行只读 `read_status` 投影，确认当前是否已有活动 Campaign、campaign_id 与 revision。
-- [ ] 若已有活动 Campaign：确认用户是继续该 Campaign，还是明确结束它。若结束，必须先调用 `close_campaign`，提供 `confirm_close=true`、准确的 campaign_id 和最新 revision；等待完整归档成功并确认活动槽变为未绑定后，才可绑定新战役。禁止直接覆盖或手工清空活动状态。
+- [ ] 确认这是新 Campaign，还是继续某个既有 Campaign。新 Campaign 使用独立目录与状态，不覆盖旧战役。
 - [ ] 确认正式角色卡的唯一 canonical 来源、sheet_id、sheet_revision；不能用聊天摘要、临时草稿或合成测试卡代替。
 - [ ] 逐项核对角色卡：身份、Ancestry、Community、Class / Subclass、六项 Traits、Experiences、Evasion、HP、Stress、Hope、Proficiency、Level / Tier、武器、护甲、Thresholds、Domain Loadout、Vault、装备与携带物。
-- [ ] 明确所有会影响 Runtime 的数值从角色卡和中文版 1.3 规则计算；不得沿用旧系统技能值或从旧聊天猜测。
-- [ ] 将静态角色资料与实时资源分开。静态快照只保存身份、属性、经历、职业、卡牌、装备等定义；当前 Hope / Stress / HP / Armor Slots 不在静态快照中重复保存。
-- [ ] 建立初始 Runtime State：每名 PC 的 Hope / Stress；PC HP / Armor Slots / Thresholds；GM Fear；所有初始敌人/可伤害目标的 HP / Thresholds。GM Fear 初始值按中文版 1.3 规则及 PC 数量核对。
-- [ ] 构造 campaign binding manifest：稳定 campaign_id、campaign_name、ruleset=`daggerheart`、ruleset_version=`zh-CN-1.3`，以及每名 PC 唯一 sheet_id / sheet_revision / source_ref / static_sheet。
-- [ ] 向玩家展示非剧透绑定摘要：战役名称、规则版本、角色卡版本、角色基础属性、初始 Hope / Stress / HP / Armor Slots。确认这是本次要使用的正式卡。
-- [ ] 在用户明确开始战役后，单独调用 `bind_campaign`，一次性提交完整 binding 与初始 state；该操作只建立战役和资源权威源，不掷骰、不推进场景。
-- [ ] 等待 Bridge 成功，确认 revision 递增、campaign_id 正确、每名 PC 的 `character_status` 与角色卡逐项一致；随后再调用 `read_status` 独立回读一次。
-- [ ] 只有绑定提交与独立回读均一致，才允许进入第一幕。任何缺字段、数值不一致、绑定失败或 revision 冲突均停止开团，先修复再继续。
+- [ ] 明确所有会影响机制的数值从角色卡和中文版 1.3 规则计算；不得沿用旧系统技能值或从旧聊天猜测。
+- [ ] 将静态角色资料与实时资源分开。静态人物卡只保存构建数据与资源上限；当前 Hope / Stress / HP / Armor Slots / GM Fear 属于活动 Runtime state。
+- [ ] 根据正式人物卡与中文版 1.3 建立本场初始 Runtime state：每名 PC 的 Hope / Stress；PC HP / Armor Slots / Thresholds；GM Fear；所有初始敌人/可伤害目标的 HP / Thresholds。新战役不得继承其他战役的动态资源。
+- [ ] 在当前 Python 环境加载完整 chat_runtime_cli.py 与 roll_runtime.py 一次；保留初始 state / runtime_snapshot，后续直接传给 process_request。
+- [ ] 向玩家展示非剧透摘要：战役名称、规则版本、角色卡版本、角色基础属性、初始 Hope / Stress / HP / Armor Slots。
+- [ ] 初始化 Campaign 入口、Session State 与存档检查点；不调用 bind_campaign、close_campaign、read_status 或任何 Host / Bridge 生命周期接口。
+- [ ] 若人物卡身份、资源上限或初始状态存在冲突，先定向核对；不得通过覆盖旧战役或猜测状态绕过问题。
 
-绑定完成后：私有 Bridge Runtime State 是 Hope / Stress / HP / Armor Slots / GM Fear 的唯一实时权威源。角色卡文件是静态定义来源；聊天中的人物状态栏只展示 Bridge 返回的最新 `character_status`。禁止把资源差分再写入第二份账本。
+当前活动对话中的最新 Runtime 返回状态是实时资源权威；Campaign 的 campaign.json 是跨会话检查点。普通行动不要求每次提交 GitHub。
 
 ## 5. 场景与模组
 
@@ -66,7 +64,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 
 ## 6. 运行状态
 
-- [ ] 当前 PC / NPC / Enemy 状态快照已建立，并与已绑定的 Bridge Runtime State 一致。
+- [ ] 当前 PC / NPC / Enemy 状态快照已建立，并与活动对话中的本地 Runtime state 一致。
 - [ ] Hope 与 Fear 资源初始值正确；Campaign 开始时 GM Fear = PC 数量（每名 PC 1 Fear）；Fear 上限 12。
 - [ ] HP、Stress、Hope、Fear、Armor Slots、Conditions、敌人 Spotlight 次数、Countdown、休整计数、升级与死亡后果均可追踪。
 - [ ] 已明确休息次数、上次 Short / Long Rest 与待刷新效果。
@@ -98,7 +96,7 @@ Preflight 完成后，向用户简要报告：
 - 本次场景的主要风险与规则缺口；
 - 尚未解决的 UNKNOWN / DISPUTED。
 
-**等待用户明确说“开始”后，先执行第 4 节正式角色卡绑定与独立回读；全部通过后，才进入正式游戏场景。**
+**等待用户明确说“开始”后，确认第 4 节人物卡与初始 Runtime state 已准备完成，即可进入正式游戏场景；不调用 Host / Bridge 绑定接口。**
 
 ## 10. 敌人协同与 Reaction 链预检
 
