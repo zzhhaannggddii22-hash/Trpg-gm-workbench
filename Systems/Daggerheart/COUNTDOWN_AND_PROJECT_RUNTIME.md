@@ -45,11 +45,11 @@
 - 若存在 Linked Progress / Consequence，依据同一次 Action Roll 分别推进，不要将其中一个的结果当成另一个的触发器。
 - 当多个效果同时触发且先后顺序未规定时，按控制这些效果的一方决定的顺序结算。
 
-### Loop / Increasing / Decreasing
-- Loop：Countdown 触发后重置为起始值，继续下一轮。
-- Increasing：每次循环时将起始值增加 1。
-- Decreasing：每次循环时将起始值减少 1。
-- 触发效果与重置必须作为同一事务处理，避免重复触发或忘记重置。
+### Loop / Increasing / Decreasing / Linked（待中文版 1.3 通用规则核验）
+- 当前公开中文核心机制页明确了 Standard、Dynamic、Progress、Consequence 与 Long-term Countdown，但没有给出 Loop / Increasing / Decreasing / Linked 的完整通用定义。
+- 中文卡面会使用这些标签，并明确部分卡面的启动、推进、触发、取消或额外调整；这些卡面文字可以直接执行。
+- 对卡面未说明的重置数值、上限变化、循环间隔或联动顺序，不从英文候选数据反向补全。标记 VERSION_UNRESOLVED，见 Rule_Reference/RULE_ISSUES.md 的 DH-I-025。
+- 若卡面明确写明触发后重掷、清除、暂停、结束或改变倒计时，按卡面明确文字执行；不要把它们自动推广成同类标签的普遍规则。
 
 ### Long-term Countdown
 - 在休息而非 Action Roll 后推进。
