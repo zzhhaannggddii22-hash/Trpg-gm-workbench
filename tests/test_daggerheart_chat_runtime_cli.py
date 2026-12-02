@@ -111,8 +111,29 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
         self.assertEqual(card["dice"]["fear"], 3)
         self.assertEqual(result["state"]["characters"]["pc-1"]["hope"], 3)
         self.assertEqual(result["state"]["gm"]["fear"], 0)
+        self.assertEqual(card["resource_changes"]["fear"], 0)
+        self.assertEqual(card["current_resources"]["fear"], 0)
         self.assertNotIn("gm_fear", card)
         self.assertEqual(result["host_events"][0]["event_type"], "roll_resolved")
+
+    def test_confirm_fear_roll_increments_public_fear_track(self):
+        prepared = process_request(request(
+            "prepare_roll",
+            input_data={
+                "actor_id": "pc-1", "description": "面对危险", "difficulty": 1,
+                "trait_name": "敏捷", "trait_value": 0, "roll_id": "roll-fear",
+            },
+        ))
+        result = process_request(request(
+            "confirm_roll", state=continue_state(prepared),
+            input_data={"roll_id": "roll-fear", "dice": {"hope": 2, "fear": 8}},
+            test_mode=True,
+        ))
+        card = result["player_card"]["data"]
+        self.assertEqual(card["result"], "恐惧成功")
+        self.assertEqual(card["resource_changes"]["fear"], 1)
+        self.assertEqual(card["current_resources"]["fear"], 1)
+        self.assertNotIn("gm_fear", card)
 
     def test_injected_action_dice_are_rejected_outside_test_mode(self):
         prepared = process_request(request(
@@ -172,21 +193,30 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
         self.assertEqual(applied["player_card"]["data"]["pending_notice"], "伤害已应用")
 
     def test_adversary_attack_and_damage_lifecycle(self):
+        initial_state = pc_target_state()
+        initial_state["gm"]["fear"] = 1
         prepared = process_request(request(
-            "prepare_adversary_attack", state=pc_target_state(),
+            "prepare_adversary_attack", state=initial_state,
             input_data={
                 "attacker_id": "enemy-1", "target_id": "pc-1",
                 "attack_modifier": 2, "target_evasion": 10,
                 "damage_groups": [{"count": 1, "sides": 6}],
+                "experience": {"name": "猎手", "value": 2},
                 "description": "敌方攻击测试", "attack_id": "enemy-attack-1",
             },
         ))
         rolled = process_request(request(
             "roll_adversary_attack", state=continue_state(prepared),
-            input_data={"attack_id": "enemy-attack-1", "d20": 12},
+            input_data={
+                "attack_id": "enemy-attack-1", "d20": 12,
+                "gm_fear_field": "gm.fear",
+            },
             test_mode=True,
         ))
         self.assertEqual(rolled["player_card"]["data"]["result"], "命中")
+        self.assertEqual(rolled["player_card"]["data"]["resource_changes"]["fear"], -1)
+        self.assertEqual(rolled["player_card"]["data"]["current_resources"]["fear"], 0)
+        self.assertEqual(rolled["host_events"][0]["resource_deltas"], {"gm.fear": -1})
         damage_draft = process_request(request(
             "prepare_adversary_damage", state=continue_state(rolled),
             input_data={"attack_id": "enemy-attack-1", "damage_id": "enemy-damage-1"},
