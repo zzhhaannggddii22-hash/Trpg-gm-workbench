@@ -687,6 +687,9 @@ class DaggerheartRollRuntime:
         target = self.damage_targets.get(target_id)
         if target is None or target.kind != "pc":
             raise ValueError("Adversary attacks must target a registered PC damage target")
+        character = self.characters.get(target_id)
+        if character is None or character.death_status != "alive":
+            raise ValueError("A defeated or unconscious PC cannot be targeted by an adversary attack")
         if damage_type not in {"physical", "magic", "mixed"}:
             raise ValueError("Unsupported damage type")
         if not damage_groups:
