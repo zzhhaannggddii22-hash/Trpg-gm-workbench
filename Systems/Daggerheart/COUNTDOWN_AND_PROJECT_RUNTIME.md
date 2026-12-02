@@ -78,7 +78,7 @@
 
 运行时：
 1. 进入场景或满足“选择”条件时，建立 Countdown，并记录起始值。
-2. 只有卡面写明的事件发生时才推进；不要把它自动替换为标准 Action Roll 推进。
+2. 卡面写明专属推进触发器时，以专属触发器为准；卡面未另列推进触发器时，才回退到该 Countdown 类型的通用推进规则。不要把所有特性倒计时都自动替换为标准 Action Roll 推进。
 3. 事件触发后先核对 Countdown 是否已经由同一事件推进，避免重复。
 4. 到 0 时立即执行特性效果，之后按 Loop / 特性文本决定重置、结束或持续。
 5. 触发的 Reaction、伤害、Condition 与 Spotlight 依各自规则结算，不把 Countdown 的推进当成效果本身。
@@ -95,7 +95,9 @@
 | 邪教仪式 The Summoning | Countdown (6)，PC 进入场景或仪式开始时启动 | PC 掷出 Fear 结果时推进 | 触发时召唤小型恶魔；仪式主祭提前被击败则倒计时结束且不产生效果 |
 | 海滩日 R&R | 无需建立额外倒计时 | 休息时生效 | PC 获得额外一次休整行动；GM 不获得 Fear，Long-term Countdown 不推进 |
 
-运行时应先检查环境/敌人 Feature 的启动条件、推进触发器与取消条件，再检查通用倒计时类型。环境特性可以覆盖通用休息后果；例如 R&R 休息时不结算 GM Fear 和 Long-term Countdown 推进。
+运行时应先检查环境/敌人 Feature 的启动条件、专属推进触发器、取消与重掷条件；若卡面没有定义专属推进触发器，再按 Countdown 类型应用通用规则。环境特性可以覆盖通用休息后果；例如 R&R 休息时不结算 GM Fear 和 Long-term Countdown 推进。
+
+更多已核验卡面（包括山地巨魔、火焰泰坦、米特拉、时序执法者、余烬暴君，以及多个环境 Countdown）的完整逐项审计见 [FEATURE_COUNTDOWN_AUDIT.md](./FEATURE_COUNTDOWN_AUDIT.md)。
 
 ## 6. 最小状态记录
 
