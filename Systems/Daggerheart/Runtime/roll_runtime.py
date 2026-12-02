@@ -197,6 +197,7 @@ class DaggerheartRollRuntime:
             "consecutive_short_rests": 0,
             "last_rest_type": None,
             "last_rest_interrupted": None,
+            "counter_resolution_pending": False,
         }
         for character in self.characters.values():
             character.validate()
@@ -615,7 +616,9 @@ class DaggerheartRollRuntime:
             "consecutive_short_rests": 0,
             "last_rest_type": None,
             "last_rest_interrupted": None,
+            "counter_resolution_pending": False,
         }))
+        runtime.rest_state.setdefault("counter_resolution_pending", False)
         runtime.events = {
             key: {"event_id": value.get("event_id"), "event_type": value.get("event_type"),
                   "roll_id": key, "status": "committed"}
@@ -968,7 +971,11 @@ class DaggerheartRollRuntime:
             raise ValueError("pc_count must be a positive integer")
         if pc_count != len(self.characters):
             raise ValueError("pc_count must match the bound player-character state")
+        if self.rest_state.get("counter_resolution_pending"):
+            raise ValueError("Resolve the interrupted Long Rest counter ruling before starting another rest")
         consecutive = self.rest_state.get("consecutive_short_rests", 0)
+        if not isinstance(consecutive, int) or isinstance(consecutive, bool) or not 0 <= consecutive <= 3:
+            raise ValueError("Consecutive Short Rest counter is outside its valid range")
         if rest_type == "short" and consecutive >= 3:
             raise ValueError("Three consecutive Short Rests require the next rest to be Long")
         if environment_override is not None and not isinstance(environment_override, dict):
@@ -1191,10 +1198,12 @@ class DaggerheartRollRuntime:
         else:
             refresh_triggers = ["per_rest", "per_short_rest", "effects_until_next_rest"]
 
+        counter_pending = rest_type == "long" and interrupted
         self.rest_state = {
             "consecutive_short_rests": next_consecutive,
             "last_rest_type": rest_type,
             "last_rest_interrupted": interrupted,
+            "counter_resolution_pending": counter_pending,
         }
         return {
             "event_id": f"rest:{uuid.uuid4()}",
@@ -1205,8 +1214,10 @@ class DaggerheartRollRuntime:
             "moves_used": used,
             "moves_applied": applied,
             "consecutive_short_rests": next_consecutive,
+            "consecutive_short_rest_resolution_required": counter_pending,
             "fear_event": fear_event,
             "gm_consequence_required": interrupted,
+            "gm_fear_resolution_required": interrupted,
             "long_term_countdown_choice_required": (
                 rest_type == "long" and not interrupted
                 and not override.get("suppress_long_term_countdown", False)
@@ -1215,6 +1226,31 @@ class DaggerheartRollRuntime:
             "refresh_triggers": refresh_triggers,
             "domain_card_loadout_vault_swap_allowed": receives_rest_benefits,
             "domain_card_usage_refresh_required": receives_rest_benefits,
+            "status": "committed",
+        }
+
+    def resolve_interrupted_long_rest_counter(self, decision: str) -> dict:
+        if not self.rest_state.get("counter_resolution_pending"):
+            raise ValueError("There is no interrupted Long Rest counter ruling pending")
+        if decision not in {"count_as_short", "reset_as_long", "preserve"}:
+            raise ValueError("Decision must be count_as_short, reset_as_long, or preserve")
+        before = self.rest_state["consecutive_short_rests"]
+        if decision == "count_as_short":
+            after = min(3, before + 1)
+        elif decision == "reset_as_long":
+            after = 0
+        else:
+            after = before
+        self.rest_state["consecutive_short_rests"] = after
+        self.rest_state["counter_resolution_pending"] = False
+        return {
+            "event_id": f"rest-counter-ruling:{uuid.uuid4()}",
+            "event_type": "interrupted_long_rest_counter_ruled",
+            "rule_issue": "DH-I-019",
+            "decision": decision,
+            "before": before,
+            "after": after,
+            "counter_resolution_pending": False,
             "status": "committed",
         }
 
