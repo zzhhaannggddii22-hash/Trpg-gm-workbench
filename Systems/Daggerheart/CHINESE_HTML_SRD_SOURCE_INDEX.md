@@ -194,9 +194,9 @@
 - 环境数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/environment-data/
 - 敌人数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
 
-已逐项核验并记录的代表性卡面包括：环境侧的 Impending Collapse、The Summoning、Twists and Turns、On My Signal、Bodyguards、I Must Not Fail!、Open Water、Pirates!、Creepy Doll Collection、Endless Sands、Siege Weapons、Choking Ash、Razor-Sharp Terrain、The Dragon Wakes、Treasure Hoard、Don’t Make Waves、Imperial Decree；敌人侧的 Stolen Armor、Masterwork Armor、Diamond Hide、Circle of Defilement、Colossus Crafter、Forsaken、Time Looper、Apocalyptic Thrashing。
+已逐项核验并记录的代表性卡面包括：环境侧的 It’s Alive!、The Climb、Infiltration、Impending Collapse、The Summoning、Twists and Turns、On My Signal、Bodyguards、I Must Not Fail!、Open Water、Pirates!、Creepy Doll Collection、Endless Sands、Mystical Defenses、Siege Weapons、Choking Ash、Stormfront、Underwater Environment、Vent Toxic Gas、Impossible Architecture、Razor-Sharp Terrain、The Dragon Wakes、Treasure Hoard、Don’t Make Waves、Final Preparations、Beginning of the End、Imperial Decree；敌人侧的 Accursed Caress、Petrifying Gaze、Hallucinatory Breath、Summoning Ritual、Blood and Souls、Death Glare、Casus Belli、Your Life Is Mine、Shackles of Guilt、All-Consuming Rage、Stolen Armor、Masterwork Armor、Diamond Hide、Circle of Defilement、Colossus Crafter、Supercharged、Celestial Coda、Forsaken、Time Looper、Apocalyptic Thrashing。
 
-完整启动 / 推进 / 归零 / 取消 / 重掷 / 跨倒计时效果表见 [FEATURE_COUNTDOWN_AUDIT.md](./FEATURE_COUNTDOWN_AUDIT.md)。本轮属于代表性卡面核验，不代表全体 Feature 穷尽审计。卡面未列专属推进触发器时，回退到对应 Countdown 类型的通用规则；不得把缺省触发器误记为“永不推进”。
+完整启动 / 推进 / 归零 / 取消 / 重掷 / 跨倒计时效果表见 [FEATURE_COUNTDOWN_AUDIT.md](./FEATURE_COUNTDOWN_AUDIT.md)。本轮属于页面可定位样本的代表性卡面核验，不代表全体 Feature 穷尽审计。中文版通用定义明确：普通 Countdown (n) 是标准倒计时；Progress / Consequence Countdown 是 Dynamic Countdown。卡面专属推进触发器覆盖对应默认规则；卡面未列专属触发器时，回退到该 Countdown 类型的通用规则。
 
 ## 11. 引用与维护方式
 
