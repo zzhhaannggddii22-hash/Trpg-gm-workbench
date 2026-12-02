@@ -54,7 +54,7 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 | Reaction 被触发 | 立即按触发条件处理；不要求先把 Spotlight 交给该敌人 |
 | Passive 条件成立 | 持续生效；不作为一次新的敌人 Spotlight |
 
-**重要：** 具体费用、Relentless 等重复聚焦限制、Feature 授予 Spotlight 的费用覆盖，必须以中文版 1.3 的通用规则和对应卡面为准。现有 SRD 2.0 研究中的边界案例保留在 RULE_ISSUES.md，不能未经校准直接升级为中文版 1.3 结论。
+**重要：** Feature 明确授予 Spotlight 时，按其完整效果处理，不额外叠加通用 GM Action / Fear 成本；只有卡面明确写明“照常花费 Fear”或另有独立成本时才额外支付。Relentless (X) 明确要求照常支付 Fear；Spitter、Overload、Siphon Magic 等则将再次 Spotlight 写作 Feature 效果。具体卡面模式见 SPOTLIGHT_FEATURE_AUDIT.md，未覆盖案例仍须逐项核对。
 
 ## 4. GM Turn 操作流程
 
@@ -102,8 +102,8 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 
 1. 一次 GM Turn 可以包含多次 GM Action；每次额外 GM Action 都必须按规则支付 1 Fear。
 2. 如果 GM Action 是“聚焦一个敌人”，该敌人按自身 Stat Block 执行一次相应行动。
-3. 使用敌人的 Fear Feature 时，支付该 Feature 的 1 Fear；不要把它与“额外 GM Action”的费用混为一项，也不要在规则未要求时重复收取。
-4. 如果 Feature 本身明确授予 Spotlight / 后续行动，逐字按其效果处理；若是否还需额外 GM Action 成本存在歧义，登记待核，不擅自双重收费或免费处理。
+3. 使用带 Fear 成本的敌人 / 环境 Feature 时，支付卡面列出的 Fear 数量；不要把它与独立的“额外 GM Action”成本混为一项，也不要在规则未要求时重复收取。
+4. 如果 Feature 本身明确授予 Spotlight / 后续行动，逐字按其效果处理，不额外追加通用聚焦 Fear；只有 Feature 明确要求照常支付 Fear 时才支付。若卡面成本或触发时机仍有歧义，登记待核。
 
 ### F. 结束 GM Turn
 
@@ -125,7 +125,7 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 
 **Fear Feature 不是与 Action / Reaction / Passive 并列的第四种类型。** Feature 的基本类型仍是 Action、Reaction、Passive；Fear 描述其资源成本或影响力，一项 Action 或 Reaction 都可能要求支付 Fear。
 
-如果某项 Feature 同时包含“触发 Reaction”与“让敌人获得 Spotlight”等不同效果，分别按其文本检查，不要把触发本身误当作免费授予额外行动。
+如果某项 Feature 同时包含“触发 Reaction”与“让敌人获得 Spotlight”等不同效果，分别按其文本检查。Feature 明确授予的 Spotlight 是其效果的一部分，不等于 GM 自行购买了一次额外 GM Action。
 
 ## 6. 把特性嵌入叙事：五步法
 
@@ -191,6 +191,7 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 - Rule_Reference/CORE_RULE_INDEX.md：Rule ID 导航。
 - Rule_Reference/CORE_RULES_RUNTIME.md：基础机制运行摘要。
 - CHINESE_HTML_SRD_SOURCE_INDEX.md：中文版 HTML SRD 页面级来源索引。
+- SPOTLIGHT_FEATURE_AUDIT.md：Feature 授予 Spotlight、额外行动成本与代表性敌人/环境卡面审计。
 - GM_RUNTIME_FIELD_GUIDE.md：Hope / Fear、GM Move 与 Spotlight 参考。
 - GM_DESIGN_FIELD_GUIDE.md：战斗叙事、后果选择与敌人行为。
 - Rule_Reference/ADVERSARY_INDEX.md 与 Reference_Data/Core_Set/adversaries.json：敌人检索和完整特性。
