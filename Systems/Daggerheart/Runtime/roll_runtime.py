@@ -66,6 +66,8 @@ class RollDraft:
     difficulty: int
     trait_name: str
     trait_value: int
+    damage_roll_required: bool = False
+    target_id: str | None = None
     modifiers: list[dict] = field(default_factory=list)
     experiences: list[dict] = field(default_factory=list)
     advantage_sources: list[str] = field(default_factory=list)
@@ -99,6 +101,7 @@ class DaggerheartRollRuntime:
     def prepare(
         self, *, flow: str = "action", actor_id: str, description: str,
         difficulty: int, trait_name: str, trait_value: int,
+        damage_roll_required: bool = False, target_id: str | None = None,
         modifiers: list[dict] | None = None,
         experiences: list[dict] | None = None,
         advantage_sources: list[str] | None = None,
@@ -135,6 +138,8 @@ class DaggerheartRollRuntime:
             roll_id=roll_id, flow=flow, actor_id=actor_id,
             description=description, difficulty=difficulty,
             trait_name=trait_name, trait_value=trait_value,
+            damage_roll_required=(flow == "attack" or damage_roll_required),
+            target_id=target_id,
             modifiers=deepcopy(modifiers or []),
             experiences=deepcopy(experiences or []),
             advantage_sources=list(advantage_sources or []),
@@ -168,6 +173,8 @@ class DaggerheartRollRuntime:
             "description": draft.description,
             "trait": {"name": draft.trait_name, "value": draft.trait_value},
             "difficulty": draft.difficulty,
+            "target_id": draft.target_id,
+            "damage_roll_required": draft.damage_roll_required,
             "modifiers": deepcopy(draft.modifiers),
             "experiences": deepcopy(draft.experiences),
             "experience_hope_cost": len(draft.experiences),
@@ -303,6 +310,7 @@ class DaggerheartRollRuntime:
             "description": draft.description,
             "trait": {"name": draft.trait_name, "value": draft.trait_value},
             "difficulty": draft.difficulty,
+            "target_id": draft.target_id,
             "dice": {
                 "hope": hope_die, "fear": fear_die,
                 "situational_die": situational_die,
@@ -336,18 +344,23 @@ class DaggerheartRollRuntime:
                 "helpers": {helper: -1 for helper in draft.help_character_ids},
             },
             "resource_after": deepcopy(cost_after),
-            "next_step": self._next_step(draft.flow, result_kind),
+            "next_step": self._next_step(
+                draft.flow, result_kind, damage_roll_required=draft.damage_roll_required
+            ),
             "status": "awaiting_commit",
         }
         self.results[roll_id] = result
         return deepcopy(result)
 
     @staticmethod
-    def _next_step(flow: str, result_kind: str) -> str:
-        if flow in {"attack", "spellcast"} and result_kind in {
-            "critical_success", "success_with_hope", "success_with_fear"
-        }:
-            return "damage_or_effect_resolution"
+    def _next_step(
+        flow: str, result_kind: str, *, damage_roll_required: bool = False
+    ) -> str:
+        if result_kind in {"critical_success", "success_with_hope", "success_with_fear"}:
+            if flow == "attack" or (flow == "spellcast" and damage_roll_required):
+                return "damage_roll"
+            if flow == "spellcast":
+                return "spell_effect_resolution"
         if flow == "reaction":
             return "apply_reaction_outcome"
         if result_kind == "success_with_fear":
