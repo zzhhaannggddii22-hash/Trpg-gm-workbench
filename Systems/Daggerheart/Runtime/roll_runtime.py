@@ -1316,6 +1316,7 @@ class DaggerheartRollRuntime:
                 "hope_die": die, "scarred": scarred,
                 "hope_max_after": actor.hope_max,
                 "death_status": actor.death_status,
+                "scar_narrative_details_required": scarred,
                 "wake_condition": "ally_heals_at_least_1_hp_or_party_completes_long_rest",
             }
         elif choice == "risk_it_all":
