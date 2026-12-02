@@ -247,6 +247,135 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
             {"characters.pc-1.hp": 1, "characters.pc-1.armor_slots_marked": 1},
         )
 
+    def test_full_combat_round_closes_pc_attack_and_adversary_counterattack(self):
+        state = base_state()
+        state["gm"]["fear"] = 2
+        state["damage_targets"] = {
+            "pc-1": {
+                "target_id": "pc-1", "kind": "pc",
+                "hp_marked": 0, "hp_max": 6,
+                "major_threshold": 4, "severe_threshold": 8,
+                "armor_slots": 3, "armor_slots_marked": 0,
+            },
+            "enemy-1": {
+                "target_id": "enemy-1", "kind": "adversary",
+                "hp_marked": 0, "hp_max": 5,
+                "major_threshold": 4, "severe_threshold": 8,
+            },
+        }
+
+        # PC Attack: Fear success still hits and increases the public Fear pool.
+        prepared = process_request(request(
+            "prepare_roll", state=state,
+            input_data={
+                "flow": "attack", "actor_id": "pc-1", "target_id": "enemy-1",
+                "description": "Synthetic PC attack", "difficulty": 12,
+                "trait_name": "敏捷", "trait_value": 2, "roll_id": "combat-pc-attack",
+            },
+        ))
+        rolled = process_request(request(
+            "confirm_roll", state=continue_state(prepared),
+            input_data={"roll_id": "combat-pc-attack", "dice": {"hope": 7, "fear": 10}},
+            test_mode=True,
+        ))
+        self.assertEqual(rolled["player_card"]["data"]["result"], "恐惧成功")
+        self.assertEqual(rolled["state"]["gm"]["fear"], 3)
+        self.assertEqual(rolled["player_card"]["data"]["current_resources"]["fear"], 3)
+
+        # Damage is a separate stage and applies threshold severity to the adversary.
+        damage_draft = process_request(request(
+            "prepare_damage", state=continue_state(rolled),
+            input_data={
+                "attack_roll_id": "combat-pc-attack",
+                "dice_groups": [{"count": 1, "sides": 8, "source": "短剑"}],
+                "flat_modifier": 1, "damage_type": "physical",
+                "target_id": "enemy-1", "damage_id": "combat-pc-damage",
+            },
+        ))
+        damage_roll = process_request(request(
+            "roll_damage", state=continue_state(damage_draft),
+            input_data={"damage_id": "combat-pc-damage", "dice": {"0": [5]}},
+            test_mode=True,
+        ))
+        applied_pc_damage = process_request(request(
+            "apply_damage", state=continue_state(damage_roll),
+            input_data={
+                "damage_id": "combat-pc-damage", "target_id": "enemy-1",
+                "damage_fields": {"enemy-1": {"hp": "adversaries.enemy-1.hp"}},
+            },
+        ))
+        self.assertEqual(
+            applied_pc_damage["state"]["damage_targets"]["enemy-1"]["hp_marked"], 2
+        )
+        self.assertEqual(
+            applied_pc_damage["host_events"][0]["resource_deltas"],
+            {"adversaries.enemy-1.hp": 2},
+        )
+
+        # Adversary uses d20, not Duality Dice; the chosen Experience spends 1 Fear.
+        enemy_draft = process_request(request(
+            "prepare_adversary_attack", state=continue_state(applied_pc_damage),
+            input_data={
+                "attacker_id": "enemy-1", "target_id": "pc-1",
+                "attack_modifier": 2, "target_evasion": 12,
+                "damage_groups": [{"count": 1, "sides": 8, "source": "利爪"}],
+                "experience": {"name": "伏击者", "value": 2},
+                "description": "Synthetic adversary counterattack",
+                "attack_id": "combat-enemy-attack",
+            },
+        ))
+        enemy_roll = process_request(request(
+            "roll_adversary_attack", state=continue_state(enemy_draft),
+            input_data={
+                "attack_id": "combat-enemy-attack", "d20": 12,
+                "gm_fear_field": "gm.fear",
+            },
+            test_mode=True,
+        ))
+        self.assertEqual(enemy_roll["player_card"]["data"]["result"], "命中")
+        self.assertEqual(enemy_roll["state"]["gm"]["fear"], 2)
+        self.assertEqual(
+            enemy_roll["host_events"][0]["resource_deltas"], {"gm.fear": -1}
+        )
+
+        # Incoming damage lets the PC mark one Armor Slot, reducing severity by one.
+        incoming_draft = process_request(request(
+            "prepare_adversary_damage", state=continue_state(enemy_roll),
+            input_data={
+                "attack_id": "combat-enemy-attack",
+                "damage_id": "combat-enemy-damage",
+            },
+        ))
+        incoming_roll = process_request(request(
+            "roll_damage", state=continue_state(incoming_draft),
+            input_data={"damage_id": "combat-enemy-damage", "dice": {"0": [6]}},
+            test_mode=True,
+        ))
+        applied_enemy_damage = process_request(request(
+            "apply_damage", state=continue_state(incoming_roll),
+            input_data={
+                "damage_id": "combat-enemy-damage", "target_id": "pc-1",
+                "armor_slots_to_mark": 1,
+                "damage_fields": {"pc-1": {
+                    "hp": "characters.pc-1.hp",
+                    "armor_slots": "characters.pc-1.armor_slots_marked",
+                }},
+            },
+        ))
+        pc_target = applied_enemy_damage["state"]["damage_targets"]["pc-1"]
+        self.assertEqual(pc_target["hp_marked"], 1)
+        self.assertEqual(pc_target["armor_slots_marked"], 1)
+        self.assertEqual(applied_enemy_damage["state"]["gm"]["fear"], 2)
+        self.assertEqual(
+            applied_enemy_damage["host_events"][0]["resource_deltas"],
+            {"characters.pc-1.hp": 1, "characters.pc-1.armor_slots_marked": 1},
+        )
+        self.assertEqual(
+            applied_enemy_damage["player_card"]["data"]["resource_changes"],
+            {"armor_slots": 1, "fear": 0, "hp": 1},
+        )
+        self.assertNotIn("gm_fear", applied_enemy_damage["player_card"]["data"])
+
     def test_unknown_operation_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unsupported operation"):
             process_request(request("delete_everything"))
