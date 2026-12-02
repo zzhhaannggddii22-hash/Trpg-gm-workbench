@@ -723,6 +723,83 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(event["hp_delta"], 0)
         self.assertEqual(rt.damage_targets["pc-target"].armor_slots_marked, 0)
 
+    def test_76_adversary_advantage_rolls_two_d20_and_uses_higher(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=15, damage_groups=[{"count": 1, "sides": 6}],
+            advantage_sources=["ambush"], attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=5, extra_d20=17)
+        self.assertEqual(result["d20"], [5, 17])
+        self.assertEqual(result["selected_d20"], 17)
+        self.assertEqual(result["total"], 18)
+        self.assertTrue(result["success"])
+
+    def test_77_adversary_disadvantage_rolls_two_d20_and_uses_lower(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=15, damage_groups=[{"count": 1, "sides": 6}],
+            disadvantage_sources=["blinded"], attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=18, extra_d20=4)
+        self.assertEqual(result["selected_d20"], 4)
+        self.assertEqual(result["total"], 5)
+        self.assertFalse(result["success"])
+
+    def test_78_adversary_advantage_and_disadvantage_cancel_to_one_d20(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=15, damage_groups=[{"count": 1, "sides": 6}],
+            advantage_sources=["high ground"], disadvantage_sources=["darkness"], attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=14)
+        self.assertEqual(result["d20"], [14])
+        self.assertEqual(result["advantage_state"], "none")
+
+    def test_79_adversary_experience_spends_one_fear_and_maps_ledger_event(self):
+        rt = self.make_runtime(fear=2)
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
+            experience={"name": "猎手", "value": 3}, attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=10)
+        self.assertEqual(result["total"], 14)
+        self.assertEqual(result["resource_delta"]["gm_fear"], -1)
+        self.assertEqual(rt.gm.fear, 1)
+        event = rt.host_adversary_attack_event_payload("enemy-attack", gm_fear_field="gm.fear")
+        self.assertEqual(event["resource_deltas"], {"gm.fear": -1})
+        self.assertNotIn("gm_fear", str(event["player_reply_payload"]))
+
+    def test_80_adversary_experience_cannot_be_prepared_without_fear(self):
+        rt = self.make_runtime(fear=0)
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        with self.assertRaises(ValueError):
+            rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+                target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
+                experience={"name": "猎手", "value": 3})
+
+    def test_81_adversary_experience_revalidates_fear_at_roll_confirmation(self):
+        rt = self.make_runtime(fear=1)
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
+            experience={"name": "猎手", "value": 3}, attack_id="enemy-attack")
+        rt.gm.fear = 0
+        with self.assertRaises(ValueError):
+            rt.roll_adversary_attack("enemy-attack", d20=10)
+        self.assertEqual(rt.gm.fear, 0)
+
+    def test_82_adversary_experience_roll_retry_does_not_spend_fear_twice(self):
+        rt = self.make_runtime(fear=2)
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
+            experience={"name": "猎手", "value": 3}, attack_id="enemy-attack")
+        first = rt.roll_adversary_attack("enemy-attack", d20=10)
+        second = rt.roll_adversary_attack("enemy-attack", d20=1)
+        self.assertEqual(first, second)
+        self.assertEqual(rt.gm.fear, 1)
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
