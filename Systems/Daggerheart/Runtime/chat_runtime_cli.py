@@ -50,6 +50,8 @@ def _load_runtime(state):
     for character_id, raw in raw_characters.items():
         raw = dict(_require_object(raw, f"character {character_id}"))
         raw.setdefault("character_id", character_id)
+        raw.setdefault("hope_max", 6)
+        raw.setdefault("vulnerable", raw.get("stress", 0) == raw.get("stress_max", 6))
         if raw["character_id"] != character_id:
             raise ValueError(f"Character key mismatch: {character_id}")
         characters[character_id] = CharacterState(**raw)
