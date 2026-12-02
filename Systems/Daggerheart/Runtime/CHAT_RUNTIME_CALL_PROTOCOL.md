@@ -306,7 +306,7 @@ The reusable render source is the single layout/component reference. Character-s
 - 不得提前确定 Hope / Fear、检定结果、伤害、Armor Slot、HP / Stress 变化、目标状态或 NPC 对结果的最终反应；不得提前写入 Session State 或 CANON。
 - 只有 GitHub 原子提交成功、receipt 与最新 revision 核验完成后，才依据真实结果筛选和整合叙事；与结果不符的预备内容必须丢弃或修订。
 - NPC 反应仍由其知识、目标、动机、能力、资源和机会决定，不因玩家检定结果或 GM 等待便利而自动配合。
-- 同一 Campaign 的状态变更请求严格串行；叙事准备可并行。GitHub main 写入使用 expected-head compare-and-swap；冲突或提交结果不明时先回读核验，不得覆盖、盲目重试或重掷。详见 LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md。
+- 同一 Campaign 的状态变更请求严格串行；叙事准备可并行。GitHub main 写入必须使用以读取时 HEAD 为 parent 的单一 commit，并以 `force=false` fast-forward-only 更新；冲突或提交结果不明时先回读核验，不得覆盖、盲目重试或重掷。详见 LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md。
 
 此项为默认执行要求，不需要玩家在每次行动前重复提出。
 
