@@ -43,9 +43,7 @@ Crew：
 
 ## D. GM 主持能力就绪
 - [ ] 已读取 `GM_SKILL.md`，理解 GM 是呈现情境、提供机遇并跟随行动与后果，而非预写剧情。
-- [ ] 已读取 `SCORE_DESIGN_SKILL.md`；理解 Score 机会生成是 GM 主动职责，不等待玩家提出“设计 Score”。
-- [ ] 能在 Free Play、任务关闭、重要关系/派系变化及 Downtime 收束时主动扫描机会；有自然机会时准备轻量 Scope，无合理机会时允许空窗。
-- [ ] 能区分 Opportunity Seed 与完整 Score Scope：未被选择时只做轻量准备，不提前扩写完整任务或写入 Campaign CANON；玩家拒绝/忽略后不重复推送，除非局势发生实质变化。
+- [ ] 已定位 `SCORE_DESIGN_SKILL.md`，能沿 [系统 Runtime §4–§5.1](./RUNTIME_PROTOCOL.md#4-free-play-runtime) 分派机会扫描、Seed 与 Score Scope，并在续团时恢复已有的有效 Scope。具体触发与程序由系统 Runtime 定义。
 - [ ] 能通过提问澄清玩家目标，并帮助玩家创造可行机遇，而不是堵死行动路线。
 - [ ] 能区分潜在虚构与既定虚构，保持已确立事实连续，同时允许未确立细节灵活调整。
 - [ ] NPC 有具体渴望、偏好手段、能力与限制，并据此行动。
@@ -89,14 +87,16 @@ Candidate 验证必须使用 TEST_ONLY_NON_CANON Validation Manifest，不创建
 
 ## G. Session 启动快照
 
+以下是经核验处于 Free Play、没有独立模组及活动 Score，且三个列表在本次相关范围均为空的示例。实际值从当前有效检查点及其后的相关事件恢复。
+
 ```yaml
 active_system:
   system_id: blades_in_the_dark
   ruleset_version: "<locked version>"
   campaign_id: "<campaign_id>"
-  module_id: "<module_id or null>"
+  module_id: null
 runtime:
-  phase: "<从当前 Campaign Runtime State 读取；不得预设>"
+  phase: FREE_PLAY
   current_score_id: null
   pc_state_snapshot: "<current sheet references>"
   crew_state_snapshot: "<current crew sheet reference>"
@@ -104,6 +104,10 @@ runtime:
   active_clocks: []
   open_rule_issues: []
 ```
+
+这三个字段有已核验的派系、时钟或开放规则问题时，填入对应的 YAML 引用列表。只有核实本次相关范围确实为空时才写 `[]`；无法核实时，在本次快照中省略该待核验字段，并按现有未知项说明登记缺口。部分核验的引用可在该说明中保留来源，不能据此覆盖整个列表。续团保留已有的有效状态，按 §H 只限制依赖缺项的操作。
+
+`phase` 取系统 Runtime §2 规定的单一实际值；`module_id` 和 `current_score_id` 用实际 ID 字符串，确认无相应对象时才用 YAML 的 `null`。未知时沿用同一缺口处理方式。
 
 ## H. Preflight 结果
 
