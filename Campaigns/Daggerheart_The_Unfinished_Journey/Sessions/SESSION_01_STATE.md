@@ -40,3 +40,17 @@ Hope / Stress 由本战役 Runtime State 的 characters.cangfa 所有；HP / Arm
 ## 事件记录
 尚无已执行投掷、伤害、资源消耗、NPC 行动或世界状态变化。
 Session Log 保持空白。
+
+## 当前进行中的场景（由本次会话实际推进）
+
+- Status: IN_PROGRESS
+- Scene: 涨水前的旧渡桥
+- Scene status: 已向玩家呈现并开始互动；以本次对话中已呈现的场景事实为准
+- PC: 藏法
+- Immediate situation: 雨后清晨，灰帆镇外围支流石桥；运货小车斜卡桥栏，车轴断裂，车夫腿被车轮压住，驮兽受惊；三只灰背食腐小兽在桥上/桥边活动
+- NPC present: 艾妮娅·洛温，正在救助车夫
+- Player action declared: 藏法快步冲向叼走货物的小兽，尝试一脚将其踢飞
+- Pending resolution: 该行动尚未掷骰、尚未结算命中或伤害；不得把叙事意图当作已成功
+- Runtime: 本次会话已完成 Bridge Healthcheck；生产桥接服务已连接并监听请求队列
+- Runtime revision: 13（尚无本次行动的状态变更回执）
+- Current action gate: 需先明确徒手踢击应使用的正式规则流程/伤害配置，再创建唯一请求；不得以长杖攻击配置替代徒手动作
