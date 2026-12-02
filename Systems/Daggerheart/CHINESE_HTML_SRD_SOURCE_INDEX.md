@@ -70,6 +70,8 @@
 抽样定位样本：
 - Construct：Relentless (2)、Weak Structure、Trample、Overload（Reaction）、Death Quake（Reaction）。
 - Minor Demon：Relentless (2)、All Must Fall（Passive）、Hellfire（Action）、Reaper（Reaction）、Momentum（Reaction）。
+- Raging River 的 Patient Hunter：Action，支付 1 Fear 召唤 Glass Snake，并明确使其立即获得 Spotlight 使用 Spinning Serpent。这里 Spotlight 是该 Action 的明示效果，应按一项 Feature 的完整效果执行，不额外拆成第二笔 GM Action。
+- Glass Snake 的 Spitter：Action，支付 1 Fear 引入 Spitter Die，并写明 Glass Snake 可在本 GM Turn 获得第二次 Spotlight；文本没有明确写出第二次 Spotlight 是否还需按常规支付 Fear，保留为具体边界问题。
 - 这些样本可用于检查“同一敌人同时具有多种 Feature 时，是否按类型正确路由”，但不能替代其他敌人卡面核对。
 
 ## 5. 已可直接写入 Runtime 的结论
@@ -84,7 +86,7 @@
 
 ## 6. 暂不写死的边界
 
-- 某个 Spotlighting Feature 明确授予敌人 Spotlight 时，Feature 自身的 Fear 成本与额外 GM Action 的 Fear 成本是否叠加：逐项看特性文本；通用页面不能解决所有特例。
+- 某个 Feature 明确授予敌人 Spotlight 时，必须先判断 Spotlight 是否就是该 Feature 的效果（如 Patient Hunter），还是另行授予额外 Spotlight 次数（如 Spitter）。前者按 Feature 完整效果处理；后者是否还需支付常规额外 GM Action 的 Fear，需结合卡面与 GM Action 通则核对。
 - Feature 授予的再次 Spotlight 与 Relentless (X) 的次数如何交互：需要结合具体卡面与版本文本。
 - 用户称网站内容对应中文版 1.3；网站页面没有显示可独立读取的 1.3 版本号。工程按用户指定绑定，但应记录该版本识别来源。
 - 网站是公开 SRD，不等于完整 Core Rulebook。SRD 未覆盖的规则书示例、完整主持指导和特定卡牌仍可能缺失。
