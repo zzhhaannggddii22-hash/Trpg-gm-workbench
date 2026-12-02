@@ -961,9 +961,13 @@ class DaggerheartRollRuntime:
             raise ValueError("Rest moves and tier mapping are required")
         if not isinstance(pc_count, int) or isinstance(pc_count, bool) or pc_count < 1:
             raise ValueError("pc_count must be a positive integer")
+        if pc_count != len(self.characters):
+            raise ValueError("pc_count must match the bound player-character state")
         consecutive = self.rest_state.get("consecutive_short_rests", 0)
         if rest_type == "short" and consecutive >= 3:
             raise ValueError("Three consecutive Short Rests require the next rest to be Long")
+        if environment_override is not None and not isinstance(environment_override, dict):
+            raise ValueError("environment_override must be an object")
         override = deepcopy(environment_override or {})
         allowed_override = {"source", "extra_downtime_moves", "suppress_gm_fear", "suppress_long_term_countdown"}
         if set(override) - allowed_override:
@@ -1037,6 +1041,12 @@ class DaggerheartRollRuntime:
                         raise ValueError(f"Unsupported Long Rest move: {move_name}")
                     effective_move = move_name
 
+                if effective_move == "work_on_project" and effective_short_benefits:
+                    applied.append({
+                        "move": "work_on_project", "character_id": actor_id,
+                        "not_applied_due_to_interrupted_long_rest": True,
+                    })
+                    continue
                 if effective_move == "prepare":
                     gain = 1 if len(participants) == 1 else 2
                     for participant in participants:
