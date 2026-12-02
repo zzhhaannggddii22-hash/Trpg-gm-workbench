@@ -1,0 +1,230 @@
+"""Automated conformance tests for the Daggerheart roll runtime adapter."""
+import sys
+import unittest
+from pathlib import Path
+
+RUNTIME_DIR = Path(__file__).resolve().parents[1] / "Systems" / "Daggerheart" / "Runtime"
+sys.path.insert(0, str(RUNTIME_DIR))
+from roll_runtime import CharacterState, GMState, DaggerheartRollRuntime
+
+
+class DaggerheartRollRuntimeTests(unittest.TestCase):
+    def make_runtime(self, *, hope=2, stress=0, fear=0, helpers=None):
+        characters = {"pc": CharacterState("pc", hope=hope, stress=stress)}
+        for helper_id, helper_hope in (helpers or {}).items():
+            characters[helper_id] = CharacterState(helper_id, hope=helper_hope)
+        return DaggerheartRollRuntime(characters, GMState(fear=fear))
+
+    def draft(self, runtime, **kwargs):
+        values = dict(actor_id="pc", description="测试行动", difficulty=10,
+                      trait_name="敏捷", trait_value=2, roll_id="roll-1")
+        values.update(kwargs)
+        return runtime.prepare(**values)
+
+    def test_01_success_with_hope_increases_hope(self):
+        rt = self.make_runtime(hope=2)
+        self.draft(rt)
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.commit("roll-1")
+        self.assertEqual(result["result"], "success_with_hope")
+        self.assertEqual(rt.characters["pc"].hope, 3)
+        self.assertEqual(rt.gm.fear, 0)
+
+    def test_02_success_with_fear_preserves_success_and_increases_fear(self):
+        rt = self.make_runtime()
+        self.draft(rt)
+        result = rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        rt.commit("roll-1")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["result"], "success_with_fear")
+        self.assertEqual(rt.gm.fear, 1)
+
+    def test_03_failure_with_hope_increases_hope(self):
+        rt = self.make_runtime()
+        self.draft(rt, difficulty=30)
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.commit("roll-1")
+        self.assertFalse(result["success"])
+        self.assertEqual(result["result"], "failure_with_hope")
+        self.assertEqual(rt.characters["pc"].hope, 3)
+
+    def test_04_failure_with_fear_increases_fear(self):
+        rt = self.make_runtime()
+        self.draft(rt, difficulty=30)
+        result = rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        rt.commit("roll-1")
+        self.assertEqual(result["result"], "failure_with_fear")
+        self.assertEqual(rt.gm.fear, 1)
+
+    def test_05_critical_is_success_even_below_difficulty(self):
+        rt = self.make_runtime()
+        self.draft(rt, difficulty=30)
+        result = rt.roll("roll-1", dice={"hope": 4, "fear": 4})
+        rt.commit("roll-1")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["result"], "critical_success")
+
+    def test_06_critical_gains_hope_and_clears_one_stress(self):
+        rt = self.make_runtime(hope=2, stress=3)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 6, "fear": 6})
+        event = rt.commit("roll-1")
+        self.assertEqual((rt.characters["pc"].hope, rt.characters["pc"].stress), (3, 2))
+        self.assertEqual(event["delta"]["stress"], -1)
+
+    def test_07_critical_leaves_stress_at_zero(self):
+        rt = self.make_runtime(stress=0)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 5, "fear": 5})
+        rt.commit("roll-1")
+        self.assertEqual(rt.characters["pc"].stress, 0)
+
+    def test_08_critical_clears_vulnerable_when_stress_was_full(self):
+        rt = self.make_runtime(stress=6)
+        rt.characters["pc"].vulnerable = True
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 7, "fear": 7})
+        rt.commit("roll-1")
+        self.assertFalse(rt.characters["pc"].vulnerable)
+
+    def test_09_hope_cap_records_actual_delta(self):
+        rt = self.make_runtime(hope=6)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 9, "fear": 1})
+        event = rt.commit("roll-1")
+        self.assertEqual((rt.characters["pc"].hope, event["delta"]["hope"]), (6, 0))
+
+    def test_10_fear_cap_records_actual_delta(self):
+        rt = self.make_runtime(fear=12)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 1, "fear": 9})
+        event = rt.commit("roll-1")
+        self.assertEqual((rt.gm.fear, event["delta"]["fear"]), (12, 0))
+
+    def test_11_reaction_success_does_not_change_resources(self):
+        rt = self.make_runtime(hope=2, fear=3)
+        self.draft(rt, flow="reaction")
+        result = rt.roll("roll-1", dice={"hope": 9, "fear": 1})
+        rt.commit("roll-1")
+        self.assertEqual(result["result"], "reaction_success")
+        self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 3))
+
+    def test_12_reaction_failure_does_not_change_resources(self):
+        rt = self.make_runtime(hope=2, fear=3)
+        self.draft(rt, flow="reaction", difficulty=30)
+        result = rt.roll("roll-1", dice={"hope": 1, "fear": 9})
+        rt.commit("roll-1")
+        self.assertEqual(result["result"], "reaction_failure")
+        self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 3))
+
+    def test_13_reaction_critical_does_not_award_hope_or_clear_stress(self):
+        rt = self.make_runtime(hope=2, stress=4, fear=3)
+        self.draft(rt, flow="reaction", difficulty=30)
+        result = rt.roll("roll-1", dice={"hope": 3, "fear": 3})
+        rt.commit("roll-1")
+        self.assertEqual(result["result"], "reaction_critical")
+        self.assertEqual((rt.characters["pc"].hope, rt.characters["pc"].stress, rt.gm.fear), (2, 4, 3))
+
+    def test_14_equal_difficulty_is_success(self):
+        rt = self.make_runtime()
+        self.draft(rt, difficulty=12, trait_value=0)
+        result = rt.roll("roll-1", dice={"hope": 6, "fear": 6})
+        self.assertTrue(result["success"])
+
+    def test_15_advantage_and_disadvantage_cancel(self):
+        rt = self.make_runtime()
+        self.draft(rt, advantage_sources=["high ground"], disadvantage_sources=["darkness"])
+        card = rt.render_payload("roll-1")["data"]
+        self.assertEqual(card["advantage_state"], "none")
+        result = rt.roll("roll-1", dice={"hope": 5, "fear": 2, "advantage": 6})
+        self.assertIsNone(result["dice"]["selected_bonus_die"])
+        self.assertEqual(result["total"], 9)
+
+    def test_16_advantage_adds_one_d6(self):
+        rt = self.make_runtime()
+        self.draft(rt, advantage_sources=["helpful position"])
+        result = rt.roll("roll-1", dice={"hope": 4, "fear": 2, "advantage": 5})
+        self.assertEqual(result["total"], 13)
+        self.assertEqual(result["dice"]["selected_bonus_die"], 5)
+
+    def test_17_disadvantage_subtracts_one_d6(self):
+        rt = self.make_runtime()
+        self.draft(rt, disadvantage_sources=["poor visibility"])
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "advantage": 5})
+        self.assertEqual(result["total"], 7)
+
+    def test_18_multiple_helpers_pay_once_and_only_highest_die_applies(self):
+        rt = self.make_runtime(helpers={"ally-a": 2, "ally-b": 1})
+        self.draft(rt, help_character_ids=["ally-a", "ally-b"])
+        result = rt.roll("roll-1", dice={"hope": 5, "fear": 2, "help": [2, 6]})
+        self.assertEqual(result["total"], 15)
+        event = rt.commit("roll-1")
+        self.assertEqual(event["delta"]["helpers"], {"ally-a": -1, "ally-b": -1})
+        self.assertEqual((rt.characters["ally-a"].hope, rt.characters["ally-b"].hope), (1, 0))
+
+    def test_19_cancelled_draft_has_no_state_side_effects(self):
+        rt = self.make_runtime()
+        self.draft(rt, help_character_ids=[])
+        rt.cancel("roll-1")
+        self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 0))
+        with self.assertRaises(ValueError):
+            rt.roll("roll-1", dice={"hope": 1, "fear": 2})
+
+    def test_20_roll_retry_returns_same_result_without_reroll(self):
+        rt = self.make_runtime()
+        self.draft(rt)
+        first = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        second = rt.roll("roll-1", dice={"hope": 1, "fear": 1})
+        self.assertEqual(first, second)
+
+    def test_21_commit_retry_is_idempotent(self):
+        rt = self.make_runtime()
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        first = rt.commit("roll-1")
+        second = rt.commit("roll-1")
+        self.assertEqual(first, second)
+        self.assertEqual(rt.characters["pc"].hope, 3)
+
+    def test_22_attack_success_routes_to_damage_step(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        self.assertEqual(result["next_step"], "damage_or_effect_resolution")
+
+    def test_23_attack_failure_does_not_route_to_damage_step(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack", difficulty=30)
+        result = rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        self.assertEqual(result["next_step"], "gm_move")
+
+    def test_24_result_card_contains_renderable_dice_and_resource_fields(self):
+        rt = self.make_runtime()
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        payload = rt.render_payload("roll-1")
+        self.assertEqual(payload["component"], "DaggerheartRollCard")
+        self.assertIn("dice", payload["data"])
+        self.assertIn("resource_delta", payload["data"])
+        self.assertIn("formula", payload["data"])
+
+    def test_25_invalid_d12_is_rejected_without_state_change(self):
+        rt = self.make_runtime()
+        self.draft(rt)
+        with self.assertRaises(ValueError):
+            rt.roll("roll-1", dice={"hope": 13, "fear": 2})
+        self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 0))
+
+    def test_26_helper_cannot_assist_without_hope(self):
+        rt = self.make_runtime(helpers={"ally": 0})
+        with self.assertRaises(ValueError):
+            self.draft(rt, help_character_ids=["ally"])
+
+    def test_27_unknown_flow_is_rejected(self):
+        rt = self.make_runtime()
+        with self.assertRaises(ValueError):
+            self.draft(rt, flow="enemy_attack")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
