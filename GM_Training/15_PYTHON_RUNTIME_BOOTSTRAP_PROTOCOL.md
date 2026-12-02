@@ -1,7 +1,7 @@
 # Python Runtime Bootstrap Protocol
 
 > Purpose: initialize a conversation-local Python execution environment from the current system's canonical Runtime source. Python state is reusable only inside the current kernel lifetime; a new conversation reloads it once.
-> Scope: cross-system execution policy. This file does not define game-system mechanics and does not make an unavailable executor ACTIVE.
+> Scope: cross-system execution policy. This file does not define game-system mechanics and does not make an unavailable executor ACTIVE. The shared Host / execution / transaction architecture is defined in [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md); this file defines bootstrap and system-specific manifests.
 
 ## 1. Mandatory new-conversation initialization
 
@@ -82,4 +82,6 @@ Consequences:
 
 ## 6. Other systems
 
-Each other game system must define its own bootstrap manifest under its own Systems/<system_id>/ entry. It must identify canonical rule/version sources, complete executable modules, dependencies, state authority, transaction interface, player-safe projection, and activation tests. Never apply Daggerheart classes, dice, resources, or transaction semantics to another system by default.
+Each other game system must define its own bootstrap manifest under its own Systems/<system_id>/ entry. It must identify canonical rule/version sources, complete executable modules, dependencies, state authority, transaction interface, player-safe projection, and activation tests. The manifest plugs into the shared Host and transaction contract in [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md); it must not reimplement Python loading, generic request handling, idempotency, revision protection, or persistence orchestration unless a documented system-specific constraint requires an adapter.
+
+Never apply Daggerheart classes, dice, resources, or transaction semantics to another system by default. Daggerheart's manifest below is one adapter profile, not the template for another system's rules.
