@@ -162,6 +162,8 @@ class DaggerheartRollRuntime:
         self.damage_results: dict[str, dict] = {}
         self.damage_targets: dict[str, DamageTargetState] = {}
         self.damage_applications: dict[str, dict] = {}
+        self.adversary_attack_drafts: dict[str, dict] = {}
+        self.adversary_attack_results: dict[str, dict] = {}
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -598,6 +600,107 @@ class DaggerheartRollRuntime:
             snapshot, characters=characters, gm=gm, damage_targets=damage_targets
         )
 
+    def prepare_adversary_attack(
+        self, *, attacker_id: str, target_id: str, attack_modifier: int,
+        target_evasion: int, damage_groups: list[dict],
+        flat_modifier: int = 0, damage_type: str = "physical",
+        description: str = "Adversary attack", attack_id: str | None = None,
+    ) -> dict:
+        """Prepare an adversary d20 attack; this is not a PC Duality Dice roll."""
+        if not attacker_id or not target_id:
+            raise ValueError("Attacker and target IDs are required")
+        if not isinstance(attack_modifier, int) or not isinstance(target_evasion, int):
+            raise ValueError("Attack modifier and target Evasion must be integers")
+        target = self.damage_targets.get(target_id)
+        if target is None or target.kind != "pc":
+            raise ValueError("Adversary attacks must target a registered PC damage target")
+        if damage_type not in {"physical", "magic", "mixed"}:
+            raise ValueError("Unsupported damage type")
+        if not damage_groups:
+            raise ValueError("At least one damage dice group is required")
+        normalized = []
+        for group in damage_groups:
+            count, sides = group.get("count"), group.get("sides")
+            if not isinstance(count, int) or count < 0 or not isinstance(sides, int) or sides < 2:
+                raise ValueError("Invalid adversary damage dice group")
+            normalized.append({"count": count, "sides": sides, "source": group.get("source", "adversary")})
+        attack_id = attack_id or str(uuid.uuid4())
+        if attack_id in self.adversary_attack_drafts or attack_id in self.adversary_attack_results:
+            raise ValueError("attack_id already exists")
+        draft = {
+            "attack_id": attack_id,
+            "attacker_id": attacker_id,
+            "target_id": target_id,
+            "attack_modifier": attack_modifier,
+            "target_evasion": target_evasion,
+            "description": description,
+            "damage_groups": normalized,
+            "flat_modifier": flat_modifier,
+            "damage_type": damage_type,
+            "status": "draft",
+        }
+        self.adversary_attack_drafts[attack_id] = draft
+        return {"card_type": "adversary_attack_draft", **deepcopy(draft), "requires_confirmation": True}
+
+    def roll_adversary_attack(self, attack_id: str, *, d20: int | None = None) -> dict:
+        if attack_id in self.adversary_attack_results:
+            return deepcopy(self.adversary_attack_results[attack_id])
+        draft = self.adversary_attack_drafts.get(attack_id)
+        if draft is None:
+            raise KeyError("Unknown adversary attack")
+        if draft["status"] != "draft":
+            raise ValueError("Adversary attack is not awaiting confirmation")
+        die = _die(20) if d20 is None else d20
+        if not isinstance(die, int) or not 1 <= die <= 20:
+            raise ValueError("Adversary attack die must be d20")
+        total = die + draft["attack_modifier"]
+        critical = die == 20
+        success = critical or total >= draft["target_evasion"]
+        result = {
+            "card_type": "adversary_attack_result",
+            "attack_id": attack_id,
+            "attacker_id": draft["attacker_id"],
+            "target_id": draft["target_id"],
+            "description": draft["description"],
+            "d20": die,
+            "attack_modifier": draft["attack_modifier"],
+            "total": total,
+            "target_evasion": draft["target_evasion"],
+            "success": success,
+            "critical": critical,
+            "damage_groups": deepcopy(draft["damage_groups"]),
+            "flat_modifier": draft["flat_modifier"],
+            "damage_type": draft["damage_type"],
+            "next_step": "incoming_damage_roll" if success else "attack_missed",
+            "status": "resolved",
+        }
+        draft["status"] = "rolled"
+        self.adversary_attack_results[attack_id] = result
+        return deepcopy(result)
+
+    def prepare_adversary_damage(self, attack_id: str, *, damage_id: str | None = None) -> dict:
+        attack = self.adversary_attack_results.get(attack_id)
+        if attack is None:
+            raise KeyError("Unknown adversary attack")
+        if not attack["success"]:
+            raise ValueError("Damage cannot be rolled after a missed adversary attack")
+        damage_id = damage_id or str(uuid.uuid4())
+        if damage_id in self.damage_drafts or damage_id in self.damage_results:
+            raise ValueError("damage_id already exists")
+        draft = {
+            "damage_id": damage_id,
+            "attack_roll_id": None,
+            "adversary_attack_id": attack_id,
+            "target_id": attack["target_id"],
+            "dice_groups": deepcopy(attack["damage_groups"]),
+            "flat_modifier": attack["flat_modifier"],
+            "damage_type": attack["damage_type"],
+            "critical": attack["critical"],
+            "status": "draft",
+        }
+        self.damage_drafts[damage_id] = draft
+        return {"card_type": "damage_draft", **deepcopy(draft), "requires_confirmation": True}
+
     def prepare_damage(
         self, attack_roll_id: str, *, dice_groups: list[dict],
         flat_modifier: int = 0, damage_type: str = "physical",
@@ -688,7 +791,8 @@ class DaggerheartRollRuntime:
         result = {
             "card_type": "damage_result",
             "damage_id": damage_id,
-            "attack_roll_id": draft["attack_roll_id"],
+            "attack_roll_id": draft.get("attack_roll_id"),
+            "adversary_attack_id": draft.get("adversary_attack_id"),
             "target_id": draft["target_id"],
             "damage_type": draft["damage_type"],
             "groups": group_results,
