@@ -293,9 +293,9 @@ class RestResolutionTests(unittest.TestCase):
 
 
 class StressAndDeathMoveTests(unittest.TestCase):
-    def make_runtime(self, *, stress=0, stress_max=6, hp_marked=0, hp_max=6, hope_max=6):
+    def make_runtime(self, *, stress=0, stress_max=6, hp_marked=0, hp_max=6, hope=2, hope_max=6):
         actor = CharacterState(
-            "hero", hope=2, stress=stress, stress_max=stress_max,
+            "hero", hope=hope, stress=stress, stress_max=stress_max,
             vulnerable=(stress == stress_max), hope_max=hope_max,
         )
         runtime = DaggerheartRollRuntime({"hero": actor}, GMState())
@@ -348,7 +348,7 @@ class StressAndDeathMoveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "resolve its Death Move"):
             runtime.resolve_rest(
                 rest_type="long",
-                moves=[{"character_id": "ally", "move": "tend_to_wounds", "target_id": "hero"}],
+                moves=[{"character_id": "ally", "move": "tend_to_all_wounds", "target_id": "hero"}],
                 tiers={"hero": 1, "ally": 1}, pc_count=2, gm_fear_die=1,
             )
 
