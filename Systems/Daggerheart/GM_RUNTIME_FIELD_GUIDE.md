@@ -1,11 +1,11 @@
 # GM 运行专题：Hope / Fear、GM Moves 与 Spotlight
 
 > 适用规则集：Daggerheart Core Set  
-> 规则基准：Official Daggerheart SRD v2.0（2026-08-25）  
+> 公开参考来源：Official Daggerheart SRD v2.0（2026-08-25）；具体规则尚未逐条校准中文版 1.3  
 > 状态：RESEARCHED / DESK-READY DRAFT；10 项 GM 专项桌面模拟已完成，仍待完整 Core Rulebook 对照与实际短场景验证  
 > 本文性质：原创运行研究与流程整理，不替代规则正文。
 
-## 1. 目的与核心判断
+## 1. 目的与核心判断\n\n**版本边界：** 本文是 SRD 2.0 研究整理，不自动成为中文版 1.3 的裁定依据。实际运行以根目录 VERSION_BINDING.md 为准；尤其 Spotlight 成本、额外敌人聚焦、Relentless 与 Spotlighting Feature 的费用边界，须先核对中文版 1.3。GM 实际主持时使用 [GM_SPOTLIGHT_ADVERSARY_RUNTIME.md](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md) 的触发路由。\n
 
 Daggerheart 的主持节奏不是“玩家行动—GM惩罚”，而是通过 Hope / Fear 的结果倾向、Spotlight 转移和 GM Moves，让行动持续改变局势。
 
