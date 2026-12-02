@@ -524,8 +524,12 @@ class DaggerheartRollRuntime:
     def to_snapshot(self) -> dict:
         """Serialize a bounded recent history while retaining unresolved drafts."""
         def bounded(mapping: dict, limit: int = 12, keep=None) -> dict:
-            retained = {k: v for k, v in mapping.items() if keep is not None and keep(v)}
-            return {**retained, **dict(list(mapping.items())[-limit:])}
+            retained = {
+                k: deepcopy(v) for k, v in mapping.items()
+                if keep is not None and keep(v)
+            }
+            recent = {k: deepcopy(v) for k, v in list(mapping.items())[-limit:]}
+            return {**retained, **recent}
 
         drafts = bounded({k: asdict(v) for k, v in self.drafts.items()},
                          keep=lambda v: v.get("status") == "draft")
