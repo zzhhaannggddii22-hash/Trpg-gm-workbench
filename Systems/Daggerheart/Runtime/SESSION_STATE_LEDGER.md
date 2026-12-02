@@ -34,8 +34,11 @@
 - Fear (0–12): current authoritative balance; on change, append a brief reason beside the update (e.g. 6→5, spend 1: adversary Fear Feature). No separate full Fear transaction ledger or routine balance audit.
 
 ## Countdown
-| Name | Type | Start | Current | Advance trigger | Outcome at 0 |
-|---|---|---:|---:|---|---|
+| Name | Type | Start | Current | Advance trigger | Last advanced by | Outcome at 0 / Reset |
+|---|---|---:|---:|---|---|---|
+
+- Standard / Dynamic / Progress / Consequence / Loop / Long-term / Feature-defined：按各自触发器追踪，不默认共用推进规则。
+- 每次推进记录触发事件，避免同一 Action Roll 或 Feature Trigger 重复推进。
 
 ## Conditions / effects
 | Target | Condition / effect | Source | Start event | Clear / refresh trigger |
