@@ -37,6 +37,7 @@
 | GM_RUNTIME_FIELD_GUIDE.md | Hope/Fear、GM Move、Spotlight 运行参考 | SRD 2.0 参考；待按中文版 1.3 校准 |
 | GM_SKILL.md | 主持原则与叙事方法 | 可沿用通用主持原则；规则细节受版本绑定约束 |
 | GM_SPOTLIGHT_ADVERSARY_RUNTIME.md | Spotlight / GM Turn / 敌人特性运行流程 | 已按中文版 HTML SRD 核对 GM Turn 边界、GM Action、Fear 支出用途及 Feature 路由；特定 Feature 的覆盖/叠加仍逐项核对 |
+| GM_COMBAT_RESOLUTION_RUNTIME.md | Reaction / Damage / Armor / Range / Conditions 战斗结算 | 已按中文版 HTML SRD 核对基础结算顺序、PC/敌人掷骰差异、护甲、范围移动与标准状态；特定卡牌效果仍逐项核对 |
 | Reference_Data/Core_Set/*.json | 角色、卡牌、敌人、环境与装备检索候选 | 来自 SRD 2.0 Core 子集；不得假定所有条目均与中文版 1.3 完全一致 |
 | GLOSSARY.md | 中英检索键与当前工作译名 | 待与中文版 1.3 术语逐项统一 |
 
