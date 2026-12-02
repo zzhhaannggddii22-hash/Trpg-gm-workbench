@@ -8,7 +8,7 @@
 - Damage host events carry explicit `death_move_required` and `adversary_defeated` trigger signals.
 - The CLI emits the complete cost/outcome host event sequence for committed rolls. The private Bridge returns `host_events` to the GM caller and stores them for duplicate-request replay.
 - Runtime snapshots retain unresolved drafts and a bounded recent history (12 recent roll/damage records; 24 recent damage-application idempotency records). Snapshot serialization copies values and does not mutate live Runtime state. The CLI rejects snapshots above 192 KiB before returning them.
-- Bridge self-tests were removed from the live player-request workflow. They now run in the separate validation workflow, alongside Runtime regression tests.
+- Bridge self-tests were removed from the live player-request workflow. Code-only pushes no longer replay the current campaign request; tests run in the separate validation workflow alongside Runtime regression tests.
 - Character-sheet migration refreshes derived HP maximum (when explicitly supplied), Armor Slots, per-slot reduction, per-hit Armor Slot limit, major/severe thresholds, and the Evasion projection from the new static sheet. Existing HP and Armor marks are preserved; migration is rejected rather than silently discarding marks when a new maximum is lower.
 
 ## Verified
