@@ -210,4 +210,13 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 - 多个 Reaction 同时满足时，全部登记；顺序未明确且会改变结果时保留为待核，不以叙事先后伪造优先级。
 
 **叙事呈现原则：** 内部完成目标名单、次数、成本和触发检查后，再把协同表现为指挥、齐射、掩护或包抄。不要在玩家视角中展示逐项规则检查，也不要为展示规则而让叙事停顿。
+## 11. Defeated、复归、Evolution 与 Phase Change
 
+敌人标记最后一个 HP 即进入 Defeated，但叙事结果可以是失能、被绑缚、溃散或死亡。按 [ADVERSARY_STATE_LIFECYCLE_AUDIT.md](./ADVERSARY_STATE_LIFECYCLE_AUDIT.md) 区分重新激活、重组、召回、Evolution、Phase Change 与对象阶段。
+
+- 被击败后先检查以 Defeated / 最后 HP 为触发条件的 Reaction 与 Evolution，再更新实体状态。
+- 只应用卡面明确写出的恢复与清除：例如 Spellbound Armor 只恢复 2 HP；Skeleton Warrior 明确清除 HP，但没有写清 Stress；Spectral Captain 召回盟友时明确清除 HP 与 Stress。
+- Evolution 同一敌人在同一场景中最多触发一次。Evolution 是单独的状态改变机制，不是 Action / Reaction / Passive 之外的第四种普通 Feature 类型。
+- Phase Change 卡面通常标为 Reaction；不要自动套用 Evolution 的一次/场景限制或状态清除规则。
+- 复归、召回或转阶只有在卡面明确写明时才立即获得 Spotlight；随后仍需检查新 Spotlight 的所有触发器。
+- 新敌人、替换 Stat Block 与对象阶段必须同步更新状态表，不能让已被替换的旧实体继续行动或触发。
