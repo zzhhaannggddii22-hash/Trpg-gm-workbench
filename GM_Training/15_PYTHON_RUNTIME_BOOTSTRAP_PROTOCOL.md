@@ -36,8 +36,9 @@ Load and verify these Workbench files:
 1. Systems/Daggerheart/Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md
 2. Systems/Daggerheart/Runtime/ROLL_RUNTIME_SPEC.md
 3. Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md
-3. Systems/Daggerheart/Runtime/chat_runtime_cli.py
-4. Systems/Daggerheart/Runtime/roll_runtime.py
+4. Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md
+5. Systems/Daggerheart/Runtime/chat_runtime_cli.py
+6. Systems/Daggerheart/Runtime/roll_runtime.py
 
 The two Python modules are the rules execution core and its host adapter. chat_runtime_cli.py imports roll_runtime.py; the current source declares Python standard-library dependencies only. Load both from the same pinned Workbench commit. Do not load the performance note as executable code; consult RUNTIME_PERFORMANCE_FAST_PATH.md only for current performance constraints.
 
@@ -66,16 +67,16 @@ A fast local simulation, a successful import alone, or a result held only in Pyt
 
 The source repositories are readable and writable through the GitHub connector. Canonical source acquisition has been verified with Git Tree → exact path/blob SHA → Blob read; do not report private-repository access as blocked merely because a guessed `fetch_file` path returns 404.
 
-The Python kernel and GitHub connector remain separate tool environments: Python cannot directly call connector actions, and the connector cannot directly write into the Python kernel. The supported host design is explicit orchestration by ChatGPT: read the exact private state through GitHub, marshal it into the verified Python Runtime, execute locally, then atomically persist campaign state and receipt through GitHub Git Data APIs using expected-head compare-and-swap. Follow `Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`. Do not execute the old filesystem/subprocess `bridge_runner.py` unchanged inside the Python kernel.
+The Python kernel and GitHub connector remain separate tool environments: Python cannot directly call connector actions, and the connector cannot directly write into the Python kernel. The supported host design is explicit orchestration by ChatGPT: read the exact private state through GitHub, marshal it into the verified Python Runtime, execute locally, then atomically persist campaign state and receipt through GitHub Git Data APIs using a single Git commit and a fast-forward-only ref update (`force=false`). Follow `Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`. Do not execute the old filesystem/subprocess `bridge_runner.py` unchanged inside the Python kernel.
 
-Current status is `BLOCKED_END_TO_END_CAMPAIGN_TRANSACTION_VERIFICATION` until a real campaign-state transaction has been safely committed and independently verified. The Daggerheart dice-result template is now present at `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0 and is mandatory for tests and actual play. Local source loading, synthetic Runtime rolls, or isolated fixture commits alone do not make the campaign executor ACTIVE.
+Current status is `BLOCKED_LIVE_CAMPAIGN_TRANSACTION_ON_FIRST_AUTHORIZED_ACTION`. An isolated Host transaction using a read-only copy of the current campaign state, atomic state+receipt commit/read-back, and a sibling-commit concurrency collision test has passed. The live campaign file has deliberately not been modified; production activation awaits the first authorized player action transaction. The Daggerheart dice-result template is now present at `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0 and is mandatory for tests and actual play. Local source loading, synthetic Runtime rolls, or isolated fixture commits alone do not make the campaign executor ACTIVE.
 
 Consequences:
 
 - Do not use GitHub Actions as the normal roll executor.
 - Do not use the old Actions workflow as a silent fallback.
 - Do not describe a local microbenchmark or synthetic roll as an authoritative campaign transaction.
-- Serialize same-campaign writes. Require both expected_revision and Git main expected-head compare-and-swap; recover conflicts and unknown outcomes by rereading the receipt/state, never by overwriting or blind rerolling.
+- Serialize same-campaign writes. Require expected_revision plus a candidate commit parented to the exact base main SHA, then update main with `force=false`. A concurrent sibling commit must be rejected as non-fast-forward; recover by rereading the receipt/state, never by overwriting or blind rerolling.
 - Pause formal Daggerheart operations requiring a roll or state mutation while the end-to-end host transaction gate is blocked, unless the user explicitly authorizes a one-time fallback.
 - Read-only inspection of the latest private state may support recovery context, but it does not authorize a state mutation.
 

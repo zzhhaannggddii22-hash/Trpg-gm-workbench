@@ -62,7 +62,7 @@ Persist the complete resulting campaign document and execution receipt in one Gi
 4. Move `main` with compare-and-swap: the ref update must require the expected old head to equal `base_commit_sha`. Never force-update without this lease.
 5. Only after the ref update succeeds may the host report success or render the result.
 
-The receipt must include request_id, request fingerprint, operation, source commit, base commit, resulting revision, Runtime response, player_card and character_status. Keep the existing processed_requests idempotency window and schema semantics.
+The private Bridge idempotency contract must be preserved exactly: compute `request_fingerprint = sha256(json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()`. Store `processed_requests[request_id]` with `request_fingerprint`, `revision`, `operation`, `player_card`, `host_events`, and `character_status`; retain only the latest 100 entries as the existing Bridge does. Same ID + same fingerprint returns the stored result without executing; same ID + different fingerprint is rejected. The committed campaign document must preserve all existing top-level fields (`binding`, `bound`, `revision`, `runtime_state`, `last_request_id`, `last_operation`, `last_player_card`, `last_host_events`, `last_character_status`, `last_archived_campaign`, `adaptability_rerolls`, `processed_requests`) rather than reconstructing a reduced state object. The receipt must include request_id, request fingerprint, operation, source commit, base commit, resulting revision, Runtime response, player_card and character_status.
 
 ## 4. Concurrency and conflict policy
 
@@ -73,7 +73,7 @@ The campaign is single-writer even if multiple conversations or tool calls exist
 - Every mutation reads the latest revision immediately before execution and commits against the exact Git main commit SHA read with that state.
 - The Runtime revision check protects domain state; the Git fast-forward-only ref update protects repository state against sibling commits from the same base. Both are required.
 - A successful Git commit contains campaign state and receipt together. There is no intermediate state where one is committed without the other.
-- If the ref update rejects the expected SHA, do not overwrite, force-push, or automatically rerun a random roll. Re-read current main and campaign state.
+- If the fast-forward-only ref update rejects the candidate (e.g. HTTP 422 `Update is not a fast forward`), do not overwrite, force-push, or automatically rerun a random roll. Re-read current main and campaign state.
   - If the same request_id and fingerprint are already in processed_requests, return that committed result.
   - If the request is absent, classify the attempt as a conflict / uncommitted operation. Do not show the uncommitted dice result. Re-evaluate the action against the new state before any new attempt.
   - If the outcome of the ref update is unknown (timeout/disconnect), read main and the receipt first. Never assume failure and reroll.

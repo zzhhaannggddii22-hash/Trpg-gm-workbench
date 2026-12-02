@@ -329,7 +329,7 @@ The reusable render source is the single layout/component reference. Character-s
 
 当前已验证：权威 Python 源码在当前内核按 Git Blob SHA 完整装载；`process_request` 已通过 Hope 成功/失败、Fear 成功/失败、Critical、Attack → Damage 和 Adversary d20 的合成状态 Runtime 测试；player_card、host_events 与 snapshot 输出均已检查。系统级骰子结果模板 v1.0 已建立并写入 GitHub，测试和正式跑团统一使用。
 
-GitHub Connector 与 Python 内核仍是隔离工具环境，必须由 ChatGPT Host 显式搬运请求/状态与结果。本地 Host 编排协议定义了同一 Campaign 单写者、expected_revision、Git main expected-head compare-and-swap、campaign state + receipt 单一 Git commit、幂等恢复和未知提交结果核验。**仍需完成隔离事务写入/读回与 stale-head 冲突验证；真实战役状态尚未做写入测试。** 当前状态仍为 `BLOCKED_END_TO_END_CAMPAIGN_TRANSACTION_VERIFICATION`；不得将合成 Runtime 测试描述为完整启用。
+GitHub Connector 与 Python 内核仍是隔离工具环境，必须由 ChatGPT Host 显式搬运请求/状态与结果。本地 Host 编排协议定义了同一 Campaign 单写者、expected_revision、Git main expected-head compare-and-swap、campaign state + receipt 单一 Git commit、幂等恢复和未知提交结果核验。已完成隔离 Host 事务验证：从实际战役 revision 12 读取状态并在 Python 副本上执行 Runtime；将候选状态与 receipt 通过单个 Git commit 写入私人仓库测试路径，回读字段一致后清理测试文件。并发测试以同一 base commit 创建两个 sibling commits：第一个 fast-forward 更新成功，第二个被 GitHub 以 HTTP 422 `Update is not a fast forward` 拒绝，main 未被覆盖；测试文件已清理。**真实战役 campaign.json 未被修改，尚未执行真实玩家行动的生产提交。** 当前状态为 `BLOCKED_LIVE_CAMPAIGN_TRANSACTION_ON_FIRST_AUTHORIZED_ACTION`；不得把隔离测试冒充真实战役写入。
 
 GitHub Actions 不得作为正常游戏检定路径或静默回退。若正式行动需要检定，而本地 Host 事务仍未就绪，暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
 
