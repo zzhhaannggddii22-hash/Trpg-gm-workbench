@@ -1,6 +1,6 @@
 # Daggerheart Chat Runtime 调用协议
 
-> 玩家界面：当前 ChatGPT 对话。ChatGPT Host 通过本地 Python Runtime 执行规则，并将权威状态保存到当前 Campaign。
+> 玩家界面：当前 ChatGPT 对话。当前对话直接在本地 Python 环境调用 Daggerheart Runtime；不使用 Host / Bridge 服务。
 > 权威实现：`Systems/Daggerheart/Runtime/chat_runtime_cli.py` 与 `roll_runtime.py`。
 > 战役状态：`Campaigns/<Campaign>/Runtime/state/campaign.json`；未竟之旅的实际路径为 `Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/campaign.json`。
 > 本协议规定 GM 如何稳定调用，不改变 Daggerheart 规则。
@@ -21,9 +21,9 @@
 - 不执行规则回归测试、自动化测试、全仓库审计或 Actions 日志检查；只有用户明确提出专门测试/工程验收时才执行。
 - 不重新读取整本规则书；常用行动使用快速规则索引，只有真实例外或高影响裁定才定向回查。
 - 同一活动对话持续维护已恢复的静态资料和当前动态状态；不按消息数重复读取协议、人物卡、遭遇资料或 NPC 档案。
-- 每次状态变更仍保存到 Campaign 权威状态；将 Python 执行与 GitHub 保存编排在一次操作链中，不把依赖步骤拆成多轮对话工具调用。
-- 保存成功后直接使用本次 Runtime 返回的玩家安全投影；不额外调用 read_status、不重复读取 campaign.json、不查询 workflow/jobs/logs。
-- 仅在绑定变化、revision/提交冲突、状态异常或来源缺失时，针对具体故障升级检查。
+- 活动对话中以最新 Runtime 返回值维护当前状态；普通行动不提交 GitHub，也不等待远程保存。
+- 在 Session 结束、用户要求保存、对话交接/切换或重大状态变化时，才将最新状态写入 Campaign 检查点。
+- 不调用 read_status、workflow、Actions 或任何远程 Host / Bridge 接口。
 
 ### 既有 Campaign 的 Runtime 人物卡复审（按需执行）
 
@@ -74,43 +74,39 @@
 
 ### 新 Campaign 的固定启动顺序
 
-新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式创建。先完成正式角色卡核验，再由 Host 建立 Campaign 的权威初始状态文件：
+新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式创建。开始前完成以下准备即可，不调用独立绑定接口：
 
-1. 确认当前没有仍在运行的 Campaign；若有，必须先取得玩家明确结束/归档当前战役的授权，不得覆盖活动状态。
+1. 确认这是新 Campaign，或明确继续哪一场既有 Campaign；新 Campaign 使用独立目录和状态，不覆盖旧战役。
 2. 确认正式角色卡 canonical source、sheet_id、sheet_revision，并按本文件的人物卡完整性复审清单核验。
-3. 由 Host 生成 Campaign binding、静态角色快照和初始 Runtime State；静态卡片不包含实时 Hope / Stress / HP / Armor Slots / Fear 余额。
-4. 将 Campaign 入口、campaign.json 与初始 Session State 保存到 main，并进行一次针对性读回，确认 campaign_id、角色身份、规则版本和初始资源。
-5. 完成开场 Preflight 和玩家授权后，才进入第一幕。
+3. 根据中文版 1.3 与正式人物卡建立初始 Runtime state：PC Hope / Stress、HP / Armor Slots / Thresholds、GM Fear，以及本场敌人与可伤害目标状态。初始值与旧战役当前值严格隔离。
+4. 在当前 Python 环境加载 `chat_runtime_cli.py` 与 `roll_runtime.py` 一次；保持初始 state / runtime_snapshot 作为本场活动快照。
+5. 建立 Campaign 入口、初始 Session State 与存档检查点；完成场景资料准备和玩家授权后进入第一幕。
 
-当前 chat_runtime_cli.py 不提供 bind_campaign、read_status、migrate_character_binding 或 close_campaign 操作；不得在游戏中调用这些不存在的 Runtime 操作。Campaign 创建、角色绑定迁移和归档属于 Host 对权威 Campaign 文件的管理，不属于一次检定。
+不存在需要调用的 `bind_campaign`、`read_status`、`migrate_character_binding` 或 `close_campaign` 接口。Campaign 初始化、归档与检查点维护属于 GM 的战役资料管理，不是骰子 Runtime 操作。
 
-既有 Campaign 的人物卡静态快照更新必须由用户明确授权，并按角色卡版本变化执行定向迁移；不得借普通行动静默重绑、重置资源或覆盖活动状态。
+既有 Campaign 的人物卡静态数据发生变化时，先核对 canonical sheet 与当前状态；只更新确实变化的静态字段，不重置动态资源。
 
 ## 2. 每次请求的固定协议
 
-每次调用本地 chat_runtime_cli.process_request(request) 时，必须提供：
+每次调用本地 `chat_runtime_cli.process_request(request)` 时，提供：
 
-- schema = daggerheart-chat-runtime-request
-- schema_version = 1
-- 唯一 request_id
-- operation 与 input
-- 当前完整 Runtime state：从最新 campaign.json 中注入 characters、gm、damage_targets 与 runtime_snapshot
+- `schema = daggerheart-chat-runtime-request`
+- `schema_version = 1`
+- 本次逻辑行动唯一的 `request_id`
+- `operation` 与对应的 `input`
+- 当前完整 `state`：characters、gm、damage_targets 与 runtime_snapshot
 
-Host 可附带 expected_revision 作为保存前置条件；它由 Host 在写回 Campaign 时核对，不替代 Runtime 所需的 state。当前 CLI 每次调用都会根据传入 state 重建本次工作 Runtime，并返回更新后的状态与 player-safe 投影；模块代码只需在当前 Python 内核导入一次。
+当前 Python 环境内的最新返回状态必须传入下一次请求。一次玩家行动默认只调用一次 Python 工具；攻击、伤害与应用等自动阶段在同一次调用内顺序执行，并逐阶段传递返回的 state / runtime_snapshot。只有真实玩家选择或未解决的规则依赖才暂停。
 
-普通游戏操作必须传入当前 state，不能依赖不存在的 Bridge 自动恢复状态。不要把 binding manifest 当作 Runtime 输入，也不要在 Runtime 请求中调用 CLI 未实现的 bind_campaign、read_status、migrate_character_binding 或 close_campaign。
+### Runtime 结果与存档
 
-### 提交后（实时游戏热路径）
+1. Runtime 返回成功后，立即用返回的 `state`、`runtime_snapshot` 更新当前活动快照。
+2. 玩家只看到 `player_card` / `player_cards` 和允许公开的资源投影；不展示 `host_events`、内部快照、绑定元数据或 GM-only 数据。
+3. 不为每次检定写 GitHub，不要求 commit、receipt、revision 更新或远程 read-back 才承认掷骰结果。
+4. 在 Session 结束、用户明确要求保存、对话交接/切换或重大状态变化时，将最新状态保存为 Campaign 检查点。
+5. 若 Runtime 调用失败，不宣布结果、不伪造骰面、不盲目重掷；只暂停依赖该次调用的机制结算。
 
-1. 本地 Python 返回更新后的状态与结果后，Host 将 campaign.json 与本次 last_response.json 一起提交到 main。
-2. GitHub Tree、Commit、main ref 更新在一次 Host 编排调用中按依赖顺序完成，不拆成多轮模型工具调用。
-3. ref 更新成功即视为本次保存成功；直接使用本次 Python 返回的 player_card、state 与 runtime_snapshot。角色资源栏由 Host 从返回的 state 投影，不额外读取 campaign.json、read_status 或 receipt。
-4. 只有 Runtime 失败、ref 更新失败、revision 冲突或结果不明时，才针对该事务读取最新状态并恢复。
-5. 只向玩家呈现 player_card（或 player_cards）允许字段，以及从返回 state 中筛选出的玩家资源投影；不呈现 host_events、runtime_snapshot、绑定元数据、内部 ID 或 GM-only 数据。
-6. 失败时停止依赖该事务的机制推进；不得猜测提交成功、盲目重试或重新掷骰。
-7. 同一逻辑行动重试沿用原 request_id；revision 冲突时只读取一次最新状态并判断原行动是否已经提交。
-
-生产调用不得设置 test_mode，不得向 Runtime 注入骰面。测试模式仅用于用户明确要求的自动化/合成验收。
+生产调用不得设置 `test_mode`，不得向 Runtime 注入骰面。
 
 ## 3. 自然语言与快捷入口路由
 
@@ -134,8 +130,8 @@ Host 可附带 expected_revision 作为保存前置条件；它由 Host 在写�
 ### 休整、死亡与资源状态
 
 - **Stress：** 用 `mark_stress` / `clear_stress` 结算。Vulnerable 随 Stress 是否填满自动同步；额外 Stress 溢出至 HP，并可能触发 Death Move。普通卡牌效果需要改变 Hope / Stress 时，使用有明确原因的资源调整，不手改人物卡展示值。
-- **Death Move：** PC 标记最后一个 HP 时进入 `awaiting_death_move`，立即让玩家选择并调用 `resolve_death_move`。等级由 Host 从已绑定人物卡注入。Avoid Death 的 Scar 会永久减少 Hope 上限；Risk It All 按 Duality Dice 结算；Blaze of Glory 需要 GM 同意，先进入待完成状态，角色完成最后行动后再调用 `complete_blaze_of_glory`。未解决 Death Move 前，不允许用休整或治疗绕过。
-- **休整：** 一次调用 `resolve_rest` 提交休整类型、中断状态和每名 PC 的两项 Downtime Moves；Tier 与 PC 数量由 Host 从绑定数据补入。正常休整的 Fear、休整计数与刷新信号由 Runtime 结算；Long-term Countdown 仍由 GM 选择是否推进。
+- **Death Move：** PC 标记最后一个 HP 时进入 `awaiting_death_move`，立即让玩家选择并调用 `resolve_death_move`。等级由 GM 根据正式人物卡提供。Avoid Death 的 Scar 会永久减少 Hope 上限；Risk It All 按 Duality Dice 结算；Blaze of Glory 需要 GM 同意，先进入待完成状态，角色完成最后行动后再调用 `complete_blaze_of_glory`。未解决 Death Move 前，不允许用休整或治疗绕过。
+- **休整：** 一次调用 `resolve_rest` 提交休整类型、中断状态和每名 PC 的两项 Downtime Moves；Tier 与 PC 数量由 GM 根据当前队伍资料提供。正常休整的 Fear、休整计数与刷新信号由 Runtime 结算；Long-term Countdown 仍由 GM 选择是否推进。
 - **中断休整：** 中断 Short Rest 不给 PC 休整收益；中断 Long Rest 只给 Short Rest 收益，因此必须选择 Short Rest Moves。中断时 GM Fear / Long-term Countdown 后果按 DH-I-019 显式裁定，不自动假设为 0。中断 Long Rest 后还必须通过 `resolve_interrupted_long_rest_counter` 选择 `count_as_short`、`reset_as_long` 或 `preserve`，完成裁定前不得开始下一次休整。
 - **领域卡：** Runtime 返回免费 Loadout / Vault 调整与用途刷新信号；当前卡牌装载与单卡使用次数仍由 Session State 维护，不要把“刷新信号”误认为 Runtime 已修改卡牌库存。
 
@@ -160,7 +156,7 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - **Adversary 使用 d20**：不得套用 PC Duality Dice。Fear 仅在明确选择支付敌人 Experience 时扣除。
 - **资源边界**：Hope / Fear 变化来自 Runtime 结果；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。Hope / Stress / HP / Armor Slots / Fear 均只从 Campaign Runtime State 读取和写入，不向第二份角色卡账本重复应用差分。
 - **目标状态**：当前 Runtime 的 damage_targets 保存 PC / Adversary HP 标记与 PC Armor Slot 标记；这些字段与角色卡 / 通用 Resource Ledger 的外部自动同步尚未实现。绑定战役时必须把此事实纳入状态所有权约定，不能同时从另一份表格读写相同字段。
-- **Host events**：Host 随 Campaign Runtime State 一起保存返回的 host_events 供审计 / 后续 Ledger 适配。保存 event envelope 不等于通用 Resource Ledger 已应用；未接通外部 Ledger 前，以 Campaign Runtime State 为这些字段的唯一权威状态。
+- **Runtime events**：`host_events` 是 CLI 返回的内部事件数据；当前流程不依赖外部 Resource Ledger，也不要求单独保存或应用事件 envelope。
 
 ## 5. 玩家投影
 
@@ -183,28 +179,28 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - `component = DaggerheartAdversaryAttackCard`：展示 d20、攻击修正、Evasion 对比、命中结果和伤害阶段。
 - 其他卡型按其 `component` 与同一 player-safe 数据结构呈现；未知卡型使用简洁结构化回退，并保留原始结果含义。
 - 结果卡的骰面、公式、总值、标签、资源变化全部直接取自 `player_card.data`；禁止在聊天层重新掷骰、复算或自行改写结果。
-- 本地 CLI 返回的 `state` 是资源栏的权威输入；Host 只从中提取玩家可见字段，不为渲染卡片额外读取状态文件。
+- 本地 CLI 返回的 `state` 是当前资源栏的权威输入；GM 只从中提取玩家可见字段。
 - 玩家有真实选择时才显示待决卡 / 问题。没有待决选择时，不制造确认步骤。
 - 每次结果先渲染卡片，再用简短叙事呈现世界后果；卡片不能替代场景叙事，叙事也不能替代骰子卡。
 - 若一次 Runtime 操作返回多个阶段的 `player_cards`，按返回顺序连续渲染；不得只展示最后一张而丢弃前序检定结果。
 
 默认使用 DIL 的 `card`、`row`、`grid`、`title`、`text`、`badge`、`divider` 等原生组件组合实现。仅在当前界面确实不支持组件渲染时，才使用上一条规定的文本回退。Daggerheart 正式骰子结果必须读取并使用 [DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md](../Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md) v1.0；该系统级模板同时适用于测试与所有正式跑团。不得拿人物卡模板、其他系统 Dice UI 或临时自创布局替代。
 
-本地 Python 与 GitHub 状态读写的事务编排、CAS 并发保护、失败恢复及叙事并行规则见 [LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md](./LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md)。
+本地 Python 环境装载、调用、状态传递与存档检查点规则见 [LOCAL_PYTHON_RUNTIME_EXECUTION.md](./LOCAL_PYTHON_RUNTIME_EXECUTION.md)。
 
 
 ## 6. 恢复与连续性
 
 - 新对话恢复：按本协议的轻量 Preflight 恢复 Campaign State、Session State、当前场景资料和未完成的 Roll/Damage 阶段；人物卡完整审计只在版本或字段异常时执行。
-- 当前对话继续：复用已核验状态与 revision；每次成功保存后更新活动快照，不重复读取 GitHub 状态文件。
-- 中断发生在提交前：只检查本次操作是否产生了提交；无状态变化时沿用同一 request_id 恢复。
-- 中断发生在提交后：使用已返回的操作结果；只有结果不明时才定向读取状态，不重掷。
+- 当前对话继续：复用最新 Runtime 返回状态，不重复读取 GitHub 状态文件。
+- Python 内核重置：重新加载两个 Runtime 文件一次，并将当前对话中最近一次成功返回的 state / runtime_snapshot 传入；若对话也已切换，则从最近存档检查点和交接记录恢复。
+- 对话中断：优先使用已返回的操作结果；只有调用结果确实未知时才定向恢复，不重掷。
 - 已有结果等待玩家选择：继续该选择，不创建新 Roll。
 - 角色卡静态数据来自已绑定的 `static_sheet` 快照；实时资源必须来自 Campaign Runtime State。装备、卡牌、Countdown 或其他尚未纳入 Runtime 的系统状态继续使用其既有权威来源，不得将其伪装成已自动同步。
 
 ## 7. 当前执行边界
 
-Daggerheart 规则由当前 ChatGPT Python 内核中的本地 Runtime 执行；Host 负责提供当前 Campaign 状态，并在状态发生变化后保存到 Campaign。旧 GitHub Actions Bridge 已退役，不属于游戏流程，也不作为故障回退。动态资源由 Campaign Runtime State 唯一管理；Session State 只管理尚未纳入 Runtime 的独立状态（例如领域卡指示物）。
+Daggerheart 规则由当前 ChatGPT Python 内核中的本地 Runtime 执行。Host / Bridge / Actions 均已废弃，不属于游戏流程，也不作为故障回退。活动对话中的最新 Runtime 返回状态是动态资源实时权威；Campaign Runtime State 只作为存档检查点。Session State 管理尚未纳入 Runtime 的独立状态（例如领域卡指示物）。
 
 本文件不宣称当前活动 Campaign 已完成新的端到端性能验收。当前活动状态、角色绑定和资源值，以本次 Preflight 读取的权威 Campaign/Session 状态为准；不得沿用旧文档中 revision 9、revision 13 或旧测试历史作为当前值。
 
@@ -218,7 +214,7 @@ Daggerheart 规则由当前 ChatGPT Python 内核中的本地 Runtime 执行；H
 - Attack 成功才进入伤害流程；失败不掷普通伤害。Armor Slot 等玩家选择必须保留。
 - 本地 Python 模块在当前内核只装载一次；不执行源码 SHA、字节长度、healthcheck 或每轮重新导入。
 - 活动对话中复用当前运行快照，不为每个行动重新读取 GitHub HEAD、campaign.json、人物卡或 Session State。
-- 状态变化时将 Python 执行与 Campaign 保存合并在一次 Host 编排调用中；成功后不重复读取状态或回执。
+- Runtime 返回状态变化后更新当前对话快照；GitHub 存档留到明确检查点，不进入普通行动。
 - 每个逻辑状态变更使用一个 request_id；不额外计算请求哈希。
 
 ## 人物卡显示固定入口（强制）
@@ -290,11 +286,11 @@ The reusable render source is the single layout/component reference. Character-s
 
 遵循通用协议 [GM Runtime Control §15](../../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#15-runtime-等待期间的叙事并行准备跨系统强制)。《匕首之心》调用时具体执行如下：
 
-- 等待本地 Python Runtime 与 GitHub Host 事务提交期间，可以同步准备与本次 Roll / Damage / Apply 结果无关的场景描写、环境反馈、NPC 独立行动素材和后续叙事衔接。
+- 等待本地 Python Runtime 执行期间，可以同步准备与本次 Roll / Damage / Apply 结果无关的场景描写、环境反馈、NPC 独立行动素材和后续叙事衔接。
 - 不得提前确定 Hope / Fear、检定结果、伤害、Armor Slot、HP / Stress 变化、目标状态或 NPC 对结果的最终反应；不得提前写入 Session State 或 CANON。
-- 只有 GitHub 原子提交成功、receipt 与最新 revision 核验完成后，才依据真实结果筛选和整合叙事；与结果不符的预备内容必须丢弃或修订。
+- Runtime 返回后，只依据真实结果筛选和整合叙事；与结果不符的预备内容必须丢弃或修订。
 - NPC 反应仍由其知识、目标、动机、能力、资源和机会决定，不因玩家检定结果或 GM 等待便利而自动配合。
-- 同一 Campaign 的状态变更请求严格串行；叙事准备可并行。GitHub main 写入必须使用以读取时 HEAD 为 parent 的单一 commit，并以 `force=false` fast-forward-only 更新；冲突或提交结果不明时先回读核验，不得覆盖、盲目重试或重掷。详见 LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md。
+- 同一场景内的状态变化按玩家行动顺序处理；叙事准备可并行。存档只在明确检查点执行，不进入普通检定热路径。
 
 此项为默认执行要求，不需要玩家在每次行动前重复提出。
 
@@ -314,8 +310,8 @@ The reusable render source is the single layout/component reference. Character-s
 
 - Preflight 恢复当前 Campaign 状态和 revision；活动对话中持续维护唯一运行快照。
 - 玩家行动需要检定时，在本地 Python 调用 process_request(request)；不需要检定时直接叙事，不调用 Runtime。
-- Runtime 状态发生变化时，由 Host 将更新后的 Campaign State 与本次结果一起保存到 main；将相关 GitHub 操作合并在一次编排调用中。
-- 保存成功后用返回的 state 与 runtime_snapshot 更新当前对话的运行快照；不重复读取相同文件，不调用 Actions，不额外执行 read_status。
+- Runtime 状态发生变化时，先用返回的 state 与 runtime_snapshot 更新当前对话快照；不为单次行动提交 GitHub。
+- 到达明确存档点时，再将最新状态保存到 Campaign 检查点；不调用 Actions、Bridge 或 read_status。
 - 如果本地 Python 执行或保存失败，只暂停依赖该操作的机制结算，进行针对性恢复；不得改用 Actions 或手工编造骰面。
 
 ### 10.3 状态边界
