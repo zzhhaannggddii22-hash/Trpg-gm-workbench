@@ -178,6 +178,7 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
             test_mode=True,
         ))
         self.assertEqual(damage_roll["player_card"]["data"]["result"], 5)
+        self.assertEqual(damage_roll["player_card"]["data"]["current_resources"]["fear"], 0)
         applied = process_request(request(
             "apply_damage", state=continue_state(damage_roll),
             input_data={
@@ -186,6 +187,7 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
             },
         ))
         self.assertEqual(applied["state"]["damage_targets"]["enemy-1"]["hp_marked"], 2)
+        self.assertEqual(applied["player_card"]["data"]["current_resources"]["fear"], 0)
         self.assertEqual(
             applied["host_events"][0]["resource_deltas"],
             {"adversaries.enemy-1.hp": 2},
