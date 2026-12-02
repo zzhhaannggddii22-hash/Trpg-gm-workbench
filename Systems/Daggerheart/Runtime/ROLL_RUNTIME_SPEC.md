@@ -194,7 +194,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 9. 后续待处理事项：叙事后果、Damage Roll、玩家选择、GM Move、Countdown 等。
 10. Roll ID / 状态，供恢复与审计使用。
 
-### 玩家投影与 UI 安全边界
+### 宿主集成入口\n\n完整调用顺序、字段映射、资源所有权与 UI 边界见 [HOST_INTEGRATION.md](./HOST_INTEGRATION.md)。`host_event_payloads()` 仅生成待应用事件，不负责写入或声称保存成功。\n\n### 玩家投影与 UI 安全边界
 
 - `render_payload(roll_id, viewer="player")` 默认只返回玩家投影；GM 完整数据必须显式调用 `viewer="gm"`。
 - 玩家投影字段严格限定为通用 Runtime §14.19 allowlist：`kind`、`headline`、`result`、`dice`、`choices`、`resource_changes`、`current_resources`、`narrative`、`pending_notice`。
@@ -283,9 +283,9 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 ## 9. 当前实现状态
 
-已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction、Experience 预支付、Help 与普通 Advantage / Disadvantage 的正确叠加、资源事务、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 54 项通过；Core 参考执行器独立回归仍为 109 项。
+已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction、Experience 预支付、Help 与普通 Advantage / Disadvantage 的正确叠加、资源事务、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 57 项通过；Core 参考执行器独立回归仍为 109 项。
 
-当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。尚未连接持久化角色卡 / 战役状态与实际聊天 UI；卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。伤害应用目前支持通用 PC / Adversary 状态对象，但尚未与正式角色卡快照同步。Roll snapshot 不保存 Hope / Fear / Stress 余额；恢复时必须由宿主从现有 Resource Ledger / Runtime State 注入当前余额。
+当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。尚未连接持久化角色卡 / 战役状态与实际聊天 UI；卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。通用 Runtime / Resource Ledger 字段映射契约已实现，但生产宿主尚未调用。伤害应用目前支持通用 PC / Adversary 状态对象，但尚未与正式角色卡快照同步。Roll snapshot 不保存 Hope / Fear / Stress 余额；恢复时必须由宿主从现有 Resource Ledger / Runtime State 注入当前余额。
 
 ## 10. 第一阶段交付边界
 
