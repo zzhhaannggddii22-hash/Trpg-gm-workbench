@@ -316,3 +316,16 @@ The reusable render source is the single layout/component reference. Character-s
 ### 10.3 状态边界
 
 当前 Python Runtime 是活动对话中的规则执行器；Campaign Runtime State 是跨对话恢复的持久化状态。Session State 只保存未纳入 Runtime 的其他状态。不得建立第二份 Hope / Fear / HP / Stress / Armor 资源账本。
+
+
+## 11. 当前默认调用策略覆盖（2026-12-03）
+
+普通游戏行动不再默认调用本地 Python Runtime。优先遵循 [快速投掷与资源增量记录协议](./QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)：
+
+- 普通检定：玩家提供「Hope，Fear」骰面时直接裁定；未提供时 GM 直接生成两个 D12。快速路径不调用 Runtime。
+- PC 攻击：同一轮完成攻击检定、命中判定、伤害骰和适用的伤害/资源结算；不把攻击与伤害拆成多轮。需要玩家作出的 Armor Slot 等选择才暂停。
+- 资源变化：只更新活动对话 Quick Resource State 中受影响的字段，并追加增量事件；不为每次变化读取人物卡、重建 Runtime 或写 GitHub。
+- Runtime 仅用于复杂联动、状态冲突/恢复/对账、必须依赖 Runtime 事务状态机的机制，或用户明确要求使用 Runtime。
+- 不使用 Runtime 时，不得声称骰面来自 Python 或 Runtime。叙事质量保持原标准，不因快速路径而缩短。
+
+本节覆盖本文第 2、3、4、5、8、10 节中“普通检定/攻击/资源变化默认必须调用 Runtime”的旧默认；Runtime 例外路径的原有技术规范继续有效。
