@@ -1,0 +1,333 @@
+{
+  "adaptability_rerolls": {},
+  "binding": {
+    "campaign_id": "daggerheart-the-unfinished-journey",
+    "campaign_name": "未竟之旅",
+    "character_bindings": {
+      "cangfa": {
+        "display_name": "藏法",
+        "resource_paths": {
+          "armor_slots_marked": "runtime_state.damage_targets.cangfa.armor_slots_marked",
+          "hope": "runtime_state.characters.cangfa.hope",
+          "hp_marked": "runtime_state.damage_targets.cangfa.hp_marked",
+          "stress": "runtime_state.characters.cangfa.stress"
+        },
+        "sheet_id": "unfinished-journey-cangfa-v1",
+        "sheet_revision": "PC_CANGFA:ce01683ba47b80a48293b3da8a6a9d25a0317816",
+        "source_ref": "zzhhaannggddii22-hash/Trpg-gm-workbench/Campaigns/Daggerheart_The_Unfinished_Journey/PC_CANGFA.md",
+        "static_sheet": {
+          "ancestry_features": [
+            {
+              "description": "角色创建时获得一个额外的压力槽；压力上限为基础6加1，即7。",
+              "english_name": "High Stamina",
+              "name": "精力充沛",
+              "trigger": "角色创建/资源上限"
+            },
+            {
+              "description": "运用某个经历进行的掷骰失败时，可标记1压力点重掷；必须实际标记压力。",
+              "english_name": "Adaptability",
+              "name": "随机应变",
+              "trigger": "经历掷骰失败后"
+            }
+          ],
+          "appearance": {
+            "description": "衣着干净、讲究但不炫耀身份。"
+          },
+          "armor": {
+            "armor_family": "法师长袍",
+            "armor_reduction_per_slot": 1,
+            "armor_score": 2,
+            "armor_slots": 2,
+            "armor_slots_per_hit_limit": 1,
+            "base_thresholds": {
+              "major": 4,
+              "severe": 10
+            },
+            "final_thresholds": {
+              "major": 7,
+              "severe": 13
+            },
+            "level_bonus": 1,
+            "name": "法师布衣（法师长袍）",
+            "threshold_feature": "附魔",
+            "threshold_trait": "本能",
+            "threshold_trait_bonus": 2,
+            "tier": 1
+          },
+          "background": {
+            "summary": "没落贵族家庭；灰帆镇外围家族旧宅为居所，房屋可居住但需维护；有少量积蓄，无稳定收入。喜欢美食、美酒、艺术与戏剧；随性、好奇、务实、独立。"
+          },
+          "class": "术士",
+          "class_features": [
+            {
+              "description": "在近距离范围内感知魔法个体与物品的存在。",
+              "english_name": "Arcane Sense",
+              "name": "奥术感应",
+              "trigger": "被动"
+            },
+            {
+              "description": "进行难度10的施法掷骰；成功时在近距离范围内创造不超过自身大小的次级视觉幻象。",
+              "english_name": "Minor Illusion",
+              "name": "次级幻术",
+              "trigger": "施法掷骰"
+            },
+            {
+              "description": "每长休一次，将一张配置中的领域卡放入宝库，然后选择获得等同卡牌等级的希望，或令一个造成伤害的法术获得等同于卡牌等级两倍的伤害加值。",
+              "english_name": "Channel Raw Power",
+              "name": "引导原力",
+              "trigger": "每长休一次"
+            }
+          ],
+          "community_feature": {
+            "description": "与贵族交际、议价或利用声誉达成目的的掷骰具有优势。",
+            "english_name": "Privilege",
+            "name": "高人一等",
+            "trigger": "相关社交/议价/声誉掷骰"
+          },
+          "community_flavor": [
+            "亲切",
+            "坦率",
+            "狡猾",
+            "有进取心",
+            "炫耀",
+            "沉着"
+          ],
+          "creation_pending": {
+            "departure_reason": "有意留白",
+            "family_decline": "有意留白",
+            "relationships": "按玩家决定暂缓",
+            "sorcerer_background_questions": "尚未回答",
+            "soul_transfer_cause_and_process": "有意留白"
+          },
+          "domain_cards": [
+            {
+              "card_type": "法术",
+              "description": "对远距离范围内一个目标进行施法掷骰，并花费任意数量指示物；成功时每花费一个指示物造成1d10魔法伤害。标记1压力，将此牌指示物补满至施法属性值（本能+2）。每场游戏开始时补满，结束时清除剩余指示物。",
+              "domain": "奥术",
+              "english_name": "Unleash Chaos",
+              "level": 1,
+              "name": "释放混沌",
+              "range": "远距离",
+              "recall_cost": 1,
+              "token_capacity": 2,
+              "token_state_authority": "Session State，不由当前 Bridge Runtime 管理"
+            },
+            {
+              "card_type": "法术",
+              "description": "花费1希望，使一名可触及生物能够像在地面行走一样攀爬墙壁与天花板；持续至场景结束或再次施放。",
+              "domain": "奥术",
+              "english_name": "Wall Walk",
+              "level": 1,
+              "name": "墙面行走",
+              "recall_cost": 1
+            }
+          ],
+          "domains": [
+            "奥术",
+            "午夜"
+          ],
+          "evasion": 10,
+          "experiences": [
+            {
+              "name": "高城社交礼仪",
+              "value": 2
+            },
+            {
+              "name": "实战自保",
+              "value": 2
+            }
+          ],
+          "hope_feature": {
+            "cost": 3,
+            "description": "花费3希望，重掷一次造成魔法伤害的攻击中的任意数量伤害骰。",
+            "english_name": "Volatile Magic",
+            "name": "无常魔法"
+          },
+          "identity": {
+            "age": 26,
+            "ancestry": "人类",
+            "community": "高城之民",
+            "former_identity": "奥兰",
+            "gender": "男",
+            "height_cm": 175,
+            "name": "藏法"
+          },
+          "inventory": [
+            {
+              "kind": "传家宝",
+              "mechanical_effect": "未确认额外魔法效果",
+              "name": "家族戒指"
+            },
+            {
+              "effect": "恢复1d4生命点",
+              "kind": "消耗品",
+              "name": "小型治疗药剂",
+              "quantity": 1
+            },
+            {
+              "kind": "装备",
+              "name": "火把",
+              "quantity": 1
+            },
+            {
+              "kind": "装备",
+              "name": "50英尺绳索",
+              "quantity": 1
+            },
+            {
+              "kind": "装备",
+              "name": "基本补给品"
+            },
+            {
+              "name": "金币",
+              "quantity": "1把"
+            }
+          ],
+          "level": 1,
+          "primary_weapon": {
+            "attack_trait": "本能",
+            "damage_die_sides": 6,
+            "damage_type": "magic",
+            "features": [],
+            "flat_damage": 3,
+            "grip": "双手",
+            "name": "长杖（双手法杖）",
+            "proficiency": 1,
+            "range": "远距离",
+            "tier": 1,
+            "weapon_family": "双手法杖"
+          },
+          "proficiency": 1,
+          "spellcast_trait": "本能",
+          "subclass": "原初起源",
+          "subclass_features": [
+            {
+              "description": "在施放法术或使用造成魔法伤害的武器后，可标记1压力，选择扩大作用范围一个等级、使动作掷骰结果+2、令一个伤害骰数值翻倍，或命中攻击范围内的另一个目标。",
+              "english_name": "Manipulate Magic",
+              "name": "操纵魔法",
+              "tier": "基础",
+              "unlocked": true
+            },
+            {
+              "name": "原初起源进阶特性",
+              "status": "尚未解锁",
+              "unlocked": false
+            },
+            {
+              "name": "原初起源精通特性",
+              "status": "尚未解锁",
+              "unlocked": false
+            }
+          ],
+          "tier": 1,
+          "traits": {
+            "力量": -1,
+            "敏捷": 0,
+            "本能": 2,
+            "灵巧": 1,
+            "知识": 0,
+            "风度": 1
+          }
+        }
+      }
+    },
+    "gm_resource_paths": {
+      "fear": "runtime_state.gm.fear"
+    },
+    "resource_authority": "campaign_runtime_state",
+    "ruleset": "daggerheart",
+    "ruleset_version": "zh-CN-1.3"
+  },
+  "bound": true,
+  "last_character_status": {
+    "campaign_id": "daggerheart-the-unfinished-journey",
+    "revision": 13,
+    "characters": {
+      "cangfa": {
+        "character_id": "cangfa",
+        "display_name": "藏法",
+        "sheet_id": "unfinished-journey-cangfa-v1",
+        "sheet_revision": "PC_CANGFA:ce01683ba47b80a48293b3da8a6a9d25a0317816",
+        "evasion": 10,
+        "hope": 2,
+        "hope_max": 6,
+        "stress": 0,
+        "stress_max": 7,
+        "vulnerable": false,
+        "death_status": "alive",
+        "scars": [],
+        "hp_marked": 0,
+        "hp_max": 6,
+        "armor_slots_marked": 0,
+        "armor_slots_total": 2,
+        "armor_slots_remaining": 2
+      }
+    },
+    "gm_fear": 0,
+    "gm_fear_max": 12,
+    "resource_authority": "campaign_runtime_state"
+  },
+  "last_host_events": [],
+  "last_operation": "campaign_reset_migration",
+  "last_player_card": null,
+  "last_request_id": null,
+  "processed_requests": {},
+  "revision": 13,
+  "runtime_state": {
+    "characters": {
+      "cangfa": {
+        "character_id": "cangfa",
+        "death_status": "alive",
+        "hope": 2,
+        "hope_max": 6,
+        "scars": [],
+        "stress": 0,
+        "stress_max": 7,
+        "vulnerable": false
+      }
+    },
+    "damage_targets": {
+      "cangfa": {
+        "armor_reduction_per_slot": 1,
+        "armor_slots": 2,
+        "armor_slots_marked": 0,
+        "armor_slots_per_hit_limit": 1,
+        "hp_marked": 0,
+        "hp_max": 6,
+        "immunities": [],
+        "kind": "pc",
+        "major_threshold": 7,
+        "resistances": [],
+        "severe_threshold": 13,
+        "target_id": "cangfa"
+      }
+    },
+    "gm": {
+      "fear": 0
+    },
+    "runtime_snapshot": {
+      "adversary_attack_cost_refs": {},
+      "adversary_attack_drafts": {},
+      "adversary_attack_results": {},
+      "committed_event_refs": {},
+      "cost_event_refs": {},
+      "countdown_events_by_roll": {},
+      "countdowns": {},
+      "damage_application_refs": {},
+      "damage_drafts": {},
+      "damage_results": {},
+      "drafts": {},
+      "rest_state": {
+        "consecutive_short_rests": 0,
+        "counter_resolution_pending": false,
+        "last_rest_interrupted": null,
+        "last_rest_type": null
+      },
+      "results": {},
+      "schema": "daggerheart-roll-runtime",
+      "schema_version": 1
+    }
+  },
+  "schema": "daggerheart-private-campaign-state",
+  "schema_version": 1
+}
