@@ -89,7 +89,7 @@
 
 - **Prep Rule Validation 是备团阶段的必需规则验收**：在该模组第一次 Session Preflight 之前关闭，核验实际运行依赖的系统规则、模组特例、初始资源、装备和关键机制。它不是 Preflight，也不能推迟到 Preflight 才执行。
 - **Prep QA 是备团阶段的可选质量审核**：在 GM Prep 形成后、该模组第一次 Session 的 Preflight 之前执行。它检查备团成果本身，帮助提前发现逻辑漏洞和结构缺陷；不是每个模组都必须执行。
-- **Preflight 是每次新对话/新 Session 的必做启动流程**：新对话承担本次游戏的运行上下文恢复，必须重新加载本场需要的规则、模组资料、人物卡、战役交接、最新 Runtime State 和相关记录，并核对本次启动条件。
+- **Preflight 是每次新对话/新 Session 的必做启动流程**：恢复本场需要的规则、模组资料、角色绑定、战役交接和最新动态状态；静态资料沿用已确认版本，不重复完整审计，读取深度按《02_WORKFLOW_AND_PREFLIGHT.md》的单人桌快路径或真实触发的完整路径决定。
 - **严格时序**：Prep Rule Validation 必须先于第一次 Preflight 关闭；Prep QA 如执行，也必须先于第一次 Preflight，且可以跳过。Preflight 不依赖 Prep QA 的完成或通过。
 - **关闭规则**：该模组第一次 Preflight 一旦执行，Prep QA 阶段即结束。此后不得再对该模组补做、重开或追补 Prep QA；运行中发现的问题进入运行纠错、Runtime State/Session Log 或模组复盘，不倒流成事后 QA。
 

@@ -61,20 +61,15 @@ Preflight 的原则是恢复当前桌面所需的权威事实，不是逐项重�
 - 同一活动对话已完成 Preflight 时，继续用当前有效快照。绿色、黄色、红色和 T0 仍由 Runtime 触发；不按消息数触发重读，不为性能设硬限额。
 
 
-### Context Assembly 与 Preflight 的关系（P1）
+### Context Assembly 与 Preflight 的关系
 
-Context Assembly 是本次 Preflight 和后续重要行动的资料装配层，不是第二套 Preflight，也不改变本节完整路径/健康续接快路径的读取范围原则。
+Context Assembly 只用于帮助 GM 组织当前行动真正需要的资料，不是第二套 Preflight，也不是每场单人游戏都必须创建的结构化追踪系统。
 
-1. **Preflight Context。** 每次新对话或新 Session，在本次 Preflight 内建立一个启动 Context ID；Manifest 引用本次已核验的 system binding、Runtime checkpoint、活动分支、场景锚点和实际读取范围。完整路径与健康续接快路径沿用本节现有规则，不重复读取已经在同次 Preflight 中完整核验的静态资料。
-2. **Action Context。** 按 Runtime §14.20.11 判定本次行动是否需要结构化追溯。需要时遵循 §14.20.2 的 Context ID、父子关系、重试和修订规则。所有行动仍按实际依赖顺序和允许范围裁定。
-3. **依赖驱动读取。** 从行动目标识别 REQUIRED、CONDITIONAL、SUPPORTING 依赖。索引/摘要/关键词/向量检索只定位候选；必要事实、规则、状态和权限仍回到各自权威来源。需要结构化追溯时分别记录检索、实际读取范围与核验结果。
-4. **就绪判定。** READY 表示当前行动必要依赖已核验；READY_WITH_LIMITS 表示缺口已隔离且允许行动有独立依据；BLOCKED 只阻断依赖缺口的子行动。不得因无关争议冻结全部互动。
-   - **场景与认知分开判定。** 若当前场景/在场 NPC/最近互动已由有效 Runtime 与实际呈现事件确认，单项 NPC Knowledge 缺失只限制依赖该知识的事实断言或子行动；普通对话、澄清和其他有独立依据的互动继续按 READY_WITH_LIMITS 运行。不得把 NPC 资料未加载等同于场景未建立或整场 BLOCKED。具体执行见 [Runtime §14.20.13](./07_RUNTIME_CONTROL_PROTOCOL.md#142013-场景连续性与认知依赖分离p0p1)。
-5. **活动对话复用。** 已核验静态来源按精确版本/Blob 和读取范围复用；动态 Runtime 状态按现有触发条件核对。不得按消息数执行全量 Diff。只在系统绑定、相关 checkpoint/事件、来源版本/内容、Claim/证据根、NPC 知识/披露、呈现/接收者权限、争议/T0 范围或当前行动依赖发生相关变化时，对受影响依赖做局部 Diff。
-6. **Trace。** 按 [Runtime §14.20.8](./07_RUNTIME_CONTROL_PROTOCOL.md#14208-context-trace-与持久化) 的条件确定记录位置和是否持久化，不复制完整 Manifest/Trace 到 Runtime State，也不将 GM Trace 写入 Player Notes。
-7. **可观察性边界。** 只记录工作台可观察的资料定位、读取返回、核验、决定和输出；不得声称读取 ChatGPT 平台完整隐藏 Prompt。
-
-详细契约以 [Runtime §14.20](./07_RUNTIME_CONTROL_PROTOCOL.md#1420-context-assembly-and-trace) 为准。
+- 普通单人跑团：直接维护当前对话的运行上下文，不创建 Context ID、Manifest、Trace 或独立哈希记录。
+- 复杂调查、跨场景因果追踪或明确要求审计时，才按需使用 Runtime §14.20 的结构化追踪能力。
+- 依赖驱动读取仍然有效：先识别当前行动真正需要的规则、事实、状态和权限，再只读取缺失部分。
+- 已经核验并仍在当前上下文中的静态资料直接复用；只有版本变化、状态变化、冲突或资料不再可用时才补读。
+- READY / READY_WITH_LIMITS / BLOCKED 只用于表达当前行动的真实依赖状态；无关资料缺口不得冻结整场互动。
 
 ### Runtime Entry Gate｜启动与输出实际准入（Runtime §1.1）
 

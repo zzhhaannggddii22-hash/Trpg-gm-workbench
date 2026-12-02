@@ -22,19 +22,19 @@
 - 不重新读取整本规则书；常用行动使用快速规则索引，只有真实例外或高影响裁定才定向回查。
 - 同一活动对话持续维护已恢复的静态资料和当前动态状态；不按消息数重复读取协议、人物卡、遭遇资料或 NPC 档案。
 - 每次状态变更仍保存到 Campaign 权威状态；将 Python 执行与 GitHub 保存编排在一次操作链中，不把依赖步骤拆成多轮对话工具调用。
-- 保存成功后直接使用本次 Runtime 返回的玩家安全投影；不额外 read_status、不重复读取 campaign.json、不查询 workflow/jobs/logs。
+- 保存成功后直接使用本次 Runtime 返回的玩家安全投影；不额外调用 read_status、不重复读取 campaign.json、不查询 workflow/jobs/logs。
 - 仅在绑定变化、revision/提交冲突、状态异常或来源缺失时，针对具体故障升级检查。
 
 ### 既有 Campaign 的 Runtime 人物卡复审（按需执行）
 
 仅在上述升级条件成立时，才执行完整复审。不能只执行 read_status 并照抄资源栏；必须同时检查静态角色卡与绑定快照：
 
-1. 执行 read_status，读取活动 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与当前值。
+1. 读取当前 Campaign 的 campaign.json，取得 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与当前值。
 2. 按绑定 manifest 中的 source_ref 读取唯一正式角色卡；核对文件路径、角色姓名、character_id、sheet_id、sheet_revision。角色名或来源不匹配时，不得因为属性和数值相似就认定是同一角色。
 3. 将正式角色卡与 binding.character_bindings[id].static_sheet 逐项比对，识别遗漏字段、过期快照、错误映射和派生值不一致。
 4. 执行完整性复审清单，尤其检查种族的两项特性、社群特性、职业物品、领域卡完整效果、武器/护甲、背景问题与关系字段。
 5. 比对静态上限与 Runtime 状态：HP max、Stress max、Armor Slots、阈值、Hope 上限、Evasion、Proficiency 等。注意种族或其他角色特性可能增加资源槽；例如人类「精力充沛」会使基础压力槽额外 +1。当前 Stress 数值不能代替 Stress 上限核验。
-6. 核对每种动态资源的权威路径与所有权：Hope / Stress、HP / Armor Slots、GM Fear，以及未纳入 Bridge 的领域卡指示物或其他计数器。不得将静态快照中的初始值误当实时值。
+6. 核对每种动态资源的权威路径与所有权：Hope / Stress、HP / Armor Slots、GM Fear，以及未纳入 Runtime 的领域卡指示物或其他计数器。不得将静态快照中的初始值误当实时值。
 7. 将发现的问题分为：规则/数值错误、正式卡遗漏、Runtime 快照过期、身份/来源不匹配、未确认或有意留白。影响角色身份、资源上限或机制结算的问题未解决前，阻断依赖该字段的正式行动；不静默改写 Runtime。
 
 若正式角色卡已更新而 Runtime 绑定快照仍旧，必须明确报告版本差异并走经过验证的迁移/重新绑定流程。不得直接手改 campaign.json，不得在活动战役中用新人物卡覆盖旧绑定，也不得以重新绑定来绕过归档与启动门槛。
@@ -67,43 +67,42 @@
 **E. 数值与 Runtime 所有权**
 - 复算 HP 上限、Hope 上限、Stress 上限（含种族加成）、Evasion、Armor Score/Slots、伤害阈值、Proficiency 与武器伤害公式。
 - 静态角色卡记录构建数据和资源上限；当前 Hope、Stress、HP 标记、护甲槽标记、GM Fear 等动态值只由其指定 Runtime 路径管理。
-- 领域卡指示物等若未纳入 Bridge，必须标注其独立权威来源，不能假称已自动同步。
+- 领域卡指示物等若未纳入 Runtime，必须标注其独立权威来源，不能假称已自动同步。
 - 初始资源值、当前资源值、资源上限三者分别核对，不可互相替代。
 
 每项结果必须标为「通过」「错误需修正」「来源缺失」「有意留白/暂缓」「不适用」。身份、资源上限、机制效果和权威来源未通过时，不得完成绑定或继续依赖该数据的机制结算。
 
 ### 新 Campaign 的固定启动顺序
 
-新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式绑定。必须先完成 Preflight 的角色卡核验，再执行独立的 `bind_campaign` 事务：
+新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式创建。先完成正式角色卡核验，再由 Host 建立 Campaign 的权威初始状态文件：
 
-1. 调用 `read_status`。若已有活动 Campaign，先确认玩家明确结束当前战役，再执行 `close_campaign` 归档；不得直接覆盖。
-2. 确认正式角色卡 canonical source、`sheet_id`、`sheet_revision`，按下方「人物卡完整性复审清单」逐项核验；不得只检查资源总值。
-3. 生成静态 `static_sheet` 与初始 Runtime `state`。静态卡片不包含当前 Hope / Stress / HP / Armor Slots / Fear；这些实时资源只进入 Runtime State。
-4. 生成 `binding` manifest：`campaign_id`、`campaign_name`、`ruleset=daggerheart`、`ruleset_version=zh-CN-1.3`，以及每名 PC 唯一的角色卡来源和静态快照。
-5. 向玩家展示角色卡和初始资源摘要，核对确认后，使用 `operation=bind_campaign`、新的 `request_id`、当前 `expected_revision`，一次提交 `binding` 与完整初始 `state`。
-6. 等待 Actions 完成，确认 `campaign_bound=true`、campaign_id、revision 和每名 PC 的 `character_status`。
-7. 再执行一次只读 `read_status`，独立核对角色身份、Hope / Stress / HP / Armor Slots、GM Fear 和 revision。
-8. 只有写入结果与独立回读一致，才能进入第一幕。任一步失败都停止开团，不用聊天记录或旧卡片数值补洞。
+1. 确认当前没有仍在运行的 Campaign；若有，必须先取得玩家明确结束/归档当前战役的授权，不得覆盖活动状态。
+2. 确认正式角色卡 canonical source、sheet_id、sheet_revision，并按本文件的人物卡完整性复审清单核验。
+3. 由 Host 生成 Campaign binding、静态角色快照和初始 Runtime State；静态卡片不包含实时 Hope / Stress / HP / Armor Slots / Fear 余额。
+4. 将 Campaign 入口、campaign.json 与初始 Session State 保存到 main，并进行一次针对性读回，确认 campaign_id、角色身份、规则版本和初始资源。
+5. 完成开场 Preflight 和玩家授权后，才进入第一幕。
 
-`bind_campaign` 只建立正式 Campaign 与初始资源，不掷骰、不推进时间、不触发 GM Move。Bridge 已绑定时再次调用会拒绝；普通游戏操作在未绑定时也会拒绝。继续既有 Campaign 不重新绑定，只需 `read_status` 恢复状态。
+当前 chat_runtime_cli.py 不提供 bind_campaign、read_status、migrate_character_binding 或 close_campaign 操作；不得在游戏中调用这些不存在的 Runtime 操作。Campaign 创建、角色绑定迁移和归档属于 Host 对权威 Campaign 文件的管理，不属于一次检定。
 
-既有活动 Campaign 的人物卡静态快照更新使用独立的 `migrate_character_binding` 事务：请求必须携带当前 `expected_revision`，并精确匹配当前 `sheet_id`、`sheet_revision`、`source_ref` 作为迁移前置条件；同时提交完整的新 `static_sheet`、目标 `sheet_revision` / `source_ref` 和经人物卡复核确认的资源上限。事务只更新指定角色的静态绑定快照及明确列出的派生上限（例如 Stress max），自动递增 revision；必须保留 Hope、Stress 当前值、HP 标记、Armor Slots 标记、GM Fear、Runtime Snapshot、未完成草稿和其他角色状态。该操作不关闭/重开 Campaign、不重置资源、不掷骰、不推进剧情。迁移失败时原状态保持不变。结束 Campaign 时使用 `close_campaign`，必须提供 `confirm_close=true`、完全匹配的 `campaign_id` 和最新 `expected_revision`；Bridge 先保存不可覆盖的完整归档，再清空活动槽并递增 revision。归档成功后才允许绑定下一场 Campaign。
-
-如果绑定缺失、revision 冲突、角色或目标身份不清、状态损坏，阻断依赖该状态的机制行动，先恢复或核对。不得用默认角色、旧聊天数值或推测补齐。
+既有 Campaign 的人物卡静态快照更新必须由用户明确授权，并按角色卡版本变化执行定向迁移；不得借普通行动静默重绑、重置资源或覆盖活动状态。
 
 ## 2. 每次请求的固定协议
 
-每次状态变更请求必须包含：
-- `schema = daggerheart-chat-runtime-request`
-- `schema_version = 1`
-- 新的唯一 `request_id`
-- `expected_revision`：本轮已确认的最新 revision
-- `operation` 与操作参数 `input`
+每次调用本地 chat_runtime_cli.process_request(request) 时，必须提供：
 
-只有独立的 `bind_campaign` 请求携带完整 `state` 与 `binding`。普通游戏操作不得隐式绑定；绑定后，**请求不得再携带 state 或 binding**，由 Bridge 自动恢复保存状态和 Runtime snapshot。
+- schema = daggerheart-chat-runtime-request
+- schema_version = 1
+- 唯一 request_id
+- operation 与 input
+- 当前完整 Runtime state：从最新 campaign.json 中注入 characters、gm、damage_targets 与 runtime_snapshot
 
-提交后（实时游戏热路径）：
-1. 本地 Python Runtime 返回结果后，Host 将更新后的 campaign.json 与本次 last_response.json 一起提交到 main。
+Host 可附带 expected_revision 作为保存前置条件；它由 Host 在写回 Campaign 时核对，不替代 Runtime 所需的 state。当前 CLI 每次调用都会根据传入 state 重建本次工作 Runtime，并返回更新后的状态与 player-safe 投影；模块代码只需在当前 Python 内核导入一次。
+
+普通游戏操作必须传入当前 state，不能依赖不存在的 Bridge 自动恢复状态。不要把 binding manifest 当作 Runtime 输入，也不要在 Runtime 请求中调用 CLI 未实现的 bind_campaign、read_status、migrate_character_binding 或 close_campaign。
+
+### 提交后（实时游戏热路径）
+
+1. 本地 Python 返回更新后的状态与结果后，Host 将 campaign.json 与本次 last_response.json 一起提交到 main。
 2. GitHub Tree、Commit、main ref 更新在一次 Host 编排调用中按依赖顺序完成，不拆成多轮模型工具调用。
 3. ref 更新成功即视为本次保存成功；直接使用本次 Python 返回的 player_card 与 character_status，不额外读取 campaign.json、read_status 或 receipt。
 4. 只有 Runtime 失败、ref 更新失败、revision 冲突或结果不明时，才针对该事务读取最新状态并恢复。
@@ -111,7 +110,7 @@
 6. 失败时停止依赖该事务的机制推进；不得猜测提交成功、盲目重试或重新掷骰。
 7. 同一逻辑行动重试沿用原 request_id；revision 冲突时只读取一次最新状态并判断原行动是否已经提交。
 
-生产调用不得设置 `test_mode`，不得向 Runtime 注入骰面。测试模式仅用于自动化 / 合成战斗验收。
+生产调用不得设置 test_mode，不得向 Runtime 注入骰面。测试模式仅用于用户明确要求的自动化/合成验收。
 
 ## 3. 自然语言与快捷入口路由
 
@@ -119,7 +118,7 @@
 
 | 玩家行动 | Runtime 流程 |
 |---|---|
-| 普通有风险行动（无预付 Hope 成本，玩家已明确决定行动且赌注已说明） | `quick_roll(flow=action)`；单次桥接调用完成掷骰与自动结果结算 |
+| 普通有风险行动（无预付 Hope 成本，玩家已明确决定行动且赌注已说明） | `quick_roll(flow=action)`；单次本地 Python Runtime 调用完成掷骰与自动结果结算 |
 | 需要支付 Experience / Help Hope 成本，或玩家需要先检查准备卡 | `prepare_roll(flow=action)` → 展示成本 → 玩家确认 → `confirm_roll` |
 | 玩家攻击（无预付 Hope 成本且已明确承诺行动） | `quick_roll(flow=attack, target_id=...)` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
 | 玩家攻击（使用 Experience / Help 或需先确认资源成本） | `prepare_roll(flow=attack, target_id=...)` → 确认 → `confirm_roll` → 成功才 `prepare_damage` → `roll_damage` → 处理目标防护选择 → `apply_damage` |
@@ -135,8 +134,8 @@
 ### 休整、死亡与资源状态
 
 - **Stress：** 用 `mark_stress` / `clear_stress` 结算。Vulnerable 随 Stress 是否填满自动同步；额外 Stress 溢出至 HP，并可能触发 Death Move。普通卡牌效果需要改变 Hope / Stress 时，使用有明确原因的资源调整，不手改人物卡展示值。
-- **Death Move：** PC 标记最后一个 HP 时进入 `awaiting_death_move`，立即让玩家选择并调用 `resolve_death_move`。等级由 Bridge 从绑定人物卡读取。Avoid Death 的 Scar 会永久减少 Hope 上限；Risk It All 按 Duality Dice 结算；Blaze of Glory 需要 GM 同意，先进入待完成状态，角色完成最后行动后再调用 `complete_blaze_of_glory`。未解决 Death Move 前，不允许用休整或治疗绕过。
-- **休整：** 一次调用 `resolve_rest` 提交休整类型、中断状态和每名 PC 的两项 Downtime Moves；Tier 与 PC 数量由 Bridge 从绑定数据补入。正常休整的 Fear、休整计数与刷新信号由 Runtime 结算；Long-term Countdown 仍由 GM 选择是否推进。
+- **Death Move：** PC 标记最后一个 HP 时进入 `awaiting_death_move`，立即让玩家选择并调用 `resolve_death_move`。等级由 Host 从已绑定人物卡注入。Avoid Death 的 Scar 会永久减少 Hope 上限；Risk It All 按 Duality Dice 结算；Blaze of Glory 需要 GM 同意，先进入待完成状态，角色完成最后行动后再调用 `complete_blaze_of_glory`。未解决 Death Move 前，不允许用休整或治疗绕过。
+- **休整：** 一次调用 `resolve_rest` 提交休整类型、中断状态和每名 PC 的两项 Downtime Moves；Tier 与 PC 数量由 Host 从绑定数据补入。正常休整的 Fear、休整计数与刷新信号由 Runtime 结算；Long-term Countdown 仍由 GM 选择是否推进。
 - **中断休整：** 中断 Short Rest 不给 PC 休整收益；中断 Long Rest 只给 Short Rest 收益，因此必须选择 Short Rest Moves。中断时 GM Fear / Long-term Countdown 后果按 DH-I-019 显式裁定，不自动假设为 0。中断 Long Rest 后还必须通过 `resolve_interrupted_long_rest_counter` 选择 `count_as_short`、`reset_as_long` 或 `preserve`，完成裁定前不得开始下一次休整。
 - **领域卡：** Runtime 返回免费 Loadout / Vault 调整与用途刷新信号；当前卡牌装载与单卡使用次数仍由 Session State 维护，不要把“刷新信号”误认为 Runtime 已修改卡牌库存。
 
@@ -151,7 +150,7 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - Adversary Stress、Conditions、Feature Action / Reaction / Passive 的卡面特定触发与效果；
 - Evolution、Phase Change、Minion / Horde 等依赖具体敌人数据的生命周期或特殊伤害处理。
 
-这不是把规则交给即兴叙事：GM 必须逐条遵守对应卡面与规则；但不要为这些差异巨大的机制建立一个臆测性的通用状态引擎。若 Feature 改变了 Runtime 管理的 Hope / Stress / HP / Armor / Fear，仍须通过对应 Runtime / Bridge 操作提交，不能只改 Session State 的展示值。已注册目标的伤害应用会返回 `death_move_required` 或 `adversary_defeated` 信号，GM 据此继续处理对应规则流程。
+这不是把规则交给即兴叙事：GM 必须逐条遵守对应卡面与规则；但不要为这些差异巨大的机制建立一个臆测性的通用状态引擎。若 Feature 改变了 Runtime 管理的 Hope / Stress / HP / Armor / Fear，仍须通过对应本地 Runtime 操作提交，不能只改 Session State 的展示值。已注册目标的伤害应用会返回 `death_move_required` 或 `adversary_defeated` 信号，GM 据此继续处理对应规则流程。
 
 ## 4. 关键事务边界
 
@@ -159,9 +158,9 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - **Roll 不等于 Damage**：攻击失败不掷普通伤害；成功后沿用同一攻击结果，不重复攻击检定。
 - **Damage 不等于 Apply**：伤害骰完成后，先按规则处理 Resistance / Immunity、Threshold、Armor Slot 选择，再应用。
 - **Adversary 使用 d20**：不得套用 PC Duality Dice。Fear 仅在明确选择支付敌人 Experience 时扣除。
-- **资源边界**：Hope / Fear 变化来自 Runtime 结果；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。Hope / Stress / HP / Armor Slots / Fear 均只从私有 Bridge Runtime State 读取和写入，不向第二份角色卡账本重复应用差分。
-- **目标状态**：当前 Bridge 将 PC / Adversary HP 标记与 PC Armor Slot 标记保存在 damage_targets 中；这些字段与角色卡 / 通用 Resource Ledger 的外部自动同步尚未实现。绑定战役时必须把此事实纳入状态所有权约定，不能同时从另一份表格读写相同字段。
-- **Host events**：Bridge 私有保存返回的 host_events 供审计 / 后续 Ledger 适配。保存 event envelope 不等于通用 Resource Ledger 已应用；未接通外部 Ledger 前，以 Bridge campaign state 为本桥接字段的权威状态。
+- **资源边界**：Hope / Fear 变化来自 Runtime 结果；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。Hope / Stress / HP / Armor Slots / Fear 均只从 Campaign Runtime State 读取和写入，不向第二份角色卡账本重复应用差分。
+- **目标状态**：当前 Runtime 的 damage_targets 保存 PC / Adversary HP 标记与 PC Armor Slot 标记；这些字段与角色卡 / 通用 Resource Ledger 的外部自动同步尚未实现。绑定战役时必须把此事实纳入状态所有权约定，不能同时从另一份表格读写相同字段。
+- **Host events**：Host 随 Campaign Runtime State 一起保存返回的 host_events 供审计 / 后续 Ledger 适配。保存 event envelope 不等于通用 Resource Ledger 已应用；未接通外部 Ledger 前，以 Campaign Runtime State 为这些字段的唯一权威状态。
 
 ## 5. 玩家投影
 
@@ -177,7 +176,7 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 
 ### 5.1 ChatGPT 对话中的固定骰子卡渲染（强制）
 
-GitHub Bridge 返回的是 UI-ready 数据契约，不是可以直接显示的原生组件。ChatGPT 对话必须把 `player_card` 转换为当前支持的 DIL 原生组件；不得把整张卡退化成普通段落，也不得声称已调用一个不存在的自定义组件。
+本地 Python Runtime 返回的是 UI-ready 数据契约，不是可以直接显示的原生组件。ChatGPT 对话必须把 `player_card` 转换为当前支持的 DIL 原生组件；不得把整张卡退化成普通段落，也不得声称已调用一个不存在的自定义组件。
 
 - `component = DaggerheartRollCard`：使用结果卡布局，至少展示行动标题、Hope / Fear 独立骰面、Trait 与各项修正、总值公式、难度（仅在玩家可见时）、结果标签、资源变化和 pending_notice。
 - `component = DaggerheartDamageCard`：使用伤害卡布局，展示伤害骰面 / 分组、固定加值、伤害类型、总伤害、阈值结果及下一步待决事项。
@@ -201,7 +200,7 @@ GitHub Bridge 返回的是 UI-ready 数据契约，不是可以直接显示的�
 - 中断发生在提交前：只检查本次操作是否产生了提交；无状态变化时沿用同一 request_id 恢复。
 - 中断发生在提交后：使用已返回的操作结果；只有结果不明时才定向读取状态，不重掷。
 - 已有结果等待玩家选择：继续该选择，不创建新 Roll。
-- 角色卡静态数据来自已绑定的 `static_sheet` 快照；实时资源必须来自 Bridge Runtime State。装备、卡牌、Countdown 或其他尚未纳入 Bridge 的系统状态继续使用其既有权威来源，不得将其伪装成已自动同步。
+- 角色卡静态数据来自已绑定的 `static_sheet` 快照；实时资源必须来自 Campaign Runtime State。装备、卡牌、Countdown 或其他尚未纳入 Runtime 的系统状态继续使用其既有权威来源，不得将其伪装成已自动同步。
 
 ## 7. 当前执行边界
 
@@ -234,7 +233,7 @@ Daggerheart 规则由当前 ChatGPT Python 内核中的本地 Runtime 执行；H
 ### 固定读取流程
 1. 根据当前战役 manifest / roster，确定目标角色的 canonical sheet source、角色类型（PC 或 PC 级别 L3 NPC）、character_id、sheet_id 与 sheet_revision。
 2. 读取该角色最新正式人物卡，核对身份、构建、资源上限、能力、领域卡、装备和物品。
-3. 读取当前活动战役 Runtime 的 read_status，取得该角色 Runtime 管理的当前 HP / Hope / Stress / Armor 状态及对应上限。不要读取或展示 GM Fear 作为玩家角色资源。
+3. 读取当前活动战役的 campaign.json，取得该角色 Runtime 管理的当前 HP / Hope / Stress / Armor 状态及对应上限。不要读取或展示 GM Fear 作为玩家角色资源。
 4. 读取 Runtime 未管理的卡牌指示物等独立 Session State，取得当前 Session 标识和计数器状态。
 5. 新 Chat 继续同一 Session 时沿用 Session State；只有明确开始一场新游戏时，才按卡牌规则初始化该场 Session 的指示物。Session State 不可读取时明确显示不可用，不得将初始值冒充当前值。
 6. 显示请求本身不触发 bind、migrate、roll、资源写入或剧情推进。
