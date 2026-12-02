@@ -10,7 +10,7 @@ This document binds the Daggerheart-specific roll resolver to the repository's e
 
 `chat_runtime_cli.py` is the transport-neutral JSON entrypoint for a chat host. It is deliberately not a standalone game UI and does not claim to connect to ChatGPT by itself.
 
-Supported operations in v1:
+Supported operations in v1 (the private Bridge additionally provides a read-only `read_status` operation):
 - `healthcheck` — report the CLI contract and supported operations;
 - `prepare_roll` / `confirm_roll` / `cancel_roll` — player Action, Attack, Spellcast and Reaction roll lifecycle;
 - `prepare_damage` / `roll_damage` / `apply_damage` — player damage lifecycle, including thresholds, Armor Slots and host-ledger mapping;
@@ -30,6 +30,8 @@ The response separates:
 - `host_events`, `state` and `runtime_snapshot`: private host-side data that must not be copied into player-visible output.
 
 Injected dice are rejected unless the request explicitly enables `test_mode`; production hosts should omit that flag. A host must persist the returned state/snapshot and re-load them for the next operation. The CLI does not provide persistence, authentication, transport, or a ChatGPT tool registration layer.
+
+The private GitHub Actions Bridge now returns a `character_status` projection built from the same persisted Runtime state after every successful mutation. It also exposes read-only `read_status` for session recovery; this operation does not change revision or roll dice.
 
 The private GitHub Actions Bridge is now an end-to-end chat execution path: it restores a private campaign state, checks the expected revision, invokes this CLI, commits the new state after success, and returns a player-safe card. It is a low-frequency single-user bridge, not a native MCP tool; each operation incurs a Git commit and Actions run. The player-facing interface remains the ChatGPT conversation.
 
