@@ -1020,11 +1020,18 @@ class DaggerheartRollRuntime:
             raise ValueError("Feature-defined Countdown requires its explicit advance trigger")
         if countdown_type != "feature" and advance_trigger is not None:
             raise ValueError("Only Feature-defined Countdowns accept a custom advance trigger")
+        default_triggers = {
+            "standard": "Every PC Action Roll",
+            "progress": "Dynamic progress based on PC Action Roll outcome",
+            "consequence": "Dynamic consequence based on PC Action Roll outcome",
+            "long_term": "GM-selected advancement after a completed Long Rest",
+        }
+        effective_trigger = advance_trigger.strip() if isinstance(advance_trigger, str) else default_triggers.get(countdown_type)
         if countdown_id in self.countdowns:
             existing = self.countdowns[countdown_id]
             expected = (
                 name.strip(), countdown_type, start, start_die_sides,
-                effect.strip(), advance_trigger.strip() if isinstance(advance_trigger, str) else None,
+                effect.strip(), effective_trigger,
             )
             actual = (
                 existing["name"], existing["countdown_type"],
@@ -1049,13 +1056,7 @@ class DaggerheartRollRuntime:
             start = rolled_start
         if not isinstance(start, int) or isinstance(start, bool) or not 1 <= start <= 1000:
             raise ValueError("Countdown start must be between 1 and 1000")
-        if advance_trigger is None:
-            advance_trigger = {
-                "standard": "Every PC Action Roll",
-                "progress": "Dynamic progress based on PC Action Roll outcome",
-                "consequence": "Dynamic consequence based on PC Action Roll outcome",
-                "long_term": "GM-selected advancement after a completed Long Rest",
-            }.get(countdown_type)
+        advance_trigger = effective_trigger
         event_id = f"countdown-create:{countdown_id}:{uuid.uuid4()}"
         countdown = {
             "countdown_id": countdown_id,
