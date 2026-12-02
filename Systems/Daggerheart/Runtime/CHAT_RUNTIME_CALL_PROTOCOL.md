@@ -11,7 +11,7 @@
 
 新 Campaign 不得通过第一条 Action / Attack / Spellcast 请求隐式绑定。必须先完成 Preflight 的角色卡核验，再执行独立的 `bind_campaign` 事务：
 
-1. 调用 `read_status`，确认 Bridge 当前为未绑定状态；若已有活动 Campaign，禁止覆盖，先按正式结束/替换流程处理。
+1. 调用 `read_status`。若已有活动 Campaign，先确认玩家明确结束当前战役，再执行 `close_campaign` 归档；不得直接覆盖。
 2. 确认正式角色卡 canonical source、`sheet_id`、`sheet_revision`，完整核验角色机械数据。
 3. 生成静态 `static_sheet` 与初始 Runtime `state`。静态卡片不包含当前 Hope / Stress / HP / Armor Slots / Fear；这些实时资源只进入 Runtime State。
 4. 生成 `binding` manifest：`campaign_id`、`campaign_name`、`ruleset=daggerheart`、`ruleset_version=zh-CN-1.3`，以及每名 PC 唯一的角色卡来源和静态快照。
@@ -20,7 +20,7 @@
 7. 再执行一次只读 `read_status`，独立核对角色身份、Hope / Stress / HP / Armor Slots、GM Fear 和 revision。
 8. 只有写入结果与独立回读一致，才能进入第一幕。任一步失败都停止开团，不用聊天记录或旧卡片数值补洞。
 
-`bind_campaign` 只建立正式 Campaign 与初始资源，不掷骰、不推进时间、不触发 GM Move。Bridge 已绑定时再次调用会拒绝；普通游戏操作在未绑定时也会拒绝。继续既有 Campaign 不重新绑定，只需 `read_status` 恢复状态。
+`bind_campaign` 只建立正式 Campaign 与初始资源，不掷骰、不推进时间、不触发 GM Move。Bridge 已绑定时再次调用会拒绝；普通游戏操作在未绑定时也会拒绝。继续既有 Campaign 不重新绑定，只需 `read_status` 恢复状态。结束 Campaign 时使用 `close_campaign`，必须提供 `confirm_close=true`、完全匹配的 `campaign_id` 和最新 `expected_revision`；Bridge 先保存不可覆盖的完整归档，再清空活动槽并递增 revision。归档成功后才允许绑定下一场 Campaign。
 
 如果绑定缺失、revision 冲突、角色或目标身份不清、状态损坏，阻断依赖该状态的机制行动，先恢复或核对。不得用默认角色、旧聊天数值或推测补齐。
 
@@ -41,7 +41,7 @@
 3. 成功时确认 revision 恰好递增 1，且最后处理的 request_id 与本次一致；同时读取返回的 `character_status`，用它刷新聊天中的人物资源栏。
 4. 只向玩家呈现 `player_card` 的允许字段与 `character_status` 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
 5. 失败时停止推进，不自行猜测是否提交成功；先查 state 和 workflow 日志。
-6. 同一请求重试必须复用原 request_id；不得生成新 ID 重掷。Bridge 保留最近 100 个成功请求的幂等记录。
+6. 同一请求重试必须复用原 request_id；不得生成新 ID 重掷。Bridge 保留最近 100 个成功请求的幂等记录。`close_campaign` 的请求记录也保留在活动状态与归档快照中，重试不会重复关闭或生成第二份归档。
 7. `STATE_CONFLICT` 表示请求基于旧 revision。先读取最新状态，再判断原操作是否已提交；不可直接覆盖或盲目重发。
 
 生产调用不得设置 `test_mode`，不得向 Runtime 注入骰面。测试模式仅用于自动化 / 合成战斗验收。
@@ -96,6 +96,6 @@
 
 已端到端验证：玩家 Attack → Damage → Adversary HP；Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP；状态跨多次 Actions 恢复；Fear / HP / Armor 变化持久化。
 
-已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。仍未完成：阿蔻洛斯正式卡片完整字段与 canonical 文件尚未定稿，故尚未进行真实角色绑定；原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
+已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。现已具备 `bind_campaign`、`close_campaign`、只读 `read_status` 的完整战役生命周期入口；关闭时先归档完整状态，归档不可覆盖，revision 跨战役保持单调递增。仍未完成：阿蔻洛斯正式卡片完整字段与 canonical 文件尚未定稿，故尚未进行真实角色绑定；原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
