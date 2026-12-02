@@ -246,3 +246,12 @@
 - [ ] 新对话与旧对话使用同一模板。
 
 如任一检查不通过，不得声称已呈现最终版本；应指出具体缺失并修正后再展示。不得用普通 Markdown 摘要或自行设计的近似资源卡替代。
+
+
+## Canonical character-card render source (mandatory)
+
+Before rendering any Daggerheart PC or PC-grade L3 NPC card, retrieve and apply both:
+- System standard: `personal-context-archive/TRPG/CHARACTERS/Daggerheart/CHARACTER_CARD_DISPLAY_STANDARD.md`
+- Reusable render source: `personal-context-archive/TRPG/CHARACTERS/Daggerheart/templates/DAGGERHEART_PC_L3NPC_CARD_TEMPLATE.md`
+
+The reusable render source is the single layout/component reference. Character-specific sheets provide data only. Do not rebuild the UI from memory, do not fork a character-specific layout, and do not claim exact template compliance unless the final response passes the source file's complete visual acceptance checklist. The template is a source blueprint that must be expanded into supported DIL primitives in the current response; it is not a runtime-importable component.
