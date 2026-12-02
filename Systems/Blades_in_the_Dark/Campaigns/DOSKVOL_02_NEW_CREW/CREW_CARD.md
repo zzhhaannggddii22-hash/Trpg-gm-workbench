@@ -135,7 +135,7 @@ Favorite Contact 派系关系：
 **已由 GM 具体化、等待后续整体审阅：**
 - Crew 名称：灰栅事务所。
 - Reputation：Professional。
-- Preferred Operation：Battle。
+- Preferred Operation：待从 Burglary / Espionage / Robbery / Sabotage 中选择；推荐 Burglary。
 - Market：具体市场位置待确定；可考虑乌鸦区地下交易市场。
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
