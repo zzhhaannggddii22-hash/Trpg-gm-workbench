@@ -10,13 +10,15 @@
 本工程后续实际主持与规则裁定，以用户指定的**中文版 1.3**为准。中文术语、规则表达和卡牌名称优先沿用该版本，不再默认以英文 SRD 2.0 的措辞覆盖中文基准。
 
 当前私人档案与公开 Workbench 的资料盘点结果：
-- 已保存中文 SRD 入口：https://www.daggerheart.cn/SRD/
+- 已保存中文版 HTML SRD 入口：https://www.daggerheart.cn/SRD/；网站以分散 HTML 章节提供公开规则，支持正文搜索与 Markdown 导出。
+- 已建立页面级索引：CHINESE_HTML_SRD_SOURCE_INDEX.md，覆盖核心机制、运作一场游戏、敌人机制和敌人数据。
 - 已保存官方英文 SRD 2.0 及其结构化 Core / Hope & Fear 数据。
 - 已保存官方 Core Errata 的来源和抽样核对记录。
-- **尚未找到可确认的中文版 1.3 完整规则文件或完整核心规则书原件。**
+- **尚未找到整合 PDF 或完整 Core Rulebook 原件。** 这不再作为继续校准的前置条件：用户确认中文版 1.3 资料分散在网站，当前按 HTML 页面逐章核对。
+- 网站页面标注为公开 SRD，抓取页面未显示可独立验证的“1.3”版本号；“对应中文版 1.3”按用户确认绑定，并在来源索引中标注 USER_IDENTIFIED_CN_1_3。
 - 私人档案的 PRIVATE_SOURCE_INTAKE.md 与 SOURCE_REGISTER.md 均记录：截至 2026-11-28，未收到用户提供的完整 Core Rulebook 原始文件。
 
-因此，“中文版 1.3”是用户明确指定的运行基准；现有 SRD 2.0 资料是辅助检索材料，不应被误标为已完成中文版 1.3 逐条核验。
+因此，“中文版 1.3”是用户明确指定的运行基准；中文版 HTML SRD 是当前主要校准材料，按页面和章节逐项核对。英文 SRD 2.0 资料仍是辅助交叉检索材料，不应覆盖中文页面文本。没有 PDF 不妨碍对网站已公开章节进行逐项校准，但网站未覆盖的完整规则书内容仍保持缺口状态。
 
 ## 2. 规则来源优先级
 
@@ -34,7 +36,7 @@
 | CORE_RULES_RUNTIME.md | 高频规则运行摘要 | SRD 2.0 导入；待按中文版 1.3 校准 |
 | GM_RUNTIME_FIELD_GUIDE.md | Hope/Fear、GM Move、Spotlight 运行参考 | SRD 2.0 参考；待按中文版 1.3 校准 |
 | GM_SKILL.md | 主持原则与叙事方法 | 可沿用通用主持原则；规则细节受版本绑定约束 |
-| GM_SPOTLIGHT_ADVERSARY_RUNTIME.md | Spotlight / GM Turn / 敌人特性运行流程 | 主持流程可用；具体成本、次数和例外以中文版 1.3 核验为准 |
+| GM_SPOTLIGHT_ADVERSARY_RUNTIME.md | Spotlight / GM Turn / 敌人特性运行流程 | 已按中文版 HTML SRD 核对 GM Turn 边界、GM Action、Fear 支出用途及 Feature 路由；特定 Feature 的覆盖/叠加仍逐项核对 |
 | Reference_Data/Core_Set/*.json | 角色、卡牌、敌人、环境与装备检索候选 | 来自 SRD 2.0 Core 子集；不得假定所有条目均与中文版 1.3 完全一致 |
 | GLOSSARY.md | 中英检索键与当前工作译名 | 待与中文版 1.3 术语逐项统一 |
 
@@ -61,7 +63,7 @@
 
 ## 6. 后续补齐条件
 
-当用户提供或确认可读取的中文版 1.3 原始规则文件/章节材料后：
+对网站已公开的中文版规则章节，直接按 HTML 页面建立来源定位并完成校准；对网站未覆盖、但完整 Core Rulebook 才有的材料，若用户之后提供可读取的原始文件/章节材料：
 - 保留原件及其版本信息；
 - 建立章节、页码、卡牌到 Rule ID 的定位索引；
 - 优先校准 Spotlight、GM Turn、Adversary Features、伤害、Reaction、Armor、Range、Conditions；
