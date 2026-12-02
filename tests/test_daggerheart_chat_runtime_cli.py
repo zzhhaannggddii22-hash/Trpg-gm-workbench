@@ -186,7 +186,7 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
             input_data={"attack_id": "enemy-attack-1", "d20": 12},
             test_mode=True,
         ))
-        self.assertTrue(rolled["player_card"]["data"]["success"])
+        self.assertEqual(rolled["player_card"]["data"]["result"], "命中")
         damage_draft = process_request(request(
             "prepare_adversary_damage", state=continue_state(rolled),
             input_data={"attack_id": "enemy-attack-1", "damage_id": "enemy-damage-1"},
