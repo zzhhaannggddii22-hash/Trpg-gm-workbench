@@ -56,7 +56,7 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 
 ## 6. GM 准备
 
-- [ ] 阅读 GM_SKILL.md、GM_SPOTLIGHT_ADVERSARY_RUNTIME.md、GM_COMBAT_RESOLUTION_RUNTIME.md 与 COUNTDOWN_AND_PROJECT_RUNTIME.md，确认场景叙事、Spotlight、敌人特性、战斗结算、休整、Countdown 和长期项目流程。
+- [ ] 阅读 GM_SKILL.md、GM_SPOTLIGHT_ADVERSARY_RUNTIME.md、SPOTLIGHT_FEATURE_AUDIT.md、GM_COMBAT_RESOLUTION_RUNTIME.md 与 COUNTDOWN_AND_PROJECT_RUNTIME.md，确认场景叙事、Spotlight、敌人特性、战斗结算、休整、Countdown 和长期项目流程。
 - [ ] 场景以局势和动机为主，不预写固定剧情。
 - [ ] GM Moves 与 Fear 消耗有明确叙事目的。
 - [ ] 玩家知道角色可观察到的事实与主要风险。
