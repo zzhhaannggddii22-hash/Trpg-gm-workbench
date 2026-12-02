@@ -98,7 +98,7 @@
 
 运行时应先检查环境/敌人 Feature 的启动条件、专属推进触发器、取消与重掷条件；若卡面没有定义专属推进触发器，再按 Countdown 类型应用通用规则。环境特性可以覆盖通用休息后果；例如 R&R 休息时不结算 GM Fear 和 Long-term Countdown 推进。
 
-更多已核验卡面（包括山地巨魔、火焰泰坦、米特拉、时序执法者、余烬暴君，以及多个环境 Countdown）的完整逐项审计见 [FEATURE_COUNTDOWN_AUDIT.md](./FEATURE_COUNTDOWN_AUDIT.md)。
+更多已核验卡面（包括山地巨魔、火焰泰坦、米特拉、时序执法者、余烬暴君，以及多个环境 Countdown）的完整逐项审计见 [FEATURE_COUNTDOWN_AUDIT.md](./FEATURE_COUNTDOWN_AUDIT.md)。当倒计时与 Spotlight、Reaction、伤害或 HP 标记发生交叉触发时，另查 [FEATURE_CROSS_TRIGGER_AUDIT.md](./FEATURE_CROSS_TRIGGER_AUDIT.md)。
 
 ## 6. 最小状态记录
 
