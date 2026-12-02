@@ -10,14 +10,14 @@
 | 字段 | 当前值 |
 |---|---|
 | Crew Name | **灰栅事务所（Greybar Company）** |
-| Crew Type | **暗影（Shadows）** |
+| Crew Type | **邪教（Cult）** |
 | Reputation | **Professional（专业）** |
-| 核心定位 | 探索城市秘密、寻宝、潜入夺取、地盘竞争与地下组织发展 |
-| Preferred Operation | **待选择：Burglary / Espionage / Robbery / Sabotage** |
-| Crew Special Ability | **待选择（推荐 Ghost Echoes）** |
-| Crew XP Trigger | 成功执行 Burglary、Espionage、Robbery 或 Sabotage 类型的 Score |
+| 核心定位 | 非宗教型超自然研究秘密结社；以寻宝、探索、研究和获取力量为核心 |
+| Preferred Operation | **待选择：Acquisition / Augury / Consecration / Sacrifice** |
+| Crew Special Ability | **待从 Cult 专属能力中选择** |
+| Crew XP Trigger | 推进结社共同的超自然研究纲领，或在行动中体现结社共同遵守的研究准则（Campaign 适配） |
 
-灰栅事务所是一支以探索、冒险和主动行动为核心的 Shadows Crew。它深入多斯科沃危险或鲜为人知的区域，追寻秘密、失落地点与有价值的资源，通过行动夺取机会、建立据点，并在街区和派系之间争取自己的地盘。武装护卫、危险事务承包和其他客户业务仍可作为收入来源、掩护或进入某个局势的途径，但不再是组织的核心定位，也不构成战役默认的接单循环。
+灰栅事务所采用 Cult Crew 的规则框架，但不是宗教团体。它是一支以超自然研究、力量获取与秘密探索为共同目标的结社；寻宝和探险是其主要实践方式。成员希望理解并掌握异常力量、追查共同事故的源头，同时获取财富、地位与组织发展的现实资源。组织道德水平总体尚可，有自己的底线，不以献祭、伤害无辜或盲目服从某个超自然存在作为默认行为。
 
 小狼女是受到保护的贵族小姐，不是事务所雇员。三名核心角色是 Crew 的核心成员与实际决策者；事务所另有普通雇员、临时合作者与组织级 Cohort。
 
@@ -30,13 +30,13 @@
 | Rep | 0 |
 | Turf | 0 |
 | Crew XP | 0 / 8 |
-| Coin | **1** |
+| Coin | **2** |
 | Vault Capacity | 4 Coin |
 | Heat | 0 |
 | Wanted Level | 0 |
 | Claims | 0 |
 
-Shadows 使用 Market 经营领域，不支付 Hunting Grounds 的 1 Coin 活动空间费用；起始 2 Coin 全部保留。Crew Coin 与 PC 个人 Coin、Stash 分开记账。
+Cult 使用 Sacred Site（圣所）作为经营领域，不支付 Hunting Grounds 的 1 Coin 活动空间费用；起始 2 Coin 全部保留。Crew Coin 与 PC 个人 Coin、Stash 分开记账。
 
 ## Lair｜巢穴
 
@@ -49,35 +49,33 @@ Shadows 使用 Market 经营领域，不支付 Hunting Grounds 的 1 Coin 活动
 - 第二级升级可加入对抗灵体的奥术防御；当前未购买第二级。
 - 具体门锁、警报与陷阱的呈现由场景与据点布局承载，不预设成大型堡垒。
 
-## Market｜经营市场
+## Sacred Site｜圣所
 
-**市场：暂定乌鸦区（Crow’s Foot）的地下交易市场；具体市场形态与活动范围待确定。**
+**圣所：具体地点与性质待确定。** 它应当是结社能够持续研究、保存资料、进行仪式性实验或接触超自然现象的固定地点；不预设为宗教神殿，也不要求存在被崇拜的神明。可以是被改造的古老遗址、封闭的地下空间、异常地点或具有历史价值的隐秘建筑。
 
-- 局部控制派系：The Crows（乌鸦帮）。
-- 用户指定 The Crows 初始 Status：**0（中立）**。
-- 已支付 1 Coin 取得在此经营的活动空间；不额外改变 The Crows 的 Status。
-- Hunting Grounds 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
-
-Market 是 Shadows 的经营领域，用于界定组织的活动与 XP 触发背景；它不提供标准 Hunting Grounds 的 +1d Gather Information 或额外 Downtime Activity。
+- 圣所的具体位置、历史、当前状态与可能的守护者，留待后续共同确定或在游戏中发现。
+- Cult 使用 Sacred Site，不支付标准 Hunting Grounds 的活动空间费用；起始 2 Coin 保留。
+- Sacred Site 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
+- Sacred Site 不自动获得 Hunting Grounds 的 +1d Gather Information 或额外 Downtime Activity。
 
 ## Crew Special Ability｜待选择
 
-Shadows 起始 Crew Ability 尚待从该类型能力列表中选择。**推荐 Ghost Echoes（幽灵回声）**：全体成员能够看见并互动于 Ghost Field 中多斯科沃的灵体建筑、街道与物件回声，直接支持本战役探索城市隐藏历史与超自然秘密的核心目标。最终选择以用户确认后为准。
+Cult 起始 Crew Ability 尚待从 Cult 专属能力列表中选择。此前提出的 Ghost Echoes 属于 Shadows 能力，不能带入 Cult；本次不沿用该推荐，待核对 Cult 能力文本后再选择。
 
 ## 起始 Upgrades｜四项
 
 | Upgrade | 来源 | 状态与效果 |
 |---|---|---|
-| Training: Prowess（体魄训练） | 暗影预设 | 已拥有；对应 Downtime Training 时，Prowess XP 训练收益按规则提高 |
-| Hidden Lair（隐蔽巢穴） | 暗影预设 | 已拥有；巢穴位置与外观经过隐蔽处理 |
-| Thief Rigging（盗贼装备改装） | 额外自选建议替换 | 建议替代原 Bravos Rigging；工具与装备获得免费 Load，待用户确认 |
+| Training: Resolve（意志训练） | Cult 预设 | 已拥有；对应 Downtime Training 时，Resolve XP 训练收益按规则提高 |
+| Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | 已拥有；具体成员构成、Edges 与 Flaws 待建立 |
+| Cult Rigging（秘教装备改装） | 额外自选建议替换 | Cult 专属升级；文件与奥术工具获得免费 Load，待用户确认 |
 | Secure Lair（安全巢穴） | 额外自选 | 已确认；巢穴具有锁、警报与陷阱 |
 
-Crew Type 预设两项升级，另选两项，总计四项。当前按 Shadows 预设为 Training: Prowess 与 Hidden Lair；保留已确认的通用升级 Secure Lair，并建议以 Shadows 专属 Thief Rigging 替代失效的 Bravos Rigging。
+Crew Type 预设两项升级，另选两项，总计四项。Cult 预设为 Training: Resolve 与 Cohort: Gang / Adepts；保留已确认的通用升级 Secure Lair，并建议以 Cult 专属 Cult Rigging 作为另一项额外升级。
 
 ## Cohort｜组织级人手
 
-Shadows 的预设升级不包含 Cohort，因此切换后不再自动拥有起始 Gang / Thugs。组织仍可在后续以 Crew Upgrade 招募 Gang 或 Expert；这会成为帮派组织面向的一项实际成长选择。Cohort 与三名 PC-level 核心角色始终严格区分，不替代核心角色，也不赋予其额外行动。
+Cult 的预设升级包含 Cohort: Gang / Adepts。灰栅事务所开局拥有一支由秘术学徒构成的组织级帮众；具体成员、Edges 与 Flaws 尚待建立。Cohort 与三名 PC-level 核心角色始终严格区分，不替代核心角色，也不赋予其额外行动。
 
 ## Favorite Contact｜组织亲近联系人
 
@@ -99,7 +97,7 @@ Favorite Contact 派系关系：
 
 | 派系 | 初始 Status | 状态 |
 |---|---:|---|
-| The Crows（乌鸦帮） | **0** | 用户指定保持中立；与 Shadows 的 Market 领域及起始费用无关 |
+| The Crows（乌鸦帮） | **0** | 用户指定保持中立；与 Cult 的 Sacred Site 无关 |
 | Bluecoats（蓝衣卫） | **-1** | 用户指定最低为 –1；Favorite Contact 敌对关系 –1 |
 | Lampblacks（黑灯帮） | **+1** | Favorite Contact 友好关系 +1 |
 | The Path of Echoes（回响道途） | **+1** | 两项额外 Crew Upgrade 的帮助方 |
@@ -126,21 +124,21 @@ Favorite Contact 派系关系：
 ## 建团确认状态
 
 **已由用户确认：**
-- Crew Type：暗影（Shadows）。
-- Shadows Special Ability 与 Preferred Operation 尚待用户最终选择。
+- Crew Type：邪教（Cult），叙事定位为非宗教型超自然研究秘密结社。
+- Cult Special Ability 与 Preferred Operation 尚待用户最终选择；Crew XP Trigger 采用本 Campaign 的研究纲领／研究准则适配。
 - The Crows：0；Bluecoats 最低 –1。
 - Lair 位于乌鸦区外侧或邻近平民区。
-- 起始自选升级：保留 Secure Lair；建议以 Thief Rigging 替换 Bravos Rigging，待确认。
+- 起始自选升级：保留 Secure Lair；建议以 Cult Rigging 作为另一项额外升级，待确认。
 
 **已由 GM 具体化、等待后续整体审阅：**
 - Crew 名称：灰栅事务所。
 - Reputation：Professional。
-- Preferred Operation：待从 Burglary / Espionage / Robbery / Sabotage 中选择；推荐 Burglary。
-- Market：具体市场位置待确定；可考虑乌鸦区地下交易市场。
+- Preferred Operation：待从 Acquisition / Augury / Consecration / Sacrifice 中选择。
+- Sacred Site：具体地点与性质待确定；不预设为宗教神殿。
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
 **仍待补齐：**
-- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2；若最终仍采用 Thief Rigging + Secure Lair，沿用该账目。
+- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2；按 Cult Rigging + Secure Lair 的当前建议方案保留该账目，若升级选择改变再重新核对。
 - Lair 的具体街区与门牌。
 - 商行具体店址与少量细节可在正式游戏中自然落地。
 
