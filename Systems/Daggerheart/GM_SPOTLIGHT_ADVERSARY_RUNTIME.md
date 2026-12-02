@@ -130,7 +130,7 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 **规则先于修辞，玩家看到的是行为而不是规则标签。**
 
 1. **触发识别（GM 内部）**  
-   识别是 Action、Reaction、Passive 还是 Fear Feature；确认触发事件确实发生。
+   识别 Feature 的基本类型（Action / Reaction / Passive），再单独检查是否带 Fear 成本；确认触发事件确实发生。
 
 2. **意图与表现（叙事准备）**  
    将特性转译成敌人的动机、身体动作、战术选择或环境变化。优先使用 Motives & Tactics 与场景事实，不照读特性名称。
