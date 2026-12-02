@@ -490,20 +490,48 @@ class DaggerheartRollRuntime:
 
 
     def to_snapshot(self) -> dict:
-        """Serialize the complete in-memory runtime state for host persistence."""
+        """Serialize roll mechanics and event references, never current resource balances."""
+        results = deepcopy(self.results)
+        for result in results.values():
+            result["resource_after"] = {}
+            result["pre_roll_cost_event"] = {
+                "event_id": f"roll-cost:{result['roll_id']}",
+                "event_type": "roll_pre_costs_paid",
+                "status": "committed",
+            }
+        damage_results = deepcopy(self.damage_results)
+        for result in damage_results.values():
+            application = result.get("application")
+            if application:
+                application.pop("before", None)
+                application.pop("after", None)
         return {
             "schema": "daggerheart-roll-runtime",
             "schema_version": 1,
-            # Hope, Fear and Stress balances remain owned by the host Resource
-            # Ledger / current runtime state; snapshots store roll mechanics only.
             "drafts": {key: asdict(value) for key, value in self.drafts.items()},
-            "results": deepcopy(self.results),
-            "events": deepcopy(self.events),
-            "cost_events": deepcopy(self.cost_events),
+            "results": results,
+            "committed_event_refs": {
+                key: {"event_id": value.get("event_id"), "event_type": value.get("event_type")}
+                for key, value in self.events.items()
+            },
+            "cost_event_refs": {
+                key: {"event_id": value.get("event_id"), "event_type": value.get("event_type")}
+                for key, value in self.cost_events.items()
+            },
             "damage_drafts": deepcopy(self.damage_drafts),
-            "damage_results": deepcopy(self.damage_results),
-            "damage_targets": {key: asdict(value) for key, value in self.damage_targets.items()},
-            "damage_applications": deepcopy(self.damage_applications),
+            "damage_results": damage_results,
+            "damage_application_refs": {
+                key: {
+                    "event_id": value.get("event_id"),
+                    "event_type": value.get("event_type"),
+                    "damage_id": value.get("damage_id"),
+                    "target_id": value.get("target_id"),
+                    "hp_delta": value.get("hp_delta", 0),
+                    "armor_slots_marked_now": value.get("armor_slots_marked_now", 0),
+                    "status": value.get("status"),
+                }
+                for key, value in self.damage_applications.items()
+            },
         }
 
     def to_snapshot_json(self) -> str:
@@ -511,7 +539,8 @@ class DaggerheartRollRuntime:
 
     @classmethod
     def from_snapshot(
-        cls, snapshot: dict, *, characters: dict[str, CharacterState], gm: GMState
+        cls, snapshot: dict, *, characters: dict[str, CharacterState], gm: GMState,
+        damage_targets: dict[str, DamageTargetState],
     ) -> "DaggerheartRollRuntime":
         if snapshot.get("schema") != "daggerheart-roll-runtime" or snapshot.get("schema_version") != 1:
             raise ValueError("Unsupported Daggerheart runtime snapshot")
@@ -521,22 +550,33 @@ class DaggerheartRollRuntime:
             for key, value in snapshot.get("drafts", {}).items()
         }
         runtime.results = deepcopy(snapshot.get("results", {}))
-        runtime.events = deepcopy(snapshot.get("events", {}))
-        runtime.cost_events = deepcopy(snapshot.get("cost_events", {}))
+        runtime.events = {
+            key: {"event_id": value.get("event_id"), "event_type": value.get("event_type"),
+                  "roll_id": key, "status": "committed"}
+            for key, value in snapshot.get("committed_event_refs", {}).items()
+        }
+        runtime.cost_events = {
+            key: {"event_id": value.get("event_id"), "event_type": value.get("event_type"),
+                  "roll_id": key, "status": "committed"}
+            for key, value in snapshot.get("cost_event_refs", {}).items()
+        }
         runtime.damage_drafts = deepcopy(snapshot.get("damage_drafts", {}))
         runtime.damage_results = deepcopy(snapshot.get("damage_results", {}))
-        runtime.damage_targets = {
-            key: DamageTargetState(**value)
-            for key, value in snapshot.get("damage_targets", {}).items()
-        }
-        runtime.damage_applications = deepcopy(snapshot.get("damage_applications", {}))
+        runtime.damage_targets = damage_targets
         for target in runtime.damage_targets.values():
             target.validate()
+        runtime.damage_applications = deepcopy(snapshot.get("damage_application_refs", {}))
+        for damage_id, event in runtime.damage_applications.items():
+            result = runtime.damage_results.get(damage_id)
+            if result is not None:
+                result["application_status"] = "applied"
+                result["application"] = deepcopy(event)
         return runtime
 
     @classmethod
     def from_snapshot_json(
-        cls, snapshot_json: str, *, characters: dict[str, CharacterState], gm: GMState
+        cls, snapshot_json: str, *, characters: dict[str, CharacterState], gm: GMState,
+        damage_targets: dict[str, DamageTargetState],
     ) -> "DaggerheartRollRuntime":
         try:
             snapshot = json.loads(snapshot_json)
@@ -544,7 +584,9 @@ class DaggerheartRollRuntime:
             raise ValueError("Invalid runtime snapshot JSON") from exc
         if not isinstance(snapshot, dict):
             raise ValueError("Runtime snapshot must be a JSON object")
-        return cls.from_snapshot(snapshot, characters=characters, gm=gm)
+        return cls.from_snapshot(
+            snapshot, characters=characters, gm=gm, damage_targets=damage_targets
+        )
 
     def prepare_damage(
         self, attack_roll_id: str, *, dice_groups: list[dict],
