@@ -180,6 +180,7 @@ class DaggerheartRollRuntime:
         self.damage_applications: dict[str, dict] = {}
         self.adversary_attack_drafts: dict[str, dict] = {}
         self.adversary_attack_results: dict[str, dict] = {}
+        self.adversary_attack_cost_events: dict[str, dict] = {}
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -550,6 +551,10 @@ class DaggerheartRollRuntime:
             "damage_results": damage_results,
             "adversary_attack_drafts": deepcopy(self.adversary_attack_drafts),
             "adversary_attack_results": deepcopy(self.adversary_attack_results),
+            "adversary_attack_cost_refs": {
+                key: {"event_id": value.get("event_id"), "event_type": value.get("event_type")}
+                for key, value in self.adversary_attack_cost_events.items()
+            },
             "damage_application_refs": {
                 key: {
                     "event_id": value.get("event_id"),
@@ -594,6 +599,11 @@ class DaggerheartRollRuntime:
         runtime.damage_results = deepcopy(snapshot.get("damage_results", {}))
         runtime.adversary_attack_drafts = deepcopy(snapshot.get("adversary_attack_drafts", {}))
         runtime.adversary_attack_results = deepcopy(snapshot.get("adversary_attack_results", {}))
+        runtime.adversary_attack_cost_events = {
+            key: {"event_id": value.get("event_id"), "event_type": value.get("event_type"),
+                  "attack_id": key, "status": "committed"}
+            for key, value in snapshot.get("adversary_attack_cost_refs", {}).items()
+        }
         runtime.damage_targets = deepcopy(damage_targets)
         for target in runtime.damage_targets.values():
             target.validate()
@@ -625,8 +635,11 @@ class DaggerheartRollRuntime:
         target_evasion: int, damage_groups: list[dict],
         flat_modifier: int = 0, damage_type: str = "physical",
         description: str = "Adversary attack", attack_id: str | None = None,
+        advantage_sources: list[str] | None = None,
+        disadvantage_sources: list[str] | None = None,
+        experience: dict | None = None,
     ) -> dict:
-        """Prepare an adversary d20 attack; this is not a PC Duality Dice roll."""
+        """Prepare an adversary d20 attack; not a PC Duality Dice roll."""
         if not attacker_id or not target_id:
             raise ValueError("Attacker and target IDs are required")
         if not isinstance(attack_modifier, int) or not isinstance(target_evasion, int):
@@ -646,6 +659,12 @@ class DaggerheartRollRuntime:
             if not isinstance(count, int) or count < 0 or not isinstance(sides, int) or sides < 2:
                 raise ValueError("Invalid adversary damage dice group")
             normalized.append({"count": count, "sides": sides, "source": group.get("source", "adversary")})
+        experience_data = deepcopy(experience) if experience else None
+        if experience_data:
+            if not experience_data.get("name") or not isinstance(experience_data.get("value"), int):
+                raise ValueError("Adversary Experience requires a name and integer modifier")
+            if self.gm.fear < 1:
+                raise ValueError("Spending 1 Fear is required to add an adversary Experience")
         attack_id = attack_id or str(uuid.uuid4())
         if attack_id in self.adversary_attack_drafts or attack_id in self.adversary_attack_results:
             raise ValueError("attack_id already exists")
@@ -659,12 +678,17 @@ class DaggerheartRollRuntime:
             "damage_groups": normalized,
             "flat_modifier": flat_modifier,
             "damage_type": damage_type,
+            "advantage_sources": list(advantage_sources or []),
+            "disadvantage_sources": list(disadvantage_sources or []),
+            "experience": experience_data,
             "status": "draft",
         }
         self.adversary_attack_drafts[attack_id] = draft
         return {"card_type": "adversary_attack_draft", **deepcopy(draft), "requires_confirmation": True}
 
-    def roll_adversary_attack(self, attack_id: str, *, d20: int | None = None) -> dict:
+    def roll_adversary_attack(
+        self, attack_id: str, *, d20: int | None = None, extra_d20: int | None = None
+    ) -> dict:
         if attack_id in self.adversary_attack_results:
             return deepcopy(self.adversary_attack_results[attack_id])
         draft = self.adversary_attack_drafts.get(attack_id)
@@ -672,11 +696,40 @@ class DaggerheartRollRuntime:
             raise KeyError("Unknown adversary attack")
         if draft["status"] != "draft":
             raise ValueError("Adversary attack is not awaiting confirmation")
-        die = _die(20) if d20 is None else d20
-        if not isinstance(die, int) or not 1 <= die <= 20:
+        net = len(draft["advantage_sources"]) - len(draft["disadvantage_sources"])
+        first_die = _die(20) if d20 is None else d20
+        if not isinstance(first_die, int) or not 1 <= first_die <= 20:
             raise ValueError("Adversary attack die must be d20")
-        total = die + draft["attack_modifier"]
-        critical = die == 20
+        second_die = None
+        if net != 0:
+            second_die = _die(20) if extra_d20 is None else extra_d20
+            if not isinstance(second_die, int) or not 1 <= second_die <= 20:
+                raise ValueError("Second adversary attack die must be d20")
+            selected_die = max(first_die, second_die) if net > 0 else min(first_die, second_die)
+        else:
+            if extra_d20 is not None:
+                raise ValueError("A second d20 is not used when Advantage and Disadvantage cancel")
+            selected_die = first_die
+
+        experience = draft["experience"]
+        if experience and self.gm.fear < 1:
+            raise ValueError("Not enough Fear to add an adversary Experience")
+        fear_before = self.gm.fear
+        fear_cost = 1 if experience else 0
+        if fear_cost:
+            self.gm.fear -= fear_cost
+            self.adversary_attack_cost_events[attack_id] = {
+                "event_id": f"adversary-attack-cost:{attack_id}",
+                "attack_id": attack_id,
+                "event_type": "adversary_experience_cost",
+                "before": {"gm_fear": fear_before},
+                "delta": {"gm_fear": -1},
+                "after": {"gm_fear": self.gm.fear},
+                "status": "committed",
+            }
+        experience_modifier = int(experience["value"]) if experience else 0
+        total = selected_die + draft["attack_modifier"] + experience_modifier
+        critical = selected_die == 20
         success = critical or total >= draft["target_evasion"]
         result = {
             "card_type": "adversary_attack_result",
@@ -684,8 +737,13 @@ class DaggerheartRollRuntime:
             "attacker_id": draft["attacker_id"],
             "target_id": draft["target_id"],
             "description": draft["description"],
-            "d20": die,
+            "d20": [first_die] + ([second_die] if second_die is not None else []),
+            "selected_d20": selected_die,
+            "advantage_state": "advantage" if net > 0 else "disadvantage" if net < 0 else "none",
             "attack_modifier": draft["attack_modifier"],
+            "experience": deepcopy(experience),
+            "experience_modifier": experience_modifier,
+            "fear_cost": fear_cost,
             "total": total,
             "target_evasion": draft["target_evasion"],
             "success": success,
@@ -693,12 +751,26 @@ class DaggerheartRollRuntime:
             "damage_groups": deepcopy(draft["damage_groups"]),
             "flat_modifier": draft["flat_modifier"],
             "damage_type": draft["damage_type"],
+            "resource_delta": {"gm_fear": -fear_cost},
             "next_step": "incoming_damage_roll" if success else "attack_missed",
             "status": "resolved",
         }
         draft["status"] = "rolled"
         self.adversary_attack_results[attack_id] = result
         return deepcopy(result)
+
+    def host_adversary_attack_event_payload(self, attack_id: str, *, gm_fear_field: str) -> dict | None:
+        event = self.adversary_attack_cost_events.get(attack_id)
+        if event is None:
+            return None
+        if not gm_fear_field:
+            raise ValueError("GM Fear Resource Ledger field is required")
+        return {
+            "event_id": event.get("event_id", f"adversary-attack-cost:{attack_id}"),
+            "event_type": event.get("event_type", "adversary_experience_cost"),
+            "resource_deltas": {gm_fear_field: -1},
+            "player_reply_payload": deepcopy(self.player_adversary_attack_payload(attack_id)),
+        }
 
     def prepare_adversary_damage(self, attack_id: str, *, damage_id: str | None = None) -> dict:
         attack = self.adversary_attack_results.get(attack_id)
