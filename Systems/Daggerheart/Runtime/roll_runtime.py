@@ -725,6 +725,8 @@ class DaggerheartRollRuntime:
         target.validate()
         if not isinstance(armor_slots_to_mark, int) or armor_slots_to_mark < 0:
             raise ValueError("Armor Slots to mark must be a non-negative integer")
+        if armor_slots_to_mark > 1:
+            raise ValueError("Only one Armor Slot can be marked per incoming attack")
         if direct_damage and armor_slots_to_mark:
             raise ValueError("Direct damage cannot be reduced by marking Armor Slots")
         available_slots = target.armor_slots - target.armor_slots_marked
