@@ -98,3 +98,11 @@
   - Vampire Lord / Hellwing、Bloodbath
 - 主持规则：https://www.daggerheart.cn/SRD/running-a-game/
   - GM Turn、GM Action、Fear 支出、以虚构为始以虚构为终、将机制结果与虚构叙事联系起来。
+
+## 8. Minion / Horde / Group Attack 的伤害边界
+
+- Minion (X) 是独立的被动规则：Minion 受到任何伤害即被击败；PC 每造成 X 点伤害，可额外击败一个位于攻击范围内且该次攻击本可命中的 Minion。
+- 额外击败按同一次 PC 攻击实际造成的伤害计算；额外目标必须逐个满足范围与攻击可命中条件，不能只按场上 Minion 总数自动扣除。
+- Horde 类型的 X/HP 是群体规模换算；Horde (X) 特性是 HP 达到半数标记后改变普通攻击伤害。需要分别读取 Stat Block。
+- Group Attack 是一次共享攻击掷骰；成功后每名参与者按卡面造成伤害，同一目标的同时伤害合并后再比较阈值。
+- 当前 Roll Adapter 不会自动选择 Minion (X) 的额外合法目标；这是 GM / 场景状态层需要执行的目标选择，不应伪装成 Runtime 已自动应用。
