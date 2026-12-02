@@ -2,15 +2,15 @@
 
 > 适用规则集：Daggerheart Core Set  
 > 规则参考：Official Daggerheart SRD 2.0（2026-08-25），并以本目录 Rule_Reference / Errata Crosscheck 为本地裁定基准  
-> 状态：ROLL ADAPTER IMPLEMENTED / PRIVATE CHAT BRIDGE VERIFIED / NATIVE UI NOT INTEGRATED  
-> 目的：把高频投掷转化为可复用、可暂停、可审计的运行流程；不改变规则，也不把参考执行器误称为生产 Runtime。
+> 状态：LOCAL PYTHON ROLL ADAPTER IMPLEMENTED / HOST PERSISTENCE SPECIFIED / CHAT UI RENDERED BY HOST  
+> 目的：把高频投掷转化为可复用、可暂停的本地执行流程；不改变规则。Runtime 是内存中的规则执行适配器，Campaign 持久化由 Host 负责。
 
 ## 0. 版本边界与术语
 
 - 默认 Campaign Binding：Core Set only。
 - Hope 与 Fear 是 Core Set 的基础资源；名为 **Hope & Fear** 的扩展内容（额外职业、Dread 领域等）默认关闭。不得把“关闭扩展”误解为关闭基础 Hope / Fear 机制。
 - 中文界面沿用项目术语表与用户确认的中文 1.3 译名；英文规则术语保留在数据字段中，便于逐项回查。
-- 当前参考执行器是确定性规则测试 Oracle，不是生产 GM Runtime；本规范定义的是下一步运行时契约。
+- 当前 chat_runtime_cli.py 与 roll_runtime.py 构成本地 Python 规则执行 Runtime；它不是独立持久化服务。每次调用由 Host 注入当前 state，Runtime 返回更新后的 state 与 runtime_snapshot，由 Host 保存。
 
 ## 1. 设计目标
 

@@ -27,7 +27,7 @@
 
 ### 既有 Campaign 的 Runtime 人物卡复审（按需执行）
 
-仅在上述升级条件成立时，才执行完整复审。不能只执行 read_status 并照抄资源栏；必须同时检查静态角色卡与绑定快照：
+仅在上述升级条件成立时，才执行完整复审。不能只抄录 Campaign Runtime State 中的资源栏；必须同时检查静态角色卡与绑定快照：
 
 1. 读取当前 Campaign 的 campaign.json，取得 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与当前值。
 2. 按绑定 manifest 中的 source_ref 读取唯一正式角色卡；核对文件路径、角色姓名、character_id、sheet_id、sheet_revision。角色名或来源不匹配时，不得因为属性和数值相似就认定是同一角色。
@@ -104,9 +104,9 @@ Host 可附带 expected_revision 作为保存前置条件；它由 Host 在写�
 
 1. 本地 Python 返回更新后的状态与结果后，Host 将 campaign.json 与本次 last_response.json 一起提交到 main。
 2. GitHub Tree、Commit、main ref 更新在一次 Host 编排调用中按依赖顺序完成，不拆成多轮模型工具调用。
-3. ref 更新成功即视为本次保存成功；直接使用本次 Python 返回的 player_card 与 character_status，不额外读取 campaign.json、read_status 或 receipt。
+3. ref 更新成功即视为本次保存成功；直接使用本次 Python 返回的 player_card、state 与 runtime_snapshot。角色资源栏由 Host 从返回的 state 投影，不额外读取 campaign.json、read_status 或 receipt。
 4. 只有 Runtime 失败、ref 更新失败、revision 冲突或结果不明时，才针对该事务读取最新状态并恢复。
-5. 只向玩家呈现 player_card（或 player_cards）允许字段与 character_status 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
+5. 只向玩家呈现 player_card（或 player_cards）允许字段，以及从返回 state 中筛选出的玩家资源投影；不呈现 host_events、runtime_snapshot、绑定元数据、内部 ID 或 GM-only 数据。
 6. 失败时停止依赖该事务的机制推进；不得猜测提交成功、盲目重试或重新掷骰。
 7. 同一逻辑行动重试沿用原 request_id；revision 冲突时只读取一次最新状态并判断原行动是否已经提交。
 
@@ -315,7 +315,7 @@ The reusable render source is the single layout/component reference. Character-s
 - Preflight 恢复当前 Campaign 状态和 revision；活动对话中持续维护唯一运行快照。
 - 玩家行动需要检定时，在本地 Python 调用 process_request(request)；不需要检定时直接叙事，不调用 Runtime。
 - Runtime 状态发生变化时，由 Host 将更新后的 Campaign State 与本次结果一起保存到 main；将相关 GitHub 操作合并在一次编排调用中。
-- 保存成功后更新当前对话的运行快照；不重复读取相同文件，不调用 Actions，不额外执行 read_status。
+- 保存成功后用返回的 state 与 runtime_snapshot 更新当前对话的运行快照；不重复读取相同文件，不调用 Actions，不额外执行 read_status。
 - 如果本地 Python 执行或保存失败，只暂停依赖该操作的机制结算，进行针对性恢复；不得改用 Actions 或手工编造骰面。
 
 ### 10.3 状态边界

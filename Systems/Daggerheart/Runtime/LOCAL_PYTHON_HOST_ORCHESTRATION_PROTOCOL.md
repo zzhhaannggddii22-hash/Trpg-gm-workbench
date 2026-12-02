@@ -49,7 +49,7 @@ When Runtime state changes:
 2. Write campaign.json and last_response.json together in one Git Tree using inline content.
 3. Create one commit based on the active known main commit.
 4. Update main with fast-forward-only semantics. If the known base is stale, stop and reconcile; never force-push.
-5. Use the Python result and successful ref-update response as the operation result. Do not perform an extra readback when the write response already confirms success.
+5. Use the Python player_card/state/runtime_snapshot and successful ref-update response as the operation result. Derive the player resource projection from state; do not perform an extra readback when the write response already confirms success.
 6. If no authoritative state changed, do not write GitHub.
 
 The dependent GitHub operations must be awaited in order inside one Host orchestration call. Do not expose Tree, Commit, ref update and receipt handling as separate rounds of conversation.
@@ -70,7 +70,7 @@ After the operation succeeds, narrate from its actual result. GM-only data and i
 
 ## 6. Player-safe rendering
 
-- Render only the returned player_card / player_cards and player-safe character_status.
+- Render only the returned player_card / player_cards and a player-safe resource projection derived from returned state. The CLI does not return character_status or read_status.
 - Preserve dice faces, formula, result, modifiers and resource deltas exactly.
 - Keep GM-only data, internal IDs, snapshots and binding metadata private.
 - Use Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md for Daggerheart dice results.
