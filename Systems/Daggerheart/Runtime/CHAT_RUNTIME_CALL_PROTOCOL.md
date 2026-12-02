@@ -136,6 +136,15 @@
 
 规则裁定决定是否需要掷骰、Difficulty、Trait、武器伤害骰、敌人攻击修正、Evasion、伤害类型、目标防护和玩家选择。Runtime 负责执行已确认的机制，不负责替 GM 选取不在输入中的规则数据。
 
+
+### 休整、死亡与资源状态
+
+- **Stress：** 用 `mark_stress` / `clear_stress` 结算。Vulnerable 随 Stress 是否填满自动同步；额外 Stress 溢出至 HP，并可能触发 Death Move。普通卡牌效果需要改变 Hope / Stress 时，使用有明确原因的资源调整，不手改人物卡展示值。
+- **Death Move：** PC 标记最后一个 HP 时进入 `awaiting_death_move`，立即让玩家选择并调用 `resolve_death_move`。等级由 Bridge 从绑定人物卡读取。Avoid Death 的 Scar 会永久减少 Hope 上限；Risk It All 按 Duality Dice 结算；Blaze of Glory 需要 GM 同意，先进入待完成状态，角色完成最后行动后再调用 `complete_blaze_of_glory`。未解决 Death Move 前，不允许用休整或治疗绕过。
+- **休整：** 一次调用 `resolve_rest` 提交休整类型、中断状态和每名 PC 的两项 Downtime Moves；Tier 与 PC 数量由 Bridge 从绑定数据补入。正常休整的 Fear、休整计数与刷新信号由 Runtime 结算；Long-term Countdown 仍由 GM 选择是否推进。
+- **中断休整：** 中断 Short Rest 不给 PC 休整收益；中断 Long Rest 只给 Short Rest 收益，因此必须选择 Short Rest Moves。中断时 GM Fear / Long-term Countdown 后果按 DH-I-019 显式裁定，不自动假设为 0。中断 Long Rest 后还必须通过 `resolve_interrupted_long_rest_counter` 选择 `count_as_short`、`reset_as_long` 或 `preserve`，完成裁定前不得开始下一次休整。
+- **领域卡：** Runtime 返回免费 Loadout / Vault 调整与用途刷新信号；当前卡牌装载与单卡使用次数仍由 Session State 维护，不要把“刷新信号”误认为 Runtime 已修改卡牌库存。
+
 ## 4. 关键事务边界
 
 - **Prepare 不等于 Roll**：准备卡先呈现行动、属性、难度、成本和可见风险；玩家确认前不得掷骰。
@@ -160,7 +169,7 @@
 
 ## 6. 恢复与连续性
 
-- 新对话恢复：先调用 `read_status` 读取权威人物资源栏与 revision，再恢复当前未完成的 Draft / Result / Damage 阶段。
+- 新对话恢复：必须先完成当前 Campaign 的 Preflight 与正式人物卡审计，再调用 `read_status` 读取权威人物资源栏与 revision，恢复当前未完成的 Draft / Result / Damage 阶段。该流程只覆盖当前战役、正式人物卡及其 Runtime 绑定；不执行回归测试、全仓库检查或工程验收。
 - 当前对话继续：复用已核验状态与 revision；只在提交后更新 revision。
 - 中断发生在提交前：查看 workflow 是否完成。未完成且无状态变化时，用同一 request_id 重试。
 - 中断发生在提交后：读取保存状态与 processed_requests，恢复已有结果，不重掷。
@@ -171,7 +180,7 @@
 
 已端到端验证：玩家 Attack → Damage → Adversary HP；Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP；状态跨多次 Actions 恢复；Fear / HP / Armor 变化持久化。
 
-正式角色卡绑定、迁移与状态所有权已完成并通过验证。当前《未竟之旅》活动绑定：campaign_id=`daggerheart-the-unfinished-journey`，Runtime revision=9，sheet_id=`unfinished-journey-cangfa-v1`，sheet_revision=`PC_CANGFA:ce01683ba47b80a48293b3da8a6a9d25a0317816`。藏法的 Stress max 已校准为 7（包含人类「精力充沛」）；迁移保留 Hope、Stress、HP、Armor Slots、Fear 与 Runtime Snapshot。当前资源只由私有 Bridge Runtime State 管理。新对话默认快速恢复：读取战役说明 / Session State，调用一次 `read_status`；不重跑完整 Preflight、人物卡审计或回归测试。Bridge 已提供 `adjust_gm_fear`、`adjust_character_resource`、`adaptability_reroll`、`volatile_magic_reroll` 与 `roll_healing` 等主持层操作；物品数量仍由 Session State 维护。原生 MCP / 更低延迟调用、完整卡牌 / 子职业效果自动化、完整战斗叙事与 GM 后果自动衔接仍可继续迭代。
+正式角色卡绑定、迁移与状态所有权已完成并通过验证。当前《未竟之旅》活动绑定：campaign_id=`daggerheart-the-unfinished-journey`，Runtime revision=9，sheet_id=`unfinished-journey-cangfa-v1`，sheet_revision=`PC_CANGFA:ce01683ba47b80a48293b3da8a6a9d25a0317816`。藏法的 Stress max 已校准为 7（包含人类「精力充沛」）；迁移保留 Hope、Stress、HP、Armor Slots、Fear 与 Runtime Snapshot。当前资源只由私有 Bridge Runtime State 管理。新对话默认恢复：执行当前战役 Preflight 与正式人物卡审计，读取战役说明 / Session State，并调用一次 `read_status`。这属于正常游戏恢复，不属于工程验收；不执行回归测试、全仓库检查或 Actions 测试日志检查。Bridge 已提供 `adjust_gm_fear`、`adjust_character_resource`、`mark_stress`、`clear_stress`、`resolve_death_move`、`complete_blaze_of_glory`、`resolve_rest`、`resolve_interrupted_long_rest_counter`、`adaptability_reroll`、`volatile_magic_reroll` 与 `roll_healing` 等主持层操作；物品数量仍由 Session State 维护。原生 MCP / 更低延迟调用、完整卡牌 / 子职业效果自动化、完整战斗叙事与 GM 后果自动衔接仍可继续迭代。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
 
