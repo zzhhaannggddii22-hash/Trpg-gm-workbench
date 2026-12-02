@@ -540,6 +540,10 @@ class DaggerheartRollRuntime:
                                    keep=lambda v: v.get("status") == "draft")
         applications = bounded(self.damage_applications, limit=24)
         results = bounded(self.results)
+        # The host Runtime State is the sole live resource authority.
+        # Historical roll snapshots retain deltas and event refs, not balances.
+        for result in results.values():
+            result["resource_after"] = {}
         for result in damage_results.values():
             for app in [result.get("application"), *result.get("applications", {}).values()]:
                 if app:
@@ -1267,7 +1271,7 @@ class DaggerheartRollRuntime:
     def host_event_payloads(
         self, roll_id: str, *,
         resource_fields: dict, damage_id: str | None = None,
-        damage_fields: dict | None = None,
+        damage_fields: dict | None = None, target_id: str | None = None,
     ) -> list[dict]:
         """Adapt committed Daggerheart events to the host's generic Resource Ledger contract.
 
@@ -1332,7 +1336,18 @@ class DaggerheartRollRuntime:
             })
 
         if damage_id is not None:
-            payloads.append(self.host_damage_event_payload(damage_id, damage_fields=damage_fields or {}))
+            if target_id is None:
+                matching = [
+                    event for event in self.damage_applications.values()
+                    if event.get("damage_id") == damage_id
+                ]
+                if len(matching) == 1:
+                    target_id = matching[0].get("target_id")
+                elif len(matching) > 1:
+                    raise ValueError("target_id is required when damage was applied to multiple targets")
+            payloads.append(self.host_damage_event_payload(
+                damage_id, damage_fields=damage_fields or {}, target_id=target_id
+            ))
         return payloads
 
     def render_damage_payload(

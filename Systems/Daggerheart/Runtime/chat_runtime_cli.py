@@ -192,7 +192,10 @@ def process_request(request):
     elif operation == "prepare_damage":
         draft = runtime.prepare_damage(**args)
         damage_id = draft["damage_id"]
-        player_card = runtime.render_damage_payload(damage_id, viewer="player", target_id=target_id)
+        target_id = draft.get("target_id")
+        player_card = runtime.render_damage_payload(
+            damage_id, viewer="player", target_id=target_id
+        )
 
     elif operation == "roll_damage":
         damage_id = args.get("damage_id")
