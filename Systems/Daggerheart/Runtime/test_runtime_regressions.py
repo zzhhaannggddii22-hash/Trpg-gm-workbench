@@ -263,7 +263,9 @@ class StressAndDeathMoveTests(unittest.TestCase):
             runtime.clear_stress("hero", 1)
 
     def test_rest_cannot_heal_a_pc_before_their_pending_death_move(self):
-        runtime = self.make_runtime(pc_count=2, hp_marked=6, death_status="awaiting_death_move")
+        runtime = self.make_runtime(hp_marked=6, death_status="awaiting_death_move")
+        runtime.characters["ally"] = CharacterState("ally")
+        runtime.damage_targets["ally"] = make_target("ally")
         with self.assertRaisesRegex(ValueError, "resolve its Death Move"):
             runtime.resolve_rest(
                 rest_type="long",
