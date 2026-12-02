@@ -13,8 +13,8 @@
 | Crew Type | **Cult（非宗教型秘密结社）** |
 | Reputation | **Professional（专业）** |
 | 核心定位 | 非宗教型超自然研究秘密结社；以寻宝、探索、研究和获取力量为核心 |
-| Preferred Operation | **待选择：Acquisition / Augury / Consecration / Sacrifice** |
-| Crew Special Ability | **待从 Cult 专属能力中选择** |
+| Preferred Operation | **Acquisition（获取）** |
+| Crew Special Ability | **Chosen（天选）** |
 | Crew XP Trigger | 推进结社共同的超自然研究纲领，或在行动中体现结社共同遵守的研究准则（Campaign 适配） |
 
 灰栅事务所采用 Cult Crew 的规则框架，但不是宗教团体。它是一支以超自然研究、力量获取与秘密探索为共同目标的结社；寻宝和探险是其主要实践方式。成员希望理解并掌握异常力量、追查共同事故的源头，同时获取财富、地位与组织发展的现实资源。组织道德水平总体尚可，有一般道德底线；不把残害无辜、无意义牺牲或盲目服从超自然存在作为常态。具体手段仍由成员判断与情境决定。
@@ -49,18 +49,26 @@ Cult 使用 Sacred Site（圣所）作为经营领域，不支付 Hunting Ground
 - 第二级升级可加入对抗灵体的奥术防御；当前未购买第二级。
 - 具体门锁、警报与陷阱的呈现由场景与据点布局承载，不预设成大型堡垒。
 
-## Sacred Site｜圣所
+## Sacred Sites｜超自然行动领域
 
-**圣所：具体地点与性质待确定。** 它应当是结社能够持续研究、保存资料、进行仪式性实验或接触超自然现象的固定地点；不预设为宗教神殿，也不要求存在被崇拜的神明。可以是被改造的古老遗址、封闭的地下空间、异常地点或具有历史价值的隐秘建筑。
+Cult 不使用标准 Hunting Grounds，也不使用 Market。Sacred Sites 是 Cult 的特殊经营领域，表示组织围绕超自然场所、遗物与力量开展行动；它不是一座必须在建团时指定地址的固定建筑，也不是额外的 Claim。
 
-- 圣所的具体位置、历史、当前状态与可能的守护者，留待后续共同确定或在游戏中发现。
-- Cult 使用 Sacred Site，不支付标准 Hunting Grounds 的活动空间费用；起始 2 Coin 保留。
-- Sacred Site 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
-- Sacred Site 不自动获得 Hunting Grounds 的 +1d Gather Information 或额外 Downtime Activity。
+- 灰栅事务所的行动目标可以是不同的遗迹、异常地点、地下空间、灵体活动区域或其他具有超自然意义的场所；具体地点随每次行动确定。
+- 不支付标准 Hunting Grounds 的 1 Coin 活动空间费用，因此保留起始 2 Coin。
+- 不产生 Hunting Grounds 的 +1d Gather Information 或额外 Downtime Activity 奖励。
+- Sacred Sites 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
+- Cult Crew Sheet 的四种 Sacred Site 活动类型中，灰栅事务所选择 **Acquisition**。
 
-## Crew Special Ability｜待选择
+## Crew Special Ability｜Chosen（天选）
 
-Cult 起始 Crew Ability 尚待从 Cult 专属能力列表中选择。此前提出的 Ghost Echoes 属于 Shadows 能力，不能带入 Cult；本次不沿用该推荐，待核对 Cult 能力文本后再选择。
+每名 PC 可以在 **Attune（调谐）、Study（研究）或 Sway（动摇）** 中选择一项，行动评级 +1，最高提升至 3。每名角色可以独立选择不同的行动。
+
+本 Campaign 的开局分配：
+- 藏法：Attune +1，2 → 3。其 Ghost Mind 与超自然研究经历使调谐成为最直接的强化方向。
+- 小狼女：Sway +1，0 → 1。她保留贵族社交训练带来的基础影响力，同时不被额外推向学者或术士定位。
+- 融合骑士：Study +1，2 → 3。强化其学术背景、分析能力与知识型行动风格。
+
+以上是 Crew Ability 提供的额外行动评级，不计入角色建卡时分配的 7 点行动点。
 
 ## 起始 Upgrades｜四项
 
@@ -68,14 +76,23 @@ Cult 起始 Crew Ability 尚待从 Cult 专属能力列表中选择。此前提�
 |---|---|---|
 | Training: Resolve（意志训练） | Cult 预设 | 已拥有；对应 Downtime Training 时，Resolve XP 训练收益按规则提高 |
 | Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | 已拥有；具体成员构成、Edges 与 Flaws 待建立 |
-| Cult Rigging（秘教装备改装） | 额外自选建议替换 | Cult 专属升级；文件与奥术工具获得免费 Load，待用户确认 |
+| Cult Rigging（秘教装备改装） | 额外自选 | 已拥有；每次 Score 可携带价值 2 Load 的文件或奥术工具而不计 Load |
 | Secure Lair（安全巢穴） | 额外自选 | 已确认；巢穴具有锁、警报与陷阱 |
 
-Crew Type 预设两项升级，另选两项，总计四项。Cult 预设为 Training: Resolve 与 Cohort: Gang / Adepts；保留已确认的通用升级 Secure Lair，并建议以 Cult 专属 Cult Rigging 作为另一项额外升级。
+Crew Type 预设两项升级，另选两项，总计四项。Cult 预设为 Training: Resolve 与 Cohort: Gang / Adepts；两项额外升级确定为 Cult Rigging 与 Secure Lair。
 
 ## Cohort｜组织级人手
 
-Cult 的预设升级包含 Cohort: Gang / Adepts。灰栅事务所开局拥有一支由秘术学徒构成的组织级帮众；具体成员、Edges 与 Flaws 尚待建立。Cohort 与三名 PC-level 核心角色始终严格区分，不替代核心角色，也不赋予其额外行动。
+灰栅事务所拥有一支 Gang / Adepts Cohort，定位为负责基础超自然研究、文献整理、奥术器材维护与实验协助的秘术学徒小组。
+
+- 类型：Gang；专长：Adepts（学者、工匠、神秘学者与炼金术士）。
+- 开局 Tier 0：Quality 0、Scale 0，规模为 1–2 人。
+- Edge：**Loyal**（不可被收买或策反）。
+- Flaw：**Principled**（有不会背弃的伦理准则）。
+- 未购买 Elite Adepts；不获得额外 +1d。
+- 成员姓名与个人特征留待实际出场时建立，不预先补写履历。
+
+Cohort 是组织级人手，不能替代三名 PC-level 核心角色，也不提供免费辅助骰池。派遣其独立行动时，按 Cohort 的 Quality 掷骰；由 PC 监督或参与时，按相应 Teamwork 规则处理。
 
 ## Favorite Contact｜组织亲近联系人
 
@@ -118,27 +135,29 @@ Favorite Contact 派系关系：
 - Turf：0。
 - Claims：0。
 - 未拥有 Barracks、Infirmary、Informants 等 Claim。
-- 开局拥有 Cult 预设的 Gang / Adepts Cohort；具体成员、Edges 与 Flaws 待建立。
+- 开局拥有 Gang / Adepts Cohort；Tier 0 时 Quality 0、Scale 0（1–2 人），Edge Loyal、Flaw Principled；尚未购买 Elite Adepts。
 - 未拥有 Secure Lair 第二级的奥术防御。
 
 ## 建团确认状态
 
-**已由用户确认：**
+**已确认并落实：**
 - Crew Type：Cult（非宗教型秘密结社），叙事定位为非宗教型超自然研究秘密结社。
-- Cult Special Ability 与 Preferred Operation 尚待用户最终选择；Crew XP Trigger 采用本 Campaign 的研究纲领／研究准则适配。
+- Crew Special Ability：Chosen。
+- Preferred Operation：Acquisition。
+- Crew XP Trigger：推进共同研究纲领，或在行动中体现共同研究准则（Campaign 适配）。
 - The Crows：0；Bluecoats 最低 –1。
 - Lair 位于乌鸦区外侧或邻近平民区。
-- 起始自选升级：保留 Secure Lair；建议以 Cult Rigging 作为另一项额外升级，待确认。
+- 起始自选升级：Cult Rigging + Secure Lair，均已确定。
 
 **已由 GM 具体化、等待后续整体审阅：**
 - Crew 名称：灰栅事务所。
 - Reputation：Professional。
-- Preferred Operation：待从 Acquisition / Augury / Consecration / Sacrifice 中选择。
-- Sacred Site：具体地点与性质待确定；不预设为宗教神殿。
+- Sacred Sites 不要求建团时指定固定地址；各次行动按目标选择实际的异常地点或超自然场所。
+- Cult 的 Deity 与两项 Deity Features 不适用于本战役：不设定神明或崇拜对象。三人共同事故的超自然源头仍是待发现的谜团，不提前赋予其特征。
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
 **仍待补齐：**
-- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2；按 Cult Rigging + Secure Lair 的当前建议方案保留该账目，若升级选择改变再重新核对。
+- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2；对应 Cult Rigging + Secure Lair，保持独立 Crew Faction Status 账目。
 - Lair 的具体街区与门牌。
 - 商行具体店址与少量细节可在正式游戏中自然落地。
 
