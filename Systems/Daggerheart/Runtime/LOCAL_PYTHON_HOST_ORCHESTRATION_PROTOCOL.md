@@ -64,31 +64,29 @@ Persist the complete resulting campaign document and execution receipt in one Gi
 
 The private Bridge idempotency contract must be preserved exactly: compute `request_fingerprint = sha256(json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()`. Store `processed_requests[request_id]` with `request_fingerprint`, `revision`, `operation`, `player_card`, `host_events`, and `character_status`; retain only the latest 100 entries as the existing Bridge does. Same ID + same fingerprint returns the stored result without executing; same ID + different fingerprint is rejected. The committed campaign document must preserve all existing top-level fields (`binding`, `bound`, `revision`, `runtime_state`, `last_request_id`, `last_operation`, `last_player_card`, `last_host_events`, `last_character_status`, `last_archived_campaign`, `adaptability_rerolls`, `processed_requests`) rather than reconstructing a reduced state object. The receipt must include request_id, request fingerprint, operation, source commit, base commit, resulting revision, Runtime response, player_card and character_status.
 
-## 4. Concurrency and conflict policy
+## 4. 单会话串行执行
 
-The campaign is single-writer even if multiple conversations or tool calls exist.
+正常跑团由当前 ChatGPT 会话逐个接收并处理玩家行动。同一 Campaign 的状态变更按顺序执行：上一笔请求完成并确认结果后，才开始下一笔。无需建立多会话调度器、分布式锁、并行队列或后台冲突协调机制。
 
-- Reads and non-mutating narrative preparation may run concurrently.
-- State-changing operations for the same campaign must be serialized by the host. Do not start a second state mutation until the first transaction has a known outcome.
-- Every mutation reads the latest revision immediately before execution and commits against the exact Git main commit SHA read with that state.
-- The Runtime revision check protects domain state; the Git fast-forward-only ref update protects repository state against sibling commits from the same base. Both are required.
-- A successful Git commit contains campaign state and receipt together. There is no intermediate state where one is committed without the other.
-- If the fast-forward-only ref update rejects the candidate (e.g. HTTP 422 `Update is not a fast forward`), do not overwrite, force-push, or automatically rerun a random roll. Re-read current main and campaign state.
-  - If the same request_id and fingerprint are already in processed_requests, return that committed result.
-  - If the request is absent, classify the attempt as a conflict / uncommitted operation. Do not show the uncommitted dice result. Re-evaluate the action against the new state before any new attempt.
-  - If the outcome of the ref update is unknown (timeout/disconnect), read main and the receipt first. Never assume failure and reroll.
-- Do not merge stale Runtime state JSON over a newer campaign state. A conflict requires a fresh state read and a new transaction based on the new revision.
-- Different campaigns may be processed independently only when they use distinct state authorities. The current private Bridge has one active campaign slot, so its writes share one serialized lane.
+每次状态变更只保留以下保护：
 
-## 5. Idempotency and failure handling
+1. 请求开始时读取一次最新 main 与 campaign state，取得当前 revision。
+2. 请求必须携带该 revision 作为 expected_revision；Host 不接受基于旧状态的行动。
+3. Python 在当前状态副本上执行一次，随后将完整 campaign state 与 receipt 放入同一个 Git commit。
+4. commit 以读取状态时的 main HEAD 为 parent，并以 fast-forward-only 更新 main（force=false）。这是轻量的陈旧写入保护，不是并发调度系统。
+5. 写入成功后回读一次 receipt，确认 request_id、revision 与 player-safe 结果一致，再向玩家展示。
+6. 若 revision 不匹配或 main 更新失败，停止本次提交并读取最新状态；不自动重掷、不强制覆盖，也不启动复杂重试流程。
 
-- Same request_id + same fingerprint: return the previous receipt; never execute again.
-- Same request_id + different fingerprint: reject as request identity misuse.
-- Stale expected_revision: return STATE_CONFLICT and read the latest state before deciding what to do.
-- Python execution failure: do not change campaign state; persist a failure receipt only if it can be committed safely against the same base head. Never persist a partial Runtime state.
-- Commit failure before ref update: no campaign mutation is authoritative.
-- Ref update result unknown: recover by reading main and receipt before any retry.
-- A player-visible result is deliverable only after the committed receipt proves the campaign revision and player-safe projection.
+不要在一笔状态变更尚未确认时启动下一笔状态写入。叙事准备可以并行，但同一 Campaign 的 Runtime 写入保持串行。
+
+## 5. 幂等与失败处理
+
+- 每笔状态变更使用唯一 request_id，并按 Bridge 既有算法计算 request_fingerprint。
+- 同 request_id + 同 fingerprint：返回已提交结果，不重复执行。
+- 同 request_id + 不同 fingerprint：拒绝请求。
+- Python 执行失败：不修改正式状态。
+- Git commit / ref 更新失败或结果不明：先核对 main 与 receipt；不得假设失败后重新掷骰。
+- 只有已提交 receipt 能证明的结果，才可展示给玩家。
 
 ## 6. Narrative and Runtime parallelism
 
@@ -124,8 +122,3 @@ The local rule execution core is verified when both canonical modules are loaded
 - render the committed player-safe payload with `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0.
 
 A successful local roll test alone does not satisfy the full activation gate.
-
-
-## 9. Safe concurrency guard implementation
-
-For each mutation, create a candidate commit whose parent is exactly the `main` commit used to read campaign state. Update `refs/heads/main` with `force=false` (omit `force` or set it explicitly false). If another transaction commits from the same parent first, the second candidate is a sibling commit and cannot fast-forward the now-advanced branch; GitHub rejects the ref update. On rejection, re-read the current head/state/receipt and re-evaluate the action. Never retry the old candidate and never use force push. The optional connector `expected_sha` lease may be added only as a second guard after it has been verified; it is not required for the fast-forward safety property.
