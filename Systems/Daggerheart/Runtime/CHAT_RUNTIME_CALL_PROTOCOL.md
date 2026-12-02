@@ -322,16 +322,16 @@ The reusable render source is the single layout/component reference. Character-s
 - 完整 `chat_runtime_cli.py`、`roll_runtime.py` 及必要依赖已实际装载进 Python 内核，且源码 commit SHA 与 Workbench `main` 的权威版本一致；
 - 当前 Campaign Binding、正式人物卡静态快照、Runtime revision 和所有动态资源来源已核对；
 - Python 执行结果可通过安全、幂等、串行的事务写回私人 Runtime 状态，不能只在聊天或 Python 内存里改变 Hope / Fear / HP / Stress / Armor；
-- `player_card` 与 `character_status` 从同一次权威执行回执生成，并按本协议 §5.1 转成 DIL 原生骰子结果卡；
+- `player_card` 与 `character_status` 从同一次权威执行回执生成，并按 `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0 渲染骰子结果卡；
 - 已完成端到端验证并分别测量意图识别、规则/参数路由、Runtime、事务提交、玩家投影与页面输出阶段。
 
 ### 10.2 当前状态与阻断行为
 
-当前已验证：两份权威 Python 源码可在当前内核加载；`process_request` 已通过合成状态的真实 Runtime 检定、player_card、host_events 与 snapshot 输出检查。GitHub Connector 与 Python 内核仍是隔离工具环境，必须由 ChatGPT Host 显式搬运请求/状态与结果；这不是原生直连，也不能宣称 Python 自己调用 GitHub。
+当前已验证：权威 Python 源码在当前内核按 Git Blob SHA 完整装载；`process_request` 已通过 Hope 成功/失败、Fear 成功/失败、Critical、Attack → Damage 和 Adversary d20 的合成状态 Runtime 测试；player_card、host_events 与 snapshot 输出均已检查。系统级骰子结果模板 v1.0 已建立并写入 GitHub，测试和正式跑团统一使用。
 
-本地 Host 编排协议已建立，定义了同一 Campaign 单写者、expected_revision、Git main expected-head compare-and-swap、campaign state + receipt 单一 Git commit、幂等恢复和未知提交结果核验。**但完整的真实战役状态读取 → Python 执行 → GitHub 原子提交 → 回执回读 → 用户骰子模板渲染，尚未完成端到端验证。** 当前状态仍为 `BLOCKED_END_TO_END_HOST_TRANSACTION_AND_DICE_TEMPLATE_VERIFICATION`；不得将局部 Runtime 测试描述为完整启用。
+GitHub Connector 与 Python 内核仍是隔离工具环境，必须由 ChatGPT Host 显式搬运请求/状态与结果。本地 Host 编排协议定义了同一 Campaign 单写者、expected_revision、Git main expected-head compare-and-swap、campaign state + receipt 单一 Git commit、幂等恢复和未知提交结果核验。**仍需完成隔离事务写入/读回与 stale-head 冲突验证；真实战役状态尚未做写入测试。** 当前状态仍为 `BLOCKED_END_TO_END_CAMPAIGN_TRANSACTION_VERIFICATION`；不得将合成 Runtime 测试描述为完整启用。
 
-GitHub Actions 不得作为正常游戏检定路径或静默回退。若正式行动需要检定，而本地 Host 事务或用户指定骰子模板仍未就绪，暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
+GitHub Actions 不得作为正常游戏检定路径或静默回退。若正式行动需要检定，而本地 Host 事务仍未就绪，暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
 
 ### 10.3 缓存与恢复
 
