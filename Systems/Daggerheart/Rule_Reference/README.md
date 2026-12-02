@@ -22,7 +22,7 @@ SRD v2.0 同时收录 Core Set 与 Hope & Fear。不能仅凭条目出现在 SRD
 
 ## 2. 来源优先级
 
-1. 当前 Campaign 绑定的官方 Core Set 规则书与官方 Core Errata。
+1. 当前 Campaign 绑定的中文版 1.3 规则文本与适用勘误；其原始来源状态见根目录 VERSION_BINDING.md。
 2. 官方 SRD 2.0 中已确认属于 Core Set 的规则条目；SRD 对规则措辞的澄清/修订须记录与印刷核心书的差异。
 3. 官方 Core 辅助资料（角色卡、GM Guide、卡牌打印文件、速查表），用于确认字段、卡牌与流程。
 4. 本地 `CORE_RULES_RUNTIME.md`、`LOOKUP_TABLES.md`、结构化 JSON 和已核验索引。
