@@ -130,6 +130,12 @@ Soft Move 提供信息与回应窗口；Hard Move 直接兑现后果，不额外
 - NPC 成为战斗盟友时，通常不需要完整 Adversary Stat Block。通过 Spotlight 聚焦其行动，呈现其参与带来的局势变化；PC 利用其帮助时，按规则给予 Advantage。
 - 没有 HP / Stress 轨道的 NPC 仍可在剧情需要时受伤或死亡；不要因没有数据块而把其视为无敌，也不要擅自给每个盟友增加完整战斗回合。
 
+## 10.2 休整与长期项目的规则入口
+
+- 具体 Short Rest / Long Rest 行动、刷新、GM Fear 收入与中断休息未决项，查 `Rule_Reference/CORE_RULES_RUNTIME.md` 的 DH-REST 与 `Rule_Reference/RULE_ISSUES.md` 的 DH-I-019。
+- Countdown 类型、推进触发器、Long-term 项目及特性专属倒计时，查 `COUNTDOWN_AND_PROJECT_RUNTIME.md`；不得把 Feature-defined Countdown 当成标准倒计时。
+- Level-up 四步流程与 Death Move / Scar 后果，查 `Rule_Reference/CORE_RULES_RUNTIME.md` 的 DH-LEVEL-UP / DH-DEATH；关键状态写入 SESSION_STATE_LEDGER。
+
 ## 11. 单人游戏注意事项
 
 单人玩家不是规则默认假定的标准队伍规模；若本桌只有一名 PC，必须在 Campaign Binding 里明确记录。
