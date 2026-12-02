@@ -85,3 +85,28 @@
 - [CHAT_RUNTIME_CALL_PROTOCOL.md](./CHAT_RUNTIME_CALL_PROTOCOL.md)
 - [HOST_INTEGRATION.md](./HOST_INTEGRATION.md)
 - [ROLL_RUNTIME_SPEC.md](./ROLL_RUNTIME_SPEC.md)
+
+
+## 6. Local Python Runtime host path (current target)
+
+The local Python Runtime supersedes GitHub Actions as the normal rule-execution path. The ChatGPT host explicitly coordinates GitHub reads, Python execution and GitHub writes; the tools remain separate environments.
+
+- Load and verify both canonical Python modules once per kernel; reuse imports for later rolls.
+- For each mutation, read the latest private campaign state and Git main head, execute the canonical Runtime locally, then atomically commit campaign state + receipt using Git Data APIs and expected-head compare-and-swap.
+- Serialize mutations per Campaign. The Runtime `expected_revision` protects domain state; the Git ref lease protects repository state. Both are mandatory.
+- Do not poll Actions, start workflows, or perform extra read_status calls on the normal local path.
+- Narrative preparation independent of the unresolved result may run while Python/commit work is pending. No outcome-dependent narration may be committed or shown early.
+- A CAS conflict or unknown commit result requires a fresh receipt/state read. Never overwrite a newer state or blindly reroll.
+
+### Local execution microbenchmark (2026-12-02)
+
+A 1,000-iteration synthetic `quick_roll` benchmark ran the actual loaded `chat_runtime_cli.process_request` and Daggerheart Runtime in the current Python kernel with `test_mode=true` and fixed test dice:
+
+- Mean: 0.2715 ms
+- Median: 0.2456 ms
+- P95: 0.4041 ms
+- Maximum: 2.0184 ms
+
+This measures only in-kernel Runtime execution over a synthetic state. It excludes model intent recognition, GitHub state reads, source transfer, transaction commit, response transfer and DIL rendering. It is not an end-to-end campaign latency result and does not satisfy the executor activation gate.
+
+The complete host and concurrency contract is defined in [LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md](./LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md).
