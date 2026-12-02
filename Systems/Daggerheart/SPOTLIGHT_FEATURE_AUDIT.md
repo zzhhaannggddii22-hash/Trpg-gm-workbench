@@ -11,6 +11,7 @@
 3. **Feature 自身授予 Spotlight：** 若某个 Action / Reaction / Passive 的效果文本明确让一个或多个敌人获得 Spotlight、再次获得 Spotlight、立即获得 Spotlight，按该 Feature 的完整效果处理。不要把同一效果拆成第二笔通用 GM Action 费用。
 4. **Feature 自身成本：** Feature 写明的 Fear / Stress / HP / Gold 等成本照常支付。若同一 Feature 还明确要求额外支付 Fear 才能使用额外 GM Action，则分别核算；不能把不同成本相互抵扣。
 5. **Relentless (X)：** 只提高同一敌人在每个 GM Turn 内可获得 Spotlight 的次数上限；卡面明确要求“照常花费 Fear 来聚焦”，因此每次额外 Spotlight 仍按常规支付 Fear。它不是免费额外行动。
+6. **次数上限仍然生效：** Feature 明确授予 Spotlight，不代表自动绕过 Relentless (X) 的每 GM Turn 次数上限；每次实际获得 Spotlight 都计入次数，除非该 Feature 明确写出例外。
 6. **Action / Reaction / Passive 是 Feature 类型；Fear Feature 是成本/影响力标签，不是第四种类型。** 先识别基本类型，再检查资源成本。
 
 ## 2. 已核实的卡面模式
@@ -38,7 +39,7 @@
 
 - Relentless (X) 明确要求额外聚焦时“照常花费 Fear”。
 - Overload、Spitter、Siphon Magic 等 Feature 则在自己的效果中写明敌人可以再次获得 Spotlight，没有再要求通用额外 Fear。
-- 运行时按具体卡面区分；不能把所有“再次聚焦”统一套用 Relentless 的收费方式。
+- 运行时按具体卡面区分；不能把所有“再次聚焦”统一套用 Relentless 的收费方式。若目标敌人同时拥有 Relentless (X)，Feature 授予的 Spotlight 仍计入该上限，除非卡面明确写出例外。
 
 ### Feature 聚焦多名敌人，不等于每名敌人各买一次 GM Action
 
