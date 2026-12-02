@@ -94,6 +94,8 @@ class DaggerheartRollRuntime:
         self.results: dict[str, dict] = {}
         self.events: dict[str, dict] = {}
         self.cost_events: dict[str, dict] = {}
+        self.damage_drafts: dict[str, dict] = {}
+        self.damage_results: dict[str, dict] = {}
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -423,6 +425,123 @@ class DaggerheartRollRuntime:
         draft.status = "committed"
         self.events[roll_id] = deepcopy(event)
         return deepcopy(event)
+
+
+    def prepare_damage(
+        self, attack_roll_id: str, *, dice_groups: list[dict],
+        flat_modifier: int = 0, damage_type: str = "physical",
+        target_id: str | None = None, damage_id: str | None = None,
+    ) -> dict:
+        """Prepare a damage roll linked to a successful PC Attack/Spellcast roll."""
+        attack = self.results.get(attack_roll_id)
+        if attack is None:
+            raise KeyError("Unknown attack roll")
+        if attack["flow"] not in {"attack", "spellcast"}:
+            raise ValueError("Damage must be linked to an Attack or damaging Spellcast")
+        if not attack["success"]:
+            raise ValueError("Damage cannot be rolled after a failed attack")
+        if attack["flow"] == "spellcast" and not self.drafts[attack_roll_id].damage_roll_required:
+            raise ValueError("This Spellcast does not require a damage roll")
+        if damage_type not in {"physical", "magic", "mixed"}:
+            raise ValueError("Unsupported damage type")
+        if not isinstance(flat_modifier, int):
+            raise ValueError("Flat damage modifier must be an integer")
+        if not dice_groups:
+            raise ValueError("At least one damage dice group is required")
+        normalized = []
+        for group in dice_groups:
+            count, sides = group.get("count"), group.get("sides")
+            if not isinstance(count, int) or count < 0:
+                raise ValueError("Damage dice count must be a non-negative integer")
+            if not isinstance(sides, int) or sides < 2:
+                raise ValueError("Damage die sides must be an integer of at least 2")
+            normalized.append({
+                "count": count, "sides": sides,
+                "source": group.get("source", "damage"),
+            })
+        damage_id = damage_id or str(uuid.uuid4())
+        if damage_id in self.damage_drafts or damage_id in self.damage_results:
+            raise ValueError("damage_id already exists")
+        draft = {
+            "damage_id": damage_id,
+            "attack_roll_id": attack_roll_id,
+            "target_id": target_id or attack.get("target_id"),
+            "dice_groups": normalized,
+            "flat_modifier": flat_modifier,
+            "damage_type": damage_type,
+            "critical": bool(attack["critical"]),
+            "status": "draft",
+        }
+        self.damage_drafts[damage_id] = draft
+        return {
+            "card_type": "damage_draft",
+            **deepcopy(draft),
+            "requires_confirmation": True,
+        }
+
+    def roll_damage(self, damage_id: str, *, dice: dict | None = None) -> dict:
+        """Roll each damage group once; critical adds max value of all damage dice."""
+        if damage_id in self.damage_results:
+            return deepcopy(self.damage_results[damage_id])
+        draft = self.damage_drafts.get(damage_id)
+        if draft is None:
+            raise KeyError("Unknown damage draft")
+        if draft["status"] != "draft":
+            raise ValueError("Damage draft is not awaiting confirmation")
+        dice = deepcopy(dice or {})
+        group_results = []
+        all_values = []
+        critical_bonus = 0
+        for index, group in enumerate(draft["dice_groups"]):
+            key = str(index)
+            values = dice.get(key)
+            if values is None:
+                values = [_die(group["sides"]) for _ in range(group["count"])]
+            if len(values) != group["count"]:
+                raise ValueError(f"Damage group {index} requires {group['count']} dice")
+            if any(not isinstance(value, int) or not 1 <= value <= group["sides"] for value in values):
+                raise ValueError(f"Damage group {index} contains an invalid die result")
+            subtotal = sum(values)
+            maximum = group["count"] * group["sides"]
+            all_values.extend(values)
+            critical_bonus += maximum
+            group_results.append({
+                **deepcopy(group),
+                "dice": list(values),
+                "subtotal": subtotal,
+                "maximum": maximum,
+            })
+        rolled_total = sum(all_values)
+        applied_critical_bonus = critical_bonus if draft["critical"] else 0
+        total = rolled_total + draft["flat_modifier"] + applied_critical_bonus
+        result = {
+            "card_type": "damage_result",
+            "damage_id": damage_id,
+            "attack_roll_id": draft["attack_roll_id"],
+            "target_id": draft["target_id"],
+            "damage_type": draft["damage_type"],
+            "groups": group_results,
+            "dice_total": rolled_total,
+            "flat_modifier": draft["flat_modifier"],
+            "critical": draft["critical"],
+            "critical_bonus": applied_critical_bonus,
+            "total": total,
+            "formula": f"{rolled_total} + {draft['flat_modifier']} + {applied_critical_bonus}",
+            "status": "resolved",
+            "application_status": "pending",
+        }
+        draft["status"] = "rolled"
+        self.damage_results[damage_id] = result
+        return deepcopy(result)
+
+    def render_damage_payload(self, damage_id: str) -> dict:
+        if damage_id in self.damage_results:
+            return {"component": "DaggerheartDamageCard",
+                    "data": deepcopy(self.damage_results[damage_id])}
+        if damage_id in self.damage_drafts:
+            return {"component": "DaggerheartDamageCard",
+                    "data": deepcopy(self.damage_drafts[damage_id])}
+        raise KeyError("Unknown damage roll")
 
     def render_payload(self, roll_id: str) -> dict:
         """Return one UI-ready envelope for the current draft or resolved result."""
