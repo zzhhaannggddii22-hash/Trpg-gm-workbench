@@ -2,7 +2,7 @@
 
 > 跨系统执行框架；不定义任何系统的骰型、检定触发、成功条件、资源或结算公式。
 > 权威架构：`SYSTEM_CONTEXT_PROTOCOL.md`。运行依赖：`GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md`。
-> 通用执行宿主、复杂检定管线与事务边界见 [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)。
+> Python 的可选使用原则见 [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)。
 > 状态：DESIGN / 自测中；未启用为主 Skill 强制入口。
 
 ## 1. 职责
@@ -68,37 +68,8 @@ Dice UI 只接收 Runtime §14.19 生成的 `player_reply_payload`，不得接�
 本文件不自动成为正式 Skill 强制入口。启用前需通过系统路由隔离、发起权/执行权、玩家自掷、资源同轮结算、Runtime 恢复和玩家投影测试，并经用户批准。
 
 
-## 8. 本地 Python 权威 Runtime 执行政策（跨系统）
+## 8. Python 执行方式
 
-新对话 / Python 内核重置时，必须按 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 执行一次系统专属装载；该文件明确列出 Daggerheart 的权威源码、依赖、状态来源和启用门槛。当前对话内核未重置时复用已核验模块，不重复加载。
+当当前系统有 Python Runtime 且当前行动确实需要它时，按该系统自己的调用协议执行。没有 Runtime 的系统不需要为了满足跨系统架构而新建一个。
 
-> 用户明确指定的目标执行架构。此节记录执行偏好与启用门槛；不得把目标状态冒充为已完成的工具集成。
-
-### 8.1 目标执行方式
-
-- 正常游戏中的检定、伤害骰及其他规则随机流程，目标是由当前对话可用的 Python 内核直接执行当前系统的**权威 Runtime 源码**，不把 GitHub Actions / CI 工作流作为每次行动的常规执行器。
-- 同一 Python 内核生命周期内，权威模块及其依赖应在首次验证后加载并缓存；后续行动直接调用已加载模块，不重复读取源码、重新初始化或重复装配静态数据。
-- 缓存必须绑定明确的 canonical repository、commit SHA、文件路径、规则版本和依赖版本。源码或绑定版本变化、内核重置、跨新对话恢复时，才重新加载并核验。
-- Python 内核的内存只保证当前内核生命周期内可复用；不得声称变量、已导入模块或进程状态跨新对话永久保留。跨对话恢复应从权威仓库重新装载一次。
-- 通用层只负责意图分类、发起权、路由、参数完整性、执行调用和 UI 投影；骰型、随机来源、公式、特殊规则、资源变化及事件结构仍由当前系统权威 Runtime 决定。不得为追求速度在通用层重写或近似实现系统规则。
-
-### 8.2 权威性与事务门槛
-
-本地执行只有同时满足以下条件才可标记为 ACTIVE：
-1. 当前系统完整权威 Runtime 源码及其依赖已实际进入 Python 执行环境；不是摘要、手抄子集或模型仿写。
-2. 已核验源码 commit / hash、规则版本、Campaign Binding、人物卡静态数据和当前 Runtime revision。
-3. 随机数由该 Runtime 规定的安全随机源生成；生产请求不注入测试骰面。
-4. Runtime 结果、资源差分、幂等记录和 revision 可通过同一权威事务安全提交；并发写入必须串行，冲突必须恢复，不得覆盖。
-5. 返回给玩家的骰子卡完全由 Runtime 的 player-safe 投影构建；聊天层不得重掷、复算或改写结果。
-6. 完整链路（意图识别 → 是否需要检定 → 规则路由 → 参数解析 → 权威 Runtime 执行 → 结算/提交 → UI 投影）完成一次端到端验证，并分别记录各阶段耗时。
-
-### 8.3 当前工具限制与禁止伪装
-
-- 当前 Python 内核是对话内有状态环境，但它与 GitHub Connector 隔离；Python 工具本身没有仓库网络访问。GitHub Connector 能读取/写入仓库，但不能在该 Python 内核中执行仓库源码。
-- 因此，在尚未建立受支持的源码装载与事务提交桥梁前，不得声称已实现本地权威 Runtime，也不得把 Python 基准函数或模型手算称为正式检定。
-- 用户已明确要求不以 GitHub Actions 作为正常游戏检定路径。**本地权威执行未达到 ACTIVE 门槛时，状态标记为 `BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE`；不得静默回退到 Actions，也不得用仿写算法继续正式掷骰。** 如需临时使用旧 Bridge，必须先取得用户对该次回退的明确同意。
-- 没有 Python 权威 Runtime 的其他规则系统，不得自动套用 Daggerheart Runtime；必须逐系统建立并核验对应实现，或明确报告该系统尚不支持本地自动执行。
-
-### 8.4 启用范围
-
-本政策是跨系统执行目标，不改变任何系统规则、Campaign CANON、骰子发起权或玩家选择。只有满足 §8.2 的系统才可标记本地执行 ACTIVE；其他系统保持 BLOCKED / NOT IMPLEMENTED。普通跑团不执行全仓库测试；端到端集成验证只在明确的工程实施/验收阶段进行。
+通用 Python 使用原则见 15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 和 16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md。这些文件提供可选的加载与工程实践，不要求各系统使用相同代码、接口、状态结构或事务流程。
