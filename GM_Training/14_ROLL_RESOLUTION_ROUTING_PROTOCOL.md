@@ -39,6 +39,10 @@
 
 专属入口应说明实际掷骰机制、无骰行动、掷骰发起权、原文版本定位、资格/成本/修正/结果依赖、Campaign 桌规入口及未核验分支。索引未命中、原文不可读或版本不符时标记 `MAP_GAP` / `RULE_SOURCE_NOT_VERIFIED`；未核验专属能力标记系统规定的暂缓状态。不得用 D20、6d4 或其他系统机制作为通用回退。
 
+### Daggerheart Runtime 路由
+
+当 Campaign Binding 的 `system_id` 为 Daggerheart 时，按 `Systems/Daggerheart/Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md` 调用聊天宿主流程。通用协议只负责发起权、玩家意图分类、系统绑定与输出权限；Duality Dice、Attack / Damage、Adversary d20、Fear 成本和 Armor Slot 顺序均由 Daggerheart 专属规则与 Runtime 处理。不得将其他系统的骰型或资源规则带入。
+
 ## 5. 资源与投影
 
 资源变化按 Runtime §3/§4 在同一轮完成流水、余额和玩家可见说明；前值未知时记录已确认增量，当前值保持 PENDING。Resource Ledger 是 Session 内资源交易权威；Session Log 引用 Entry ID；Runtime State 不复制余额。Entry ID、event_id 或 batch_id 本身不单独证明持久化字段已应用。重试不重复扣费/奖励。
