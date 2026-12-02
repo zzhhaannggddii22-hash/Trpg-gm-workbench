@@ -113,3 +113,8 @@
 待完成：将 Roll Adapter 接入持久化角色卡 / 战役状态和实际聊天 UI；补齐 Group Action、Tag Team、自动读取卡牌伤害数据及 Countdown 事务衔接；穷尽核对官方 Core Errata、取得合法核心规则书后补齐 SRD 未覆盖的 GM 指导与示例、执行剩余规则正反例回归、外部 Blind GM 测试（测试包已准备）和实际短场景实测。
 
 角色卡绑定与实时资源单一权威源契约：[CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md](./Runtime/CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)。
+
+## 敌人协同与多单位战场
+
+- [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)：多目标 Spotlight、敌人协同、跨敌人 Reaction、共享伤害事务的规则审计。
+
