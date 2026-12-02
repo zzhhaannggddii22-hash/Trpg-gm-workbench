@@ -1,117 +1,97 @@
-# Daggerheart Runtime｜轻量性能优化约定
+# Daggerheart Runtime｜实时行动快速路径
 
-> 目标：降低单次检定等待，不以牺牲规则正确性、玩家选择或状态安全换速度。
-> 状态：本文中的 GitHub Actions 优化记录属于历史链路资料；用户已指定本地 Python 权威 Runtime 为正常执行目标，Actions 不得作为常规执行路径或静默回退。
-> 适用：历史 Actions Bridge 性能记录与本地 Python Runtime 迁移约束。
+> 目标：把普通行动的等待压到最低，同时保留规则正确性、玩家选择与状态持久化。
+> 适用：Core Set / 中文版 1.3；Hope & Fear 扩展默认关闭。
+> 原则：初始化一次、规则按需查、每次行动只执行必要事务。
 
-## 1. 延迟来源与实测基线
+## 1. 三种工作阶段必须分离
 
-> 当前执行状态以 CHAT_RUNTIME_CALL_PROTOCOL.md §10 和 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 为准。此前 12/15/20 秒及 14 秒数据仅描述旧 Actions 链路；Python 模拟微基准不是权威 Runtime 端到端成绩。
+### A. Bootstrap（仅新对话 / Python 内核重置 / 源码更新）
 
-主要延迟来自每次状态变更都要启动 GitHub Actions、准备代码运行环境、执行 Python 并提交持久化状态；骰子计算本身不是主要瓶颈。
+- 确认当前 Campaign、规则版本、扩展范围和角色绑定。
+- 按 Bootstrap Protocol 装载 Runtime 模块；在本内核生命周期内复用。
+- 源码 Git Blob SHA / 文件长度核验只在首次装载或源码变更时执行一次。
+- 读取本地快速规则索引和当前 Session 必要状态。
+- 不运行全套回归、全仓库扫描或无关健康检查。
 
-2026-12-02 最近三次实际 Actions 执行，从 run started 到 completed 分别约为 12 秒、15 秒、20 秒。它们不是用户端完整等待时间：聊天宿主额外串行查询 run、jobs、日志和多个状态文件，会继续放大等待。当前传输层仍有 GitHub Actions 的冷启动下限，不能承诺瞬间完成。
+### B. Session Resume（新对话恢复时一次）
 
-实时游戏请求不运行单元测试、回归测试、全仓库扫描或绑定测试；这些是工程维护任务，不是每次投掷的安全检查。
+- 读取当前 Campaign Runtime 状态、当前 Session State 和必要的 GM Prep。
+- 对照角色身份、绑定与资源上限；只有发现版本变化或不一致时才升级完整人物卡复审。
+- 恢复后不重复介绍已发生事实；不重开场景、不重掷、不重结算。
+- 不将游戏恢复升级成工程验收。
 
-## 2. 快速检定
+### C. Live Action（每个玩家行动）
 
-对已经明确承诺、赌注已说明、所有机械输入已确定且**没有预付 Hope 成本**的行动，使用 `quick_roll`：
+1. 识别玩家真实意图：询问、意图、明确承诺行动必须区分。
+2. 从 `Rule_Reference/ACTION_QUICK_INDEX.md` 快速定位常见规则；特殊能力或例外才展开一个对应 Rule ID / 卡面。
+3. 确认是否真的需要检定；无风险或结果确定的行动直接叙事。
+4. 一次确定 Trait、Difficulty、目标、Experience、Help、修正、Range 与风险；不要先掷再补参数。
+5. 无预付 Hope 成本且玩家已明确行动时，调用一次 `quick_roll`。
+6. 只有规则要求时进入 Damage / Apply Damage 后续阶段；必须保留玩家的 Armor Slot 等选择。
+7. 事务提交并核对 receipt 后，按系统骰子结果模板呈现，继续叙事。
 
-- 在一个 Bridge 请求内完成 Draft → Roll → Commit。
-- 不额外提交一个仅用于等待确认的 Draft。
-- 适用于无 Experience、无 Help 支付的普通 Action / Attack / Spellcast / Reaction；Reaction 仍必须由规则或 Feature 明确要求。
-- 若使用 Experience 或 Help，必须回到 `prepare_roll` → 展示 Hope 成本 → 玩家确认 → `confirm_roll`。
-- 快速路径不自动决定 GM 后果、Armor Slot、目标选择或其他需要玩家决定的事项。
+## 2. 单次行动的最小 Host 往返
 
-预期收益：普通无预付成本的单次检定从两个 Bridge 操作降为一个。该收益是减少一次远程往返，不是对实际秒数作未经测量的承诺。
+**读取阶段：**
+- 读取 Workbench `main` HEAD。
+- 使用该 HEAD 读取当前 Campaign `campaign.json`。
+- 两项操作放在同一个 Host 工具调用中；Campaign 文件必须固定到刚读取的 commit SHA，避免 HEAD 与状态文件来自不同版本。
+- 不读取整套规则、静态人物卡、Session Log 或 NPC 档案，除非本次行动确实依赖其中尚未缓存的字段。
 
-## 3. Bridge 热路径
+**Python 阶段：**
+- 在当前已加载的 Python 内核中调用一次 `chat_runtime_cli.process_request(request)`。
+- 使用本次读取的最新动态状态；不使用聊天历史中的旧资源值。
+- 生产请求不注入骰面、不设置 `test_mode`。
+- 同一 Campaign 的状态变更严格串行。
 
-- 使用上一次成功响应返回的 `revision` 与 `character_status`；不要在同一对话中每次操作后额外调用 `read_status`。
-- 只在新会话恢复、提交结果不确定、revision 冲突或状态异常时调用 `read_status`。
-- 每次只提交一个状态变更请求。保留现有串行执行、`request_id` 幂等重试与 `expected_revision` 冲突保护。
-- 不重复提交相同的状态快照，不在普通叙事或 GM Move 后进行无必要的完整回读。
+**持久化阶段：**
+- 只对本次操作涉及的 Runtime 状态和 receipt 做原子提交。
+- 用一次 Git Tree 创建同时写入 `campaign.json` 与 `last_response.json`；Tree entry 直接使用 `content`，避免为两个文件额外调用两次 `create_blob`。
+- 再创建一个以读取时 HEAD 为唯一 parent 的 commit，并以 fast-forward-only 更新 `main`（`force=false`）。
+- 最后只读取一次 `last_response.json`，核对 request_id、Runtime 成功标记、exit_code 和 revision。
+- 成功 receipt 已包含 player-safe card 与 character_status；成功后不再重复读取 campaign.json、read_status、jobs 或 logs。
 
-## 4. 将验证从热路径移出
+以上 GitHub 步骤由一次 Host 编排调用串行执行；不要把每个 Git Data API 子步骤拆成多轮模型工具调用。
 
-私有 Bridge 的绑定数据解析测试不需要在每次玩家操作时执行。已从实时请求 Workflow 移除该测试步骤，并独立放入 `.github/workflows/daggerheart-bridge-validation.yml`：
+## 3. 必须保留的安全条件
 
-- Bridge 脚本或验证 Workflow 改动时执行；
-- 可手动触发；
-- 实际游戏请求不再重复运行同一套自检。
+- `request_id` 与请求指纹：每个逻辑请求只计算一次，用于幂等去重；重试沿用同一 request_id 和完全相同的 payload。
+- `expected_revision`：防止使用旧的 Runtime 状态。
+- Git commit parent：防止覆盖读取状态之后出现的 main 更新。
+- 单一原子 commit：Campaign State 与 receipt 必须一起成功或一起失败。
+- 玩家投影只读取提交后的 `player_card` / `character_status`；GM payload、host_events、内部快照和 ID 不进入玩家界面。
+- 结果不明、提交失败或 revision 冲突时暂停，不重新掷骰；只做定向恢复。
 
-公共 Runtime 的单元测试仍由 Workbench 的回归 Workflow 在代码推送时执行。
+## 4. SHA 与版本核验边界
 
-## 5. 每次游戏请求的必要检查与明确移除项
+三种东西不要混淆：
 
-### 必须保留（直接保护游戏状态与规则正确性）
-- `request_id` 幂等与请求指纹：防止重复投掷、重复扣费和同 ID 不同载荷。
-- `expected_revision`：防止旧状态覆盖新状态；同一战役写入继续串行。
-- Campaign 已绑定、角色 / 目标身份、必要输入和资源边界校验。
-- 绑定人物卡提供 Trait、Experience、武器、熟练值等机械数据；不信任调用方重复传入的伪造数值。
-- Runtime 规则结算、成功后的伤害阶段、玩家必须作出的真实选择。
-- 成功后原子保存 Runtime State 与 receipt；只有持久化成功才向玩家报告成功。
+1. **源码 Git Blob SHA**：证明加载的是哪份代码。仅 Bootstrap / 源码更新时核验，不在每次行动重新核验。
+2. **Git commit SHA**：标识一次仓库版本；每次提交需要以本轮读取的 commit 为 parent，这是并发写保护，不是重复计算源码哈希。
+3. **请求指纹 SHA-256**：每笔状态变更只计算一次，防止相同 request_id 被不同请求内容复用。它不能代替 revision 或 Git parent 检查。
 
-这些不是“额外检查”，而是防止骰子结果与人物状态分离的最低安全条件。
+不要为了“保险”在一次行动里反复计算或展示这些值；玩家不需要看到任何 SHA。
 
-### 已从实时热路径移除 / 不得重复执行
-- 第二次 `actions/checkout`：已改为一次 `git ls-remote` 获取 Workbench main SHA，再下载同一 SHA 下的两个权威 Runtime Python 文件；receipt 记录该 source SHA，确保可追溯。
-- `actions/setup-python`：固定使用 `ubuntu-24.04` 预装的 Python 3.12，避免每次重复安装 / 配置。
-- 每次操作后的 `read_status`、额外读取 `campaign.json`：成功 receipt 已含最新 `character_status`，直接使用。
-- 成功请求的 jobs / logs 检查：只核对 request_id、Runtime 成功标记和 revision；仅失败、回执不匹配或结果不明时定向调查。
-- 日常操作中的 healthcheck、自动化测试、绑定审计、全仓库检查：全部移出实时游戏路径。
+## 5. 不得进入实时行动路径的工作
 
-### 当前工作流执行步骤
-1. Checkout 私有 Bridge（一次）。
-2. 读取 Workbench main 的单一 commit SHA，并下载 `chat_runtime_cli.py` 与 `roll_runtime.py`（同一 SHA）。
-3. 用 Runner 预装 Python 3.12 执行 Bridge + Runtime。
-4. 在一个 Git commit 中保存 receipt 与成功后的 campaign state / archive。
-5. 优先直接 push；只有发生 main 并发更新时才 fetch / rebase / retry。
+- 全仓库 / 全规则书扫描；
+- 回归测试、单元测试、Actions、healthcheck；
+- 重读 Runtime 源码、重复导入 Python 模块；
+- 重读角色卡、NPC 设计档或与本行动无关的 GM Prep；
+- 成功提交后的第二次状态回读；
+- 为普通 GM Move 建立额外 Fear Ledger；
+- 重建历史流水、重复计算已由 Runtime 返回的骰子和资源差分。
 
-此改动减少一次完整 checkout 和一次 Python setup；它不能移除 GitHub Actions 启动、Runtime 源下载、状态提交这些必要传输。优化后的实际耗时尚未测量，不提前宣称已经达到某个秒数。
+## 6. 性能目标与诚实报告
 
-## 5. 安全边界与后续
+Runtime 本身的骰子计算不是主要延迟来源；真实等待主要由模型路由、GitHub 网络往返和多轮工具编排构成。优化重点是减少不必要的文件读取、工具轮次与 Git API 子调用。
 
-- 快速路径只合并没有玩家决策边界的机械步骤；需要付费确认或玩家选择时必须停下来。
-- 不跳过规则来源、目标合法性、伤害与资源校验。
-- 不使用跨请求内存缓存作为权威状态；私有 Bridge Runtime State 仍是唯一实时权威源。
-- 不并行提交写请求，不缩短幂等窗口，不省略持久化。
-- 当前每个状态变更仍需要 GitHub Actions 与 Git 提交，传输延迟仍然存在。若未来接入原生低延迟工具传输，只替换传输层，保留 Runtime、状态格式、revision 与幂等契约。
-- 在没有性能剖析证据前，不对 `deepcopy`、骰子生成或 JSON 序列化做微优化；它们不是当前已证实的主要瓶颈。
+不承诺未经端到端测量的固定秒数。若某次行动仍明显缓慢，应记录实际耗时阶段（规则检索 / 状态读取 / Python / Git 提交 / 回执 / 渲染），只优化实测瓶颈，不做无证据的骰子算法微优化。
 
-## 相关文档
+## 相关文件
 
-- [CHAT_RUNTIME_CALL_PROTOCOL.md](./CHAT_RUNTIME_CALL_PROTOCOL.md)
-- [HOST_INTEGRATION.md](./HOST_INTEGRATION.md)
-- [ROLL_RUNTIME_SPEC.md](./ROLL_RUNTIME_SPEC.md)
-
-
-## 6. Local Python Runtime host path (current target)
-
-The local Python Runtime supersedes GitHub Actions as the normal rule-execution path. The ChatGPT host explicitly coordinates GitHub reads, Python execution and GitHub writes; the tools remain separate environments.
-
-- Load and verify both canonical Python modules once per kernel; reuse imports for later rolls.
-- For each mutation, read the latest private campaign state and Git main head, execute the canonical Runtime locally, then atomically commit campaign state + receipt using Git Data APIs and expected-head compare-and-swap.
-- Serialize mutations per Campaign. The Runtime `expected_revision` protects domain state; the Git ref lease protects repository state. Both are mandatory.
-- Do not poll Actions, start workflows, or perform extra read_status calls on the normal local path.
-- Narrative preparation independent of the unresolved result may run while Python/commit work is pending. No outcome-dependent narration may be committed or shown early.
-- A CAS conflict or unknown commit result requires a fresh receipt/state read. Never overwrite a newer state or blindly reroll.
-
-### Local execution microbenchmark (2026-12-02)
-
-A 1,000-iteration synthetic `quick_roll` benchmark ran the actual loaded `chat_runtime_cli.process_request` and Daggerheart Runtime in the current Python kernel with `test_mode=true` and fixed test dice:
-
-- Mean: 0.2715 ms
-- Median: 0.2456 ms
-- P95: 0.4041 ms
-- Maximum: 2.0184 ms
-
-This measures only in-kernel Runtime execution over a synthetic state. It excludes model intent recognition, GitHub state reads, source transfer, transaction commit, response transfer and DIL rendering. It is not an end-to-end campaign latency result and does not satisfy the executor activation gate.
-
-The complete host and concurrency contract is defined in [LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md](./LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md).
-
-
-## 7. Canonical dice-result card template
-
-All Daggerheart runtime result payloads must be rendered using `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0. This applies to synthetic tests, integration verification, resumed conversations and actual play. The renderer consumes only the committed player-safe payload and never calculates mechanics.
+- `Rule_Reference/ACTION_QUICK_INDEX.md`
+- `Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`
+- `Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md`
+- `Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md`

@@ -220,17 +220,18 @@ GitHub Bridge 返回的是 UI-ready 数据契约，不是可以直接显示的�
 
 ## 8. 低延迟检定路径
 
-为了减少一次普通检定的等待，增加 `quick_roll` 快速路径：
+每次普通行动按 `Systems/Daggerheart/Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md` 执行；不得将 Bootstrap / Preflight 重复搬入实时行动。
 
-- 适用条件：玩家已经明确决定执行该行动；GM 已说明足以支持决策的赌注；Trait、Difficulty、目标与修正已确定；本次没有预付 Hope 成本。
-- 快速路径在单次 Bridge 请求中完成 Draft、Roll 与自动结果结算，不再为无成本准备卡额外执行多次 Host / GitHub 往返。
-- 只要选择 Experience 或 Help（会在投掷前支付 Hope），就必须回到 `prepare_roll` → 玩家确认 → `confirm_roll`，不能用快速路径绕过资源成本确认。
-- Reaction 仅在规则 / Feature 明确要求时才使用；快速路径不改变 Reaction 的骰子与资源规则。
-- 快速路径不自动决定叙事后果，也不自动应用 Armor Slot、目标选择或其他需要玩家决定的结果。
-- 不需要每次操作后额外调用 `read_status`：继续使用上一次成功响应返回的 revision 与 `character_status`。只有新会话恢复、提交结果不确定、revision 冲突或状态异常时才回读。
-- 同一时刻只提交一个状态变更请求；沿用 `request_id` 幂等重试和 `expected_revision` 冲突保护，不并行写状态。
+- 常用规则先查 `Systems/Daggerheart/Rule_Reference/ACTION_QUICK_INDEX.md`。索引覆盖的普通行动不重读整份 `CORE_RULES_RUNTIME.md`；只有特性、例外或来源缺口才展开对应 Rule ID / 卡面。
+- 已明确行动、赌注与全部机械输入，且没有预付 Hope 成本时，使用一次 `quick_roll`。
+- 需要 Experience / Help 等投掷前成本时，使用 `prepare_roll` → 展示成本 → 玩家确认 → `confirm_roll`。
+- Attack 成功才进入伤害流程；失败不掷普通伤害。Armor Slot 等玩家选择必须保留。
+- 每次状态变更仍需最新 Runtime revision、request_id 幂等和 Git 原子提交；但 Host GitHub 子步骤必须在一次工具编排调用中批量执行，不拆成多轮模型工具调用。
+- Bootstrap 时核验源码 SHA；同一 Python 内核的普通行动不重复计算源码 SHA、文件长度、重新导入模块或 healthcheck。
+- 请求指纹每个逻辑事务计算一次，用于幂等，不与源码 SHA 混淆。
+- 成功回执已包含 player_card 与 character_status；成功后不重复读取 campaign.json / read_status / jobs / logs。
 
-此路径减少的是远程往返，不减少规则检查，也不更改中文版 1.3 的任何机制。
+快速路径减少的是检索和 Host 往返，不跳过规则判断、玩家确认、Runtime 结算或持久化安全条件。
 
 
 ## 人物卡显示固定入口（强制）
@@ -327,11 +328,13 @@ The reusable render source is the single layout/component reference. Character-s
 
 ### 10.2 当前状态与阻断行为
 
-当前已验证：权威 Python 源码在当前内核按 Git Blob SHA 完整装载；`process_request` 已通过 Hope 成功/失败、Fear 成功/失败、Critical、Attack → Damage 和 Adversary d20 的合成状态 Runtime 测试；player_card、host_events 与 snapshot 输出均已检查。系统级骰子结果模板 v1.0 已建立并写入 GitHub，测试和正式跑团统一使用。
+Python 规则执行核心已在当前对话环境加载并通过非变更健康检查；这只证明本地 Runtime 可执行，不等于每个正式行动已经完成 GitHub 状态事务。
 
-GitHub Connector 与 Python 内核仍是隔离工具环境，必须由 ChatGPT Host 显式搬运请求/状态与结果。本地 Host 编排协议定义了同一 Campaign 单写者、expected_revision、Git main expected-head compare-and-swap、campaign state + receipt 单一 Git commit、幂等恢复和未知提交结果核验。已完成隔离 Host 事务验证：从迁移前的实际战役 revision 12 读取状态并在 Python 副本上执行 Runtime；将候选状态与 receipt 通过单个 Git commit 写入 Workbench 测试路径，回读字段一致后清理测试文件。并发测试以同一 base commit 创建两个 sibling commits：第一个 fast-forward 更新成功，第二个被 GitHub 以 HTTP 422 `Update is not a fast forward` 拒绝，main 未被覆盖；测试文件已清理。**真实战役状态已于 2026-12-02 迁移至 Campaign Runtime 目录并重置为 revision 13；该迁移不是玩家行动，尚未执行真实玩家行动的生产提交。** 当前状态为 `BLOCKED_LIVE_CAMPAIGN_TRANSACTION_ON_FIRST_AUTHORIZED_ACTION`；不得把隔离测试冒充真实战役写入。
+正式行动的 Host 路径为：读取当前 main 与 Campaign Runtime 状态 → 在当前 Python 内核调用 `process_request` → 将完整 campaign state 与 receipt 原子提交到 main → 只读回一次 receipt。必须遵循 `LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`。不使用 GitHub Actions，不以聊天内模拟骰子替代 Runtime。
 
-GitHub Actions 不得作为正常游戏检定路径或静默回退。若正式行动需要检定，而本地 Host 事务仍未就绪，暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
+当前《未竟之旅》已在本轮重置为 Runtime revision 0 并重新开始 Session 01；本轮尚无玩家检定已提交。不得沿用旧文档中 revision 13 / 旧测试历史的描述作为当前 Campaign 状态。
+
+若当前内核未加载权威 Runtime、状态读取失败、revision 冲突或提交结果不明，只暂停依赖该事务的机制结算；不重掷、不盲目重试、不扩大为全仓库检查。
 
 ### 10.3 缓存与恢复
 
