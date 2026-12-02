@@ -9,7 +9,7 @@ Experimental transport adapter for the existing Daggerheart Runtime. The canonic
    - `GITHUB_TOKEN`: a fine-grained GitHub token restricted to `zzhhaannggddii22-hash/Trpg-gm-workbench`, with **Contents: Read and write**.
    - `BRIDGE_ACCESS_TOKEN`: a long random secret of your choice.
 3. Open the deployed URL with the access token in the URL fragment: `https://YOUR-DEPLOYMENT.vercel.app/#YOUR_BRIDGE_ACCESS_TOKEN`. Bookmark that URL. The fragment is moved into this tab's session storage and is not sent to the server as part of the URL.
-4. Keep that tab open during the ChatGPT game session. It checks the pending queue every three seconds. At the beginning of each new ChatGPT conversation, open the bookmark once.
+4. Keep that tab open during the ChatGPT game session. It checks the pending queue every second. At the beginning of each new ChatGPT conversation, open the bookmark once.
 
 No GitHub Actions, GPT Actions, MCP, or per-roll button click is used.
 
