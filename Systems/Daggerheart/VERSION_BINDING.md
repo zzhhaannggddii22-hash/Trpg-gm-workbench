@@ -39,6 +39,7 @@
 | GM_SPOTLIGHT_ADVERSARY_RUNTIME.md | Spotlight / GM Turn / 敌人特性运行流程 | 已按中文版 HTML SRD 核对 GM Turn 边界、GM Action、Fear 支出用途及 Feature 路由；特定 Feature 的覆盖/叠加仍逐项核对 |
 | GM_COMBAT_RESOLUTION_RUNTIME.md | Reaction / Damage / Armor / Range / Conditions 战斗结算 | 已按中文版 HTML SRD 核对基础结算顺序、PC/敌人掷骰差异、护甲、范围移动与标准状态；特定卡牌效果仍逐项核对 |
 | COUNTDOWN_AND_PROJECT_RUNTIME.md | 标准/动态/长期倒计时与长期项目 | 已按中文版 HTML SRD 校准倒计时类型、推进时机与项目推进；特性专属触发按卡面处理 |
+| SPOTLIGHT_FEATURE_AUDIT.md | Feature 授予 Spotlight 与额外 GM Action 费用 | 已核对代表性敌人/环境卡面；尚未穷尽全部 Feature |
 | SESSION_STATE_LEDGER.md | 角色、资源、休整、倒计时与死亡/升级状态 | 已增加休整、倒计时、升级与死亡所需状态字段 |
 | Reference_Data/Core_Set/*.json | 角色、卡牌、敌人、环境与装备检索候选 | 来自 SRD 2.0 Core 子集；不得假定所有条目均与中文版 1.3 完全一致 |
 | GLOSSARY.md | 中英检索键与当前工作译名 | 待与中文版 1.3 术语逐项统一 |
