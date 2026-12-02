@@ -1,7 +1,7 @@
 # PREFLIGHT｜灰栅事务所战役开团前核验
 
 > Campaign：`bitd_doskvol_02_new_crew`  
-> 开团前核验结果：`CREW_RECONFIGURATION_PENDING / AWAITING_PLAYER_START`  
+> 开团前核验结果：`PREPARATION_READY / AWAITING_PLAYER_START`  
 > 初始 Runtime：`NOT_STARTED`  
 > 本页记录开团前基线。运行中的阶段和开场是否已发生，读取本战役最新有效的 [Campaign State](./CAMPAIGN_STATE.md) 和对应的实际事件交接。
 
@@ -40,11 +40,11 @@
 
 - [x] Crew：灰栅事务所（Greybar Company），Type：Cult（非宗教型超自然研究秘密结社）。
 - [x] 起始数值：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Coin 2、Vault Capacity 4、Heat 0、Wanted 0、Claims 0。Cult 使用 Sacred Site，不支付 Hunting Grounds 活动空间费用。
-- [ ] Cult Crew Special Ability 待从 Cult 专属能力中选择；Preferred Operation 待从 Acquisition / Augury / Consecration / Sacrifice 中选择；Sacred Site 具体位置与性质待确定。
+- [x] Crew Special Ability：Chosen；Preferred Operation：Acquisition。Sacred Sites 是 Cult 的超自然行动领域，不要求建团时指定固定地点。
 - [x] Cult 预设升级：Training: Resolve、Cohort: Gang / Adepts；保留已确认的 Secure Lair。
-- [ ] 额外升级建议：Cult Rigging 替代原 Bravos Rigging；待最终确认。
-- [x] Cult 起始包包含 Cohort: Gang / Adepts；具体成员、Edges 与 Flaws 待建立。
-- [x] Lair 概念已建立；Cult 的 Sacred Site 具体位置与性质待确定；The Crows Status 仍为 0，与 Sacred Site 无额外关联。
+- [x] 两项额外升级：Cult Rigging + Secure Lair。Cult Rigging 提供每次 Score 价值 2 Load 的文件或奥术工具免费 Load。
+- [x] 起始 Cohort：Gang / Adepts；Tier 0 Quality 0、Scale 0（1–2 人），Edge Loyal、Flaw Principled；未购买 Elite Adepts。
+- [x] Lair 概念已建立；Sacred Sites 不要求固定建团地址；The Crows Status 仍为 0，与 Sacred Sites 无额外关联。
 - [x] 联系人与基本派系状态已记录：Oswin Bell；Lampblacks +1、Bluecoats −1、The Crows 0。
 - [x] 两项额外自选升级的派系影响已按用户此前决定完成：回响道途（The Path of Echoes）帮助方 +1；赤烛会（The Crimson Candle）受损方 −2。
 - [x] Lair 与货栈的确切门牌不影响初始机械状态，可在实际场景需要时建立。
@@ -71,9 +71,12 @@
 
 ## G. 当前结果
 
-**准备状态：CREW_RECONFIGURATION_PENDING。**
+**准备状态：PREPARATION_READY。**
 
-- Crew 类型已切换为 Cult；Crew Ability、Preferred Operation、Sacred Site 位置与 Cult Rigging 替换仍待确认；这些机械选择完成前，不将本 Preflight 标记为完整就绪。
+- Crew 的 Cult 配置已完成：Chosen、Acquisition、Cult Rigging + Secure Lair、Gang / Adepts（Loyal + Principled）。Chosen 对三名 PC 的开局分配已写入人物卡。
+- 不设神明；Cult Sheet 的 Deity 与两项 Deity Features 有意不适用，事故源头继续作为待探索谜团。
+- Sacred Sites 不要求建团时指定固定地点；具体行动地点按每次 Score 目标确定。
+- Lair 门牌、Oswin 货栈门牌与 Cohort 成员姓名可在实际场景需要时建立，不阻塞开局。
 - 两项额外 Crew Upgrade 的派系来源已经确定并写入 Crew Card：回响道途 +1、赤烛会 −2。
 - 通用 GM Skill 直接作为当前有效主持规范使用；实际运行中发现具体问题时再定向修正，不设置额外候选验证门槛。
 - 本页的准备结论用于开局核验。实际是否已开场、当前阶段与续团起点，以 §H 指定的最新有效记录为准。
