@@ -2,15 +2,15 @@
 
 > 适用规则集：Daggerheart Core Set  
 > 规则参考：Official Daggerheart SRD 2.0（2026-08-25），并以本目录 Rule_Reference / Errata Crosscheck 为本地裁定基准  
-> 状态：LOCAL PYTHON ROLL ADAPTER IMPLEMENTED / HOST PERSISTENCE SPECIFIED / CHAT UI RENDERED BY HOST  
-> 目的：把高频投掷转化为可复用、可暂停的本地执行流程；不改变规则。Runtime 是内存中的规则执行适配器，Campaign 持久化由 Host 负责。
+> 状态：LOCAL PYTHON ROLL ADAPTER IMPLEMENTED / CHAT UI RENDERED IN CURRENT CONVERSATION  
+> 目的：把高频投掷转化为可复用、可暂停的本地执行流程；不改变规则。Runtime 在当前 Python 环境中执行，返回状态由当前对话持续维护；不依赖 Host / Bridge 服务。
 
 ## 0. 版本边界与术语
 
 - 默认 Campaign Binding：Core Set only。
 - Hope 与 Fear 是 Core Set 的基础资源；名为 **Hope & Fear** 的扩展内容（额外职业、Dread 领域等）默认关闭。不得把“关闭扩展”误解为关闭基础 Hope / Fear 机制。
 - 中文界面沿用项目术语表与用户确认的中文 1.3 译名；英文规则术语保留在数据字段中，便于逐项回查。
-- 当前 chat_runtime_cli.py 与 roll_runtime.py 构成本地 Python 规则执行 Runtime；它不是独立持久化服务。每次调用由 Host 注入当前 state，Runtime 返回更新后的 state 与 runtime_snapshot，由 Host 保存。
+- 当前 chat_runtime_cli.py 与 roll_runtime.py 构成本地 Python 规则执行 Runtime。每个新的 Python 环境加载两份文件一次；每次调用传入当前 state，Runtime 返回更新后的 state 与 runtime_snapshot，由当前对话继续传递和维护。
 
 ## 1. 设计目标
 
@@ -211,7 +211,7 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 9. 后续待处理事项：叙事后果、Damage Roll、玩家选择、GM Move、Countdown 等。
 10. Roll ID / 状态，供恢复与审计使用。
 
-### 宿主集成入口\n\n完整调用顺序、字段映射、资源所有权与 UI 边界见 [HOST_INTEGRATION.md](./HOST_INTEGRATION.md)。`host_event_payloads()` 仅生成待应用事件，不负责写入或声称保存成功。\n\n### 玩家投影与 UI 安全边界
+### 本地 Python 执行入口\n\n每个新的 Python 环境加载 `chat_runtime_cli.py` 与 `roll_runtime.py` 一次，直接调用 `process_request()`。完整调用、状态传递与存档检查点见 [LOCAL_PYTHON_RUNTIME_EXECUTION.md](./LOCAL_PYTHON_RUNTIME_EXECUTION.md)。`host_event_payloads()` 仅是 Runtime 内部兼容数据，不代表外部 Host / Ledger 已应用。\n\n### 玩家投影与 UI 安全边界
 
 - `render_payload(roll_id, viewer="player")` 默认只返回玩家投影；GM 完整数据必须显式调用 `viewer="gm"`。
 - 玩家投影字段严格限定为通用 Runtime §14.19 allowlist：`kind`、`headline`、`result`、`dice`、`choices`、`resource_changes`、`current_resources`、`narrative`、`pending_notice`。
@@ -302,9 +302,9 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`）与传输中立的聊天宿主 CLI（`Runtime/chat_runtime_cli.py`），覆盖 Action / Attack / Spellcast / Reaction、Adversary d20 Attack、玩家伤害骰与伤害应用、/行动 /攻击 /施法 /反应快捷入口、Experience 预支付、Help 计入 Advantage 来源并参与一对一抵消；优势骰池仅取最高值、Hope / Fear / Stress 结算、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。玩家投影默认公开显示 Fear 池与本次变化，但不暴露内部 GM 字段。自动化测试位于仓库根目录：Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项，均通过。
 
-聊天宿主 CLI 与 Roll Adapter 在当前 ChatGPT Python 内核中执行；GitHub Actions Bridge 已退役，不再属于正式游戏路径。CLI 接收 Host 提供的当前 Campaign 状态，执行规则并返回更新状态与玩家安全投影；Host 负责在状态变化后保存 Campaign State。此实现是面向单人 ChatGPT 跑团的本地执行路径，不是多人在线服务，也不需要 Actions workflow、后台 worker 或分布式协调。
+Chat Runtime CLI 与 Roll Adapter 在当前 ChatGPT Python 内核中执行；Host / Bridge / GitHub Actions / Vercel Queue 均已废弃。CLI 接收当前对话传入的 state，执行规则并返回更新状态与玩家安全投影；当前对话维护活动快照，Campaign 文件只在明确存档点更新。此实现面向单人 ChatGPT 跑团，不需要远程服务、队列、后台 worker 或分布式协调。
 
-Roll snapshot 不保存独立资源余额；每次执行由 Host 注入当前权威 Campaign Runtime State，Runtime 返回更新后的状态。Hope / Fear / Stress / HP / Armor Slots 不得建立第二份账本。卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍按本规范未实现项处理。
+Roll snapshot 不保存独立资源余额；每次执行由当前对话传入最新活动 state，Runtime 返回更新后的状态。Hope / Fear / Stress / HP / Armor Slots 不得建立第二份账本。卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍按本规范未实现项处理。
 
 聊天宿主的自然语言 / 快捷入口映射、请求事务、错误恢复和玩家投影调用约定见 [CHAT_RUNTIME_CALL_PROTOCOL.md](./CHAT_RUNTIME_CALL_PROTOCOL.md)。
 
@@ -347,4 +347,4 @@ Roll snapshot 不保存独立资源余额；每次执行由 Host 注入当前权
 - Roll Adapter 自动化测试：../../../tests/test_daggerheart_roll_runtime.py
 
 
-正式角色卡绑定与资源所有权契约见 [CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md](./CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)。当前 Bridge 将 Hope / Stress、HP / Armor Slots、GM Fear 统一保存在单一私有 Runtime State 中；绑定角色卡只提供静态数据，不持有第二份实时余额。阿蔻洛斯正式卡尚未完成全部机械字段和 canonical 文件定位，因此不应提前生产绑定。
+角色卡静态数据与动态资源边界见 [CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md](./CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)。当前活动对话中的最新 Runtime state 是实时资源权威；Campaign 文件是存档检查点。角色卡只提供静态构建数据，不持有第二份实时余额。
