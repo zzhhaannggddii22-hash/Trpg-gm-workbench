@@ -71,7 +71,7 @@ The campaign is single-writer even if multiple conversations or tool calls exist
 - Reads and non-mutating narrative preparation may run concurrently.
 - State-changing operations for the same campaign must be serialized by the host. Do not start a second state mutation until the first transaction has a known outcome.
 - Every mutation reads the latest revision immediately before execution and commits against the exact Git main commit SHA read with that state.
-- The Runtime revision check protects domain state; the Git ref compare-and-swap protects repository state. Both are required.
+- The Runtime revision check protects domain state; the Git fast-forward-only ref update protects repository state against sibling commits from the same base. Both are required.
 - A successful Git commit contains campaign state and receipt together. There is no intermediate state where one is committed without the other.
 - If the ref update rejects the expected SHA, do not overwrite, force-push, or automatically rerun a random roll. Re-read current main and campaign state.
   - If the same request_id and fingerprint are already in processed_requests, return that committed result.
@@ -118,9 +118,14 @@ Narrative preparation may run in parallel with a Runtime request. State-changing
 The local rule execution core is verified when both canonical modules are loaded from one pinned commit and a non-mutating import check succeeds. The full campaign executor is ACTIVE only when the host can also:
 - read the current private campaign state;
 - serialize same-campaign writes;
-- enforce expected_revision and Git ref compare-and-swap;
+- enforce expected_revision and fast-forward-only Git ref updates;
 - atomically commit campaign state and receipt;
 - recover idempotently from conflicts and unknown commit outcomes;
 - render the committed player-safe payload with `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md` v1.0.
 
 A successful local roll test alone does not satisfy the full activation gate.
+
+
+## 9. Safe concurrency guard implementation
+
+For each mutation, create a candidate commit whose parent is exactly the `main` commit used to read campaign state. Update `refs/heads/main` with `force=false` (omit `force` or set it explicitly false). If another transaction commits from the same parent first, the second candidate is a sibling commit and cannot fast-forward the now-advanced branch; GitHub rejects the ref update. On rejection, re-read the current head/state/receipt and re-evaluate the action. Never retry the old candidate and never use force push. The optional connector `expected_sha` lease may be added only as a second guard after it has been verified; it is not required for the fast-forward safety property.
