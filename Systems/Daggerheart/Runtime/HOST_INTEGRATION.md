@@ -1,8 +1,8 @@
 # Daggerheart Roll Runtime — Host Integration Contract
 
-> Status: CHAT HOST CLI IMPLEMENTED / HISTORICAL PRIVATE ACTIONS BRIDGE VERIFIED / LOCAL PYTHON HOST ORCHESTRATION SPECIFIED / NO NATIVE MCP CONNECTOR
+> Status: CHAT HOST CLI IMPLEMENTED / LOCAL PYTHON HOST ORCHESTRATION SPECIFIED / LEGACY ACTIONS BRIDGE RETIRED / NO NATIVE MCP CONNECTOR
 >
-> The GitHub Actions Bridge described below is retained as historical transport and one-time fallback only. The normal target is the local Python Runtime coordinated by ChatGPT Host under `LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`; do not route ordinary game rolls through Actions.
+> The former GitHub Actions Bridge has been retired and its campaign-specific files migrated into the owning Campaign's Runtime folder. The normal path is the local Python Runtime coordinated by ChatGPT Host under `LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`; do not route ordinary game rolls through Actions.
 
 ## Purpose
 
@@ -33,9 +33,9 @@ The response separates:
 
 Injected dice are rejected unless the request explicitly enables `test_mode`; production hosts should omit that flag. A host must persist the returned state/snapshot and re-load them for the next operation. The CLI does not provide persistence, authentication, transport, or a ChatGPT tool registration layer.
 
-The private GitHub Actions Bridge now returns a `character_status` projection built from the same persisted Runtime state after every successful mutation. It also exposes read-only `read_status` for session recovery; this operation does not change revision or roll dice.
+The former Bridge's `character_status` projection and read-only `read_status` behavior are retained as host responsibilities over the Campaign Runtime state; `read_status` does not change revision or roll dice.
 
-The private GitHub Actions Bridge is now an end-to-end chat execution path: it restores a private campaign state, checks the expected revision, invokes this CLI, commits the new state after success, and returns a player-safe card. It is a low-frequency single-user bridge, not a native MCP tool; each operation incurs a Git commit and Actions run. The player-facing interface remains the ChatGPT conversation.
+The former Actions Bridge is retired. The ChatGPT Host now reads and commits the owning Campaign's Runtime state directly around the local Python execution, following `LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`. The player-facing interface remains the ChatGPT conversation.
 
 Authoritative cross-system references:
 - `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md`
@@ -94,11 +94,11 @@ The adapter emits an ordered list. It works on deep copies of all injected state
 - `resource_deltas`: canonical field-path deltas for the host ledger;
 - `player_reply_payload`: allowlisted player-facing projection only.
 
-The host remains responsible for `event_revision_id`, `batch_id`, `base_revision`, `target_revision`, `payload_version`, persistence proof and independent read-back. The adapter does not claim that an event is saved merely because it returned an envelope. The private Bridge now retains returned host event envelopes in its private campaign state for audit and future integration; this does not mean the external generic Resource Ledger has applied them.
+The host remains responsible for `event_revision_id`, `batch_id`, `base_revision`, `target_revision`, `payload_version`, persistence proof and independent read-back. The adapter does not claim that an event is saved merely because it returned an envelope. The Campaign Runtime state retains returned host event envelopes for audit and future integration; this does not mean the external generic Resource Ledger has applied them.
 
 ## Resource ownership and recovery
 
-- For the current private chat bridge, the single live authority for managed resources is `state/campaign.json` → `runtime_state`: Hope / Stress at `characters.<id>`, HP / Armor Slots at `damage_targets.<id>`, and GM Fear at `gm.fear`. Do not maintain a second current-value ledger in the character sheet.
+- For the current Campaign, the single live authority for managed resources is `Campaigns/<Campaign>/Runtime/state/campaign.json` → `runtime_state`: Hope / Stress at `characters.<id>`, HP / Armor Slots at `damage_targets.<id>`, and GM Fear at `gm.fear`. Do not maintain a second current-value ledger in the character sheet.
 - A formal binding manifest stores campaign identity, ruleset version, source sheet IDs/revisions and static sheet snapshots. Static snapshots must exclude current Hope, Stress, HP, Armor Slots and Fear. The binding validator generates canonical resource paths and requires each Runtime character to have a sheet binding and each PC to have a matching PC damage target.
 - The character card shown in chat is a projection: bound static sheet + current values read from the same authoritative Runtime state. The source card is not re-read for live resource balances.
 - Hope, Fear and Stress balances are owned by the active Runtime State.
@@ -138,7 +138,7 @@ The GM payload is a separate explicit path. The renderer must never receive the 
 
 ## Current UI boundary
 
-The repository contains rule documents, Python runtime components, test harnesses and a private Actions execution bridge. The ChatGPT conversation is the player-facing interface; there is no separate Daggerheart frontend package or native ChatGPT MCP connector. `DaggerheartRollCard` and `DaggerheartDamageCard` are structured renderer contracts only. A future host renderer must display the Hope and Fear dice distinctly, list each modifier and Experience, show actual resource deltas, and expose only player-approved fields.
+The repository contains rule documents, Python runtime components, test harnesses and legacy Actions bridge documentation (the former execution bridge has been retired). The ChatGPT conversation is the player-facing interface; there is no separate Daggerheart frontend package or native ChatGPT MCP connector. `DaggerheartRollCard` and `DaggerheartDamageCard` are structured renderer contracts only. A future host renderer must display the Hope and Fear dice distinctly, list each modifier and Experience, show actual resource deltas, and expose only player-approved fields.
 
 Until a native renderer is connected and independently tested, status remains:
 - Roll / damage mechanics: implemented and automated-tested.
