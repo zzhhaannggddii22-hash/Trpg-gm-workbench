@@ -1,8 +1,8 @@
 # CAMPAIGN STATE｜新 Crew 战役当前状态
 
-> **状态：PREPARATION / NOT_STARTED**  
-> **Canon：尚未进入正式游戏。**  
-> 当前没有游戏内时间、当前场景、进行中的 Score 或已发生的开场事件。
+> **状态：ACTIVE / FREE_PLAY**  
+> **Canon：正式游戏已开始。**  
+> 当前处于 Free Play；尚无活动 Score。
 
 ## 1. 世界与规则
 
@@ -53,9 +53,9 @@
 - Cult 的 Deity 与两项 Deity Features 不适用于本战役；不设神明。共同事故的超自然源头仍未知，不提前赋予特征。
 - 两项额外 Crew Upgrade 的派系帮助方与受损方已确定并记录在 Crew Card / Crew State；切换 Crew Type 不自动改变这些独立派系账目。
 
-### 6.1 初始运行检查点
+### 6.1 当前运行检查点
 
-玩家已于本对话明确授权「开始游戏」。首次开场初始化已建立；开场场景尚未向玩家呈现，普通推进许可仍关闭。完成呈现后，按同一开场事件 ID 回写正式 ACTIVE 状态。
+首次开场已于本对话实际呈现。当前进入 Free Play；尚无活动 Score、初始 Clock 或待回应的已声明行动。
 
 ```yaml
 campaign_id: bitd_doskvol_02_new_crew
@@ -63,13 +63,13 @@ run_id: RUN_GB_001
 session_id: SESSION_001
 module_id: null
 runtime:
-  phase: NOT_STARTED
-  resume_mode: NEW_START
+  phase: FREE_PLAY
+  resume_mode: CONTINUE
   current_score_id: null
   current_scene_id: SCN_GB_001_OPENING
-  scene_status: NOT_ENTERED
-  entry_presented: false
-  ordinary_progress_authorized: false
+  scene_status: ACTIVE
+  entry_presented: true
+  ordinary_progress_authorized: true
   game_time: "Campaign Day 1, morning; exact calendar date not established"
   location: "Greybar Company Lair, outer edge of Crow's Foot, near a worker residential district; exact street address not established"
   present_characters:
@@ -78,42 +78,42 @@ runtime:
     - PC_COMPANION_FUSED_KNIGHT
   active_clocks: []
   active_factions: []
-  last_confirmed_event_id: null
+  last_confirmed_event_id: EVT_GB_001_OPENING
   pending_player_action: null
 checkpoint:
-  revision: GB-R1-INITIAL
+  revision: GB-R2-OPENING
   branch: ACTIVE
-  last_event_id: null
+  last_event_id: EVT_GB_001_OPENING
   unapplied_event_ids: []
-  applied_event_ids: []
+  applied_event_ids:
+    - EVT_GB_001_OPENING
   reconciliation_manifest_refs:
     - "RUNTIME/GM_BATCHES/GB_001_INITIAL_PUBLISHED.md"
   manifest_chain_head: GB-001-INITIAL-PUBLISHED
 resume:
-  mode: NEW_START
-  can_advance: false
+  mode: CONTINUE
+  can_advance: true
   scene_id: SCN_GB_001_OPENING
   opening_event_id: EVT_GB_001_OPENING
   opening_authorization_ref: "User message in current conversation: 开始游戏吧"
   opening_executor_ref: "Current conversation GM"
-  entry_presented: false
-  last_presented_event_id: null
+  entry_presented: true
+  last_presented_event_id: EVT_GB_001_OPENING
   last_answered_event_id: null
   pending_player_action: null
 persistence:
-  batch_id: BATCH_GB_001_INITIAL
-  status: PUBLISHED
-  repository_commit_read: 9185b5dbfbe76551b6b52afea9420a14e7ab72f7
-  prepare_manifest_ref: "RUNTIME/GM_BATCHES/GB_001_INITIAL_PREPARE.md"
-  published_checkpoint_ref: "GB-R1-INITIAL / 9185b5dbfbe76551b6b52afea9420a14e7ab72f7"
+  batch_id: BATCH_GB_001_PRESENT
+  status: APPLIED_PENDING_READBACK
+  repository_commit_read: d99506be55629cc6f899f2be6479d1c04d178b27
+  prepare_manifest_ref: "RUNTIME/GM_BATCHES/GB_001_PRESENT_PREPARE.md"
+  published_checkpoint_ref: PENDING_READBACK
   t0_mode: UNKNOWN
   t0_mode_authority_ref: NOT_APPLICABLE
 ```
 
-- 本次开场以事务所巢穴作为 Free Play 起点；精确街道门牌尚未建立，不影响场景定位。
-- `current_score_id: null`、无活动 Clock；开场不自动生成委托或 Score。
-- 三名角色在初始场景中均位于事务所巢穴；各自即时情绪与当下目标不预设。
-- 本次开场尚未呈现；只有实际呈现后才把 `scene_status` 改为 ENTERED／ACTIVE、将 `entry_presented` 改为 true 并开放普通推进。
+- 开场事件：事务所日常 Free Play 场景；小狼女在院内整理衣物搭配，骑士在办公室阅读并做笔记，藏法在场。
+- 开场不自动生成委托、Score、Clock 或新的派系行动。
+- 玩家尚未声明本场第一项行动；等待玩家选择。
 
 ### 6.2 运行中更新与续团权威来源
 
