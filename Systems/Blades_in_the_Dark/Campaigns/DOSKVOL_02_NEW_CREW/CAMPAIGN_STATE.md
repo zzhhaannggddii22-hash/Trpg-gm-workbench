@@ -47,8 +47,10 @@
 
 ## 6. Crew 与运行状态
 
-- Crew 在战役开场时已经成立（Crew-first）；Crew 类型已切换为Cult（非宗教型秘密结社），叙事定位为非宗教型超自然研究秘密结社。Crew Special Ability 尚待从 Cult 专属能力中选择；Preferred Operation 尚待从 Acquisition / Augury / Consecration / Sacrifice 中选择。Crew XP Trigger 采用 Campaign 适配：推进共同研究纲领，或在行动中体现共同研究准则。
-- Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。Crew 已切换为 Cult；Sacred Site 位置、Crew Ability、Preferred Operation 与 Cult Rigging 是否作为额外升级仍待最终确认。两项额外升级的派系影响已确定：回响道途 +1、赤烛会 −2。
+- Crew 在战役开场时已经成立（Crew-first）；Crew 类型为 Cult（非宗教型秘密结社），叙事定位为非宗教型超自然研究秘密结社。Crew Special Ability 已确定为 Chosen；Preferred Operation 已确定为 Acquisition。Crew XP Trigger 采用 Campaign 适配：推进共同研究纲领，或在行动中体现共同研究准则。
+- Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。Cult Rigging 与 Secure Lair 为两项额外升级；起始 Cohort 为 Gang / Adepts，Edge Loyal、Flaw Principled。Sacred Sites 不要求建团时指定固定地址。两项额外升级的派系影响已确定：回响道途 +1、赤烛会 −2。
+- Chosen 的开局行动评级分配：藏法 Attune +1、小狼女 Sway +1、融合骑士 Study +1；具体数值见各人物卡。
+- Cult 的 Deity 与两项 Deity Features 不适用于本战役；不设神明。共同事故的超自然源头仍未知，不提前赋予特征。
 - 两项额外 Crew Upgrade 的派系帮助方与受损方已确定并记录在 Crew Card / Crew State；切换 Crew Type 不自动改变这些独立派系账目。
 
 ### 6.1 初始运行检查点
