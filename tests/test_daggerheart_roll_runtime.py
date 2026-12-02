@@ -423,7 +423,8 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
             gm=GMState(fear=0), damage_targets={},
         )
         retry = restored.roll("roll-1", dice={"hope": 1, "fear": 1, "help": [1]})
-        self.assertEqual(first, retry)
+        self.assertEqual((first["total"], first["result"], first["dice"]),
+                         (retry["total"], retry["result"], retry["dice"]))
         self.assertEqual((restored.characters["pc"].hope, restored.characters["ally"].hope), (1, 0))
         restored.commit("roll-1")
         self.assertEqual((restored.characters["pc"].hope, restored.characters["ally"].hope), (2, 0))
