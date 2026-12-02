@@ -334,3 +334,6 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 - 参考执行器（仅测试 Oracle）：../Testing/daggerheart_reference_engine.py
 - Roll Adapter：./roll_runtime.py
 - Roll Adapter 自动化测试：../../../tests/test_daggerheart_roll_runtime.py
+
+
+正式角色卡绑定与资源所有权契约见 [CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md](./CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)。当前 Bridge 将 Hope / Stress、HP / Armor Slots、GM Fear 统一保存在单一私有 Runtime State 中；绑定角色卡只提供静态数据，不持有第二份实时余额。阿蔻洛斯正式卡尚未完成全部机械字段和 canonical 文件定位，因此不应提前生产绑定。
