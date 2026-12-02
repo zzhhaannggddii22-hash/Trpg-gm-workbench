@@ -221,3 +221,20 @@
   - 温和行动给予玩家回应窗口；强硬行动直接落实后果，玩家没有机会打断、改变或预见结果。
 - Runtime 处理：已更新 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md，并建立 CHINESE_HTML_SRD_SOURCE_INDEX.md。
 - 尚未解决：个别 Spotlighting Feature 明确授予 Spotlight 时，其自身 Fear 成本是否覆盖额外 GM Action 成本；以及它与 Relentless 次数上限的具体交互。必须按具体中文版卡面逐项判断，不用统一假设覆盖所有案例。
+
+
+## DH-I-023｜中文版 HTML SRD 的基础战斗结算流程
+
+- 状态：SOURCE_CHECKED_CN_HTML / SPECIFIC_CARD_EXCEPTIONS_PENDING
+- 来源：
+  - 核心机制：https://www.daggerheart.cn/SRD/core-mechanics/
+  - 装备规则：https://www.daggerheart.cn/SRD/core-mechanics/equipment/
+  - 运作一场游戏：https://www.daggerheart.cn/SRD/running-a-game/
+- 已核实并写入 GM_COMBAT_RESOLUTION_RUNTIME.md：
+  - PC Reaction Roll 不产生 Hope / Fear、不触发额外 GM Action、不能使用 Help an Ally；Reaction Critical Success 可免除成功时应承受的效果，但不获得 Hope 或清除 Stress。
+  - Enemy Action / Reaction Roll 使用 d20 对抗 Difficulty；GM 可花费 1 Fear 加入相关 Experience。Enemy Attack Roll 使用 d20 + ATK 对抗 PC Evasion。
+  - 伤害阈值、伤害类型、Resistance / Immunity、Direct Damage、同时伤害来源、Armor Slot 降低伤害等级的顺序。
+  - Armor Score 决定可用 Armor Slots；护甲基础阈值加角色等级；无甲 PC 的基础阈值；临时 Armor Score 的可用格失效。
+  - Range 的抽象距离、PC / Enemy 移动差异、群体效果默认范围、视线与掩护。
+  - Hidden / Restrained / Vulnerable 三种标准状态；Temporary 与 Special 状态的解除程序不同；敌人清除 Temporary 状态会消耗一次 Spotlight。
+- 未决范围：特定武器、护甲、职业/领域卡、敌人或环境 Feature 对上述通则的覆盖，以具体卡面为准；不把通用结算流程覆盖到明确的特例上。
