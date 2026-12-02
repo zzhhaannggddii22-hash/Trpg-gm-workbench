@@ -109,7 +109,7 @@ Fear 可用于：
 
 - PC 当前持有 Spotlight 时，GM 花费 1 Fear 可打断并抢夺 Spotlight；由 Action Roll 失败、Fear 结果或其他规则触发自然交给 GM 的 Spotlight 不收这笔抢夺费用。
 - 一次正常 GM Action 可以聚焦一个敌人；GM 花费 1 Fear 可执行额外 GM Action，因此额外聚焦敌人时应按额外行动成本处理。具体多目标/群体聚焦若由 Feature 明确授予，则优先按 Feature 文本处理。
-- **不要把所有 Spotlighting Feature 归为同一种费用例外。** Raging River 的 Patient Hunter 支付 1 Fear 召唤 Glass Snake，并把“立即获得 Spotlight 使用 Spinning Serpent”写成该 Action 的直接效果；不额外拆出第二笔 GM Action。Glass Snake 的 Spitter 则只写明其在本 GM Turn 可获得第二次 Spotlight，是否另需支付常规 Fear 尚未明确，见 DH-I-020。
+- **Feature 明确授予的 Spotlight 属于 Feature 完整效果，不额外追加通用聚焦 Fear。** Patient Hunter、Spitter、Overload、Siphon Magic、Tactician、Strike as One 等代表性卡面已按中文版 HTML SRD 核对；Relentless (X) 则明确要求照常支付 Fear。具体分类见 SPOTLIGHT_FEATURE_AUDIT.md 与 DH-I-020。
 - Relentless (X) 提高同一 Adversary 在一个 GM Turn 内可获得 Spotlight 的次数上限，并明确要求按常规支付额外 Spotlight 的 Fear 成本。
 - 额外 GM Action 支付 1 Fear；敌人 / 环境 Fear Feature 按其卡面支付独立成本。抢夺 Spotlight、额外 GM Action 与 Feature 自身成本分别核算；若 Spotlight 本身是某项 Feature 的明确效果，不要未经文本依据再拆出额外 GM Action 费用。具体边界见 DH-I-020。
 - 不需要 Fear 的普通 GM Move，不应伪造资源成本。
