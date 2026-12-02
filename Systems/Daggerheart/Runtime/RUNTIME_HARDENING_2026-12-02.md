@@ -10,12 +10,18 @@
 - Runtime snapshots retain unresolved drafts and a bounded recent history (12 recent roll/damage records; 24 recent damage-application idempotency records). Snapshot serialization copies values and does not mutate live Runtime state. The CLI rejects snapshots above 192 KiB before returning them.
 - Bridge self-tests were removed from the live player-request workflow. Code-only pushes no longer replay the current campaign request; tests run in the separate validation workflow alongside Runtime regression tests.
 - Character-sheet migration refreshes derived HP maximum (when explicitly supplied), Armor Slots, per-slot reduction, per-hit Armor Slot limit, major/severe thresholds, and the Evasion projection from the new static sheet. Existing HP and Armor marks are preserved; migration is rejected rather than silently discarding marks when a new maximum is lower.
+- Character state now includes the live Hope maximum (reduced permanently by Scars), Scar records, Vulnerable, and death status. Automatic Hope gains respect the reduced maximum.
+- Stress operations now maintain Vulnerable correctly. When Stress is already full, additional Stress marks HP instead; reaching the last HP raises the pending Death Move signal. Clearing at least 1 Stress removes Vulnerable.
+- Death Move is now an executable state transition. Damage or Stress overflow can set `awaiting_death_move`; the three choices resolve through a dedicated operation, with bound character Level supplied by the Bridge. Avoid Death records the d12 Scar check and Hope Slot loss, Risk It All resolves Duality Dice and recovery allocation, and Blaze of Glory requires explicit GM approval. Unconscious PCs cannot act or be targeted; healing at least 1 HP or completing a Long Rest wakes them.
+- Short / Long Rest now resolve as one transaction: at most two Downtime Moves per PC (plus explicit environment-granted moves), bound Tier for recovery rolls, Prepare participation, GM Fear gain, and the consecutive-Short-Rest limit. The rest counter persists in the Runtime snapshot.
+- Interrupted Short Rest grants no PC benefits; interrupted Long Rest grants only Short Rest equivalents. Per DH-I-019, interrupted-rest GM Fear / Countdown consequences remain an explicit table-ruling handoff rather than being silently applied or treated as zero.
+- Rest events expose refresh triggers, environment overrides, pending project decisions, and the Long-term Countdown choice. Domain Loadout / Vault changes and actual Countdown progression remain host / GM responsibilities.
 
 ## Verified
 
 The private GitHub Actions validation run completed successfully:
-- Bridge validation, bound-sheet resolution, production dice-injection rejection, weapon selection, and derived combat migration tests: passed.
-- Runtime regression tests for multi-target damage, target-scoped idempotency across snapshot restore, selected weapon profile persistence, bounded snapshots, and cost/outcome event emission: passed.
+- Bridge suite: 33/33 tests passed, covering bound-sheet resolution, production dice-injection rejection, derived combat migration, Hope / Stress / Vulnerable / Death Move status projection, and bound Tier / PC count for rest.
+- Runtime suite: 26/26 tests passed, covering multi-target damage, target-scoped idempotency across snapshot restore, weapon profile persistence, bounded snapshots, resource events, Stress overflow, all three Death Moves, Scar-reduced Hope, Short / Long Rest, interruptions, Fear gains, group Prepare, and rest-state persistence through the CLI.
 
 The live request workflow also completed successfully after removal of the test step. These checks validate the committed code paths; they do not constitute a full campaign playthrough.
 
@@ -23,9 +29,10 @@ The live request workflow also completed successfully after removal of the test 
 
 The current Runtime remains a roll, damage, and resource-event adapter—not a complete campaign-state engine. The following operations are not yet executable Runtime APIs and must not be represented as automated:
 
-- General Stress marking/clearing, HP healing, rest/downtime recovery, and general condition application/removal.
-- Full PC Death Move resolution after the signal is raised.
+- General condition application/removal and arbitrary temporary / special condition lifecycle.
 - Spotlight / GM Turn scheduling, Countdown progression, and generic adversary Action / Reaction / Passive feature dispatch.
+- Actual Long-term Countdown selection / advancement and Work on a Project countdown creation; the Rest event exposes these as explicit GM decisions.
+- Domain Loadout / Vault changes and per-card usage refresh; the Rest event exposes the applicable refresh triggers.
 - Evolution / phase-change lifecycle execution and Minion / Horde-specific damage handling.
 
 These need separate, rule-accurate interfaces. They should be added only when their exact Chinese 1.3 procedure and state ownership are established; narrative-only GM decisions should remain outside the mechanical adapter.
