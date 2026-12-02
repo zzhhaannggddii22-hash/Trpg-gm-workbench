@@ -2,7 +2,7 @@
 
 > system_id: `daggerheart`  
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
-> 规则基线：Daggerheart Core Set  
+> 运行规则基准：用户指定的《匕首之心》中文版 1.3（原始版本文件尚待归档核验）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
 > 状态：candidate（64项规则与GM专项已完成桌面逻辑模拟；参考执行器109项与 Roll Adapter 83项专项自动测试均通过（GitHub Actions Run 46799484631）；Roll Adapter、伤害结算、玩家安全投影与通用宿主事件映射已实现并通过 83 项专项自动测试；聊天 UI 接入、生产 Runtime 与实际短场景仍未验收）
 
@@ -50,7 +50,7 @@
 - [Roll Adapter 自动执行记录 Run 10](./Testing/ROLL_RUNTIME_ADAPTER_RUN_10.md)：74/74 PC / Adversary 投掷、伤害、投影、宿主事件、状态恢复与快捷入口测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 11](./Testing/ROLL_RUNTIME_ADAPTER_RUN_11.md)：75/75 PC / Adversary 投掷、伤害、投影、宿主事件、状态恢复、快捷入口与免疫伤害边界测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 12](./Testing/ROLL_RUNTIME_ADAPTER_RUN_12.md)：83/83 PC / Adversary 投掷、敌方优势劣势、Fear/Experience、伤害、投影、宿主事件与快照恢复测试、109/109 规则 Oracle 测试。
-- [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
+- [版本绑定](./VERSION_BINDING.md)：中文版 1.3 的运行权威、来源优先级和版本冲突处理。\n- [Spotlight 与敌人特性运行流程](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)：GM Turn、聚焦转移、Action / Reaction / Passive / Fear Feature 的触发路由及叙事转译。\n- [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
 - [GM 运行专题：Hope / Fear、GM Moves 与 Spotlight](./GM_RUNTIME_FIELD_GUIDE.md)：细化骰子结果、聚焦转移、GM Move 严重度、Fear 收支、敌人 Spotlight 和运行测试。
 - [GM 设计专题：后果选择、战斗叙事与敌人行为](./GM_DESIGN_FIELD_GUIDE.md)：后果选择、战斗节奏、敌人动机与类型、环境使用、敌人设计及轻量备团方法。
 - [单人 PC 适配研究](./Rule_Reference/SINGLE_PC_ADAPTATION_RESEARCH.md)：仅在 1 PC Campaign 中使用的非默认桌面适配边界与测试计划。
