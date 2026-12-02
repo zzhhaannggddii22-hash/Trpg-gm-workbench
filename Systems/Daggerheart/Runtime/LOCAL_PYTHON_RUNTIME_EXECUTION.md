@@ -28,29 +28,26 @@
 
 ## 3. 每次行动的调用方式
 
-每次需要机制结算时，直接在当前 Python 环境调用：
+每个活动 Campaign 使用一个稳定的 `runtime_session_id`。在当前 Python 环境中，adapter 会保留该 Session 的活动 Runtime 实例；正常行动不再从 `runtime_snapshot` 重建。
 
-```python
-response = chat_runtime_cli.process_request(request)
-```
+### 首次请求
+- 提供 `runtime_session_id`、完整初始 `state`（characters、gm、damage_targets 与必要的 runtime_snapshot）及 operation/input。
+- Runtime 初始化一次，并在当前 Python 环境内保留。
 
-请求必须按 CLI 契约提供：
+### 后续请求
+- 继续提供相同的 `runtime_session_id`；不再传入 state 或 runtime_snapshot。
+- 默认使用 `response_mode="compact"`：只返回 player_card、host_events 和复合行动结果，不导出完整 state / runtime_snapshot。
+- 需要存档或交接时使用 `response_mode="checkpoint"`，取得完整 state 与 runtime_snapshot。
+- `response_mode="full"` 保留旧式完整返回兼容性。
+- 若 Python 环境重置，使用最近一次存档检查点初始化新 Session。若要主动替换当前缓存状态，传入新 state 并设置 `reset_runtime_session=true`。
 
-- `schema = "daggerheart-chat-runtime-request"`
-- `schema_version = 1`
-- 本次逻辑行动唯一的 `request_id`
-- `operation` 与对应的 `input`
-- 当前完整 `state`，包括 characters、gm、damage_targets 与 runtime_snapshot
+### 一次行动的自动阶段
+- `resolve_pc_attack`：在一次 Runtime 请求中完成 PC 攻击检定；成功后掷伤害，并对敌方目标自动应用伤害。
+- `resolve_adversary_attack`：在一次 Runtime 请求中完成敌方攻击与伤害骰；对 PC 的伤害应用暂停在玩家 Armor Slot 选择处。
+- 需要玩家真实决策的预付 Hope、Help、Armor Slot、Death Move 等步骤仍然暂停，不得替玩家决定。
+- 其他已有 operation 继续可用。未提供 `runtime_session_id` 的旧式请求保持 stateless/full 行为，便于兼容旧调用。
 
-执行后：
-
-- 以返回的 `state` 和 `runtime_snapshot` 替换当前活动快照；
-- 后续操作必须传入最新快照，不使用旧聊天记录中的资源数值；
-- 同一玩家行动中的自动阶段（例如攻击成功后的伤害掷骰与伤害应用）在一次 Python 工具调用内顺序执行，并将前一阶段返回的状态传给下一阶段；
-- 只有真实玩家选择或规则缺口才暂停；
-- 生产游戏不设置 `test_mode`，不注入骰面，不手算或伪造 Runtime 结果。
-
-GM 负责判断是否需要检定、选择 Trait / Difficulty / 目标、核对卡牌时机与说明风险。Python Runtime 负责骰面、公式、资源变化和已实现的伤害结算。普通行动不需要检定时，直接叙事，不调用 Python。
+`process_request()` 的调用入口不变。普通行动不重新导入模块、不运行 healthcheck、不序列化完整快照，也不重复传输历史状态。
 
 ## 4. 状态与存档
 
@@ -71,3 +68,15 @@ GM 负责判断是否需要检定、选择 Trait / Difficulty / 目标、核对�
 - 玩家只看到 Runtime 返回的 `player_card` / `player_cards` 与允许公开的资源投影。
 - 不展示 `runtime_snapshot`、内部事件、GM-only 数据或内部标识。
 - Daggerheart 骰子结果必须使用 `Systems/Daggerheart/Templates/DAGGERHEART_DICE_RESULT_CARD_TEMPLATE.md`。
+
+
+## 6. 常驻 Runtime 与复合行动快速路径
+
+活动 Python 环境内通过 `runtime_session_id` 复用同一个 Runtime 对象；缓存最多保留 8 个活动 Session。普通请求使用 compact 返回，不传输完整快照。检查点、环境重启恢复和明确交接才使用 checkpoint/full。
+
+复合行动的暂停边界必须由规则和玩家选择决定：
+- PC 攻击敌人：攻击 → 命中才掷伤害 → 自动应用敌人伤害。
+- 敌人攻击 PC：攻击 → 命中才掷伤害 → 停在 Armor Slot 决策；玩家选择后再调用 apply_damage。
+- 任何涉及玩家预付 Hope、Help、或其他明确选择的行动，不得被复合操作绕过确认。
+
+底层规则骰子与资源结算仍由 DaggerheartRollRuntime 负责；优化只减少 Runtime 恢复、快照导出和 Python 请求往返，不改变规则结果。
