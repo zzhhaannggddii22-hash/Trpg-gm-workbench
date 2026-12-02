@@ -56,6 +56,8 @@ Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细�
 
 GM 应让玩家理解失败会改变什么。不要把 Difficulty 调整当作所有困难的唯一工具；需要时用 Advantage / Disadvantage 表现情境差异。
 
+实际战斗结算（Reaction、Damage、Armor、Range、Conditions）另见 [GM_COMBAT_RESOLUTION_RUNTIME.md](./GM_COMBAT_RESOLUTION_RUNTIME.md)。
+
 ## 5. Spotlight 节奏
 
 - 不使用传统固定先攻。
