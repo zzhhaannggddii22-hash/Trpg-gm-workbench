@@ -1,10 +1,10 @@
 # Campaign State
 
 - Campaign: 未竟之旅
-- Status: READY_NOT_STARTED
+- Status: IN_PROGRESS
 - Current Session: Session 01
-- Session Status: NOT_STARTED
-- Current Location: 灰帆镇外围旧宅（开场前）
+- Session Status: IN_PROGRESS
+- Current Location: 灰帆镇外围旧渡桥
 - Player Character: 藏法
 - System: Daggerheart Core Set / 中文版 1.3
 - Expansion: CORE_ONLY
@@ -14,17 +14,18 @@
 - Runtime Resource Authority: `Runtime/state/campaign.json`
 
 ## 当前阶段
-全新开局状态已重置。人物卡绑定保留，等待玩家明确输入「开始」。尚未进入游戏。
+Session 01 已开始，场景「涨水前的旧渡桥」已打开。Runtime 资源未发生变化，当前 revision 仍为 0。
 
 ## 当前确定事实
 - 世界暂名埃尔维恩。
 - 灰帆镇为初始活动区域。
-- 藏法住在灰帆镇外围的一处旧宅。
-- 藏法已经离开家族庇护范围，没有稳定收入。
-- Session 01 的开场遭遇仍为已准备内容，尚未发生。
-- 第一位 PC 级 L3 NPC 伙伴将在开局不久后引入；尚未与藏法相遇。
+- 藏法住在灰帆镇外围的一处旧宅，已离开家族庇护范围，没有稳定收入。
+- 清晨，昨夜降雨后支流水位正在上涨。
+- 旧渡桥上发生运货小车事故，车夫受困，驮兽受惊，三只灰背食腐小兽正在接近货物。
+- 艾妮娅·洛温正在现场救助车夫；她原本路过此地，有自己的行程。
+- 以上为场景已呈现事实；具体结果由玩家行动和世界反应决定。
 
 ## 尚未发生
-- Session 01 尚未开始，场景未打开。
-- 尚无本轮游戏中的玩家行动、检定、伤害、资源变化或 NPC 行动。
-- GM Prep 内容不等于玩家已知事实或已发生的战役事实。
+- 尚无本轮检定、伤害或资源变化。
+- 尚无任何玩家行动结果。
+- 木匣内容仍未知。
