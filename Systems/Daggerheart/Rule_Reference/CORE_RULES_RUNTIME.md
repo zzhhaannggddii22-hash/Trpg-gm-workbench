@@ -464,6 +464,8 @@ PC 标记最后一个 HP 时，视为被击败，并立即选择一项 Death Mov
 
 ## 26. 运行状态最小账本
 
+本章休整、Countdown、升级与死亡规则以中文版 HTML SRD 页面校准；页面定位见 [CHINESE_HTML_SRD_SOURCE_INDEX.md](../CHINESE_HTML_SRD_SOURCE_INDEX.md)。Countdown 的逐步操作见 [COUNTDOWN_AND_PROJECT_RUNTIME.md](../COUNTDOWN_AND_PROJECT_RUNTIME.md)。
+
 内部状态至少按需维护：
 
 - PC：Level / Tier / Traits / Evasion / HP / Stress / Hope / Proficiency
