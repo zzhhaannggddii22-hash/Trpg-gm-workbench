@@ -31,6 +31,7 @@ SUPPORTED_OPERATIONS = (
     "prepare_damage", "roll_damage", "apply_damage",
     "prepare_adversary_attack", "roll_adversary_attack",
     "prepare_adversary_damage",
+    "mark_stress", "clear_stress", "resolve_death_move",
 )
 
 
@@ -223,6 +224,21 @@ def process_request(request):
         player_card = runtime.render_damage_payload(
             damage_id, viewer="player", target_id=target_id
         )
+
+    elif operation == "mark_stress":
+        outcome = runtime.mark_stress(**args)
+        host_events.append(outcome)
+        player_card = {"component": "DaggerheartResourceCard", "data": {"kind": "stress_marked", **outcome}}
+
+    elif operation == "clear_stress":
+        outcome = runtime.clear_stress(**args)
+        host_events.append(outcome)
+        player_card = {"component": "DaggerheartResourceCard", "data": {"kind": "stress_cleared", **outcome}}
+
+    elif operation == "resolve_death_move":
+        outcome = runtime.resolve_death_move(**args)
+        host_events.append(outcome)
+        player_card = {"component": "DaggerheartDeathMoveCard", "data": outcome}
 
     elif operation == "prepare_adversary_attack":
         draft = runtime.prepare_adversary_attack(**args)
