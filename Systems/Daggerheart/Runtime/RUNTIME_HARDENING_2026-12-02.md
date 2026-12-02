@@ -19,7 +19,7 @@
 
 ## Verified
 
-The private GitHub Actions validation run completed successfully:
+The private GitHub Actions validation run completed successfully ([run 46817251738](https://github.com/zzhhaannggddii22-hash/personal-context-archive/actions/runs/46817251738)):
 - Bridge suite: 33/33 tests passed, covering bound-sheet resolution, production dice-injection rejection, derived combat migration, Hope / Stress / Vulnerable / Death Move status projection, and bound Tier / PC count for rest.
 - Runtime suite: 35/35 tests passed, covering multi-target damage, target-scoped idempotency across snapshot restore, weapon profile persistence, bounded snapshots, resource events, Stress overflow, all three Death Moves including two-stage Blaze of Glory, Scar-reduced Hope, Short / Long Rest, interruption choices and counter rulings, Fear / wake events, group Prepare, Work on a Project handoff, and rest-state persistence through the CLI.
 
