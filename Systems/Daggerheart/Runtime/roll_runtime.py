@@ -1086,6 +1086,10 @@ class DaggerheartRollRuntime:
                 if target is None or target.kind != "pc":
                     raise ValueError(f"Downtime Move target must be a bound PC: {target_id}")
                 tier = tiers[actor_id]
+                if effective_move in {"tend_to_wounds", "tend_to_all_wounds"}:
+                    target_actor = self.characters.get(target_id)
+                    if target_actor is None or target_actor.death_status in {"awaiting_death_move", "dead"}:
+                        raise ValueError("A character must resolve its Death Move before receiving healing")
                 if effective_move == "tend_to_wounds":
                     die = secrets.randbelow(4) + 1
                     rolled = die + tier
@@ -1253,6 +1257,8 @@ class DaggerheartRollRuntime:
         if actor is None:
             raise KeyError("Unknown character")
         actor.validate()
+        if actor.death_status != "alive":
+            raise ValueError("Only an active character can clear Stress directly")
         before = actor.stress
         cleared = min(before, amount)
         actor.stress -= cleared
@@ -1383,6 +1389,8 @@ class DaggerheartRollRuntime:
             raise KeyError("Unknown character")
         if actor.death_status != "unconscious":
             return None
+        if actor.death_status in {"awaiting_death_move", "dead"}:
+            raise ValueError("A character must resolve its Death Move before waking")
         if source == "healing" and target.hp_marked >= target.hp_max:
             raise ValueError("At least 1 HP must be restored before waking")
         if source not in {"healing", "long_rest"}:
