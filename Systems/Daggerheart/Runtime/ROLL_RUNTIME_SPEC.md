@@ -171,6 +171,8 @@ UI 必须将 Reaction Roll 标为“反应”，并明确显示“本次不产�
 - 自然 20 的自动命中与额外伤害按敌人攻击规则处理。
 - 不使用 PC Duality Dice UI，不生成 PC Hope / GM Fear 的 Duality Dice 结果。
 - Adversary attack Runtime 使用 d20 + Attack Modifier 对比目标 PC Evasion；自然 20 自动命中并触发伤害骰最大值加成，自然 1 不自动失败。
+- Adversary Advantage / Disadvantage：有优势时额外掷 1d20 取高，有劣势时额外掷 1d20 取低；多个同类来源不叠加，优势与劣势一对一抵消。
+- GM 可在投掷前支付 1 Fear，加入 Adversary Stat Block 中相关 Experience 修正；该 Fear 成本独立记录并由宿主 Resource Ledger 提交。
 - 命中后进入 Incoming Damage Roll；未命中不掷伤害。敌人攻击本身不改变 PC Hope / GM Fear。只有 Stat Block / 特性明确要求时才额外调用 Reaction Roll。
 
 ## 6. UI 交互契约
