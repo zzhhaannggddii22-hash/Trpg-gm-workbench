@@ -68,3 +68,6 @@ jobs:
 
       - name: Run Daggerheart Core reference executor tests
         run: python Systems/Daggerheart/Testing/daggerheart_reference_engine.py
+
+      - name: Run Daggerheart roll runtime adapter tests
+        run: python -m unittest discover -s tests -p "test_daggerheart_roll_runtime.py" -v
