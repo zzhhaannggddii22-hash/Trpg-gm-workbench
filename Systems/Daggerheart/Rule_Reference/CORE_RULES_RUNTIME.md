@@ -121,7 +121,7 @@ Core Set 角色选项索引见 [CHARACTER_OPTIONS_INDEX.md](./CHARACTER_OPTIONS_
 - 超过资源上限时不保留超额点数。
 
 ### Fear
-- **Campaign 起始 Fear：** Campaign 开始时，GM 获得每名 PC 1 Fear。官方 SRD 2.0 第 86 页（Using Fear）明确规定。
+- **Campaign 起始 Fear：** Campaign 开始时，GM 获得等于 PC 数量的 Fear。已按中文版 HTML SRD《运作一场游戏》核实。
 - PC 掷出 Fear 结果、队伍休息或能力明确给予时获得 Fear。
 - 上限 12，跨 Session 保留。
 - 花费 1 Fear 可：抢夺 Spotlight 并作 GM Move；作额外 GM Move；启用 Adversary Fear Feature；启用 Environment Fear Feature；为敌方掷骰加入适用 Experience。
