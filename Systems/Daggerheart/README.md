@@ -109,7 +109,7 @@
 
 ## Runtime 分层边界
 
-本系统复用 GM_Training 中的通用 Python Runtime 执行宿主、模块加载缓存、请求调度、幂等/Revision 保护、事务提交与玩家安全投影契约。本目录只维护 Daggerheart Adapter：Duality Dice、Hope/Fear、Stress、HP、Armor Slot、Proficiency、Experience、Help、Action/Reaction/Attack/Spellcast、Adversary d20、伤害阈值、领域卡、Spotlight、Fear Feature 与 Countdown 等本系统专属规则语义。不得把这些机制或字段提升为通用 Runtime 字段；也不得在本目录另造一套通用 Host、状态账本或事务引擎。
+Daggerheart 保留自己的 Python Runtime、执行入口和状态处理方式。本系统可以参考 GM_Training 中沉淀的通用 Python 使用经验与小型工具，但不依赖强制统一的跨系统 Host 或事务框架。本目录的 Duality Dice、Hope/Fear、Stress、HP、Armor Slot、Proficiency、Experience、Help、Action/Reaction/Attack/Spellcast、Adversary d20、伤害阈值、领域卡、Spotlight、Fear Feature 与 Countdown 等均属于 Daggerheart 专属规则。其他系统可按需借鉴工程做法，不需要复制本系统代码或结构。
 
 ## 运行边界
 
