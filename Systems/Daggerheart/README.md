@@ -53,6 +53,7 @@
 - [Roll Adapter 自动执行记录 Run 12](./Testing/ROLL_RUNTIME_ADAPTER_RUN_12.md)：83/83 PC / Adversary 投掷、敌方优势劣势、Fear/Experience、伤害、投影、宿主事件与快照恢复测试、109/109 规则 Oracle 测试。
 - [版本绑定](./VERSION_BINDING.md)：中文版 1.3 的运行权威、来源优先级和版本冲突处理。
 - [Spotlight 与敌人特性运行流程](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)：GM Turn、聚焦转移、Action / Reaction / Passive / Fear Feature 的触发路由及叙事转译。
+- [战斗结算运行流程](./GM_COMBAT_RESOLUTION_RUNTIME.md)：Reaction、伤害、Armor、Range 与 Conditions 的触发顺序、结算和叙事呈现。
 - [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
 - [GM 运行专题：Hope / Fear、GM Moves 与 Spotlight](./GM_RUNTIME_FIELD_GUIDE.md)：细化骰子结果、聚焦转移、GM Move 严重度、Fear 收支、敌人 Spotlight 和运行测试。
 - [GM 设计专题：后果选择、战斗叙事与敌人行为](./GM_DESIGN_FIELD_GUIDE.md)：后果选择、战斗节奏、敌人动机与类型、环境使用、敌人设计及轻量备团方法。
