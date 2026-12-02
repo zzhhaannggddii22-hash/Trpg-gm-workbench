@@ -123,6 +123,8 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 | Reaction（可带 Fear 成本） | 卡面 Trigger 被满足的瞬间 | 不要求该敌人拥有 Spotlight | 立即检查目标、范围、成本和结算，不等待敌人回合 |
 | Passive | 持续条件成立期间 | 不需要 | 持续应用；条件失效时停止 |
 
+**Fear Feature 不是与 Action / Reaction / Passive 并列的第四种类型。** Feature 的基本类型仍是 Action、Reaction、Passive；Fear 描述其资源成本或影响力，一项 Action 或 Reaction 都可能要求支付 Fear。
+
 如果某项 Feature 同时包含“触发 Reaction”与“让敌人获得 Spotlight”等不同效果，分别按其文本检查，不要把触发本身误当作免费授予额外行动。
 
 ## 6. 把特性嵌入叙事：五步法
