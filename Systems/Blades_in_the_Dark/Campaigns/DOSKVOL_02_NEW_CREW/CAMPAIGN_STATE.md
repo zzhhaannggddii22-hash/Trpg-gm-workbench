@@ -47,9 +47,9 @@
 
 ## 6. Crew 与运行状态
 
-- Crew 在战役开场时已经成立（Crew-first）；Crew 类型勇士（Bravos），特殊能力烈火淬炼（Forged in the Fire）已确认。
-- Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。用户已确认的字段以文件中的确认标记为准；两项自选升级对应的帮助／受损派系由用户之后自行处理，GM 不擅自指定。
-- 两名自选 Crew Upgrade 的派系帮助方（+1）与受损方（−2）由玩家保留，尚未指定；不由 GM 擅自补填。
+- Crew 在战役开场时已经成立（Crew-first）；Crew 类型已切换为暗影（Shadows）。Crew Special Ability 尚待选择，推荐 Ghost Echoes（幽灵回声）；Preferred Operation 尚待从 Burglary / Espionage / Robbery / Sabotage 中选择。
+- Crew 其他字段与建团结算见 [CREW_STATE.md](./CREW_STATE.md)。Crew 已切换为 Shadows；Market 位置、Crew Ability、Preferred Operation 与起始自选升级替换项仍待最终确认。两项额外升级的派系影响已确定：回响道途 +1、赤烛会 −2。
+- 两项额外 Crew Upgrade 的派系帮助方与受损方已确定并记录在 Crew Card / Crew State；切换 Crew Type 不自动改变这些独立派系账目。
 
 ### 6.1 初始运行检查点
 
