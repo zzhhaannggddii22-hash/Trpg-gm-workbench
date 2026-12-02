@@ -289,9 +289,11 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 ## 9. 当前实现状态
 
-已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`），覆盖 Action / Attack / Spellcast / Reaction、Adversary d20 Attack、/行动 /攻击 /施法 /反应快捷入口、Experience 预支付、Help 计入 Advantage 来源并参与一对一抵消；优势骰池仅取最高值、资源事务、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。自动化测试位于仓库根目录 `tests/test_daggerheart_roll_runtime.py`，当前 83 项通过；Core 参考执行器独立回归仍为 109 项。
+已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`）与传输中立的聊天宿主 CLI（`Runtime/chat_runtime_cli.py`），覆盖 Action / Attack / Spellcast / Reaction、Adversary d20 Attack、玩家伤害骰与伤害应用、/行动 /攻击 /施法 /反应快捷入口、Experience 预支付、Help 计入 Advantage 来源并参与一对一抵消；优势骰池仅取最高值、Hope / Fear / Stress 结算、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。玩家投影默认公开显示 Fear 池与本次变化，但不暴露内部 GM 字段。自动化测试位于仓库根目录：Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 8 项，均通过。
 
-当前 Adapter 是可执行的规则流程组件，不是已接入对话的生产 Runtime。它尚未连接角色卡数据源、场景状态存储或实际可见的聊天 UI；`render_payload` 只提供卡片数据契约，不代表已渲染界面。尚未连接持久化角色卡 / 战役状态与实际聊天 UI；卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。通用 Runtime / Resource Ledger 字段映射契约已实现，但生产宿主尚未调用。伤害应用目前支持通用 PC / Adversary 状态对象，但尚未与正式角色卡快照同步。Roll snapshot 不保存 Hope / Fear / Stress、HP 或 Armor Slot 当前余额；恢复时必须由宿主从现有 Resource Ledger / Runtime State 注入当前余额。Adversary attack 的 d20 流程已独立实现，不调用 PC Duality Dice。Adapter 对宿主注入状态使用隔离副本，不能在 Ledger 应用前修改宿主权威对象。
+聊天宿主 CLI 已通过私有 GitHub Actions Bridge 完成端到端验证：ChatGPT 通过已连接的 GitHub 工具提交请求，Actions 调用本仓库 Python Runtime，结果再由 ChatGPT 读回并在对话中渲染。玩家界面仍然是 ChatGPT 对话，不存在独立游戏网页或客户端。当前这是低频单人游戏的桥接原型，不是原生 MCP 工具；每次操作需要一次 Git 提交和 Actions 执行，延迟高于直接工具调用。
+
+角色卡数据源、持久化战役状态 / Resource Ledger 的自动读写与独立 read-back 尚未接通；当前宿主请求必须携带最新 Hope / Fear / Stress、HP、Armor Slot 等权威状态和 Runtime snapshot，返回状态需由宿主保存后再用于下一次请求。卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。Roll snapshot 不保存资源余额；恢复时必须由宿主从权威 Runtime State 注入当前余额。Adapter 对宿主注入状态使用隔离副本，不能在 Ledger 应用前修改宿主权威对象。
 
 ## 10. 第一阶段交付边界
 
