@@ -4,7 +4,7 @@
 > 默认规则集：Daggerheart Core Set；运行版本以根目录 VERSION_BINDING.md 绑定的中文版 1.3 为准  
 > 当前状态：candidate GM skill draft；规则行为需通过测试与短场景验证。
 
-本 Skill 将本系统的叙事和主持要求转换为实际桌面执行方式。规则机制以 Rule_Reference/CORE_RULES_RUNTIME.md 为准；不在 Skill 中重写规则数值。
+本 Skill 将本系统的叙事和主持要求转换为实际桌面执行方式。规则机制以 Rule_Reference/CORE_RULES_RUNTIME.md 为准；不在 Skill 中重写规则数值。跨系统人物模拟与 L3 自主性遵循 [Character Simulation Skill](../../GM_Training/CHARACTER_SIMULATION_SKILL.md)，其中 §6.5 定义 L3 战斗自主行动；本文件只规定《匕首之心》的角色卡、行动时机与规则结算适配。
 
 Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细节，另见 [GM_RUNTIME_FIELD_GUIDE.md](./GM_RUNTIME_FIELD_GUIDE.md)。实际主持的 Spotlight / GM Turn / Adversary Feature 触发流程，优先见 [GM_SPOTLIGHT_ADVERSARY_RUNTIME.md](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)，并受中文版 1.3 版本绑定约束。
 
@@ -78,7 +78,7 @@ GM 应让玩家理解失败会改变什么。不要把 Difficulty 调整当作�
 - 不使用传统固定先攻。
 - 让 Spotlight 随自然注意力、规则触发与角色之间的行动机会流转。
 - 在一次玩家行动后，不必立即把焦点切给 GM；Success with Hope 通常由玩家继续推进，Success with Fear 和失败结果更容易触发 GM Move。
-- 不要连续把 Spotlight 给同一个 NPC / adversary，除非规则、Fear 或叙事局势确实支持。
+- 不要为了展示普通 NPC / adversary 而无理由连续聚焦同一单位。PC 级 L3 伙伴不按普通 NPC 的抽象帮助模型处理；应持续作为独立参战角色参与判断与行动，但仍须遵守现有 Spotlight / GM Turn 规则，不因其 L3 身份额外创造行动次数或 Spotlight。
 - GM Turn 从 Spotlight 转移给 GM 时开始，到 Spotlight 回到玩家时结束。GM 可在任何时候执行 GM Action；其频率与强度依场景、玩家行动和基调决定。一次正常 GM Action 可以聚焦一个敌人；额外 GM Action 花费 1 Fear。
 - PC 持有 Spotlight 时，GM 花费 1 Fear 可打断玩家、夺取 Spotlight 并执行一次 GM Action。使用敌人或环境 Fear Feature 花费 1 Fear；敌人 Experience 加入掷骰也花费 1 Fear。这些用途按规则分别核算，不把 Feature 成本抵作打断/额外 GM Action 成本。
 - Relentless (X) 允许同一敌人在每个 GM Turn 中最多被聚焦 X 次，并按常规支付 Fear。Spotlighting Feature 明确授予 Spotlight 时，逐项读取该 Feature 的效果与成本；不要一概免费，也不要机械重复收费。具体覆盖/叠加边界见 DH-I-020。
