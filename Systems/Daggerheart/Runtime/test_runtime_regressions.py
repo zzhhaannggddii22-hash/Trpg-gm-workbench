@@ -91,6 +91,104 @@ class SnapshotAndWeaponTests(unittest.TestCase):
         self.assertEqual(next(iter(restored.drafts.values())).weapon_profile["name"], "短弓")
 
 
+class StressAndDeathMoveTests(unittest.TestCase):
+    def make_runtime(self, *, stress=0, stress_max=6, hp_marked=0, hp_max=6, hope_max=6):
+        actor = CharacterState(
+            "hero", hope=2, stress=stress, stress_max=stress_max,
+            vulnerable=(stress == stress_max), hope_max=hope_max,
+        )
+        runtime = DaggerheartRollRuntime({"hero": actor}, GMState())
+        runtime.damage_targets = {
+            "hero": DamageTargetState(
+                target_id="hero", kind="pc", hp_marked=hp_marked,
+                hp_max=hp_max, major_threshold=4, severe_threshold=8,
+            )
+        }
+        return runtime
+
+    def test_stress_track_becomes_vulnerable_and_clears(self):
+        runtime = self.make_runtime(stress=5, stress_max=6)
+        marked = runtime.mark_stress("hero", 1)
+        self.assertEqual(marked["stress_marked"], 1)
+        self.assertTrue(runtime.characters["hero"].vulnerable)
+        cleared = runtime.clear_stress("hero", 1)
+        self.assertEqual(cleared["stress_after"], 5)
+        self.assertFalse(runtime.characters["hero"].vulnerable)
+
+    def test_excess_stress_marks_hp_and_can_trigger_death_move(self):
+        runtime = self.make_runtime(stress=5, stress_max=6, hp_marked=5, hp_max=6)
+        event = runtime.mark_stress("hero", 2)
+        self.assertEqual(event["stress_marked"], 1)
+        self.assertEqual(event["hp_marked_instead"], 1)
+        self.assertTrue(event["death_move_required"])
+        self.assertEqual(runtime.characters["hero"].death_status, "awaiting_death_move")
+
+    def test_avoid_death_applies_scar_and_leaves_character_unconscious(self):
+        runtime = self.make_runtime(hp_marked=6, hp_max=6)
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        event = runtime.resolve_death_move(
+            "hero", "avoid_death", level=1, hope_die=1
+        )
+        self.assertTrue(event["scarred"])
+        self.assertEqual(runtime.characters["hero"].hope_max, 5)
+        self.assertEqual(runtime.characters["hero"].death_status, "unconscious")
+        wake = runtime.wake_unconscious_character("hero", source="long_rest")
+        self.assertEqual(wake["death_status"], "alive")
+
+    def test_avoid_death_without_scar_has_no_hope_slot_loss(self):
+        runtime = self.make_runtime(hp_marked=6, hp_max=6)
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        event = runtime.resolve_death_move(
+            "hero", "avoid_death", level=1, hope_die=12
+        )
+        self.assertFalse(event["scarred"])
+        self.assertEqual(runtime.characters["hero"].hope_max, 6)
+        self.assertEqual(runtime.characters["hero"].death_status, "unconscious")
+
+    def test_risk_it_all_hope_higher_survives_with_allocated_recovery(self):
+        runtime = self.make_runtime(stress=3, hp_marked=6, hp_max=6)
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        event = runtime.resolve_death_move(
+            "hero", "risk_it_all", level=1, hope_die=8, fear_die=3,
+            hp_recovery=5, stress_clearance=3,
+        )
+        self.assertEqual(event["death_status"], "alive")
+        self.assertEqual(runtime.damage_targets["hero"].hp_marked, 1)
+        self.assertEqual(runtime.characters["hero"].stress, 0)
+
+    def test_risk_it_all_critical_restores_all_hp_and_stress(self):
+        runtime = self.make_runtime(stress=4, hp_marked=6, hp_max=6)
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        event = runtime.resolve_death_move(
+            "hero", "risk_it_all", level=1, hope_die=7, fear_die=7
+        )
+        self.assertEqual(event["event_type"], "death_move_risk_it_all_critical")
+        self.assertEqual(runtime.damage_targets["hero"].hp_marked, 0)
+        self.assertEqual(runtime.characters["hero"].stress, 0)
+        self.assertEqual(runtime.characters["hero"].death_status, "alive")
+
+    def test_risk_it_all_fear_higher_dies(self):
+        runtime = self.make_runtime(hp_marked=6, hp_max=6)
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        event = runtime.resolve_death_move(
+            "hero", "risk_it_all", level=1, hope_die=3, fear_die=8
+        )
+        self.assertEqual(event["death_status"], "dead")
+
+    def test_blaze_of_glory_requires_gm_approval(self):
+        runtime = self.make_runtime(hp_marked=6, hp_max=6)
+        runtime.characters["hero"].death_status = "awaiting_death_move"
+        with self.assertRaisesRegex(ValueError, "GM approval"):
+            runtime.resolve_death_move(
+                "hero", "blaze_of_glory", level=1, gm_approved=False
+            )
+        event = runtime.resolve_death_move(
+            "hero", "blaze_of_glory", level=1, gm_approved=True
+        )
+        self.assertTrue(event["automatic_critical_success"])
+        self.assertEqual(event["death_status"], "dead")
+
+
 class CliIntegrationTests(unittest.TestCase):
     def test_apply_damage_returns_the_selected_targets_updated_card(self):
         runtime = DaggerheartRollRuntime(
