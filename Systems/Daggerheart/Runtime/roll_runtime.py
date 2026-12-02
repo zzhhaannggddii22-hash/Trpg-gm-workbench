@@ -1041,10 +1041,16 @@ class DaggerheartRollRuntime:
             else:
                 participants = [actor_id]
                 used[actor_id] += 1
+            project_description = raw.get("project_description")
+            if move_name == "work_on_project" and (
+                not isinstance(project_description, str) or not project_description.strip()
+            ):
+                raise ValueError("Work on a Project requires a project description for GM review")
             normalized_moves.append({
                 "character_id": actor_id, "move": move_name,
                 "target_id": raw.get("target_id", actor_id),
                 "participants": participants,
+                "project_description": project_description,
             })
         limits = {key: 2 + extra_moves for key in used}
         if any(count > limits[key] for key, count in used.items()):
@@ -1083,6 +1089,7 @@ class DaggerheartRollRuntime:
                 if effective_move == "work_on_project":
                     applied.append({
                         "move": "work_on_project", "character_id": actor_id,
+                        "project_description": move.get("project_description"),
                         "gm_project_decision_required": True,
                     })
                     continue
