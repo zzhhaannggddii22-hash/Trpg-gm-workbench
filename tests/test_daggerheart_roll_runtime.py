@@ -491,6 +491,8 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt.roll_damage("damage-secret-01", dice={"0": [6]})
         payload = rt.render_damage_payload("damage-secret-01")["data"]
         self.assertEqual(set(payload), {"kind", "headline", "result", "dice", "choices", "resource_changes", "current_resources", "narrative", "pending_notice"})
+        self.assertEqual(payload["resource_changes"]["fear"], 0)
+        self.assertEqual(payload["current_resources"]["fear"], rt.gm.fear)
         self.assertNotIn("damage-secret-01", str(payload))
         self.assertNotIn("enemy-secret-01", str(payload))
 
