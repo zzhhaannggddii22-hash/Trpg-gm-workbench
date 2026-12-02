@@ -108,10 +108,10 @@ Fear 可用于：
 关键成本规则：
 
 - PC 当前持有 Spotlight 时，GM 花费 1 Fear 可打断并抢夺 Spotlight；由 Action Roll 失败、Fear 结果或其他规则触发自然交给 GM 的 Spotlight 不收这笔抢夺费用。
-- GM Turn 内首次将 Spotlight 交给一个 Adversary 不额外收费；普通规则下每次额外 Adversary Spotlight 支付 1 Fear。
-- **例外：明确写明会立即 Spotlight 一个或多个 Adversary 的 Spotlighting Feature，除非其文本另有要求，通常不额外支付 Fear。** 这类特性不能在其授予的 Spotlight 尚未结束时继续链式触发另一项 Spotlighting Feature。
+- 一次正常 GM Action 可以聚焦一个敌人；GM 花费 1 Fear 可执行额外 GM Action，因此额外聚焦敌人时应按额外行动成本处理。具体多目标/群体聚焦若由 Feature 明确授予，则优先按 Feature 文本处理。
+- **不要把所有 Spotlighting Feature 归为同一种费用例外。** Raging River 的 Patient Hunter 支付 1 Fear 召唤 Glass Snake，并把“立即获得 Spotlight 使用 Spinning Serpent”写成该 Action 的直接效果；不额外拆出第二笔 GM Action。Glass Snake 的 Spitter 则只写明其在本 GM Turn 可获得第二次 Spotlight，是否另需支付常规 Fear 尚未明确，见 DH-I-020。
 - Relentless (X) 提高同一 Adversary 在一个 GM Turn 内可获得 Spotlight 的次数上限，并明确要求按常规支付额外 Spotlight 的 Fear 成本。
-- 额外 GM Move 支付 1 Fear；Adversary / Environment Fear Feature 按其卡面支付独立成本。抢夺 Spotlight、普通额外 Spotlight、额外 GM Move 与 Fear Feature 的费用分别记账；但若某项 Feature 本身就授予 Spotlight，不得在缺乏规则依据时再叠加一次通用 Spotlight 费用。具体例外见 DH-I-020。
+- 额外 GM Action 支付 1 Fear；敌人 / 环境 Fear Feature 按其卡面支付独立成本。抢夺 Spotlight、额外 GM Action 与 Feature 自身成本分别核算；若 Spotlight 本身是某项 Feature 的明确效果，不要未经文本依据再拆出额外 GM Action 费用。具体边界见 DH-I-020。
 - 不需要 Fear 的普通 GM Move，不应伪造资源成本。
 - Fear 达到上限时，超额收入不应继续累积成隐藏债务。
 
@@ -154,7 +154,7 @@ Fear 不需要独立的逐笔审计账本。当前 Campaign Runtime State 中的
 1. **接收聚焦**：确认是何种触发让 Spotlight 来到 GM。
 2. **读当前局势**：检查位置、敌人动机、已预告危险、Countdown、目标与资源。
 3. **选回应类型**：普通 GM Move、敌人 Spotlight、环境 Move，或不立即追加行动而先呈现结果。
-4. **核对 Fear**：只有确实需要抢夺/追加 Spotlight 或启用 Fear Feature 时才扣除；逐项支付。
+4. **核对 Fear**：确认是否打断玩家、购买额外 GM Action、启用带 Fear 成本的 Feature 或使用敌人 Experience；逐项支付，不能相互抵扣。
 5. **执行并结算**：按对应规则处理攻击、伤害、状态、移动、Stress、HP、Armor、Countdown 等。
 6. **更新状态**：记录资源与场景变化；不重复结算已支付的 Fear 或已触发的效果。
 7. **交还聚焦**：GM Turn 结束后把 Spotlight 交回 PC 一侧，让玩家决定下一步。
