@@ -75,6 +75,8 @@ Fear 是推动场景和对手的资源。应当使用它，但每次花费都要
 - 让时间压力、分离、资源消耗或目标受威胁；
 - 在合适时机改变战斗阶段或增加援兵。
 
+Fear 余额执行采用轻量方式：当前 Campaign Runtime State 的 `gm.fear` 是唯一权威值。只在 Fear 收入、支出或恢复状态时读取；按规则直接更新当前值，并在同一更新备注中简短记录原因。普通 GM Move 不查账、不轮询；不建立独立 Fear 流水账或重复对账。余额缺失/冲突时才回查权威状态。资源策略积极但保留转折余地：高库存主动寻找合理消费机会，低库存谨慎使用；库存阈值是软策略，不是规则。
+
 选择 Move 时，优先考虑已建立动机和局势。不要使用与当前环境无关的任意伤害，也不要用 Fear 撤销玩家已经赢得的合理成果。
 
 Soft Move 提供信息与回应窗口；Hard Move 直接兑现后果，不额外提供中断窗口。严重度与回应窗口分开判断：Success with Fear / Failure with Hope 都是次要后果，Failure with Fear 是重大后果；Hope 结果默认 Soft Move，Fear 结果默认 Hard Move。因此 Success with Fear 可以是次要但直接的后果，不得把 Hard Move 自动等同于重大伤害。
