@@ -199,6 +199,8 @@ class DaggerheartRollRuntime:
             "last_rest_interrupted": None,
             "counter_resolution_pending": False,
         }
+        self.countdowns: dict[str, dict] = {}
+        self.countdown_events_by_roll: dict[str, list[dict]] = {}
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -537,6 +539,7 @@ class DaggerheartRollRuntime:
         result["status"] = "committed"
         draft.status = "committed"
         self.events[roll_id] = deepcopy(event)
+        self.advance_action_countdowns(roll_id)
         return deepcopy(event)
 
 
@@ -571,6 +574,8 @@ class DaggerheartRollRuntime:
         return {
             "schema": "daggerheart-roll-runtime", "schema_version": 1,
             "rest_state": deepcopy(self.rest_state),
+            "countdowns": bounded(self.countdowns, limit=64),
+            "countdown_events_by_roll": bounded(self.countdown_events_by_roll, limit=12),
             "drafts": drafts, "results": results,
             "committed_event_refs": {k: {"event_id": v.get("event_id"), "event_type": v.get("event_type")}
                                      for k, v in bounded(self.events).items()},
@@ -621,6 +626,28 @@ class DaggerheartRollRuntime:
         if not isinstance(runtime.rest_state, dict):
             raise ValueError("Runtime rest_state must be an object")
         runtime.rest_state.setdefault("counter_resolution_pending", False)
+        runtime.countdowns = deepcopy(snapshot.get("countdowns", {}))
+        runtime.countdown_events_by_roll = deepcopy(snapshot.get("countdown_events_by_roll", {}))
+        if not isinstance(runtime.countdowns, dict) or len(runtime.countdowns) > 64:
+            raise ValueError("Snapshot Countdowns must be an object with at most 64 entries")
+        for countdown_id, countdown in runtime.countdowns.items():
+            if not isinstance(countdown, dict) or countdown.get("countdown_id") != countdown_id:
+                raise ValueError("Snapshot Countdown entry is malformed")
+            if countdown.get("countdown_type") not in {"standard", "progress", "consequence", "long_term", "feature"}:
+                raise ValueError("Snapshot contains an unsupported Countdown type")
+            start = countdown.get("start")
+            current = countdown.get("current")
+            if not isinstance(start, int) or isinstance(start, bool) or not 1 <= start <= 1000:
+                raise ValueError("Snapshot Countdown start is invalid")
+            if not isinstance(current, int) or isinstance(current, bool) or not 0 <= current <= start:
+                raise ValueError("Snapshot Countdown current value is invalid")
+            if countdown.get("status") not in {"active", "triggered", "ended"}:
+                raise ValueError("Snapshot Countdown status is invalid")
+            applied = countdown.get("applied_event_ids", [])
+            if not isinstance(applied, list) or len(applied) > 256 or any(not isinstance(item, str) for item in applied):
+                raise ValueError("Snapshot Countdown idempotency history is invalid")
+        if not isinstance(runtime.countdown_events_by_roll, dict) or len(runtime.countdown_events_by_roll) > 12:
+            raise ValueError("Snapshot Countdown event history is invalid")
         consecutive = runtime.rest_state.get("consecutive_short_rests", 0)
         if not isinstance(consecutive, int) or isinstance(consecutive, bool) or not 0 <= consecutive <= 3:
             raise ValueError("Snapshot consecutive Short Rest counter is invalid")
@@ -965,6 +992,209 @@ class DaggerheartRollRuntime:
         if target.target_id in self.damage_targets:
             raise ValueError("Damage target already registered")
         self.damage_targets[target.target_id] = deepcopy(target)
+
+    def add_countdown(
+        self, *, countdown_id: str, name: str, countdown_type: str,
+        effect: str, start: int | None = None,
+        start_die_sides: int | None = None, advance_trigger: str | None = None,
+    ) -> dict:
+        allowed = {"standard", "progress", "consequence", "long_term", "feature"}
+        if countdown_type not in allowed:
+            raise ValueError("Countdown type must be standard, progress, consequence, long_term, or feature")
+        if not isinstance(countdown_id, str) or not countdown_id.strip():
+            raise ValueError("countdown_id is required")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Countdown name is required")
+        if not isinstance(effect, str) or not effect.strip():
+            raise ValueError("Countdown effect at zero is required")
+        if (start is None) == (start_die_sides is None):
+            raise ValueError("Provide exactly one of start or start_die_sides")
+        rolled_start = None
+        if start_die_sides is not None:
+            if not isinstance(start_die_sides, int) or isinstance(start_die_sides, bool) or start_die_sides not in {4, 6, 8, 10, 12}:
+                raise ValueError("Random Countdown start die must be d4, d6, d8, d10, or d12")
+            rolled_start = secrets.randbelow(start_die_sides) + 1
+            start = rolled_start
+        if not isinstance(start, int) or isinstance(start, bool) or not 1 <= start <= 1000:
+            raise ValueError("Countdown start must be between 1 and 1000")
+        if countdown_type == "feature" and (
+            not isinstance(advance_trigger, str) or not advance_trigger.strip()
+        ):
+            raise ValueError("Feature-defined Countdown requires its explicit advance trigger")
+        if countdown_id in self.countdowns:
+            existing = self.countdowns[countdown_id]
+            expected = (name, countdown_type, start, effect, advance_trigger)
+            actual = (
+                existing["name"], existing["countdown_type"], existing["start"],
+                existing["effect"], existing.get("advance_trigger"),
+            )
+            if actual != expected:
+                raise ValueError("Countdown ID already exists with different definition")
+            return {
+                "event_id": existing["created_event_id"],
+                "event_type": "countdown_registered",
+                "countdown_id": countdown_id,
+                "duplicate": True,
+                "countdown": deepcopy(existing),
+                "status": "committed",
+            }
+        if len(self.countdowns) >= 64:
+            raise ValueError("Runtime supports at most 64 active and archived Countdowns")
+        event_id = f"countdown-create:{countdown_id}:{uuid.uuid4()}"
+        countdown = {
+            "countdown_id": countdown_id,
+            "name": name.strip(),
+            "countdown_type": countdown_type,
+            "start": start,
+            "current": start,
+            "effect": effect.strip(),
+            "advance_trigger": advance_trigger.strip() if isinstance(advance_trigger, str) else None,
+            "status": "active",
+            "created_event_id": event_id,
+            "last_advanced_by": None,
+            "applied_event_ids": [],
+        }
+        self.countdowns[countdown_id] = countdown
+        return {
+            "event_id": event_id,
+            "event_type": "countdown_registered",
+            "countdown_id": countdown_id,
+            "rolled_start": rolled_start,
+            "start_die_sides": start_die_sides,
+            "countdown": deepcopy(countdown),
+            "status": "committed",
+        }
+
+    def _advance_countdown(
+        self, countdown_id: str, amount: int, *, source_event_id: str,
+        reason: str, allow_automatic: bool,
+    ) -> dict:
+        countdown = self.countdowns.get(countdown_id)
+        if countdown is None:
+            raise KeyError("Unknown Countdown")
+        if countdown["status"] != "active":
+            raise ValueError("Only an active Countdown can advance")
+        if not isinstance(source_event_id, str) or not source_event_id.strip():
+            raise ValueError("Countdown advance requires a stable source_event_id")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("Countdown advance requires a reason")
+        if not isinstance(amount, int) or isinstance(amount, bool) or not 0 <= amount <= 3:
+            raise ValueError("Countdown advance must be between 0 and 3")
+        if source_event_id in countdown["applied_event_ids"]:
+            return {
+                "event_id": f"countdown:{countdown_id}:{source_event_id}",
+                "event_type": "countdown_advance_duplicate",
+                "countdown_id": countdown_id,
+                "source_event_id": source_event_id,
+                "current": countdown["current"],
+                "duplicate": True,
+                "status": "committed",
+            }
+        if allow_automatic:
+            if countdown["countdown_type"] not in {"standard", "progress", "consequence"}:
+                raise ValueError("This Countdown is not advanced by generic Action Roll rules")
+        elif countdown["countdown_type"] not in {"long_term", "feature"}:
+            raise ValueError("Only Long-term or Feature-defined Countdowns accept manual advancement")
+        before = countdown["current"]
+        after = max(0, before - amount)
+        countdown["current"] = after
+        countdown["last_advanced_by"] = source_event_id
+        countdown["applied_event_ids"].append(source_event_id)
+        countdown["applied_event_ids"] = countdown["applied_event_ids"][-256:]
+        triggered = after == 0
+        if triggered:
+            countdown["status"] = "triggered"
+        return {
+            "event_id": f"countdown:{countdown_id}:{source_event_id}",
+            "event_type": "countdown_triggered" if triggered else "countdown_advanced" if amount else "countdown_evaluated",
+            "countdown_id": countdown_id,
+            "name": countdown["name"],
+            "countdown_type": countdown["countdown_type"],
+            "source_event_id": source_event_id,
+            "reason": reason.strip(),
+            "before": before,
+            "delta": -min(amount, before),
+            "amount": amount,
+            "after": after,
+            "triggered": triggered,
+            "trigger_effect": countdown["effect"] if triggered else None,
+            "status": "committed",
+        }
+
+    def advance_countdown(
+        self, countdown_id: str, *, amount: int = 1,
+        source_event_id: str, reason: str,
+    ) -> dict:
+        return self._advance_countdown(
+            countdown_id, amount, source_event_id=source_event_id,
+            reason=reason, allow_automatic=False,
+        )
+
+    def close_countdown(self, countdown_id: str, *, reason: str) -> dict:
+        countdown = self.countdowns.get(countdown_id)
+        if countdown is None:
+            raise KeyError("Unknown Countdown")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("Closing a Countdown requires a reason")
+        if countdown["status"] == "ended":
+            return {
+                "event_id": countdown.get("closed_event_id"),
+                "event_type": "countdown_closed",
+                "countdown_id": countdown_id,
+                "duplicate": True,
+                "status": "committed",
+            }
+        event_id = f"countdown-close:{countdown_id}:{uuid.uuid4()}"
+        countdown["status"] = "ended"
+        countdown["closed_event_id"] = event_id
+        countdown["close_reason"] = reason.strip()
+        return {
+            "event_id": event_id,
+            "event_type": "countdown_closed",
+            "countdown_id": countdown_id,
+            "reason": reason.strip(),
+            "status": "committed",
+        }
+
+    def advance_action_countdowns(self, roll_id: str) -> list[dict]:
+        if roll_id in self.countdown_events_by_roll:
+            return deepcopy(self.countdown_events_by_roll[roll_id])
+        draft = self.drafts.get(roll_id)
+        result = self.results.get(roll_id)
+        if draft is None or result is None or result.get("status") != "committed":
+            raise ValueError("Commit a PC Action Roll before advancing Countdowns")
+        events = []
+        if draft.flow == "reaction":
+            self.countdown_events_by_roll[roll_id] = []
+            return []
+        outcome = result["result"]
+        dynamic_amounts = {
+            "failure_with_fear": {"progress": 0, "consequence": 3},
+            "failure_with_hope": {"progress": 0, "consequence": 2},
+            "success_with_fear": {"progress": 1, "consequence": 1},
+            "success_with_hope": {"progress": 2, "consequence": 0},
+            "critical_success": {"progress": 3, "consequence": 0},
+        }
+        if outcome not in dynamic_amounts:
+            raise ValueError(f"Unsupported Action Roll result for Countdown advancement: {outcome}")
+        source_event_id = f"pc-action-roll:{roll_id}"
+        for countdown_id, countdown in self.countdowns.items():
+            if countdown["status"] != "active":
+                continue
+            if countdown["countdown_type"] == "standard":
+                amount = 1
+            elif countdown["countdown_type"] in {"progress", "consequence"}:
+                amount = dynamic_amounts[outcome][countdown["countdown_type"]]
+            else:
+                continue
+            events.append(self._advance_countdown(
+                countdown_id, amount, source_event_id=source_event_id,
+                reason=f"PC {draft.flow} Action Roll: {outcome}",
+                allow_automatic=True,
+            ))
+        self.countdown_events_by_roll[roll_id] = deepcopy(events)
+        self.countdown_events_by_roll = dict(list(self.countdown_events_by_roll.items())[-12:])
+        return deepcopy(events)
 
     def resolve_rest(
         self, *, rest_type: str, moves: list[dict], tiers: dict[str, int],
@@ -1908,6 +2138,7 @@ class DaggerheartRollRuntime:
                 "resource_deltas": outcome_deltas,
                 "player_reply_payload": deepcopy(player_payload),
             })
+        payloads.extend(deepcopy(self.countdown_events_by_roll.get(roll_id, [])))
 
         if damage_id is not None:
             if target_id is None:
