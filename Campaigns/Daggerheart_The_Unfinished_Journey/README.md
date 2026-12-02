@@ -1,10 +1,11 @@
 # 未竟之旅｜藏法的长期战役
 
-> Campaign Status: ACTIVE_PREPARATION  
+> Campaign Status: READY_NOT_STARTED  
 > Canon: FORMAL_CAMPAIGN  
 > system_id: daggerheart  
 > Ruleset: 《匕首之心》中文版 1.3 / Daggerheart Core Set  
-> Expansion: CORE_ONLY（Hope & Fear 扩展关闭；Core 基础 Hope / Fear 规则正常使用）
+> Expansion: CORE_ONLY（Hope & Fear 扩展关闭；Core 基础 Hope / Fear 规则正常使用）  
+> Runtime: PRIVATE_GITHUB_ACTIONS_BRIDGE_BOUND · REVISION 8
 
 ## 战役定位
 《未竟之旅》是一场长期单人冒险战役。体验方向参考《诡秘之主》所呈现的长期世界沉浸感：世界有自身历史、社会结构、组织、传闻、隐秘和日常生活；角色从具体的人与事出发，逐渐认识世界更深处的层次。采用传统冒险、探索、奇遇的基调。
@@ -42,4 +43,6 @@
 - 过去发生的事实不被随意改写；可以补充此前未知但合理的细节。
 - 当下与未来的行动会改变人物、关系、组织与世界状态。
 - 规则服务于沉浸和叙事；但规则触发、数值与资源结算必须准确。
-- 玩家说“开始”之前只做准备，不进入场景。
+- 所有正式检定、伤害与资源结算默认调用 GitHub Actions Runtime；不可静默退回手算。
+- Runtime 实时资源唯一权威为私有仓库的 Daggerheart Runtime State；Session State 只保存只读投影和非 Runtime 状态。
+- 玩家说「开始」之前只做准备，不进入场景。

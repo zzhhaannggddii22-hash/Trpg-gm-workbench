@@ -1,18 +1,21 @@
 # Daggerheart 检定器｜角色卡绑定与运行说明
 
-状态：STATIC_SHEET_READY / PRIVATE_GITHUB_ACTIONS_BRIDGE_IMPLEMENTED / CHARACTER_BINDING_PENDING
+状态：ACTIONS_BRIDGE_VERIFIED / CAMPAIGN_BOUND / READY_NOT_STARTED
 
 ## 唯一角色卡数据源
 - 正式人物卡：本战役 PC_CANGFA.md
 - Runtime character_id：cangfa
 - 显示名：藏法
+- Sheet ID：unfinished-journey-cangfa-v1
+- Sheet Revision：PC_CANGFA:c4be0e0b1380f799256c327015d94bdb4e6e3f3a;mechanics-confirmation:b2698254708ea1bb88c73ae176e5ced7ac9e7d01
 - 绑定规则版本：zh-CN-1.3
 - 扩展范围：CORE_ONLY
+- 当前 Runtime Revision：8（已执行 read_status 独立读回）
 
 不得以私有库中其他角色名或旧卡片替换本战役正式身份。此前确认的装备补充数据已合并进本战役人物卡；长杖（双手法杖）、法师布衣（法师长袍）、家族戒指保持不变。
 
 ## 自动数据解析
-正式绑定时将本文件的静态数据导入私有 Bridge 的 binding.character_bindings.cangfa.static_sheet。静态快照至少包含：
+正式绑定时将本文件的静态数据导入私有 Bridge 的 binding.character_bindings.cangfa.static_sheet。静态快照包含：
 - traits：六项属性；
 - experiences：高城社交礼仪 +2、实战自保 +2；
 - spellcast_trait：本能；
@@ -48,8 +51,14 @@ Bridge 在调用 CLI 前自动解析绑定人物卡：
 - 正式调用不得设置 test_mode 或注入骰面。
 - 若 Actions 失败、revision 冲突或结果无法读回，停止本次机制推进，不猜测结果、不重掷。
 
+## 验证结果
+- 私有 Bridge 的 bound-sheet 自动解析测试：4/4 通过。
+- healthcheck：成功。
+- bind_campaign：成功，Revision 7 → 8。
+- bind 后 read_status：成功，确认显示名、角色资源与唯一权威来源。
+- 绑定过程没有投掷骰子，没有消耗 Hope / Stress / HP / Armor，也没有推进剧情。
+
 ## 当前边界
 - Runtime 负责规则数值计算、骰面、资源与伤害状态提交。
 - GM 负责是否需要检定、难度、风险说明、卡牌时机裁定、Spotlight / GM Turn 与叙事后果。
-- GitHub Actions Bridge 已支持状态恢复、revision 检查、幂等重试、角色状态投影与正式绑定生命周期。
 - 领域卡指示物、装备/物品清单、世界位置、NPC 状态及完整 GM 后果不全部属于 Roll Runtime；按各自明确的战役状态来源维护。
