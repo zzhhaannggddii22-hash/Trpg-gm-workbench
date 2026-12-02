@@ -93,7 +93,7 @@ GM Move 不等于攻击，也不等于必须花费 Fear。选择时先问：
 - PC 掷出 Fear 结果、队伍休息或特定能力/效果可令 GM 获得 Fear。
 - Short Rest 与 Long Rest 的 Fear 增量按休息规则处理；不得用“每次休息统一 +1”替代骰子程序。
 - Fear 会跨 Session 保留。
-- **Campaign 初始化 Fear**：Campaign 开始时，GM 获得每名 PC 1 Fear。此项已在官方 SRD 2.0 第 86 页（Using Fear）核实。
+- **Campaign 初始化 Fear**：Campaign 开始时，GM 获得等于 PC 数量的 Fear。已按中文版 HTML SRD《运作一场游戏》核实。
 
 ### 支出
 
