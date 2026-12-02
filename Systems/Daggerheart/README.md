@@ -40,6 +40,7 @@
 - [核心规则索引](./Rule_Reference/CORE_RULE_INDEX.md)：Rule Area 与 Rule ID 导航。
 - [Countdown 与长期项目运行程序](./Rule_Reference/COUNTDOWN_AND_PROJECT_RUNTIME.md)：Standard / Dynamic / Long-term Countdown、Work on a Project 与休息期间的世界推进。
 - [核心规则运行手册](./Rule_Reference/CORE_RULES_RUNTIME.md)：已规范化的高频核心机制，可按触发直接调用。
+- [通用 TRPG Runtime 执行架构](../../GM_Training/16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)：Python Host、复杂检定管线、状态事务与系统适配器的跨系统公共底座；Daggerheart 只维护本系统规则效果。
 - [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。
 - [Runtime 加固与剩余缺口（2026-12-02）](./Runtime/RUNTIME_HARDENING_2026-12-02.md)：多目标伤害、武器绑定、Stress / Death Move / Rest 状态闭环、事件回传、快照限长及剩余边界。
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
@@ -105,6 +106,10 @@
 5. 核验结论写回本地运行手册、数据索引或 RULE_ISSUES。
 
 公开仓库保存已授权的 SRD 2.0 Public Game Content 结构化数据、自写摘要、索引与运行协议；不收录商业 Core Rulebook 未公开的精确正文、Campaign Frame 全文/地图、艺术插画或未获许可的模组。私人仓库用于保存个人研究与用户合法提供的原始材料索引；私人仓库本身不改变版权许可。
+
+## Runtime 分层边界
+
+本系统复用 GM_Training 中的通用 Python Runtime 执行宿主、模块加载缓存、请求调度、幂等/Revision 保护、事务提交与玩家安全投影契约。本目录只维护 Daggerheart Adapter：Duality Dice、Hope/Fear、Stress、HP、Armor Slot、Proficiency、Experience、Help、Action/Reaction/Attack/Spellcast、Adversary d20、伤害阈值、领域卡、Spotlight、Fear Feature 与 Countdown 等本系统专属规则语义。不得把这些机制或字段提升为通用 Runtime 字段；也不得在本目录另造一套通用 Host、状态账本或事务引擎。
 
 ## 运行边界
 
