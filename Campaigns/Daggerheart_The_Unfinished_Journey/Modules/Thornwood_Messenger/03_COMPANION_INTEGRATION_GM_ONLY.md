@@ -42,6 +42,9 @@
 - If Cangfa invites her, let her answer as Ainia would. The user's out-of-game party selection means the story should provide a credible path to her joining, not that she must instantly agree to any terms or abandon her own plans.
 
 ### Beat B — Introduce Lisette in Hush Village
+
+- **USER-APPROVED PARTY PLAN:** Lisette joins later, meeting Cangfa and Ainia in Hush Village; she does not begin the adventure already travelling with them.
+
 - GM ADAPTATION: introduce Lisette as a traveller/researcher in Hush Village, where she has a plausible reason to consult local stories, records or people. This is not a fact from the adventure PDF and must not be presented as official module canon.
 - Use the village tavern as a natural shared social space; the module says the village has a tavern but no inn. Do not invent a new inn.
 - Let her first interaction show her manner through behavior: attentive listening, a careful question, a small practical act of care, or a note she is making. Avoid an exposition dump about the Silent Candle Order or “旁注”.
