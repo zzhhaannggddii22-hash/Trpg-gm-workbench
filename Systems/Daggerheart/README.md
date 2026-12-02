@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 运行规则基准：用户指定的《匕首之心》中文版 1.3（以分散的中文版 HTML SRD 页面为当前主源）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：candidate（中文版 HTML SRD 已建立页面级来源索引；完整 Core Rulebook 未归档，网站未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与完整 PC / Adversary 战斗闭环；原生 MCP、正式角色卡的实际导入与真实 Campaign 绑定、原生 MCP、外部通用 Resource Ledger 自动接入和真实短场景仍未验收）
+> 状态：candidate（中文版 HTML SRD 已建立页面级来源索引；完整 Core Rulebook 未归档，网站未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与 PC / Adversary 攻防伤害链路；完整休整/状态生命周期/敌人特性调度仍未实现；原生 MCP、正式角色卡的实际导入与真实 Campaign 绑定、外部通用 Resource Ledger 自动接入和真实短场景仍未验收）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前阶段以基础版 Core Set 为默认规则集，先建立可准确检索、可直接主持的本地规则和数据资料，再通过短场景验证。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -36,6 +36,7 @@
 - [Countdown 与长期项目运行程序](./Rule_Reference/COUNTDOWN_AND_PROJECT_RUNTIME.md)：Standard / Dynamic / Long-term Countdown、Work on a Project 与休息期间的世界推进。
 - [核心规则运行手册](./Rule_Reference/CORE_RULES_RUNTIME.md)：已规范化的高频核心机制，可按触发直接调用。
 - [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。
+- [Runtime 加固与剩余缺口（2026-12-02）](./Runtime/RUNTIME_HARDENING_2026-12-02.md)：多目标伤害、武器绑定、事件回传、快照限长、安全边界及仍待实现的状态流程。
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
 - [Roll Runtime 宿主集成契约](./Runtime/HOST_INTEGRATION.md)：对接现有通用 GM Runtime / Resource Ledger，不新建第二套账本。
 - [Chat Runtime 调用协议](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言 / 快捷入口如何稳定调用、确认、恢复、提交和呈现玩家安全结果。
