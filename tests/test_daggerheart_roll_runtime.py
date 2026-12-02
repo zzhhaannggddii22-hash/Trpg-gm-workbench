@@ -206,8 +206,8 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         payload = rt.render_payload("roll-1")
         self.assertEqual(payload["component"], "DaggerheartRollCard")
         self.assertIn("dice", payload["data"])
-        self.assertIn("resource_delta", payload["data"])
-        self.assertIn("formula", payload["data"])
+        self.assertIn("resource_changes", payload["data"])
+        self.assertIn("formula", payload["data"]["choices"])
 
     def test_25_invalid_d12_is_rejected_without_state_change(self):
         rt = self.make_runtime()
@@ -416,7 +416,12 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt = self.make_runtime(hope=2, helpers={"ally": 1})
         self.draft(rt, experiences=[{"name": "街头老练", "value": 2}], help_character_ids=["ally"])
         first = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
-        restored = DaggerheartRollRuntime.from_snapshot_json(rt.to_snapshot_json())
+        restored = DaggerheartRollRuntime.from_snapshot_json(
+            rt.to_snapshot_json(),
+            characters={"pc": CharacterState("pc", hope=1),
+                        "ally": CharacterState("ally", hope=0)},
+            gm=GMState(fear=0),
+        )
         retry = restored.roll("roll-1", dice={"hope": 1, "fear": 1, "help": [1]})
         self.assertEqual(first, retry)
         self.assertEqual((restored.characters["pc"].hope, restored.characters["ally"].hope), (1, 0))
@@ -431,14 +436,58 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         rt.roll_damage("damage-1", dice={"0": [8]})
         rt.register_damage_target(DamageTargetState("enemy", "adversary", 0, 5, 7, 12))
         first = rt.apply_damage("damage-1", "enemy")
-        restored = DaggerheartRollRuntime.from_snapshot(rt.to_snapshot())
+        restored = DaggerheartRollRuntime.from_snapshot(
+            rt.to_snapshot(), characters={"pc": CharacterState("pc", hope=2)},
+            gm=GMState(fear=0),
+        )
         second = restored.apply_damage("damage-1", "enemy")
         self.assertEqual(first, second)
         self.assertEqual(restored.damage_targets["enemy"].hp_marked, 2)
 
     def test_50_snapshot_rejects_unknown_schema_version(self):
         with self.assertRaises(ValueError):
-            DaggerheartRollRuntime.from_snapshot({"schema": "daggerheart-roll-runtime", "schema_version": 99})
+            DaggerheartRollRuntime.from_snapshot(
+                {"schema": "daggerheart-roll-runtime", "schema_version": 99},
+                characters={"pc": CharacterState("pc")}, gm=GMState(),
+            )
+
+    def test_51_player_roll_projection_excludes_gm_fear_and_internal_ids(self):
+        rt = self.make_runtime(fear=4)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        payload = rt.render_payload("roll-1")["data"]
+        self.assertEqual(set(payload), {"kind", "headline", "result", "dice", "choices", "resource_changes", "current_resources", "narrative", "pending_notice"})
+        encoded = str(payload)
+        self.assertNotIn("gm_fear", encoded)
+        self.assertNotIn("roll-1", encoded)
+        self.assertNotIn("event_id", encoded)
+
+    def test_52_hidden_difficulty_is_not_in_player_projection(self):
+        rt = self.make_runtime()
+        self.draft(rt, difficulty=17, difficulty_visible=False)
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        payload = rt.render_payload("roll-1")["data"]
+        self.assertIsNone(payload["choices"]["difficulty"])
+
+    def test_53_gm_roll_payload_retains_internal_audit_and_fear_fields(self):
+        rt = self.make_runtime(fear=4)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        rt.commit("roll-1")
+        payload = rt.render_payload("roll-1", viewer="gm")["data"]
+        self.assertEqual(payload["roll_id"], "roll-1")
+        self.assertEqual(payload["resource_after"]["gm_fear"], 5)
+
+    def test_54_player_damage_projection_excludes_internal_event_and_target_ids(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack", target_id="enemy-secret-01")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-secret-01", dice_groups=[{"count": 1, "sides": 8}])
+        rt.roll_damage("damage-secret-01", dice={"0": [6]})
+        payload = rt.render_damage_payload("damage-secret-01")["data"]
+        self.assertEqual(set(payload), {"kind", "headline", "result", "dice", "choices", "resource_changes", "current_resources", "narrative", "pending_notice"})
+        self.assertNotIn("damage-secret-01", str(payload))
+        self.assertNotIn("enemy-secret-01", str(payload))
 
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
