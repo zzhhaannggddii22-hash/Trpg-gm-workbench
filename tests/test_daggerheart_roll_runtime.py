@@ -627,6 +627,76 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(event["final_severity"], 1)
         self.assertEqual(event["hp_delta"], 1)
 
+    def test_67_adversary_d20_attack_hits_pc_evasion_without_duality_dice(self):
+        rt = self.make_runtime(hope=2, fear=3)
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=2,
+            target_evasion=16, damage_groups=[{"count": 2, "sides": 8}], attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=15)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["total"], 17)
+        self.assertEqual(result["next_step"], "incoming_damage_roll")
+        self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 3))
+
+    def test_68_adversary_attack_miss_cannot_roll_damage(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=2,
+            target_evasion=16, damage_groups=[{"count": 2, "sides": 8}], attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=4)
+        self.assertFalse(result["success"])
+        with self.assertRaises(ValueError):
+            rt.prepare_adversary_damage("enemy-attack")
+
+    def test_69_adversary_natural_twenty_adds_maximum_damage_dice(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=0,
+            target_evasion=20, damage_groups=[{"count": 2, "sides": 6}],
+            flat_modifier=2, attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=20)
+        self.assertTrue(result["critical"])
+        rt.prepare_adversary_damage("enemy-attack", damage_id="incoming-damage")
+        damage = rt.roll_damage("incoming-damage", dice={"0": [1, 1]})
+        self.assertEqual(damage["critical_bonus"], 12)
+        self.assertEqual(damage["total"], 16)
+
+    def test_70_player_adversary_attack_projection_has_no_internal_ids(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-secret", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy-secret", target_id="pc-secret", attack_modifier=1,
+            target_evasion=12, damage_groups=[{"count": 1, "sides": 6}], attack_id="attack-secret")
+        rt.roll_adversary_attack("attack-secret", d20=12)
+        payload = rt.render_adversary_attack_payload("attack-secret")["data"]
+        self.assertEqual(set(payload), {"kind", "headline", "result", "dice", "choices", "resource_changes", "current_resources", "narrative", "pending_notice"})
+        self.assertNotIn("attack-secret", str(payload))
+        self.assertNotIn("pc-secret", str(payload))
+        self.assertNotIn("enemy-secret", str(payload))
+
+    def test_71_adversary_damage_applies_to_pc_and_maps_to_host_ledger(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=2,
+            target_evasion=10, damage_groups=[{"count": 2, "sides": 8}], attack_id="enemy-attack")
+        rt.roll_adversary_attack("enemy-attack", d20=15)
+        rt.prepare_adversary_damage("enemy-attack", damage_id="incoming-damage")
+        rt.roll_damage("incoming-damage", dice={"0": [8, 8]})
+        event = rt.apply_damage("incoming-damage", "pc-target", armor_slots_to_mark=1)
+        self.assertEqual((event["hp_delta"], event["armor_slots_marked_now"]), (2, 1))
+        host_event = rt.host_damage_event_payload("incoming-damage", damage_fields={
+            "pc-target": {"hp": "pc.zarek.hp", "armor_slots": "pc.zarek.armor_slots"}
+        })
+        self.assertEqual(host_event["resource_deltas"], {"pc.zarek.hp": 2, "pc.zarek.armor_slots": 1})
+
+    def test_72_adversary_natural_one_is_not_an_automatic_miss(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=20,
+            target_evasion=15, damage_groups=[{"count": 1, "sides": 6}], attack_id="enemy-attack")
+        result = rt.roll_adversary_attack("enemy-attack", d20=1)
+        self.assertTrue(result["success"])
+        self.assertFalse(result["critical"])
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
