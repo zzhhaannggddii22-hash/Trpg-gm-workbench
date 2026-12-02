@@ -274,6 +274,78 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         result = rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         self.assertEqual(result["next_step"], "damage_roll")
 
+    def test_35_damage_roll_uses_proficiency_dice_and_flat_modifier_once(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.commit("roll-1")
+        rt.prepare_damage("roll-1", damage_id="damage-1",
+                          dice_groups=[{"count": 2, "sides": 8, "source": "weapon"}],
+                          flat_modifier=2, damage_type="physical", target_id="enemy")
+        result = rt.roll_damage("damage-1", dice={"0": [2, 8]})
+        self.assertEqual(result["dice_total"], 10)
+        self.assertEqual(result["flat_modifier"], 2)
+        self.assertEqual(result["total"], 12)
+        self.assertEqual(result["target_id"], "enemy")
+
+    def test_36_critical_attack_adds_maximum_of_damage_dice_not_flat_modifier(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 7, "fear": 7})
+        rt.commit("roll-1")
+        rt.prepare_damage("roll-1", damage_id="damage-1",
+                          dice_groups=[{"count": 2, "sides": 8, "source": "weapon"}],
+                          flat_modifier=1)
+        result = rt.roll_damage("damage-1", dice={"0": [2, 8]})
+        self.assertEqual(result["critical_bonus"], 16)
+        self.assertEqual(result["total"], 27)
+
+    def test_37_damage_cannot_follow_failed_attack(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack", difficulty=30)
+        rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        with self.assertRaises(ValueError):
+            rt.prepare_damage("roll-1", dice_groups=[{"count": 1, "sides": 8}])
+
+    def test_38_non_damaging_spellcast_cannot_open_damage_roll(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="spellcast")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        with self.assertRaises(ValueError):
+            rt.prepare_damage("roll-1", dice_groups=[{"count": 1, "sides": 8}])
+
+    def test_39_damaging_spellcast_can_open_damage_roll(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="spellcast", damage_roll_required=True)
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1",
+                          dice_groups=[{"count": 1, "sides": 10, "source": "spell"}],
+                          flat_modifier=2, damage_type="magic")
+        result = rt.roll_damage("damage-1", dice={"0": [7]})
+        self.assertEqual(result["total"], 9)
+        self.assertEqual(result["damage_type"], "magic")
+
+    def test_40_damage_roll_retry_returns_same_result(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1",
+                          dice_groups=[{"count": 1, "sides": 8}])
+        first = rt.roll_damage("damage-1", dice={"0": [3]})
+        second = rt.roll_damage("damage-1", dice={"0": [8]})
+        self.assertEqual(first, second)
+
+    def test_41_damage_card_is_renderable(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1",
+                          dice_groups=[{"count": 1, "sides": 8}])
+        rt.roll_damage("damage-1", dice={"0": [3]})
+        payload = rt.render_damage_payload("damage-1")
+        self.assertEqual(payload["component"], "DaggerheartDamageCard")
+        self.assertEqual(payload["data"]["application_status"], "pending")
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
