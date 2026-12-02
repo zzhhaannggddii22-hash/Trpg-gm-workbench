@@ -708,6 +708,21 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertIsNone(resolve_roll_shortcut("普通文本"))
         self.assertIsNone(resolve_roll_shortcut(""))
 
+    def test_75_immune_damage_cannot_consume_an_armor_slot(self):
+        rt = self.make_runtime()
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2, immunities=["magic"]))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=0,
+            target_evasion=10, damage_groups=[{"count": 1, "sides": 8}],
+            damage_type="magic", attack_id="enemy-attack")
+        rt.roll_adversary_attack("enemy-attack", d20=15)
+        rt.prepare_adversary_damage("enemy-attack", damage_id="incoming-damage")
+        rt.roll_damage("incoming-damage", dice={"0": [8]})
+        with self.assertRaises(ValueError):
+            rt.apply_damage("incoming-damage", "pc-target", armor_slots_to_mark=1)
+        event = rt.apply_damage("incoming-damage", "pc-target")
+        self.assertEqual(event["hp_delta"], 0)
+        self.assertEqual(rt.damage_targets["pc-target"].armor_slots_marked, 0)
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
