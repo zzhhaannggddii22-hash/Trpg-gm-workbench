@@ -246,6 +246,19 @@ class StressAndDeathMoveTests(unittest.TestCase):
         self.assertTrue(event["death_move_required"])
         self.assertEqual(runtime.characters["hero"].death_status, "awaiting_death_move")
 
+    def test_automatic_hope_gain_respects_scar_reduced_hope_slots(self):
+        runtime = DaggerheartRollRuntime(
+            {"hero": CharacterState("hero", hope=5, hope_max=5)}, GMState()
+        )
+        draft = runtime.prepare(
+            actor_id="hero", description="Test", difficulty=0,
+            trait_name="本能", trait_value=0,
+        )
+        runtime.roll(draft["roll_id"], dice={"hope": 10, "fear": 2})
+        runtime.commit(draft["roll_id"])
+        self.assertEqual(runtime.characters["hero"].hope, 5)
+        self.assertEqual(runtime.characters["hero"].hope_max, 5)
+
     def test_avoid_death_applies_scar_and_leaves_character_unconscious(self):
         runtime = self.make_runtime(hp_marked=6, hp_max=6)
         runtime.characters["hero"].death_status = "awaiting_death_move"
