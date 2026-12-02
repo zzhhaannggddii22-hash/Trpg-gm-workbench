@@ -438,7 +438,13 @@ class StressAndDeathMoveTests(unittest.TestCase):
             "hero", "blaze_of_glory", level=1, gm_approved=True
         )
         self.assertTrue(event["automatic_critical_success"])
-        self.assertEqual(event["death_status"], "dead")
+        self.assertTrue(event["final_action_required"])
+        self.assertEqual(event["death_status"], "blaze_of_glory_pending")
+        with self.assertRaisesRegex(ValueError, "final action description"):
+            runtime.complete_blaze_of_glory("hero", " ")
+        completed = runtime.complete_blaze_of_glory("hero", "以最后一击击碎封印")
+        self.assertEqual(completed["death_status"], "dead")
+        self.assertTrue(completed["automatic_critical_success"])
 
 
 class CliIntegrationTests(unittest.TestCase):
