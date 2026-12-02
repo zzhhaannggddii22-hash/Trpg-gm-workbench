@@ -1185,14 +1185,16 @@ class DaggerheartRollRuntime:
                 },
                 "resource_changes": (
                     {"hp": application["hp_delta"],
-                     "armor_slots": application["armor_slots_marked_now"]}
-                    if application else {}
+                     "armor_slots": application["armor_slots_marked_now"],
+                     "fear": 0}
+                    if application else {"fear": 0}
                 ),
                 "current_resources": (
                     {
+                        "fear": self.gm.fear,
                         "hp_marked": self.damage_targets[application["target_id"]].hp_marked,
                         "armor_slots_marked": self.damage_targets[application["target_id"]].armor_slots_marked,
-                    } if application else {}
+                    } if application else {"fear": self.gm.fear}
                 ),
                 "narrative": None,
                 "pending_notice": _player_pending_notice("damage_applied" if application else "apply_damage"),
@@ -1211,8 +1213,8 @@ class DaggerheartRollRuntime:
                 "damage_type": draft["damage_type"],
                 "critical": draft["critical"],
             },
-            "resource_changes": {},
-            "current_resources": {},
+            "resource_changes": {"fear": 0},
+            "current_resources": {"fear": self.gm.fear},
             "narrative": None,
             "pending_notice": _player_pending_notice("confirm_damage_roll"),
         }
