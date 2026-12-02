@@ -193,6 +193,11 @@ class DaggerheartRollRuntime:
         self.adversary_attack_drafts: dict[str, dict] = {}
         self.adversary_attack_results: dict[str, dict] = {}
         self.adversary_attack_cost_events: dict[str, dict] = {}
+        self.rest_state: dict = {
+            "consecutive_short_rests": 0,
+            "last_rest_type": None,
+            "last_rest_interrupted": None,
+        }
         for character in self.characters.values():
             character.validate()
         self.gm.validate()
@@ -562,6 +567,7 @@ class DaggerheartRollRuntime:
                     app.pop("after", None)
         return {
             "schema": "daggerheart-roll-runtime", "schema_version": 1,
+            "rest_state": deepcopy(self.rest_state),
             "drafts": drafts, "results": results,
             "committed_event_refs": {k: {"event_id": v.get("event_id"), "event_type": v.get("event_type")}
                                      for k, v in bounded(self.events).items()},
@@ -603,6 +609,11 @@ class DaggerheartRollRuntime:
             for key, value in snapshot.get("drafts", {}).items()
         }
         runtime.results = deepcopy(snapshot.get("results", {}))
+        runtime.rest_state = deepcopy(snapshot.get("rest_state", {
+            "consecutive_short_rests": 0,
+            "last_rest_type": None,
+            "last_rest_interrupted": None,
+        }))
         runtime.events = {
             key: {"event_id": value.get("event_id"), "event_type": value.get("event_type"),
                   "roll_id": key, "status": "committed"}
@@ -935,6 +946,243 @@ class DaggerheartRollRuntime:
         if target.target_id in self.damage_targets:
             raise ValueError("Damage target already registered")
         self.damage_targets[target.target_id] = deepcopy(target)
+
+    def resolve_rest(
+        self, *, rest_type: str, moves: list[dict], tiers: dict[str, int],
+        pc_count: int, interrupted: bool = False,
+        gm_fear_die: int | None = None,
+        environment_override: dict | None = None,
+    ) -> dict:
+        if rest_type not in {"short", "long"}:
+            raise ValueError("Rest type must be short or long")
+        if not isinstance(interrupted, bool):
+            raise ValueError("interrupted must be boolean")
+        if not isinstance(moves, list) or not isinstance(tiers, dict):
+            raise ValueError("Rest moves and tier mapping are required")
+        if not isinstance(pc_count, int) or isinstance(pc_count, bool) or pc_count < 1:
+            raise ValueError("pc_count must be a positive integer")
+        consecutive = self.rest_state.get("consecutive_short_rests", 0)
+        if rest_type == "short" and consecutive >= 3:
+            raise ValueError("Three consecutive Short Rests require the next rest to be Long")
+        override = deepcopy(environment_override or {})
+        allowed_override = {"source", "extra_downtime_moves", "suppress_gm_fear", "suppress_long_term_countdown"}
+        if set(override) - allowed_override:
+            raise ValueError("Unsupported environment rest override field")
+        if override and (not isinstance(override.get("source"), str) or not override["source"].strip()):
+            raise ValueError("Environment rest override requires a source")
+        extra_moves = override.get("extra_downtime_moves", 0)
+        if not isinstance(extra_moves, int) or isinstance(extra_moves, bool) or not 0 <= extra_moves <= 2:
+            raise ValueError("Environment extra downtime moves must be between 0 and 2")
+        for flag in ("suppress_gm_fear", "suppress_long_term_countdown"):
+            if flag in override and not isinstance(override[flag], bool):
+                raise ValueError(f"Environment override {flag} must be boolean")
+
+        normalized_moves = []
+        used = {character_id: 0 for character_id in self.characters}
+        for raw in moves:
+            if not isinstance(raw, dict):
+                raise ValueError("Each downtime move must be an object")
+            actor_id = raw.get("character_id")
+            move_name = raw.get("move")
+            if actor_id not in self.characters:
+                raise ValueError(f"Unknown downtime move character: {actor_id}")
+            if actor_id not in tiers or not isinstance(tiers[actor_id], int) or isinstance(tiers[actor_id], bool) or not 1 <= tiers[actor_id] <= 4:
+                raise ValueError(f"Missing valid Tier for {actor_id}")
+            participants = raw.get("participants")
+            if move_name == "prepare":
+                participants = participants or [actor_id]
+                if not isinstance(participants, list) or actor_id not in participants:
+                    raise ValueError("Prepare participants must include the acting character")
+                if len(participants) != len(set(participants)):
+                    raise ValueError("A character may join a Prepare action only once")
+                for participant in participants:
+                    if participant not in self.characters or participant not in tiers:
+                        raise ValueError(f"Unknown Prepare participant: {participant}")
+                    used[participant] += 1
+            else:
+                participants = [actor_id]
+                used[actor_id] += 1
+            normalized_moves.append({
+                "character_id": actor_id, "move": move_name,
+                "target_id": raw.get("target_id", actor_id),
+                "participants": participants,
+            })
+        limits = {key: 2 + extra_moves for key in used}
+        if any(count > limits[key] for key, count in used.items()):
+            raise ValueError("Each PC may take at most two Downtime Moves, plus explicit environment-granted moves")
+
+        short_map = {
+            "tend_to_all_wounds": "tend_to_wounds",
+            "clear_all_stress": "clear_stress",
+            "repair_all_armor": "repair_armor",
+        }
+        allowed_short = {"tend_to_wounds", "clear_stress", "repair_armor", "prepare"}
+        allowed_long = {"tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "prepare", "work_on_project"}
+        effective_short_benefits = rest_type == "short" or (rest_type == "long" and interrupted)
+        applied = []
+        if not (rest_type == "short" and interrupted):
+            for move in normalized_moves:
+                actor_id = move["character_id"]
+                move_name = move["move"]
+                target_id = move["target_id"]
+                participants = move["participants"]
+                if effective_short_benefits:
+                    if rest_type == "short" and move_name not in allowed_short:
+                        raise ValueError(f"Unsupported Short Rest move: {move_name}")
+                    if rest_type == "long" and move_name not in allowed_long:
+                        raise ValueError(f"Unsupported interrupted Long Rest move: {move_name}")
+                    effective_move = short_map.get(move_name, move_name)
+                else:
+                    if move_name not in allowed_long:
+                        raise ValueError(f"Unsupported Long Rest move: {move_name}")
+                    effective_move = move_name
+
+                if effective_move == "prepare":
+                    gain = 1 if len(participants) == 1 else 2
+                    for participant in participants:
+                        actor = self.characters[participant]
+                        before = actor.hope
+                        actor.hope = min(actor.hope_max, actor.hope + gain)
+                        applied.append({
+                            "move": "prepare", "character_id": participant,
+                            "hope_gained": actor.hope - before, "hope_after": actor.hope,
+                        })
+                    continue
+                if effective_move == "work_on_project":
+                    applied.append({
+                        "move": "work_on_project", "character_id": actor_id,
+                        "gm_project_decision_required": True,
+                    })
+                    continue
+
+                target = self.damage_targets.get(target_id)
+                if target is None or target.kind != "pc":
+                    raise ValueError(f"Downtime Move target must be a bound PC: {target_id}")
+                tier = tiers[actor_id]
+                if effective_move == "tend_to_wounds":
+                    die = secrets.randbelow(4) + 1
+                    rolled = die + tier
+                    before = target.hp_marked
+                    actual = min(before, rolled)
+                    target.hp_marked -= actual
+                    wake = self.wake_unconscious_character(target_id, source="healing") if actual else None
+                    applied.append({
+                        "move": effective_move, "character_id": actor_id, "target_id": target_id,
+                        "die": die, "tier_bonus": tier, "rolled": rolled,
+                        "hp_healed": actual, "hp_marked_after": target.hp_marked,
+                        "wake_event": wake,
+                    })
+                elif effective_move == "tend_to_all_wounds":
+                    before = target.hp_marked
+                    target.hp_marked = 0
+                    wake = self.wake_unconscious_character(target_id, source="healing") if before else None
+                    applied.append({
+                        "move": effective_move, "character_id": actor_id, "target_id": target_id,
+                        "hp_healed": before, "hp_marked_after": 0, "wake_event": wake,
+                    })
+                elif effective_move == "clear_stress":
+                    actor = self.characters[actor_id]
+                    die = secrets.randbelow(4) + 1
+                    rolled = die + tier
+                    before = actor.stress
+                    actual = min(before, rolled)
+                    actor.stress -= actual
+                    actor.vulnerable = actor.stress == actor.stress_max
+                    applied.append({
+                        "move": effective_move, "character_id": actor_id,
+                        "die": die, "tier_bonus": tier, "rolled": rolled,
+                        "stress_cleared": actual, "stress_after": actor.stress,
+                        "vulnerable": actor.vulnerable,
+                    })
+                elif effective_move == "clear_all_stress":
+                    actor = self.characters[actor_id]
+                    before = actor.stress
+                    actor.stress = 0
+                    actor.vulnerable = False
+                    applied.append({
+                        "move": effective_move, "character_id": actor_id,
+                        "stress_cleared": before, "stress_after": 0, "vulnerable": False,
+                    })
+                elif effective_move == "repair_armor":
+                    die = secrets.randbelow(4) + 1
+                    rolled = die + tier
+                    before = target.armor_slots_marked
+                    actual = min(before, rolled)
+                    target.armor_slots_marked -= actual
+                    applied.append({
+                        "move": effective_move, "character_id": actor_id, "target_id": target_id,
+                        "die": die, "tier_bonus": tier, "rolled": rolled,
+                        "armor_slots_repaired": actual,
+                        "armor_slots_marked_after": target.armor_slots_marked,
+                    })
+                elif effective_move == "repair_all_armor":
+                    before = target.armor_slots_marked
+                    target.armor_slots_marked = 0
+                    applied.append({
+                        "move": effective_move, "character_id": actor_id, "target_id": target_id,
+                        "armor_slots_repaired": before, "armor_slots_marked_after": 0,
+                    })
+
+        if rest_type == "short" and not interrupted:
+            next_consecutive = consecutive + 1
+        elif rest_type == "long" and not interrupted:
+            next_consecutive = 0
+        else:
+            next_consecutive = consecutive
+
+        fear_event = None
+        if not interrupted and not override.get("suppress_gm_fear", False):
+            die = secrets.randbelow(4) + 1 if gm_fear_die is None else gm_fear_die
+            if not isinstance(die, int) or isinstance(die, bool) or not 1 <= die <= 4:
+                raise ValueError("Rest GM Fear die must be a d4")
+            requested_gain = die if rest_type == "short" else die + pc_count
+            before_fear = self.gm.fear
+            self.gm.fear = min(MAX_FEAR, self.gm.fear + requested_gain)
+            fear_event = {
+                "event_type": "rest_fear_gained",
+                "die": die, "pc_count_bonus": 0 if rest_type == "short" else pc_count,
+                "requested_gain": requested_gain, "actual_gain": self.gm.fear - before_fear,
+                "fear_before": before_fear, "fear_after": self.gm.fear,
+                "overflow_lost": max(0, requested_gain - (self.gm.fear - before_fear)),
+            }
+        if rest_type == "long" and not interrupted:
+            for actor in self.characters.values():
+                if actor.death_status == "unconscious":
+                    actor.death_status = "alive"
+
+        if effective_short_benefits and not (rest_type == "short" and interrupted):
+            refresh_triggers = ["per_rest", "per_short_rest", "effects_until_next_rest"]
+        elif rest_type == "long" and not interrupted:
+            refresh_triggers = ["per_rest", "per_long_rest", "effects_until_next_rest", "effects_until_next_long_rest"]
+        elif rest_type == "short" and interrupted:
+            refresh_triggers = []
+        else:
+            refresh_triggers = ["per_rest", "per_short_rest", "effects_until_next_rest"]
+
+        self.rest_state = {
+            "consecutive_short_rests": next_consecutive,
+            "last_rest_type": rest_type,
+            "last_rest_interrupted": interrupted,
+        }
+        return {
+            "event_id": f"rest:{uuid.uuid4()}",
+            "event_type": "rest_resolved",
+            "rest_type": rest_type,
+            "interrupted": interrupted,
+            "rest_benefits": "none" if rest_type == "short" and interrupted else "short" if effective_short_benefits else "long",
+            "moves_used": used,
+            "moves_applied": applied,
+            "consecutive_short_rests": next_consecutive,
+            "fear_event": fear_event,
+            "gm_consequence_required": interrupted,
+            "long_term_countdown_choice_required": (
+                rest_type == "long" and not interrupted
+                and not override.get("suppress_long_term_countdown", False)
+            ),
+            "environment_override": override or None,
+            "refresh_triggers": refresh_triggers,
+            "status": "committed",
+        }
 
     def mark_stress(self, character_id: str, amount: int = 1) -> dict:
         if not isinstance(amount, int) or isinstance(amount, bool) or amount < 1:
