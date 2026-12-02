@@ -136,6 +136,15 @@ Temporary 与 Special Condition 不要混为一类。敌人清除 Temporary 状�
 
 这是一份防漏检查队列，不代表所有效果都必须按固定顺序结算；同时发生或顺序不明的效果仍按中文版 1.3 的通则和具体特性处理。
 
+### Countdown / Spotlight 交叉触发
+
+当攻击、伤害、HP 标记或 Spotlight 同时触发多个 Feature 时，按 [FEATURE_CROSS_TRIGGER_AUDIT.md](./FEATURE_CROSS_TRIGGER_AUDIT.md) 分别检查 Attack、Damage、DamageGrade、HPMarked、Spotlight 与 PCFearResult 事件。特别注意：
+- “被攻击”不等于“受到伤害”；攻击未命中仍可能推进以被攻击为触发器的倒计时。
+- Reaction 不需要敌人先获得 Spotlight；但 Reaction 直接授予 Spotlight 时，应继续检查该敌人的 Spotlight 触发器。
+- 同一 HP 标记事件可以按实际标记数量推进倒计时，并同时触发其他 Reaction。
+- 同一事件可触发多个不同 Feature；每个 Feature 独立检查，但同一倒计时不得重复推进。
+- 若卡面没有规定同一伤害事件中的减伤 / 伤害等级 / 倒计时顺序，记录为待核，不凭叙事需要临时改变顺序。
+
 ## 7. 把战斗规则写进叙事
 
 - **攻击前：** 描述敌人的目标、姿态、武器、位置与危险信号；不要先把骰子结果写成事实。
