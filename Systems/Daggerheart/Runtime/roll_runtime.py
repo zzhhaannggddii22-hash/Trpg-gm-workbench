@@ -618,7 +618,18 @@ class DaggerheartRollRuntime:
             "last_rest_interrupted": None,
             "counter_resolution_pending": False,
         }))
+        if not isinstance(runtime.rest_state, dict):
+            raise ValueError("Runtime rest_state must be an object")
         runtime.rest_state.setdefault("counter_resolution_pending", False)
+        consecutive = runtime.rest_state.get("consecutive_short_rests", 0)
+        if not isinstance(consecutive, int) or isinstance(consecutive, bool) or not 0 <= consecutive <= 3:
+            raise ValueError("Snapshot consecutive Short Rest counter is invalid")
+        if not isinstance(runtime.rest_state.get("counter_resolution_pending"), bool):
+            raise ValueError("Snapshot rest counter pending flag must be boolean")
+        if runtime.rest_state.get("last_rest_type") not in {None, "short", "long"}:
+            raise ValueError("Snapshot last rest type is invalid")
+        if runtime.rest_state.get("last_rest_interrupted") not in {None, True, False}:
+            raise ValueError("Snapshot last rest interruption flag is invalid")
         runtime.events = {
             key: {"event_id": value.get("event_id"), "event_type": value.get("event_type"),
                   "roll_id": key, "status": "committed"}
