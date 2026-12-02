@@ -106,3 +106,5 @@
 已完成：来源与许可登记、Core / Hope & Fear 数据拆分、规则索引、核心运行手册、常用难度与遭遇检索表、敌人/环境索引、译名表、版本差异登记、Errata 抽样核验、GM Skill、Preflight 草案、64 项规则/GM 桌面逻辑模拟、109 项已验证参考执行器自动化测试（Run 11），以及 GM 专题与二元骰概率研究。
 
 待完成：将 Roll Adapter 接入持久化角色卡 / 战役状态和实际聊天 UI；补齐 Group Action、Tag Team、自动读取卡牌伤害数据及 Countdown 事务衔接；穷尽核对官方 Core Errata、取得合法核心规则书后补齐 SRD 未覆盖的 GM 指导与示例、执行剩余规则正反例回归、外部 Blind GM 测试（测试包已准备）和实际短场景实测。
+
+角色卡绑定与实时资源单一权威源契约：[CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md](./Runtime/CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)。
