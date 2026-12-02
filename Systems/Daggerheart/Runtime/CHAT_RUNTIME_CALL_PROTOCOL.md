@@ -1,8 +1,8 @@
 # Daggerheart Chat Runtime 调用协议
 
-> 玩家界面：当前 ChatGPT 对话。GitHub Actions 只是私有执行桥，不是第二个游戏客户端。
+> 玩家界面：当前 ChatGPT 对话。ChatGPT Host 通过本地 Python Runtime 执行规则，并将权威状态保存到当前 Campaign。
 > 权威实现：`Systems/Daggerheart/Runtime/chat_runtime_cli.py` 与 `roll_runtime.py`。
-> 私有状态：`personal-context-archive/TRPG/Daggerheart_Runtime_Bridge/state/campaign.json`。
+> 战役状态：`Campaigns/<Campaign>/Runtime/state/campaign.json`；未竟之旅的实际路径为 `Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/campaign.json`。
 > 本协议规定 GM 如何稳定调用，不改变 Daggerheart 规则。
 
 ## 1. 运行前提
@@ -12,7 +12,7 @@
 继续既有 Campaign 的新对话恢复，必须执行战役 Preflight 与人物卡审计；这两项属于正常游戏恢复，不属于工程验收。检查应限定在当前 Campaign、正式角色卡及其 Runtime 绑定，不扩展为全仓库检查：
 
 1. 读取该 Campaign 的 ROLL_INTEGRATION、当前 SESSION_STATE，以及最近一次 Session Log / 交接记录；只补读当前场景直接相关的 GM Prep 与 NPC 私有档案。
-2. 按 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 检查本地 Python Runtime 初始化状态。当前执行器仍为 BLOCKED 时，不调用 Actions；只读获取私人仓库最新 campaign.json，核对 campaign_id、revision、角色身份和当前资源投影，并明确标记为仓库状态快照，不冒充 Python Runtime 回执。
+2. 按 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 检查本地 Python Runtime 初始化状态。当前执行器仍为 BLOCKED 时，不进行机制结算；只读获取当前 Campaign 的 `Runtime/state/campaign.json`，核对 campaign_id、revision、角色身份和当前资源投影，并明确标记为仓库状态快照，不冒充本次 Python Runtime 执行回执。
 3. 对照 Session State 的非 Runtime 投影，确认场景、时间、位置、领域卡指示物和待处理事项；只修正明确过期的只读快照。
 4. 恢复叙事，不重复介绍已经发生的事实，不重新打开已打开的场景，不重掷、不重结算。
 
@@ -21,7 +21,7 @@
 - 不执行规则回归测试、自动化测试、全仓库审计或 Actions 测试日志检查；只有用户明确提出专门测试 / 工程验收时才执行。
 - 不重新读取整本规则书；只在当前行动涉及具体规则时，从仓库 / 私人规则库读取对应条目。
 - 不搜索外部网页。只有用户明确要求外部研究、规则库缺失关键来源，或需要核验最新官方勘误时才进行网页搜索。
-- 不为恢复游戏而修改代码、更新工程文档或触发 Actions。普通恢复不使用 Actions；只读检查可直接读取私人仓库最新状态文件。若本地 Python 权威执行器未启用，恢复只限于叙事与静态资料，任何需要检定或写入 Runtime 的行动都暂停。
+- 不为恢复游戏而修改代码、更新工程文档或触发 Actions。普通恢复不使用 Actions；只读检查直接读取当前 Campaign 的最新 Runtime 状态文件。若本地 Python 权威执行器未启用，恢复只限于叙事与静态资料，任何需要检定或写入 Runtime 的行动都暂停。
 - 若 read_status 失败、campaign_id 不匹配、revision 冲突或资源状态不完整，只调查这个具体故障，不扩大成全项目审计。
 
 只有以下情况才升级到完整人物卡 / Runtime 绑定复审：
@@ -108,7 +108,7 @@
 只有独立的 `bind_campaign` 请求携带完整 `state` 与 `binding`。普通游戏操作不得隐式绑定；绑定后，**请求不得再携带 state 或 binding**，由 Bridge 自动恢复保存状态和 Runtime snapshot。
 
 提交后（实时游戏热路径）：
-1. 等待本次请求对应的 GitHub Actions 完成；不要额外触发 healthcheck、read_status 或测试。
+1. 等待本次 Python 执行与 Git 状态提交完成；不要额外触发 healthcheck、read_status 或测试。
 2. **只读取一次** `state/last_response.json`，核对 `request_id`、`runtime.ok=true`、`exit_code=0` 和返回 revision。若 receipt 尚未更新，只查询本次 run 状态并等待；不要反复读取多个文件。
 3. 成功的状态变更操作会在同一 Git commit 中保存 receipt 与 `campaign.json`。receipt 已含由提交后权威状态生成的 `character_status`，直接用它刷新聊天资源栏；**不再读取 campaign.json，不再执行 read_status，不查成功任务的 jobs / logs**。
 4. 只有 receipt 不匹配、Actions 失败、结果不明、revision 冲突或发现状态异常时，才升级为恢复诊断：读取 campaign.json，并按需检查 workflow run / logs。
@@ -223,7 +223,7 @@ GitHub Bridge 返回的是 UI-ready 数据契约，不是可以直接显示的�
 为了减少一次普通检定的等待，增加 `quick_roll` 快速路径：
 
 - 适用条件：玩家已经明确决定执行该行动；GM 已说明足以支持决策的赌注；Trait、Difficulty、目标与修正已确定；本次没有预付 Hope 成本。
-- 快速路径在单次 Bridge 请求中完成 Draft、Roll 与自动结果结算，不再为无成本准备卡额外启动一次 GitHub Actions。
+- 快速路径在单次 Bridge 请求中完成 Draft、Roll 与自动结果结算，不再为无成本准备卡额外执行多次 Host / GitHub 往返。
 - 只要选择 Experience 或 Help（会在投掷前支付 Hope），就必须回到 `prepare_roll` → 玩家确认 → `confirm_roll`，不能用快速路径绕过资源成本确认。
 - Reaction 仅在规则 / Feature 明确要求时才使用；快速路径不改变 Reaction 的骰子与资源规则。
 - 快速路径不自动决定叙事后果，也不自动应用 Armor Slot、目标选择或其他需要玩家决定的结果。

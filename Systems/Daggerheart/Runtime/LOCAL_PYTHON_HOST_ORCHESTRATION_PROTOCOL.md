@@ -2,14 +2,14 @@
 
 > Status: LOCAL PYTHON RULE EXECUTION VERIFIED; HOST TRANSACTION ORCHESTRATION SPECIFIED.
 > Scope: Daggerheart Core / Chinese 1.3 campaign operations in ChatGPT conversations.
-> Authority: the pinned Workbench Runtime source plus the private Bridge campaign state.
+> Authority: the pinned Workbench Runtime source plus the active Campaign Runtime state.
 > This protocol replaces GitHub Actions as the normal execution transport. It does not replace the rule Runtime or create a second resource ledger.
 
 ## 1. Execution architecture
 
 The ChatGPT host coordinates three separate capabilities:
 
-1. GitHub connector: read the exact private campaign state and persist the resulting state/receipt to the private repository.
+1. GitHub connector: read the exact Campaign Runtime state and persist the resulting state/receipt to the Workbench repository.
 2. Python kernel: execute the canonical `chat_runtime_cli.py` and `roll_runtime.py` source.
 3. ChatGPT response renderer: render only the committed player-safe `player_card` and `character_status` using the prescribed Daggerheart presentation contract.
 
@@ -39,8 +39,8 @@ All production state-changing requests follow this sequence:
 
 ### A. Read and bind
 
-1. Read the private repository `main` ref and record its exact commit SHA (`base_commit_sha`).
-2. From that same commit, read `TRPG/Daggerheart_Runtime_Bridge/state/campaign.json` and the latest receipt as required for recovery.
+1. Read the Workbench repository `main` ref and record its exact commit SHA (`base_commit_sha`).
+2. From that same commit, read `Campaigns/<Campaign>/Runtime/state/campaign.json` and `Campaigns/<Campaign>/Runtime/state/last_response.json` as required for recovery.
 3. Validate campaign_id, bound character identity, binding/sheet revision, Runtime revision, and the request's `expected_revision`.
 4. Reuse the current kernel's verified Runtime modules. Build the CLI request from the current authoritative state. Resolve Traits, Experiences, weapon profiles, Proficiency, target Evasion and other bound inputs from the formal static binding; do not trust duplicate caller-supplied mechanical values.
 5. Assign one stable `request_id` and canonical request fingerprint. A retry of the same logical operation retains the same request_id and payload.
@@ -62,7 +62,7 @@ Persist the complete resulting campaign document and execution receipt in one Gi
 4. Move `main` with a fast-forward-only ref update (`force=false`, the default). The new commit's sole parent is `base_commit_sha`; if another writer advances `main` first, this candidate is no longer a fast-forward and GitHub rejects it. Never use `force=true` for Runtime state writes.
 5. Only after the ref update succeeds may the host report success or render the result.
 
-The private Bridge idempotency contract must be preserved exactly: compute `request_fingerprint = sha256(json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()`. Store `processed_requests[request_id]` with `request_fingerprint`, `revision`, `operation`, `player_card`, `host_events`, and `character_status`; retain only the latest 100 entries as the existing Bridge does. Same ID + same fingerprint returns the stored result without executing; same ID + different fingerprint is rejected. The committed campaign document must preserve all existing top-level fields (`binding`, `bound`, `revision`, `runtime_state`, `last_request_id`, `last_operation`, `last_player_card`, `last_host_events`, `last_character_status`, `last_archived_campaign`, `adaptability_rerolls`, `processed_requests`) rather than reconstructing a reduced state object. The receipt must include request_id, request fingerprint, operation, source commit, base commit, resulting revision, Runtime response, player_card and character_status.
+The Campaign Runtime idempotency contract must be preserved exactly: compute `request_fingerprint = sha256(json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()`. Store `processed_requests[request_id]` with `request_fingerprint`, `revision`, `operation`, `player_card`, `host_events`, and `character_status`; retain only the latest 100 entries as the existing Bridge does. Same ID + same fingerprint returns the stored result without executing; same ID + different fingerprint is rejected. The committed campaign document must preserve all existing top-level fields (`binding`, `bound`, `revision`, `runtime_state`, `last_request_id`, `last_operation`, `last_player_card`, `last_host_events`, `last_character_status`, `last_archived_campaign`, `adaptability_rerolls`, `processed_requests`) rather than reconstructing a reduced state object. The receipt must include request_id, request fingerprint, operation, source commit, base commit, resulting revision, Runtime response, player_card and character_status.
 
 ## 4. 单会话串行执行
 
@@ -114,7 +114,7 @@ Narrative preparation may run in parallel with a Runtime request. State-changing
 ## 8. Activation status
 
 The local rule execution core is verified when both canonical modules are loaded from one pinned commit and a non-mutating import check succeeds. The full campaign executor is ACTIVE only when the host can also:
-- read the current private campaign state;
+- read the current Campaign Runtime state;
 - serialize same-campaign writes;
 - enforce expected_revision and fast-forward-only Git ref updates;
 - atomically commit campaign state and receipt;
