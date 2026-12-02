@@ -25,7 +25,13 @@ except ImportError:  # direct script execution
 REQUEST_SCHEMA = "daggerheart-chat-runtime-request"
 RESPONSE_SCHEMA = "daggerheart-chat-runtime-response"
 SCHEMA_VERSION = 1
-SUPPORTED_OPERATIONS = ("healthcheck", "prepare_roll", "confirm_roll", "cancel_roll")
+SUPPORTED_OPERATIONS = (
+    "healthcheck",
+    "prepare_roll", "confirm_roll", "cancel_roll",
+    "prepare_damage", "roll_damage", "apply_damage",
+    "prepare_adversary_attack", "roll_adversary_attack",
+    "prepare_adversary_damage",
+)
 
 
 def _require_object(value, label):
@@ -82,6 +88,13 @@ def _export_state(runtime):
     }
 
 
+def _allow_injected_dice(args, test_mode, keys):
+    found = [key for key in keys if key in args]
+    if found and not test_mode:
+        raise ValueError("Injected dice are allowed only in test_mode")
+    return found
+
+
 def process_request(request):
     request = _require_object(request, "request")
     if request.get("schema") != REQUEST_SCHEMA:
@@ -100,35 +113,39 @@ def process_request(request):
             "supported_operations": list(SUPPORTED_OPERATIONS),
             "runtime": "DaggerheartRollRuntime",
         }
-    if operation not in {"prepare_roll", "confirm_roll", "cancel_roll"}:
+    if operation not in SUPPORTED_OPERATIONS:
         raise ValueError(f"Unsupported operation: {operation}")
 
     runtime = _load_runtime(request.get("state"))
-    args = _require_object(request.get("input", {}), "input")
+    args = dict(_require_object(request.get("input", {}), "input"))
+    test_mode = request.get("test_mode", False)
+    if not isinstance(test_mode, bool):
+        raise ValueError("test_mode must be boolean")
     host_events = []
+    roll_id = None
+    damage_id = None
+    attack_id = None
 
     if operation == "prepare_roll":
         draft = runtime.prepare(**args)
         roll_id = draft["roll_id"]
         player_card = runtime.render_payload(roll_id, viewer="player")
+
     elif operation == "confirm_roll":
         roll_id = args.get("roll_id")
         if not isinstance(roll_id, str) or not roll_id:
             raise ValueError("input.roll_id is required")
-        test_mode = request.get("test_mode", False)
-        if not isinstance(test_mode, bool):
-            raise ValueError("test_mode must be boolean")
-        dice = args.get("dice")
-        if dice is not None and not test_mode:
-            raise ValueError("Injected dice are allowed only in test_mode")
-        result = runtime.roll(roll_id, dice=dice)
+        _allow_injected_dice(args, test_mode, ("dice",))
+        result = runtime.roll(roll_id, dice=args.get("dice"))
         host_events.append(runtime.commit(roll_id))
         player_card = runtime.render_payload(roll_id, viewer="player")
-    else:
+
+    elif operation == "cancel_roll":
         roll_id = args.get("roll_id")
         if not isinstance(roll_id, str) or not roll_id:
             raise ValueError("input.roll_id is required")
         outcome = runtime.cancel(roll_id)
+        host_events.append(outcome)
         player_card = {
             "component": "DaggerheartRollCard",
             "data": {
@@ -138,7 +155,63 @@ def process_request(request):
                 "pending_notice": "可以重新描述行动",
             },
         }
-        host_events.append(outcome)
+
+    elif operation == "prepare_damage":
+        draft = runtime.prepare_damage(**args)
+        damage_id = draft["damage_id"]
+        player_card = runtime.render_damage_payload(damage_id, viewer="player")
+
+    elif operation == "roll_damage":
+        damage_id = args.get("damage_id")
+        if not isinstance(damage_id, str) or not damage_id:
+            raise ValueError("input.damage_id is required")
+        _allow_injected_dice(args, test_mode, ("dice",))
+        runtime.roll_damage(damage_id, dice=args.get("dice"))
+        player_card = runtime.render_damage_payload(damage_id, viewer="player")
+
+    elif operation == "apply_damage":
+        damage_id = args.get("damage_id")
+        target_id = args.get("target_id")
+        if not isinstance(damage_id, str) or not damage_id:
+            raise ValueError("input.damage_id is required")
+        if not isinstance(target_id, str) or not target_id:
+            raise ValueError("input.target_id is required")
+        damage_fields = args.pop("damage_fields", None)
+        outcome = runtime.apply_damage(**args)
+        if damage_fields is not None:
+            host_events.append(runtime.host_damage_event_payload(
+                damage_id, damage_fields=damage_fields
+            ))
+        else:
+            host_events.append(outcome)
+        player_card = runtime.render_damage_payload(damage_id, viewer="player")
+
+    elif operation == "prepare_adversary_attack":
+        draft = runtime.prepare_adversary_attack(**args)
+        attack_id = draft["attack_id"]
+        player_card = runtime.render_adversary_attack_payload(attack_id, viewer="player")
+
+    elif operation == "roll_adversary_attack":
+        attack_id = args.get("attack_id")
+        if not isinstance(attack_id, str) or not attack_id:
+            raise ValueError("input.attack_id is required")
+        _allow_injected_dice(args, test_mode, ("d20", "extra_d20"))
+        runtime.roll_adversary_attack(
+            attack_id, d20=args.get("d20"), extra_d20=args.get("extra_d20")
+        )
+        gm_fear_field = args.get("gm_fear_field")
+        if gm_fear_field is not None:
+            event = runtime.host_adversary_attack_event_payload(
+                attack_id, gm_fear_field=gm_fear_field
+            )
+            if event is not None:
+                host_events.append(event)
+        player_card = runtime.render_adversary_attack_payload(attack_id, viewer="player")
+
+    else:  # prepare_adversary_damage
+        draft = runtime.prepare_adversary_damage(**args)
+        damage_id = draft["damage_id"]
+        player_card = runtime.render_damage_payload(damage_id, viewer="player")
 
     response = {
         "schema": RESPONSE_SCHEMA, "schema_version": SCHEMA_VERSION,
