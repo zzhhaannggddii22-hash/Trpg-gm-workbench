@@ -20,6 +20,16 @@
 | 环境 / Feature | 启动 | 推进 / 变化 | 触发效果、取消或特殊处理 |
 |---|---|---|---|
 | 废弃矿井 / Impending Collapse | PC 第一次掷出 Fear 结果时启动 Countdown (2) | 每次 PC 掷出 Fear 结果 -1 | 触发时所有 PC 进行敏捷 Reaction Roll；失败承受物理伤害并被瓦砾暂时束缚 |
+| 炼金术士的废弃工坊 / It’s Alive! | 启动 Consequence Countdown (6)，雷暴聚集并瞄准避雷针 | 每次 PC Action Roll 使倒计时减少时，叙述风暴增强 | 触发时闪电击中避雷针，机械复活后爆炸；随后召唤 Failed Experiment，并按其邻近 PC 数量获得 Fear |
+| 悬崖峭壁 / The Climb | 开始攀爬时启动 Progress Countdown (12) | 攀爬 Action Roll：Critical Success -3；Hope Success -2；Fear Success -1；Hope Failure 0；Fear Failure +1 | 触发时队伍登顶；使用 Pitons 的 PC 失败时可标记 Stress 代替 +1；Fall 若下一次 Action 前无人救援，倒计时 +2，伤害依当前计数区间决定 |
+| 劫案 / Infiltration | 建立 Progress Countdown (12) 与 Consequence Countdown (10) 两条 Dynamic Countdown | 每次为完成劫案进行 Action Roll，按 Dynamic Countdown Advancement 表同时推进两条 | Progress 先触发：聚焦环境并执行 Exfiltration；Consequence 先触发：获得 1d4 Fear、聚焦环境并执行 Sound the Alarm |
+| 大法师之塔 / Mystical Defenses | 启动 Countdown (12)；PC 必须完成倒计时才能登顶 | 卡面没有明确列出专属推进触发器；按通用 Countdown 规则处理，但不要把陷阱触发条件当成倒计时推进条件 | PC 掷骰失败或掷出 Fear 结果时触发奥术陷阱，造成 3d10 魔法伤害；Fear Failure 额外增加等于 PC 等级的伤害 |
+| 超级风暴 / Stormfront | 风暴抵达时启动 Countdown (8) | 每当 PC 掷出 Hope 结果时 -1 | 触发时风暴消散或转移；若 Stormheart 召唤的风暴核心敌人仍存活，倒计时暂停；该敌人被击败后风暴结束 |
+| 沉没城塞 / Underwater Environment | 每名需要呼吸空气的生物启动独立 Air Supply Countdown，起始值为 3 + 其 Tier | 每次执行 Action -1；PC Action Roll 失败或掷出 Fear 时，GM 可用 GM Move 额外推进；Fear Failure 时可额外推进两次 | 归零后，PC 在水下每次执行 Action 都必须标记 Stress，直到重新浮出水面；成功 Knowledge 或 Instinct Roll 找到气穴可将倒计时重置为起始值 |
+| 火山喷发 / Vent Toxic Gas | PC 进入毒云时启动个人 Air Supply Countdown，起始值为 3 + 其 Tier | 每次执行 Action -1；PC Action Roll 失败或掷出 Fear 时，GM 可用 GM Move 额外推进；Fear Failure 时可额外推进两次 | 归零后，PC 只要仍在毒云内执行 Action 就必须标记 Stress，直到逃离毒云 |
+| 混沌界域 / Impossible Architecture | 穿越界域时使用 Progress Countdown (8) | 按 Progress Countdown 通用规则推进 | 每次检定失败，PC 除正常后果外额外标记 Stress |
+| 篡夺神位 / Final Preparations | 环境首次获得 Spotlight 时，指定篡位者并启动 Long-term Countdown (8) | 按 Long-term Countdown 通用规则推进；Long-term Countdown 可在休息推进 | 触发时聚焦环境并进入 Beginning of the End；环境仍在场时 GM Fear 上限临时提高到 15 |
+| 篡夺神位 / Beginning of the End | Final Preparations 触发时启动 Divine Siege Countdown (10)，并聚焦篡位者 | 启动时立即 -1；篡位者受到重度或更严重伤害时 +1；其他推进节奏需按通用 Countdown 规则处理，卡面没有给出另一专属事件 | 触发时篡位者摧毁界域屏障并弑神；GM 获得等同于篡位者未标记 HP 的 Fear，并可免费额外执行一次 Godslayer GM Action |
 | 邪教仪式 / The Summoning | PC 进入场景或邪教徒开始召唤仪式时启动 Countdown (6)，并指定仪式主祭 | PC 掷出 Fear 结果时 -1 | 触发时在主祭邻近范围召唤小型恶魔；主祭提前被击败则倒计时结束、仪式失败且不产生效果 |
 | 地城 / Twists and Turns | 队伍进入地城时启动 Countdown (6) | PC 成功通过穿越通道的 Action Roll 时 -1 | 触发时队伍抵达地城最深、最暗、防守最严密处 |
 | 持弓警卫队长 / On My Signal | Head Guard 第一次获得 Spotlight 时启动 Countdown (5) | PC 进行 Attack Roll 时 -1 | 触发时远距离内所有 Archer Guards 对其范围内最近目标进行有优势的普通攻击；若多次攻击命中同一目标，合并伤害 |
@@ -36,6 +46,16 @@
 | 巨龙巢穴 / Treasure Hoard | 队伍开始寻宝时使用 Progress Countdown (12) | 按寻宝进展推进 | 触发时获得宝藏；队伍可以下调 Dragon Wakes 的 Consequence Countdown |
 | 汇聚城 / Don’t Make Waves | 队伍抵达汇聚城时启动 Countdown (6) | PC 做出扰乱城市脆弱政治平衡的行为时 -1 | 触发时相关 PC 被通缉；被通缉 PC 掷出 Fear 结果时，GM 可以召唤 1d4 名时空执法者并立即聚焦 |
 | 帝国 / Imperial Decree | 已存在与帝国议程相关的 Long-term Countdown | GM 花费 1 Fear，将其 -1d4 | 若因此触发，相关诏书在朝堂宣布，计划正式启动 |
+
+### 环境条目注意事项（补充）
+
+- The Climb 是结果驱动的 Progress Countdown：Fear Failure 会把进度倒计时向上推；Pitons 的替代代价是 Stress；Fall 还会直接 +2。不能用单纯的 `current -= 1` 处理。
+- Infiltration 的两条 Dynamic Countdown 必须由同一次 PC Action Roll 同步推进；不能分开掷骰，也不能把一次结果只应用到其中一条。
+- Underwater Environment 与 Vent Toxic Gas 都是**每名 PC 独立**的空气倒计时。每次 Action 的基础推进与 GM 因失败 / Fear 追加的推进要分开记；Fear Failure 的额外推进按卡面允许两次处理。Air Pockets 重置的是起始值，不是清除倒计时。
+- Open Water 的恶劣天气 / 怪物反应会检查倒计时推进后的奇偶值；推进后必须先结算这些依赖当前数值的 Reaction，再继续其他场景处理。
+- Stormheart 对 Stormfront 的影响是暂停推进，敌人被击败后直接结束环境；不要把暂停误记为倒计时清零或重置。
+- Mystical Defenses 的卡面同时规定“失败或 Fear 结果触发陷阱”和“必须完成 Countdown 才能登顶”；陷阱触发与 Countdown 推进是两个不同规则点。若当前桌面资料无法确定倒计时的推进时机，应记录为待核，不要让陷阱触发自动代替 Countdown 推进。
+- Beginning of the End 的 Divine Siege Countdown 在启动时先下调 1，篡位者受到重度或更严重伤害时则上调 1；这两个调整都应记录为事件来源，不能误当作普通 PC Action Roll 推进。
 
 ### 环境条目注意事项
 
