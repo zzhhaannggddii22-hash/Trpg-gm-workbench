@@ -182,3 +182,16 @@ Temporary 与 Special Condition 不要混为一类。敌人清除 Temporary 状�
 - Rule_Reference/ARMOR_INDEX.md：护甲检索。
 - Rule_Reference/ADVERSARY_INDEX.md 与 Reference_Data/Core_Set/adversaries.json：敌人完整数据。
 - Runtime/SESSION_STATE_LEDGER.md：HP、Armor、Stress、Condition 与战场状态记录。
+
+## 10. 多敌人协同与共享伤害事务
+
+多名敌人共同参与同一场战斗时，使用 [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md) 检查跨单位触发：
+
+- 同一事件可以触发多名敌人各自的 Reaction；逐个检查触发条件、范围、资源与使用次数，防止“先处理一个 Reaction 就漏掉其他 Reaction”。
+- 区分 Reaction 对原伤害掷骰的修改、独立新伤害、代替承伤与伤害抵消。它们不是同一种事件。
+- 卡面要求多名攻击者命中同一目标后合并伤害时，先分别确认命中，再按卡面合并；不得对同一合并伤害重复判定阈值。
+- Reaction 将另一名敌人的攻击伤害加入原伤害掷骰时，不额外虚构一次攻击掷骰或 Spotlight。
+- 多单位聚焦、召唤后即时聚焦与群体攻击的具体卡面边界，按协同审计文档执行；未明确的伤害类型叠加和 Reaction 顺序继续标记待核。
+
+叙事只呈现玩家需要理解的因果与结果。内部可以把事件拆分为 Attack / Damage / HPMarked 等记录，但不要把每个内部阶段都写成一段旁白；规则结算完成后，用连贯动作表现协同。
+
