@@ -31,6 +31,9 @@
 
 ## 快速入口
 
+- [Daggerheart 人物卡展示标准](./Templates/CHARACTER_CARD_DISPLAY_STANDARD.md)：PC / PC 级 L3 NPC 的系统专属展示规范、固定布局与验收要求。
+- [PC / PC 级 L3 NPC 可复用渲染模板](./Templates/DAGGERHEART_PC_L3NPC_CARD_TEMPLATE.md)：人物卡 DIL 组件结构、数据契约与渲染骨架。展示人物卡时必须同时读取本标准与此模板。
+
 - [规则检阅协议](./Rule_Reference/README.md)：来源优先级、规则分类、缺口处理。
 - [核心规则索引](./Rule_Reference/CORE_RULE_INDEX.md)：Rule Area 与 Rule ID 导航。
 - [Countdown 与长期项目运行程序](./Rule_Reference/COUNTDOWN_AND_PROJECT_RUNTIME.md)：Standard / Dynamic / Long-term Countdown、Work on a Project 与休息期间的世界推进。
