@@ -144,3 +144,10 @@ Until a native renderer is connected and independently tested, status remains:
 - Existing Runtime / Resource Ledger host mapping: contract implemented; production host call not yet connected.
 - Interactive chat UI: not integrated.
 - Live play validation: not started.
+
+## Low-latency check path
+
+For an explicitly committed check with known stakes and no pre-roll Hope costs, the host may use `quick_roll` to execute Draft → Roll → Commit in one CLI / Bridge operation. If Experience or Help is selected, retain the normal prepare → show Hope cost → confirm flow. This is a transport optimization only; it does not alter the roll rules or remove state validation.
+
+See [RUNTIME_PERFORMANCE_FAST_PATH.md](./RUNTIME_PERFORMANCE_FAST_PATH.md) for the call-count and recovery policy.
+
