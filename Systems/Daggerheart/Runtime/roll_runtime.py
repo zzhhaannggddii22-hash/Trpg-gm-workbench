@@ -504,7 +504,7 @@ class DaggerheartRollRuntime:
         deltas = {"hope": 0, "fear": 0, "stress": 0, "helpers": {}}
         if draft.flow != "reaction":
             if result["result"] in {"critical_success", "success_with_hope", "failure_with_hope"}:
-                actor.hope, deltas["hope"] = _bounded_delta(actor.hope, 1, MAX_HOPE)
+                actor.hope, deltas["hope"] = _bounded_delta(actor.hope, 1, actor.hope_max)
             elif result["result"] in {"success_with_fear", "failure_with_fear"}:
                 self.gm.fear, deltas["fear"] = _bounded_delta(self.gm.fear, 1, MAX_FEAR)
             if result["critical"]:
