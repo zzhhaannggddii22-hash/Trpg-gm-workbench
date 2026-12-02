@@ -75,7 +75,7 @@ Cult 不使用标准 Hunting Grounds，也不使用 Market。Sacred Sites 是 Cu
 | Upgrade | 来源 | 状态与效果 |
 |---|---|---|
 | Training: Resolve（意志训练） | Cult 预设 | 已拥有；对应 Downtime Training 时，Resolve XP 训练收益按规则提高 |
-| Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | 已拥有；具体成员构成、Edges 与 Flaws 待建立 |
+| Cohort: Gang / Adepts（同伙：帮众／秘术学徒） | Cult 预设 | 已建立；Tier 0 Quality 0、Scale 0；Edge Loyal、Flaw Principled |
 | Cult Rigging（秘教装备改装） | 额外自选 | 已拥有；每次 Score 可携带价值 2 Load 的文件或奥术工具而不计 Load |
 | Secure Lair（安全巢穴） | 额外自选 | 已确认；巢穴具有锁、警报与陷阱 |
 
@@ -149,16 +149,17 @@ Favorite Contact 派系关系：
 - Lair 位于乌鸦区外侧或邻近平民区。
 - 起始自选升级：Cult Rigging + Secure Lair，均已确定。
 
-**已由 GM 具体化、等待后续整体审阅：**
+**GM 补充的背景细节（可在游戏中自然落地）：**
 - Crew 名称：灰栅事务所。
 - Reputation：Professional。
 - Sacred Sites 不要求建团时指定固定地址；各次行动按目标选择实际的异常地点或超自然场所。
 - Cult 的 Deity 与两项 Deity Features 不适用于本战役：不设定神明或崇拜对象。三人共同事故的超自然源头仍是待发现的谜团，不提前赋予其特征。
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
-**仍待补齐：**
-- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2；对应 Cult Rigging + Secure Lair，保持独立 Crew Faction Status 账目。
+**有意留待游戏中确定的细节（不阻塞开局）：**
 - Lair 的具体街区与门牌。
-- 商行具体店址与少量细节可在正式游戏中自然落地。
+- 商行具体店址与少量细节。
+- Cohort 成员姓名与个人特征。
+- 三人共同事故的超自然源头与研究对象特征。
 
 本 Campaign 仍为 PREPARATION / NOT_STARTED。只有用户明确说「开始」后才进入正式游戏。
