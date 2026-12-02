@@ -158,6 +158,8 @@ GM Move 是推动场景的工具，不是惩罚玩家的任意权力。后果必
 
 ## 9. DH-GROUP / DH-TAG-TEAM｜协作行动
 
+> 已按中文版 HTML SRD 核对；来源与术语定位见 CHINESE_HTML_SRD_SOURCE_INDEX.md。
+
 ### Group Action
 1. 多名 PC 共同完成一项行动，队伍指定一名 Leader。
 2. 其他参与者说明协助方式，各自进行适合情境的 Reaction Roll。
@@ -165,7 +167,7 @@ GM Move 是推动场景的工具，不是惩罚玩家的任意权力。后果必
 4. 协助者 Reaction Roll 不产生 Hope / Fear；Leader 的 Action Roll 正常结算。
 
 ### Tag Team Roll
-- 每名玩家每 Session 可发起一次；花费 3 Hope，邀请另一名 PC 协同完成高光行动。同一 PC 可以参与其他玩家发起的 Tag Team Roll。
+- 每名玩家每场游戏可发起一次；花费 3 Hope，邀请另一名 PC 协同完成高光行动。同一 PC 可以参与其他玩家发起的 Tag Team Roll。
 - 两名玩家分别作 Action Roll；结算前选择其中一组结果应用于两名角色的共同动作。
 - 被选结果为 Hope 时，所有参与 PC 各获得 1 Hope；为 Fear 时，GM 按参与 PC 人数获得 Fear。
 - 若为成功的 Tag Team 攻击，两名 PC 分别掷伤害并将伤害合计作为同一来源处理。
@@ -270,6 +272,8 @@ GM Move 是推动场景的工具，不是惩罚玩家的任意权力。后果必
 - 状态记录包含来源、目标、开始事件、解除条件及是否已消费。
 
 ## 17. DH-DOMAIN｜领域卡、Loadout 与 Vault
+
+> 已按中文版 HTML SRD《领域》页面核对；来源：https://www.daggerheart.cn/SRD/core-resources/domains/。
 
 - 每个职业开放两个 Domain；角色创建时获得两张 1 级领域卡，每次升级再获得一张角色等级或更低的领域卡。
 - Domain Card 类型：Ability、Spell、Grimoire。
@@ -389,6 +393,8 @@ Hope & Fear 对应数据单独放在 `Reference_Data/Hope_and_Fear/`，默认关
 预算是准备工具，不是强制脚本或胜负保证。仍须检查目标、地形、敌人组合、Fear 储备与队伍 Tier。
 
 ## 23. DH-GEAR｜装备、背包与经济
+
+> 装备规则按中文版 HTML SRD 装备页面核对；来源：https://www.daggerheart.cn/SRD/core-mechanics/equipment/。Gold 单位与经济处理另见 CHINESE_HTML_SRD_SOURCE_INDEX.md。
 
 - 角色只能使用已装备的武器、护甲和物品能力；装备 Tier 不得高于角色 Tier。
 - Active Weapon 最多一件 Primary 与一件 Secondary；库存可携带最多两件额外武器。休息或平静时可免费替换 Active / Inventory Weapon；其他时候更换需标记 Stress。
