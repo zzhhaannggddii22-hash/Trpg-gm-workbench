@@ -175,6 +175,17 @@ UI 必须将 Reaction Roll 标为“反应”，并明确显示“本次不产�
 - GM 可在投掷前支付 1 Fear，加入 Adversary Stat Block 中相关 Experience 修正；该 Fear 成本独立记录并由宿主 Resource Ledger 提交。
 - 命中后进入 Incoming Damage Roll；未命中不掷伤害。敌人攻击本身不改变 PC Hope / GM Fear。只有 Stat Block / 特性明确要求时才额外调用 Reaction Roll。
 
+## 5.1 低延迟快速检定
+
+`quick_roll` 将无预付 Hope 成本的明确行动合并为单次 Runtime 操作：prepare → roll → commit。
+
+适用条件：
+- 玩家已明确决定行动，GM 已说明赌注；
+- 所有机械输入已确定；
+- `experiences` 与 `help_character_ids` 均为空。
+
+若使用 Experience 或 Help，必须使用常规 Draft / Confirmation 流程，让玩家先看到 Hope 成本并确认。快速检定不绕过规则核验、资源上限、幂等或持久化提交；它只减少一次远程调用和一次等待。
+
 ## 6. UI 交互契约
 
 ### 常驻状态栏
