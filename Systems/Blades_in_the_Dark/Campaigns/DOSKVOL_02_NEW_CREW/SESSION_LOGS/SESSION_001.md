@@ -39,7 +39,7 @@ source_ref:
   - "GM scene presentation in current conversation"
 payload_version: R2
 payload_fingerprint: NOT_AVAILABLE
-commit_status: APPLIED_PENDING_READBACK
+commit_status: PUBLISHED
 presentation_segments:
   - segment_id: SEG_GB_001_OPENING
     content_ref: "Assistant message headed 灰栅事务所 · 第一日"
