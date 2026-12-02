@@ -32,6 +32,7 @@ SUPPORTED_OPERATIONS = (
     "prepare_adversary_attack", "roll_adversary_attack",
     "prepare_adversary_damage",
     "mark_stress", "clear_stress", "resolve_death_move", "resolve_rest",
+    "resolve_interrupted_long_rest_counter",
 )
 
 
@@ -246,6 +247,14 @@ def process_request(request):
     elif operation == "resolve_rest":
         _allow_injected_dice(args, test_mode, ("gm_fear_die",))
         outcome = runtime.resolve_rest(**args)
+        host_events.append(outcome)
+        player_card = {
+            "component": "DaggerheartRestCard",
+            "data": outcome,
+        }
+
+    elif operation == "resolve_interrupted_long_rest_counter":
+        outcome = runtime.resolve_interrupted_long_rest_counter(**args)
         host_events.append(outcome)
         player_card = {
             "component": "DaggerheartRestCard",
