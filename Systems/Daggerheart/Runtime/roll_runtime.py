@@ -99,6 +99,7 @@ class RollDraft:
     trait_value: int
     damage_roll_required: bool = False
     target_id: str | None = None
+    difficulty_visible: bool = True
     modifiers: list[dict] = field(default_factory=list)
     experiences: list[dict] = field(default_factory=list)
     advantage_sources: list[str] = field(default_factory=list)
@@ -137,6 +138,7 @@ class DaggerheartRollRuntime:
         self, *, flow: str = "action", actor_id: str, description: str,
         difficulty: int, trait_name: str, trait_value: int,
         damage_roll_required: bool = False, target_id: str | None = None,
+        difficulty_visible: bool = True,
         modifiers: list[dict] | None = None,
         experiences: list[dict] | None = None,
         advantage_sources: list[str] | None = None,
@@ -175,6 +177,7 @@ class DaggerheartRollRuntime:
             trait_name=trait_name, trait_value=trait_value,
             damage_roll_required=(flow == "attack" or damage_roll_required),
             target_id=target_id,
+            difficulty_visible=difficulty_visible,
             modifiers=deepcopy(modifiers or []),
             experiences=deepcopy(experiences or []),
             advantage_sources=list(advantage_sources or []),
@@ -465,8 +468,8 @@ class DaggerheartRollRuntime:
         return {
             "schema": "daggerheart-roll-runtime",
             "schema_version": 1,
-            "characters": {key: asdict(value) for key, value in self.characters.items()},
-            "gm": asdict(self.gm),
+            # Hope, Fear and Stress balances remain owned by the host Resource
+            # Ledger / current runtime state; snapshots store roll mechanics only.
             "drafts": {key: asdict(value) for key, value in self.drafts.items()},
             "results": deepcopy(self.results),
             "events": deepcopy(self.events),
@@ -481,14 +484,11 @@ class DaggerheartRollRuntime:
         return json.dumps(self.to_snapshot(), ensure_ascii=False, sort_keys=True)
 
     @classmethod
-    def from_snapshot(cls, snapshot: dict) -> "DaggerheartRollRuntime":
+    def from_snapshot(
+        cls, snapshot: dict, *, characters: dict[str, CharacterState], gm: GMState
+    ) -> "DaggerheartRollRuntime":
         if snapshot.get("schema") != "daggerheart-roll-runtime" or snapshot.get("schema_version") != 1:
             raise ValueError("Unsupported Daggerheart runtime snapshot")
-        characters = {
-            key: CharacterState(**value)
-            for key, value in snapshot.get("characters", {}).items()
-        }
-        gm = GMState(**snapshot.get("gm", {}))
         runtime = cls(characters, gm)
         runtime.drafts = {
             key: RollDraft(**value)
@@ -509,14 +509,16 @@ class DaggerheartRollRuntime:
         return runtime
 
     @classmethod
-    def from_snapshot_json(cls, snapshot_json: str) -> "DaggerheartRollRuntime":
+    def from_snapshot_json(
+        cls, snapshot_json: str, *, characters: dict[str, CharacterState], gm: GMState
+    ) -> "DaggerheartRollRuntime":
         try:
             snapshot = json.loads(snapshot_json)
         except (TypeError, json.JSONDecodeError) as exc:
             raise ValueError("Invalid runtime snapshot JSON") from exc
         if not isinstance(snapshot, dict):
             raise ValueError("Runtime snapshot must be a JSON object")
-        return cls.from_snapshot(snapshot)
+        return cls.from_snapshot(snapshot, characters=characters, gm=gm)
 
     def prepare_damage(
         self, attack_roll_id: str, *, dice_groups: list[dict],
@@ -722,7 +724,147 @@ class DaggerheartRollRuntime:
                     "data": deepcopy(self.damage_drafts[damage_id])}
         raise KeyError("Unknown damage roll")
 
-    def render_payload(self, roll_id: str) -> dict:
+    def player_reply_payload(self, roll_id: str) -> dict:
+        """Create the strict player-facing projection; never includes GM Fear or internal IDs."""
+        if roll_id in self.results:
+            result = self.results[roll_id]
+            draft = self.drafts[roll_id]
+            actor = self.characters[draft.actor_id]
+            difficulty = result["difficulty"] if draft.difficulty_visible else None
+            dice = {
+                "hope": result["dice"]["hope"],
+                "fear": result["dice"]["fear"],
+                "situational_die": result["dice"]["situational_die"],
+                "situational_die_type": result["dice"]["situational_die_type"],
+                "help": list(result["dice"]["help"]),
+                "selected_bonus_die": result["dice"]["selected_bonus_die"],
+                "disadvantage_penalty": result["dice"]["disadvantage_penalty"],
+            }
+            choices = {
+                "trait": deepcopy(result["trait"]),
+                "difficulty": difficulty,
+                "modifiers": deepcopy(result["modifiers"]),
+                "experiences": deepcopy(result["experiences"]),
+                "formula": result["formula"],
+                "total": result["total"],
+                "damage_roll_required": draft.damage_roll_required,
+            }
+            return {
+                "kind": "roll_result",
+                "headline": result["description"],
+                "result": result["result"],
+                "dice": dice,
+                "choices": choices,
+                "resource_changes": {
+                    "hope": result["resource_delta"]["hope"],
+                    "stress": result["resource_delta"]["stress"],
+                    "experience_hope_cost": result["experience_hope_cost"],
+                    "help_count": len(draft.help_character_ids),
+                },
+                "current_resources": {"hope": actor.hope, "stress": actor.stress},
+                "narrative": None,
+                "pending_notice": result["next_step"],
+            }
+        draft = self.drafts.get(roll_id)
+        if draft is None:
+            raise KeyError("Unknown roll")
+        actor = self.characters[draft.actor_id]
+        card = self._draft_card(draft)
+        choices = {
+            "trait": {"name": draft.trait_name, "value": draft.trait_value},
+            "difficulty": draft.difficulty if draft.difficulty_visible else None,
+            "modifiers": deepcopy(draft.modifiers),
+            "experiences": deepcopy(draft.experiences),
+            "advantage_state": card["advantage_state"],
+            "help_count": len(draft.help_character_ids),
+            "hope_cost": card["pre_roll_hope_cost"],
+        }
+        return {
+            "kind": "roll_draft",
+            "headline": draft.description,
+            "result": "awaiting_confirmation",
+            "dice": None,
+            "choices": choices,
+            "resource_changes": {"hope": 0, "stress": 0},
+            "current_resources": {"hope": actor.hope, "stress": actor.stress},
+            "narrative": None,
+            "pending_notice": "confirm_roll",
+        }
+
+    def render_payload(self, roll_id: str, *, viewer: str = "player") -> dict:
+        if viewer == "player":
+            return {"component": "DaggerheartRollCard",
+                    "data": self.player_reply_payload(roll_id)}
+        if viewer == "gm":
+            if roll_id in self.results:
+                return {"component": "DaggerheartRollCard",
+                        "data": deepcopy(self.results[roll_id])}
+            if roll_id in self.drafts:
+                return {"component": "DaggerheartRollCard",
+                        "data": self._draft_card(self.drafts[roll_id])}
+            raise KeyError("Unknown roll")
+        raise ValueError("viewer must be player or gm")
+
+    def player_damage_payload(self, damage_id: str) -> dict:
+        if damage_id in self.damage_results:
+            result = self.damage_results[damage_id]
+            application = result.get("application")
+            return {
+                "kind": "damage_result",
+                "headline": "伤害结算",
+                "result": result["total"],
+                "dice": deepcopy(result["groups"]),
+                "choices": {
+                    "damage_type": result["damage_type"],
+                    "flat_modifier": result["flat_modifier"],
+                    "critical": result["critical"],
+                    "critical_bonus": result["critical_bonus"],
+                    "formula": result["formula"],
+                },
+                "resource_changes": (
+                    {"hp": application["hp_delta"],
+                     "armor_slots": application["armor_slots_marked_now"]}
+                    if application else {}
+                ),
+                "current_resources": deepcopy(application["after"]) if application else {},
+                "narrative": None,
+                "pending_notice": "damage_applied" if application else "apply_damage",
+            }
+        draft = self.damage_drafts.get(damage_id)
+        if draft is None:
+            raise KeyError("Unknown damage roll")
+        return {
+            "kind": "damage_draft",
+            "headline": "伤害结算",
+            "result": "awaiting_confirmation",
+            "dice": None,
+            "choices": {
+                "dice_groups": deepcopy(draft["dice_groups"]),
+                "flat_modifier": draft["flat_modifier"],
+                "damage_type": draft["damage_type"],
+                "critical": draft["critical"],
+            },
+            "resource_changes": {},
+            "current_resources": {},
+            "narrative": None,
+            "pending_notice": "confirm_damage_roll",
+        }
+
+    def render_damage_payload(self, damage_id: str, *, viewer: str = "player") -> dict:
+        if viewer == "player":
+            return {"component": "DaggerheartDamageCard",
+                    "data": self.player_damage_payload(damage_id)}
+        if viewer == "gm":
+            if damage_id in self.damage_results:
+                return {"component": "DaggerheartDamageCard",
+                        "data": deepcopy(self.damage_results[damage_id])}
+            if damage_id in self.damage_drafts:
+                return {"component": "DaggerheartDamageCard",
+                        "data": deepcopy(self.damage_drafts[damage_id])}
+            raise KeyError("Unknown damage roll")
+        raise ValueError("viewer must be player or gm")
+
+
         """Return one UI-ready envelope for the current draft or resolved result."""
         if roll_id in self.results:
             return {"component": "DaggerheartRollCard",
