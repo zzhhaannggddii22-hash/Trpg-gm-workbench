@@ -58,7 +58,7 @@ GM 应让玩家理解失败会改变什么。不要把 Difficulty 调整当作�
 
 实际战斗结算（Reaction、Damage、Armor、Range、Conditions）另见 [GM_COMBAT_RESOLUTION_RUNTIME.md](./GM_COMBAT_RESOLUTION_RUNTIME.md)。
 
-实际骰子与伤害的聊天内执行，必须复用 [CHAT_RUNTIME_CALL_PROTOCOL.md](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言和 `/行动`、`/攻击`、`/施法`、`/反应` 走同一流程；先准备并展示玩家确认卡，再执行掷骰；Attack 成功才进入 Damage，敌人攻击使用 d20 分支；每次状态变更等待 Bridge 完成并核对 revision 后再继续。不得在叙事层手算或绕过 Runtime 重复结算。
+实际骰子与伤害的聊天内执行，必须复用 [CHAT_RUNTIME_CALL_PROTOCOL.md](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言和 `/行动`、`/攻击`、`/施法`、`/反应` 走同一流程；先准备并展示玩家确认卡，再执行掷骰；Attack 成功才进入 Damage，敌人攻击使用 d20 分支；每次状态变更等待 Bridge 完成并核对 revision 后再继续。不得在叙事层手算或绕过 Runtime 重复结算。 首次正式绑定必须提交 campaign / sheet manifest；绑定后所有 Hope、Stress、HP、Armor Slots、Fear 只从私人 Bridge Runtime State 读写。每次成功提交必须使用返回的 `character_status` 刷新人物状态栏；新会话先调用只读 `read_status`，不得从旧聊天或角色卡文件恢复实时资源。
 
 ## 5. Spotlight 节奏
 
