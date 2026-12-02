@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 规则基线：Daggerheart Core Set  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：candidate（64项规则与GM专项已完成桌面逻辑模拟；参考执行器109项与 Roll Adapter 28项专项自动测试均通过（GitHub Actions Run 46796264273）；Roll Adapter、伤害结算、玩家安全投影与通用宿主事件映射已实现并通过 57 项专项自动测试；聊天 UI 接入、生产 Runtime 与实际短场景仍未验收）
+> 状态：candidate（64项规则与GM专项已完成桌面逻辑模拟；参考执行器109项与 Roll Adapter 28项专项自动测试均通过（GitHub Actions Run 46796264273）；Roll Adapter、伤害结算、玩家安全投影与通用宿主事件映射已实现并通过 61 项专项自动测试；聊天 UI 接入、生产 Runtime 与实际短场景仍未验收）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前阶段以基础版 Core Set 为默认规则集，先建立可准确检索、可直接主持的本地规则和数据资料，再通过短场景验证。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -42,6 +42,7 @@
 - [Roll Adapter 自动执行记录 Run 01](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：初版 28 项测试。\n- [Roll Adapter 自动执行记录 Run 02](./Testing/ROLL_RUNTIME_ADAPTER_RUN_02.md)：47/47 投掷与伤害 Runtime 测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 03](./Testing/ROLL_RUNTIME_ADAPTER_RUN_03.md)：54/54 投掷、伤害、快照恢复与玩家投影测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 04](./Testing/ROLL_RUNTIME_ADAPTER_RUN_04.md)：57/57 投掷、伤害、快照、玩家投影与宿主事件映射测试、109/109 规则 Oracle 测试。
+- [Roll Adapter 自动执行记录 Run 05](./Testing/ROLL_RUNTIME_ADAPTER_RUN_05.md)：61/61 规则、伤害、投影、宿主事件、资源安全快照与隔离测试、109/109 规则 Oracle 测试。
 - [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
 - [GM 运行专题：Hope / Fear、GM Moves 与 Spotlight](./GM_RUNTIME_FIELD_GUIDE.md)：细化骰子结果、聚焦转移、GM Move 严重度、Fear 收支、敌人 Spotlight 和运行测试。
 - [GM 设计专题：后果选择、战斗叙事与敌人行为](./GM_DESIGN_FIELD_GUIDE.md)：后果选择、战斗节奏、敌人动机与类型、环境使用、敌人设计及轻量备团方法。
