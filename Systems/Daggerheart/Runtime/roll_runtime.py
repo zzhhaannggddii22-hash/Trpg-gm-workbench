@@ -20,6 +20,20 @@ FLOW_IDS = {
     "spellcast": "DH-ROLL-SPELLCAST",
     "reaction": "DH-ROLL-REACTION",
 }
+ROLL_SHORTCUTS = {
+    "/行动": "action",
+    "/攻击": "attack",
+    "/施法": "spellcast",
+    "/反应": "reaction",
+}
+
+
+def resolve_roll_shortcut(command: str) -> str | None:
+    """Resolve the first slash-command token to a shared roll flow."""
+    if not isinstance(command, str) or not command.strip():
+        return None
+    token = command.strip().split(maxsplit=1)[0]
+    return ROLL_SHORTCUTS.get(token)
 MAX_HOPE = 6
 MAX_FEAR = 12
 PLAYER_RESULT_LABELS = {
