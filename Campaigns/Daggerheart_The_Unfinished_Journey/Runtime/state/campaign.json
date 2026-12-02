@@ -241,7 +241,7 @@
   "bound": true,
   "last_character_status": {
     "campaign_id": "daggerheart-the-unfinished-journey",
-    "revision": 13,
+    "revision": 0,
     "characters": {
       "cangfa": {
         "character_id": "cangfa",
@@ -268,11 +268,11 @@
     "resource_authority": "campaign_runtime_state"
   },
   "last_host_events": [],
-  "last_operation": "campaign_reset_migration",
+  "last_operation": "campaign_reset",
   "last_player_card": null,
   "last_request_id": null,
   "processed_requests": {},
-  "revision": 13,
+  "revision": 0,
   "runtime_state": {
     "characters": {
       "cangfa": {
@@ -306,26 +306,26 @@
       "fear": 0
     },
     "runtime_snapshot": {
-      "adversary_attack_cost_refs": {},
-      "adversary_attack_drafts": {},
-      "adversary_attack_results": {},
-      "committed_event_refs": {},
-      "cost_event_refs": {},
-      "countdown_events_by_roll": {},
-      "countdowns": {},
-      "damage_application_refs": {},
-      "damage_drafts": {},
-      "damage_results": {},
-      "drafts": {},
+      "schema": "daggerheart-roll-runtime",
+      "schema_version": 1,
       "rest_state": {
         "consecutive_short_rests": 0,
         "counter_resolution_pending": false,
         "last_rest_interrupted": null,
         "last_rest_type": null
       },
+      "countdowns": {},
+      "countdown_events_by_roll": {},
+      "drafts": {},
       "results": {},
-      "schema": "daggerheart-roll-runtime",
-      "schema_version": 1
+      "committed_event_refs": {},
+      "cost_event_refs": {},
+      "damage_drafts": {},
+      "damage_results": {},
+      "adversary_attack_drafts": {},
+      "adversary_attack_results": {},
+      "adversary_attack_cost_refs": {},
+      "damage_application_refs": {}
     }
   },
   "schema": "daggerheart-private-campaign-state",
