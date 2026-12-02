@@ -70,12 +70,14 @@
 |---|---|---|---|---|---|
 
 ## Rest / refresh
-- Consecutive completed Short Rests since last completed Long Rest (0–3; interrupted Long Rest preserves the count per current table binding):
+- Consecutive completed Short Rests since last completed Long Rest (0–3):
+- Interrupted Long Rest counter ruling pending? (count_as_short / reset_as_long / preserve; resolve before next rest):
 - Last Rest type / interrupted state:
 - Current rest type / interrupted? (Short / Long / no; yes / no):
 - Downtime moves used per PC (max 2 each):
 - PC rest benefits actually granted (for interrupted-rest resolution):
 - GM Fear rest consequence resolved? (yes / no / table ruling pending):
+- Interrupted-rest GM Fear ruling resolved? (yes / no / table ruling pending):
 - GM Long-term Countdown advancement (chosen countdown / advanced? / table ruling pending):
 - Per-rest / per-short-rest / per-long-rest refreshes actually applied:
 - Effects ending at next rest / next long rest:
