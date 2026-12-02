@@ -1,13 +1,13 @@
 # 核心规则运行手册（Core Set）
 
 > system_id: `daggerheart`  
-> 来源基准：Official Daggerheart SRD 2.0（2026-08-25）  
+> 来源基准：Official Daggerheart SRD 2.0（2026-08-25）；属于辅助参考，尚未逐条校准中文版 1.3  
 > 规则范围：Core Set only。Hope & Fear 扩展默认关闭。  
 > 状态：SOURCE_IMPORTED / 第一轮运行化；尚未通过完整回归与实际跑团验收。
 
 本手册将基础规则规范为按触发条件调用的步骤，避免每次跑团重新搜索网页或重建机制。它是自写运行摘要，不替代完整官方规则书。角色、卡牌、敌人与环境的具体数值/特性优先查同目录本地 JSON。
 
-## 0. 运行原则
+## 0. 运行原则\n\n**版本警戒：** 本手册当前内容由 SRD 2.0 导入。实际 Campaign 以根目录 VERSION_BINDING.md 指定的中文版 1.3 为准。若行动成本、聚焦时机、敌人行动次数或特性效果存在差异，先标记 DISPUTED / VERSION_UNRESOLVED，不得直接照搬本手册的 SRD 2.0 结论。Spotlight 与 Adversary 的实际主持流程另见 [GM_SPOTLIGHT_ADVERSARY_RUNTIME.md](../GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)。\n
 
 1. **先虚构情境，后调用机制。** 行动轻而易举，或失败只会拖慢游戏而不会产生有趣变化时，直接成功。只有结果未知、行动困难或承担真实风险时才要求 Action Roll。
 2. **每次重要掷骰都改变局势。** 推进信息、危险、资源、关系、位置或时机；不要以“失败但什么也没发生”结束重要行动。
