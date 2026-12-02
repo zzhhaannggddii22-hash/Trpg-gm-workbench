@@ -308,7 +308,8 @@ GM Move 是推动场景的工具，不是惩罚玩家的任意权力。后果必
 - 结束时刷新所有“每次休息一次”与“每长休一次”的次数；结束“持续至下次休息”与“持续至下次长休”的效果。
 - GM 获得 1d4 + PC 数量 Fear，并且可以推进 GM 选择的一个 Long-term Countdown。该倒计时推进是 GM 的选择，不是所有倒计时自动推进。
 
-### 中断休息的未决边界
+### 环境特性覆盖与中断休息边界
+- **环境特性可能覆盖通用休息后果。** 例如 Beach Day 的 R&R：PC 在此休息时额外获得一次 Downtime Move；GM 不获得 Fear，Long-term Countdown 也不推进。休息结算前必须检查当前环境 Feature。
 - 中文规则明确 PC 收益：中断 Short Rest = 无短休收益；中断 Long Rest = 只获得 Short Rest 收益。
 - 中文规则未明确中断的休息是否仍触发 GM Fear 收入、Long-term Countdown 推进，也未明确中断 Long Rest 是否影响连续 Short Rest 计数。
 - 按 DH-I-019 处理：不要静默推断 GM 后果为 0，也不要自动结算；Campaign Binding 必须指定桌面裁定。
