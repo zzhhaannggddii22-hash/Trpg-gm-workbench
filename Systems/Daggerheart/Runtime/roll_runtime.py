@@ -97,7 +97,7 @@ class CharacterState:
             raise ValueError("Stress is outside its valid range")
         if self.vulnerable != (self.stress == self.stress_max):
             raise ValueError("Vulnerable must reflect a fully marked Stress track")
-        if self.death_status not in {"alive", "awaiting_death_move", "unconscious", "dead"}:
+        if self.death_status not in {"alive", "awaiting_death_move", "blaze_of_glory_pending", "unconscious", "dead"}:
             raise ValueError("Unsupported character death status")
         if not isinstance(self.scars, list):
             raise ValueError("Scars must be a list")
@@ -1093,7 +1093,7 @@ class DaggerheartRollRuntime:
                 tier = tiers[actor_id]
                 if effective_move in {"tend_to_wounds", "tend_to_all_wounds"}:
                     target_actor = self.characters.get(target_id)
-                    if target_actor is None or target_actor.death_status in {"awaiting_death_move", "dead"}:
+                    if target_actor is None or target_actor.death_status in {"awaiting_death_move", "blaze_of_glory_pending", "dead"}:
                         raise ValueError("A character must resolve its Death Move before receiving healing")
                 if effective_move == "tend_to_wounds":
                     die = secrets.randbelow(4) + 1
@@ -1336,11 +1336,12 @@ class DaggerheartRollRuntime:
         if choice == "blaze_of_glory":
             if gm_approved is not True:
                 raise ValueError("Blaze of Glory requires explicit GM approval")
-            actor.death_status = "dead"
+            actor.death_status = "blaze_of_glory_pending"
             outcome = {
-                "event_type": "death_move_blaze_of_glory",
+                "event_type": "death_move_blaze_of_glory_final_action",
                 "automatic_critical_success": True,
-                "death_status": "dead",
+                "final_action_required": True,
+                "death_status": "blaze_of_glory_pending",
             }
         elif choice == "avoid_death":
             die = secrets.randbelow(12) + 1 if hope_die is None else hope_die
@@ -1423,6 +1424,23 @@ class DaggerheartRollRuntime:
         })
         return outcome
 
+    def complete_blaze_of_glory(self, character_id: str, action_description: str) -> dict:
+        actor = self.characters.get(character_id)
+        if actor is None or actor.death_status != "blaze_of_glory_pending":
+            raise ValueError("Character has no approved Blaze of Glory action awaiting completion")
+        if not isinstance(action_description, str) or not action_description.strip():
+            raise ValueError("Blaze of Glory completion requires a final action description")
+        actor.death_status = "dead"
+        return {
+            "event_id": f"blaze-complete:{character_id}:{uuid.uuid4()}",
+            "event_type": "death_move_blaze_of_glory_completed",
+            "character_id": character_id,
+            "automatic_critical_success": True,
+            "final_action_description": action_description.strip(),
+            "death_status": "dead",
+            "status": "committed",
+        }
+
     def wake_unconscious_character(self, character_id: str, *, source: str) -> dict | None:
         actor = self.characters.get(character_id)
         target = self.damage_targets.get(character_id)
@@ -1430,7 +1448,7 @@ class DaggerheartRollRuntime:
             raise KeyError("Unknown character")
         if actor.death_status != "unconscious":
             return None
-        if actor.death_status in {"awaiting_death_move", "dead"}:
+        if actor.death_status in {"awaiting_death_move", "blaze_of_glory_pending", "dead"}:
             raise ValueError("A character must resolve its Death Move before waking")
         if source == "healing" and target.hp_marked >= target.hp_max:
             raise ValueError("At least 1 HP must be restored before waking")
