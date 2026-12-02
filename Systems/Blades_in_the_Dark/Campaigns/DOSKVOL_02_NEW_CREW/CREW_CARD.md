@@ -116,6 +116,8 @@ Favorite Contact 派系关系：
 | The Crows（乌鸦帮） | **0** | 用户指定；Hunting Grounds 支付 1 Coin 取得活动空间，不产生 Status 变化 |
 | Bluecoats（蓝衣卫） | **-1** | 用户指定最低为 –1；Favorite Contact 敌对关系 –1 |
 | Lampblacks（黑灯帮） | **+1** | Favorite Contact 友好关系 +1 |
+| The Path of Echoes（回响道途） | **+1** | 两项额外 Crew Upgrade 的帮助方 |
+| The Crimson Candle（赤烛会） | **−2** | 两项额外 Crew Upgrade 的受损方；原创神秘派系 |
 | 其他派系 | 0 | 暂无额外关系 |
 
 ### 两项额外升级的派系影响
@@ -153,7 +155,7 @@ Favorite Contact 派系关系：
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
 **仍待补齐：**
-- 两项额外升级的帮助方与受损方派系关系来源。
+- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2。
 - Lair 的具体街区与门牌。
 - 商行具体店址与少量细节可在正式游戏中自然落地。
 
