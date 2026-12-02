@@ -24,7 +24,7 @@
 
 ### Standard Countdown
 - 每次 PC 进行 Action Roll 时减少 1。
-- 一次 Action Roll 对同一 Standard Countdown 只推进一次。
+- 一次 Action Roll 对同一 Standard Countdown 只推进一次。Group Action 由 Leader 进行一次 Action Roll，协助者的 Reaction Roll 不额外推进；Tag Team Roll 虽由双方分别掷骰，但规则明确将其视为一次 Action Roll，因此只推进一次。
 - 敌人掷骰、PC Reaction Roll、无掷骰的自动成功行动，不自动推进 Standard Countdown，除非具体文本另有规定。
 
 ### Dynamic Countdown
