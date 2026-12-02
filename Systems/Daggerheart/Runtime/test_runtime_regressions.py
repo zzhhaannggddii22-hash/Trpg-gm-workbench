@@ -100,6 +100,7 @@ class RestResolutionTests(unittest.TestCase):
             )
         }
         targets = {"hero": make_target("hero")}
+        targets["hero"].hp_marked = hp_marked
         if pc_count == 2:
             characters["ally"] = CharacterState("ally", hope=2)
             targets["ally"] = make_target("ally")
