@@ -71,3 +71,6 @@ jobs:
 
       - name: Run Daggerheart roll runtime adapter tests
         run: python -m unittest discover -s tests -p "test_daggerheart_roll_runtime.py" -v
+
+      - name: Run Daggerheart Chat Runtime CLI contract tests
+        run: python -m unittest discover -s tests -p "test_daggerheart_chat_runtime_cli.py" -v
