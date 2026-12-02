@@ -555,6 +555,29 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(events[0]["resource_deltas"], {"pc.zarek.hope": -1, "pc.ally.hope": -1})
         self.assertEqual(events[1]["resource_deltas"], {"pc.zarek.hope": 1})
 
+    def test_60_runtime_mutations_do_not_touch_host_resource_objects(self):
+        actor = CharacterState("pc", hope=2)
+        gm = GMState(fear=0)
+        rt = DaggerheartRollRuntime({"pc": actor}, gm)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.commit("roll-1")
+        self.assertEqual(actor.hope, 2)
+        self.assertEqual(gm.fear, 0)
+        self.assertEqual(rt.characters["pc"].hope, 3)
+
+    def test_61_runtime_damage_mutations_do_not_touch_host_target_object(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 8}])
+        rt.roll_damage("damage-1", dice={"0": [8]})
+        target = DamageTargetState("enemy", "adversary", 0, 5, 7, 12)
+        rt.register_damage_target(target)
+        rt.apply_damage("damage-1", "enemy")
+        self.assertEqual(target.hp_marked, 0)
+        self.assertEqual(rt.damage_targets["enemy"].hp_marked, 2)
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
