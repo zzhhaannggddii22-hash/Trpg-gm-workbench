@@ -31,7 +31,7 @@ SUPPORTED_OPERATIONS = (
     "prepare_damage", "roll_damage", "apply_damage",
     "prepare_adversary_attack", "roll_adversary_attack",
     "prepare_adversary_damage",
-    "mark_stress", "clear_stress", "resolve_death_move",
+    "mark_stress", "clear_stress", "resolve_death_move", "resolve_rest",
 )
 
 
@@ -242,6 +242,15 @@ def process_request(request):
         outcome = runtime.resolve_death_move(**args)
         host_events.append(outcome)
         player_card = {"component": "DaggerheartDeathMoveCard", "data": outcome}
+
+    elif operation == "resolve_rest":
+        _allow_injected_dice(args, test_mode, ("gm_fear_die",))
+        outcome = runtime.resolve_rest(**args)
+        host_events.append(outcome)
+        player_card = {
+            "component": "DaggerheartRestCard",
+            "data": outcome,
+        }
 
     elif operation == "prepare_adversary_attack":
         draft = runtime.prepare_adversary_attack(**args)
