@@ -117,10 +117,12 @@ Soft Move 提供信息与回应窗口；Hard Move 直接兑现后果，不额外
 
 ## 10. Downtime 与节奏
 
-- Downtime 是角色休整、关系深化、后续计划与生活变化的空间。
-- 让玩家参与决定休整场景长什么样；不必为每个 Downtime Move 写大段演出。
-- 简单项目可自动推进；复杂项目按规则用 Countdown 和检定。
-- 长时间跳跃用 Montage 汇总；保持长期威胁、关系和项目变化连续，不模拟每一天的无关细节。
+- Downtime 是角色休整、关系深化、后续计划与生活变化的空间；让玩家参与构建休整场景，不必为每个休整行动写大段演出。
+- 每名 PC 每次休息最多两项休整行动；Short Rest / Long Rest 的 PC 恢复、刷新、持续效果结束与 GM Fear 收入按 DH-REST 结算。
+- 连续三次 Short Rest 后，下次必须 Long Rest；中断休息按 DH-I-019 处理 GM 后果，不自行推断。
+- 长期项目需 GM 同意并建立 Long-term Progress Countdown；简单项目通常自动推进，复杂项目通常通过 Action Roll 推进。项目难度应反映复杂度、工具可用性和故事影响。
+- Standard / Dynamic / Long-term Countdown 的推进触发不同；NPC / Adversary / Environment Feature 的专属触发优先，不把所有倒计时都当作每次 PC Action Roll 推进。
+- 长时间跳跃用 Montage 汇总；每名 PC 使 GM 获得 1d6 Fear，并按情况推进合适的 Long-term Countdown。保持长期威胁、关系和项目变化连续，不模拟无关日常。
 
 ## 11. 单人游戏注意事项
 
