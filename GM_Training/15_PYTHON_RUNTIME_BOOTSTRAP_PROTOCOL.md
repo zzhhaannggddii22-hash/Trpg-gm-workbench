@@ -64,15 +64,20 @@ A fast local simulation, a successful import alone, or a result held only in Pyt
 
 ## 5. Current known Daggerheart blocker
 
-The source repositories are readable and writable through the GitHub connector. Canonical source acquisition has been verified with Git Tree → exact path/blob SHA → Blob read; do not report private-repository access as blocked merely because a guessed `fetch_file` path returns 404. However, the current Python kernel still cannot directly receive connector file bytes or invoke connector write operations. The existing private Bridge runner depends on filesystem paths and subprocess execution. Until a supported source-transfer plus transaction bridge exists, the status remains BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE.
+The source repositories are readable and writable through the GitHub connector. Canonical source acquisition has been verified with Git Tree → exact path/blob SHA → Blob read; do not report private-repository access as blocked merely because a guessed `fetch_file` path returns 404.
+
+The Python kernel and GitHub connector remain separate tool environments: Python cannot directly call connector actions, and the connector cannot directly write into the Python kernel. The supported host design is explicit orchestration by ChatGPT: read the exact private state through GitHub, marshal it into the verified Python Runtime, execute locally, then atomically persist campaign state and receipt through GitHub Git Data APIs using expected-head compare-and-swap. Follow `Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`. Do not execute the old filesystem/subprocess `bridge_runner.py` unchanged inside the Python kernel.
+
+Current status is `BLOCKED_END_TO_END_HOST_TRANSACTION_AND_DICE_TEMPLATE_VERIFICATION` until a real campaign-state transaction has been safely committed and independently verified, and the user-approved Daggerheart dice-result template has been located and applied. Local source loading or a synthetic Runtime roll alone does not make the campaign executor ACTIVE.
 
 Consequences:
 
 - Do not use GitHub Actions as the normal roll executor.
 - Do not use the old Actions workflow as a silent fallback.
-- Do not describe the local microbenchmark or simulated pipeline as an authoritative roll.
-- Pause formal Daggerheart operations requiring a roll or state mutation until the user explicitly authorizes a one-time fallback or the local executor is genuinely enabled.
-- Read-only inspection of the latest private state file may support recovery context, but it does not make Python the executor and cannot authorize a state mutation.
+- Do not describe a local microbenchmark or synthetic roll as an authoritative campaign transaction.
+- Serialize same-campaign writes. Require both expected_revision and Git main expected-head compare-and-swap; recover conflicts and unknown outcomes by rereading the receipt/state, never by overwriting or blind rerolling.
+- Pause formal Daggerheart operations requiring a roll or state mutation while the end-to-end host transaction gate is blocked, unless the user explicitly authorizes a one-time fallback.
+- Read-only inspection of the latest private state may support recovery context, but it does not authorize a state mutation.
 
 ## 6. Other systems
 
