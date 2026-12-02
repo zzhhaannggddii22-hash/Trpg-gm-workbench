@@ -146,8 +146,10 @@ class DaggerheartRollRuntime:
     """Stateful roll lifecycle with idempotent resolution and UI-ready payloads."""
 
     def __init__(self, characters: dict[str, CharacterState], gm: GMState):
-        self.characters = characters
-        self.gm = gm
+        # Work on isolated copies; the host's Resource Ledger / Runtime State
+        # remains authoritative until it applies the returned event payloads.
+        self.characters = deepcopy(characters)
+        self.gm = deepcopy(gm)
         self.drafts: dict[str, RollDraft] = {}
         self.results: dict[str, dict] = {}
         self.events: dict[str, dict] = {}
@@ -557,7 +559,7 @@ class DaggerheartRollRuntime:
         }
         runtime.damage_drafts = deepcopy(snapshot.get("damage_drafts", {}))
         runtime.damage_results = deepcopy(snapshot.get("damage_results", {}))
-        runtime.damage_targets = damage_targets
+        runtime.damage_targets = deepcopy(damage_targets)
         for target in runtime.damage_targets.values():
             target.validate()
         runtime.damage_applications = deepcopy(snapshot.get("damage_application_refs", {}))
@@ -694,7 +696,7 @@ class DaggerheartRollRuntime:
         target.validate()
         if target.target_id in self.damage_targets:
             raise ValueError("Damage target already registered")
-        self.damage_targets[target.target_id] = target
+        self.damage_targets[target.target_id] = deepcopy(target)
 
     def apply_damage(
         self, damage_id: str, target_id: str, *,
