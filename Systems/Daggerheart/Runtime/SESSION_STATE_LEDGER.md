@@ -19,16 +19,19 @@
 - Armor / thresholds / Armor Score:
 - Gold / consumables:
 
-## Scene\n- Spotlight holder / side:\n- GM Turn status / entry trigger:\n- Adversary Spotlight usage this GM Turn (only relevant enemies; include Relentless / feature grants when applicable):\n- Trigger-watch features (only relevant pending Reactions / active Passives; do not duplicate full Stat Blocks):
+## Scene
+- Spotlight holder / side:
+- GM Turn status / entry trigger:
+- Adversary Spotlight usage this GM Turn (only relevant enemies; include applicable feature grants / repeat limits):
+- Trigger-watch features (only relevant pending Reactions / active Passives; do not duplicate full Stat Blocks):
 - Location / scene facts:
 - Current objective:
-- Spotlight:
 - Range / position relationships (only where relevant):
 - NPC motives:
 - Enemy stat blocks / current HP-Stress:
 - Pools / tokens / Evolution:
 - Environment features:
-- Fear (0–12): current authoritative balance; on change, append a brief reason beside the update (e.g. `6→5, spend 1: adversary Fear Feature`). No separate full Fear transaction ledger or routine balance audit.
+- Fear (0–12): current authoritative balance; on change, append a brief reason beside the update (e.g. 6→5, spend 1: adversary Fear Feature). No separate full Fear transaction ledger or routine balance audit.
 
 ## Countdown
 | Name | Type | Start | Current | Advance trigger | Outcome at 0 |
