@@ -82,6 +82,7 @@
 - [Core Errata 交叉核验](./Rule_Reference/ERRATA_CROSSCHECK.md)：旧版官方勘误与 SRD 2.0 当前条目逐项抽样对照。
 - [Preflight](./PREFLIGHT.md)：Campaign / Session 开始前核验；新 Campaign 必须在第一幕前完成正式角色卡绑定与独立状态回读。
 - [角色卡绑定与资源所有权](./Runtime/CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)：静态角色卡、实时资源单一权威源、Campaign Start Gate、归档关闭与跨战役 revision 生命周期。
+- [低延迟检定与性能约定](./Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md)：无预付 Hope 成本的快速检定、Bridge 热路径与验证任务移出实时请求流程。
 - [回归测试矩阵](./Testing/CORE_RULE_RUNTIME_REGRESSION.md)：64 项规则与 GM 专项已完成桌面逻辑模拟（非程序自动测试）；参考执行器 109 项代码自动化测试全部通过（Run 11），新增 Countdown / Project 与 Long Rest Move 限制回归已通过；详见 [自动化执行记录 Run 11](./Testing/AUTOMATED_REFERENCE_EXECUTION_11.md)、[GM 专项桌面模拟记录](./Testing/GM_DESK_SIMULATION_01.md) 与 [第二轮 GM 场景复核](./Testing/GM_SCENARIO_REVALIDATION_02.md)。内部 GM 场景模拟已覆盖社交、探索和战斗流程；[外部盲测执行协议](./Testing/EXTERNAL_BLIND_GM_TEST_01_EXECUTION_PROTOCOL.md)、[玩家简报](./Testing/EXTERNAL_BLIND_GM_TEST_01_PLAYER_BRIEF.md)、[GM Oracle](./Testing/EXTERNAL_BLIND_GM_TEST_01_GM_ORACLE.md) 与 [评估表](./Testing/EXTERNAL_BLIND_GM_TEST_01_SCORECARD.md) 已准备，实际执行仍待验证。
 - [术语表](./Rule_Reference/GLOSSARY.md)：中英术语与暂定工作译名。
 - [Hope & Fear 扩展隔离清单](./Expansions/Hope_and_Fear/README.md)：扩展默认关闭及启用条件。
