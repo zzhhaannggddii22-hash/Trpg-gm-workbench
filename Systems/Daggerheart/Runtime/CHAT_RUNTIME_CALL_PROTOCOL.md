@@ -12,7 +12,7 @@
 继续既有 Campaign 的新对话恢复，必须执行战役 Preflight 与人物卡审计；这两项属于正常游戏恢复，不属于工程验收。检查应限定在当前 Campaign、正式角色卡及其 Runtime 绑定，不扩展为全仓库检查：
 
 1. 读取该 Campaign 的 ROLL_INTEGRATION、当前 SESSION_STATE，以及最近一次 Session Log / 交接记录；只补读当前场景直接相关的 GM Prep 与 NPC 私有档案。
-2. 通过私有 GitHub Actions Bridge 执行一次 `read_status`，确认 campaign_id、revision、角色身份和当前资源投影。以返回的 Runtime 状态为准。
+2. 按 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 检查本地 Python Runtime 初始化状态。当前执行器仍为 BLOCKED 时，不调用 Actions；只读获取私人仓库最新 campaign.json，核对 campaign_id、revision、角色身份和当前资源投影，并明确标记为仓库状态快照，不冒充 Python Runtime 回执。
 3. 对照 Session State 的非 Runtime 投影，确认场景、时间、位置、领域卡指示物和待处理事项；只修正明确过期的只读快照。
 4. 恢复叙事，不重复介绍已经发生的事实，不重新打开已打开的场景，不重掷、不重结算。
 
@@ -21,7 +21,7 @@
 - 不执行规则回归测试、自动化测试、全仓库审计或 Actions 测试日志检查；只有用户明确提出专门测试 / 工程验收时才执行。
 - 不重新读取整本规则书；只在当前行动涉及具体规则时，从仓库 / 私人规则库读取对应条目。
 - 不搜索外部网页。只有用户明确要求外部研究、规则库缺失关键来源，或需要核验最新官方勘误时才进行网页搜索。
-- 不为恢复游戏而修改代码、更新工程文档或触发测试 Actions。发现非阻断性工程问题时记录为待维护事项，不打断游戏。`read_status` 等游戏恢复必需的只读状态调用不属于测试。
+- 不为恢复游戏而修改代码、更新工程文档或触发 Actions。普通恢复不使用 Actions；只读检查可直接读取私人仓库最新状态文件。若本地 Python 权威执行器未启用，恢复只限于叙事与静态资料，任何需要检定或写入 Runtime 的行动都暂停。
 - 若 read_status 失败、campaign_id 不匹配、revision 冲突或资源状态不完整，只调查这个具体故障，不扩大成全项目审计。
 
 只有以下情况才升级到完整人物卡 / Runtime 绑定复审：
@@ -330,6 +330,8 @@ The reusable render source is the single layout/component reference. Character-s
 因此当前状态为 `BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE`，不是 ACTIVE。**用户已明确要求不使用 GitHub Actions 作为正常游戏检定路径；在本地执行桥梁完成前，不得静默回退到旧 Actions Bridge，不得用手写/简化骰子算法冒充 Runtime。** 若玩家提出需要正式检定的行动，先说明本地权威执行器尚未就绪并暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
 
 ### 10.3 缓存与恢复
+
+新对话初始化必须执行 GM_Training/15_PYTHON_RUNTIME_BOOTSTRAP_PROTOCOL.md 中的 Daggerheart manifest：读取本协议、ROLL_RUNTIME_SPEC.md，完整载入同一 Workbench commit 下的 chat_runtime_cli.py 与 roll_runtime.py，并核对私人 Bridge 的 binding/state。不得只凭记忆或上次对话摘要声称已加载。
 
 - 同一 Python 内核存活期间，首次成功装载的权威模块、依赖、源码 SHA、Campaign Binding 和只读静态数据可缓存复用。
 - 每次行动仍须读取/确认最新的动态 revision 或通过安全事务接口取得当前状态；不得缓存 Hope、Fear、HP、Stress、Armor 等动态余额作为长期权威值。
