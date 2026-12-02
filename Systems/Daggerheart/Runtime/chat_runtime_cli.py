@@ -248,6 +248,9 @@ def process_request(request):
         _allow_injected_dice(args, test_mode, ("gm_fear_die",))
         outcome = runtime.resolve_rest(**args)
         host_events.append(outcome)
+        if outcome.get("fear_event"):
+            host_events.append(outcome["fear_event"])
+        host_events.extend(outcome.get("wake_events", []))
         player_card = {
             "component": "DaggerheartRestCard",
             "data": outcome,
