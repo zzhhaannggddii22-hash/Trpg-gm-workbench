@@ -39,7 +39,8 @@
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
 - [Roll Runtime 宿主集成契约](./Runtime/HOST_INTEGRATION.md)：对接现有通用 GM Runtime / Resource Ledger，不新建第二套账本。
 - [Roll Adapter 自动测试](../../tests/test_daggerheart_roll_runtime.py)：28 项专项自动化回归。
-- [Roll Adapter 自动执行记录 Run 01](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：初版 28 项测试。\n- [Roll Adapter 自动执行记录 Run 02](./Testing/ROLL_RUNTIME_ADAPTER_RUN_02.md)：47/47 投掷与伤害 Runtime 测试、109/109 规则 Oracle 测试。
+- [Roll Adapter 自动执行记录 Run 01](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：初版 28 项测试。
+- [Roll Adapter 自动执行记录 Run 02](./Testing/ROLL_RUNTIME_ADAPTER_RUN_02.md)：47/47 投掷与伤害 Runtime 测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 03](./Testing/ROLL_RUNTIME_ADAPTER_RUN_03.md)：54/54 投掷、伤害、快照恢复与玩家投影测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 04](./Testing/ROLL_RUNTIME_ADAPTER_RUN_04.md)：57/57 投掷、伤害、快照、玩家投影与宿主事件映射测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 05](./Testing/ROLL_RUNTIME_ADAPTER_RUN_05.md)：61/61 规则、伤害、投影、宿主事件、资源安全快照与隔离测试、109/109 规则 Oracle 测试。
@@ -50,7 +51,9 @@
 - [Roll Adapter 自动执行记录 Run 10](./Testing/ROLL_RUNTIME_ADAPTER_RUN_10.md)：74/74 PC / Adversary 投掷、伤害、投影、宿主事件、状态恢复与快捷入口测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 11](./Testing/ROLL_RUNTIME_ADAPTER_RUN_11.md)：75/75 PC / Adversary 投掷、伤害、投影、宿主事件、状态恢复、快捷入口与免疫伤害边界测试、109/109 规则 Oracle 测试。
 - [Roll Adapter 自动执行记录 Run 12](./Testing/ROLL_RUNTIME_ADAPTER_RUN_12.md)：83/83 PC / Adversary 投掷、敌方优势劣势、Fear/Experience、伤害、投影、宿主事件与快照恢复测试、109/109 规则 Oracle 测试。
-- [版本绑定](./VERSION_BINDING.md)：中文版 1.3 的运行权威、来源优先级和版本冲突处理。\n- [Spotlight 与敌人特性运行流程](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)：GM Turn、聚焦转移、Action / Reaction / Passive / Fear Feature 的触发路由及叙事转译。\n- [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
+- [版本绑定](./VERSION_BINDING.md)：中文版 1.3 的运行权威、来源优先级和版本冲突处理。
+- [Spotlight 与敌人特性运行流程](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)：GM Turn、聚焦转移、Action / Reaction / Passive / Fear Feature 的触发路由及叙事转译。
+- [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
 - [GM 运行专题：Hope / Fear、GM Moves 与 Spotlight](./GM_RUNTIME_FIELD_GUIDE.md)：细化骰子结果、聚焦转移、GM Move 严重度、Fear 收支、敌人 Spotlight 和运行测试。
 - [GM 设计专题：后果选择、战斗叙事与敌人行为](./GM_DESIGN_FIELD_GUIDE.md)：后果选择、战斗节奏、敌人动机与类型、环境使用、敌人设计及轻量备团方法。
 - [单人 PC 适配研究](./Rule_Reference/SINGLE_PC_ADAPTATION_RESEARCH.md)：仅在 1 PC Campaign 中使用的非默认桌面适配边界与测试计划。
