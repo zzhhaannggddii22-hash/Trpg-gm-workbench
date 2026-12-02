@@ -101,6 +101,18 @@ The host remains responsible for `event_revision_id`, `batch_id`, `base_revision
 - A duplicate event is a verify/read operation. The host must not apply the same `event_id` twice.
 - If host persistence fails or read-back disagrees, keep the batch INCOMPLETE / DISPUTED according to the generic Runtime protocol. Do not continue as though the player-facing state is committed.
 
+### Lightweight GM Fear updates
+
+The authoritative Fear balance remains the existing `gm.fear` field in Campaign Runtime State. Do not introduce a second Fear ledger or require a full transaction history for routine GM decisions.
+
+For a manual GM gain or spend that is not already applied by the roll adapter:
+1. Read the current `gm.fear` value when the Fear-triggered decision occurs.
+2. Apply the rule-authorized delta directly, respecting the 0–12 bounds and checking affordability before a spend.
+3. Write the resulting current value back to the same authoritative state field.
+4. Add a short reason to the same state update / existing event note (for example, `Fear 6→5: paid 1 for adversary Fear Feature`).
+
+Do not poll or re-read the balance after every ordinary GM Move, and do not reconstruct it by summing old notes. Routine changes need only the current value plus their concise reason. Reconcile or perform an independent read-back only when a write fails, state conflicts, or a Session is being recovered. Existing roll-adapter events continue through the existing host commit path; this instruction does not bypass their commit contract or create a parallel persistence mechanism.
+
 For an adversary attack, no PC Hope is generated and no GM Fear is generated. Use `render_adversary_attack_payload()` for the player-safe incoming attack card. If the GM spends 1 Fear to add an adversary Experience, map that separate cost with `host_adversary_attack_event_payload()`. Then use `host_damage_event_payload()` after damage has been applied to map HP / Armor Slot deltas into the host ledger.
 
 ## Player projection security
