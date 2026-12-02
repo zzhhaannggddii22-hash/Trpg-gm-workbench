@@ -8,24 +8,21 @@
 
 | 字段 | 当前采用值 | 状态 |
 |---|---|---|
-| Crew Type | **勇士（Bravos）** | 用户已确认 |
+| Crew Type | **暗影（Shadows）** | 用户已确认 |
 | Crew Name | **灰栅事务所（Greybar Company）** | 当前基线 |
 | Reputation | **Professional（专业）** | 当前基线 |
-| 核心业务 | 私人安保、武装护卫、危险事务承包 | 背景方向已确认 |
-| Preferred Operation | **Battle（战斗）** | 当前基线 |
-| Crew XP Trigger | 成功执行战斗、勒索、破坏或打砸抢行动 | 勇士规则 |
-| Crew Special Ability | **烈火淬炼（Forged in the Fire）** | 用户已确认 |
+| 核心定位 | 探索城市秘密、寻宝、潜入夺取、地盘竞争与地下组织发展 | 用户已确认方向 |
+| Preferred Operation | 待选择：Burglary / Espionage / Robbery / Sabotage | 待用户选择 |
+| Crew XP Trigger | 成功执行 Burglary、Espionage、Robbery 或 Sabotage | 暗影规则 |
+| Crew Special Ability | 待选择（推荐 Ghost Echoes） | 待用户选择 |
 
-灰栅事务所对外是一家私人安保与事务承包机构。它接受护卫、武装保护、危险人员与物资护送、威慑、冲突介入，以及必要时的破坏性委托。它既能接正规业务，也能在灰色地带活动；勇士类型不把它限定成只会打架的帮派。
+灰栅事务所是一支以探索城市秘密、寻宝、冒险行动和地盘争夺为核心的 Shadows Crew。其深层目标是挖掘多斯科沃地下隐藏的宝物与秘密，追查并解决三名核心成员当年超自然事故的源头，使三人的超自然力量更受控制且更加强大，同时取得现实生活所需的财富与社会地位。组织构成的目标比例为：约一半宝藏猎人、四分之一佣兵打手、四分之一帮派组织。客户业务可作为收入、掩护或行动入口，但不是默认主循环。
 
 小狼女是受到保护的贵族小姐，不是事务所雇员。三名核心角色是 Crew 的核心成员与实际决策者；机构可以另有雇员、临时合作者和组织级 Cohort。
 
-## 2. Crew Special Ability｜烈火淬炼
+## 2. Crew Special Ability｜待选择
 
-- **Forged in the Fire（烈火淬炼）**：Crew 全体 PC 的 Resistance Roll 获得 +1d。
-- 本 Campaign 使用 Deep Cuts Threat Dice 行动系统。按本 Campaign 的规则映射，原 Resistance Roll 的 +1d 转为对应抵抗时的 Push Yourself +1d。
-- 该加值只作用于符合条件的抵抗，不是普通行动骰加值。
-- 作用范围包括玩家角色、小狼女与融合骑士；两名 GM-run PC-level 伙伴同样受益。
+推荐 **Ghost Echoes（幽灵回声）**：全体成员能够看见并互动于 Ghost Field 中多斯科沃的灵体建筑、街道与物件回声。它与探索城市隐藏历史、超自然秘密的战役目标高度契合；最终选择待用户确认。
 
 ## 3. 起始 Crew 数值
 
@@ -36,12 +33,12 @@
 | Rep | 0 |
 | Turf | 0 |
 | Crew XP | 0 / 8 |
-| Coin | 1（起始 2 Coin；已支付 1 Coin 取得 Hunting Grounds 活动空间） |
+| Coin | **2**（Shadows 使用 Market，不支付 Hunting Grounds 的 1 Coin 活动空间费用） |
 | Vault Capacity | 4 Coin |
 | Heat | 0 |
 | Wanted Level | 0 |
 | Claims | 0 |
-| Cohorts | 1 个 Gang / Thugs |
+| Cohorts | **0**（Shadows 预设不包含 Cohort） |
 
 Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin；没有 Vault 升级前不提高容量。
 
@@ -53,55 +50,41 @@ Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin�
 
 - 已购买 Secure Lair：巢穴具有锁、警报与陷阱；第二级的对抗灵体奥术防御尚未购买。
 - 选址原则：靠近乌鸦区的外围交通节点，或位于相邻的平民／工人居住区；具体街区、门牌、邻居和建筑前史留待进一步确定。
-- 根据地位置与 Hunting Grounds 分开计算：事务所可以在乌鸦区经营，不代表巢穴也必须设在乌鸦区。
+- 根据地位置与 Market 分开记录：事务所可以经营某个市场，不代表巢穴必须设在市场内部。
 - 该据点不是旧战役北针事务所的建筑或资产。
 
-## 5. Hunting Grounds｜经营区域
+## 5. Market｜经营市场
 
-**当前选定区域：Crow's Foot（乌鸦区），约 3–4 个相邻街区。**
+**市场位置：待确定；可考虑以乌鸦区的地下交易市场为经营入口。**
 
-选择乌鸦区，是因为它有密集的街头帮派、地下运输和武装冲突需求；私人安保承包商在这里既能找到客户，也会迅速卷入当地势力关系。
-
-- 推荐经营区域：乌鸦区一处靠近马车通道、仓储和街区边界的连续街区群。
-- 局部控制派系：**The Crows（乌鸦帮）**。
-- 用户指定该派系初始关系为 **0（中立）**。支付 1 Coin 取得 Hunting Grounds 活动空间，不额外改变 The Crows 的 Faction Status。
-- 起始 Crew Coin 因此由 2 降为 1。
-- 此处为 Crew 的经营领域，不代表 Crew 已拥有 Turf 或任何 Claim。
-
-当 Score 同时位于该 Hunting Grounds，且业务属于所选 Preferred Operation（Battle）时，相关准备 Gather Information 获得 +1d，并获得一个只能用于该次 Score 准备的额外 Downtime Activity。其他业务或区域不自动获得该奖励。
+- Shadows 使用 Market，不使用 Hunting Grounds。
+- 不支付 1 Coin 的 Hunting Grounds 活动空间费用，因此保留起始 2 Coin。
+- The Crows 初始 Status 仍按用户此前指定保持 **0（中立）**，但不再与 Market 购买费用或区域控制绑定。
+- Market 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
+- Shadows 不获得标准 Hunting Grounds 的 +1d Gather Information 与额外 Downtime Activity 奖励。
 
 ## 6. Preferred Operation｜偏好业务
 
-**Battle（战斗）**（当前采用）。
-
-这是事务所最容易建立声誉和稳定业务的方向：护送途中遭遇袭击、替客户守住场所、武装介入争端、驱逐威胁、保护人员撤离等，都可以自然构成 Battle 类型的 Score。
-
-Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Crew XP；它们不是被禁止的业务，只是不享有 Battle 的 Hunting Grounds 偏好准备奖励。
+待从 Burglary、Espionage、Robbery、Sabotage 中选择。结合宝藏猎人与城市秘密探索的目标，推荐 **Burglary（盗窃）**；它最直接覆盖潜入地点、夺取宝物与探索性行动。其余三类仍可开展，并按 Shadows 的 XP 触发规则结算。
 
 ## 7. 起始 Upgrades｜四项升级
 
 | 升级 | 来源 | 主要效果 | 状态 |
 |---|---|---|---|
-| Training: Prowess（体魄训练） | 勇士预设 | 对应 Downtime Training 时，Prowess XP 训练收益提高 | 起始预设 |
-| Cohort: Gang / Thugs（暴徒帮派） | 勇士预设 | Crew 拥有一队组织级暴徒 | 起始预设 |
-| Bravos Rigging（勇士装备改装） | 用户已选自选升级 | 武器与护甲类装备获得免费 Load | 已采用 |
+| Training: Prowess（体魄训练） | 暗影预设 | 对应 Downtime Training 时，Prowess XP 训练收益提高 | 起始预设 |
+| Hidden Lair（隐蔽巢穴） | 暗影预设 | 巢穴位置与外观经过隐蔽处理 | 起始预设 |
+| Thief Rigging（盗贼装备改装） | 建议替换原勇士专属升级 | 工具与装备获得免费 Load | 待用户确认 |
 | Secure Lair（安全巢穴） | 用户已选自选 | 巢穴具有锁、警报与陷阱；第二级增加对抗灵体的奥术防御 | 用户已确认 |
 
 选择逻辑：
-- **勇士装备改装**适合长期承接武装护卫和危险委托，减少每次 Score 为基础武装装备付出的 Load。
-- **安全巢穴**是通用 Crew Upgrade，可作为额外自选升级；它为巢穴提供锁、警报与陷阱，第二级升级增加对抗灵体的奥术防御。
-- 本次四项起始升级为两项勇士预设升级，加上勇士装备改装与安全巢穴。
+- Shadows 预设升级为 **Training: Prowess + Hidden Lair**。
+- 保留已确认的通用 **Secure Lair**。
+- 原 **Bravos Rigging** 是勇士专属升级，切换后不能沿用；建议以 Shadows 专属 **Thief Rigging** 替代，使工具与装备获得免费 Load，更贴合探索、潜入与寻宝。该替换待用户确认。
+- 当前方案仍为四项起始升级：两项 Shadows 预设，加 Thief Rigging 与 Secure Lair。
 
-### 起始 Cohort｜暴徒帮派
+### 起始 Cohort｜无
 
-- 类型：Gang / Thugs。
-- 起始 Quality：按 Crew Tier 计算，Tier 0 为 **Quality 0**。
-- 起始 Scale：按 Crew Tier 计算，Tier 0 为 **Scale 0（约 1–2 人）**。
-- Edge：**Loyal（忠诚）**。
-- Flaw：**Principled（有原则）**。
-- 以上锋刃与崩口组合已由用户确认。
-- 定位：事务所的普通武装雇员／街区行动班底，负责站岗、护送、外围警戒、集体威慑和简单武力支援。
-- 这支 Cohort 与三名 PC-level 核心角色严格区分。它不是小狼女、融合骑士或玩家角色的替代卡，也不赋予三人额外行动。
+Shadows 的预设升级不包含 Cohort。原 Bravos 起始包中的 Gang / Thugs 不会自动继承；如要保留组织级武装人手，需要占用额外升级选择 Cohort，或在后续 Crew 成长中招募。三名核心角色仍是 PC-level 行动主体。
 
 ## 8. 起始派系关系｜当前基线
 
@@ -114,7 +97,7 @@ Extortion、Sabotage 和 Smash & Grab 仍然可以承接，也会触发勇士 Cr
 | 其他派系 | 0 | 暂不建立额外关系 |
 
 Faction Status 的建团来源记录：
-- Hunting Grounds：支付 1 Coin 取得活动空间，不产生 Status 变化。
+- Market：不支付 Hunting Grounds 活动空间费用，不产生额外 Status 变化。
 - 两项额外升级的受益／受损派系：回响道途（The Path of Echoes）+1；赤烛会（The Crimson Candle）−2。
 - Favorite Contact 的友好／敌对派系关系：Lampblacks +1、Bluecoats -1。
 - 上表显示各来源累计后的推荐最终值；若后续更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
@@ -156,19 +139,16 @@ Faction Status 的建团来源记录：
 
 ## 11. 起始 Claims 与后续路线
 
-- 开局 Claims：**0**。Hunting Grounds 不等于已取得 Turf，也不等于 Claim。
+- 开局 Claims：**0**。Market 不等于 Turf，也不等于 Claim。
 - 不预先取得 Claim Map 上的其他节点。
-- 推荐的早期发展方向：
-  1. **Barracks（兵营）**：增强暴徒帮派规模，是安保承包业务最直接的组织成长。
-  2. **Infirmary（医务室）**：提高治疗能力，支持危险护卫和持续行动。
-  3. **Informants（线人）**：增强 Gather Information，帮助组织判断委托风险。
-  4. **Bluecoat Intimidation（蓝衣卫威慑）**：每次 Score 减少 Heat，但会加深与执法机构的冲突。
-- 以上只是发展优先级建议；每项 Claim 仍需沿 Crew Claim Map 路径取得，并通过实际 Score 完成，不是开局资产。
+- 与战役目标契合的早期方向包括 **Informants（线人）**、**Lookouts（瞭望台）**、**Secret Pathways（秘密通道）**，以及可提供现金流或现场社交优势的 Claim。
+- 若希望尽早建立帮派组织面向，可考虑后续购买 Cohort Upgrade，招募 Gang 或 Expert。
+- 以上只是发展方向；每项 Claim 仍需沿 Shadows Crew Claim Map 路径取得，并通过实际 Score 完成，不是开局资产。
 
 ## 12. XP 与组织成长触发
 
-Crew XP Trigger（勇士）：
-- 成功执行 Battle、Extortion、Sabotage 或 Smash & Grab 类型的 Score 时，标记 Crew XP。
+Crew XP Trigger（Shadows）：
+- 成功执行 Burglary、Espionage、Robbery 或 Sabotage 类型的 Score 时，标记 Crew XP。
 - 此外仍按 Crew 的实际表现与战役目标，处理 Crew XP 轨上的其他常规触发；不得把玩家 PC 的 XP 触发和 Crew XP 混为一谈。
 
 ## 13. 有意保留的开团前事项
@@ -179,12 +159,12 @@ Crew XP Trigger（勇士）：
 - **奥斯温·贝尔货栈的确切门牌：** 不影响 Crew 初始机械状态，可在实际接触时落地。
 - **具体 Score 的个人 Loadout：** 每次 Score 根据计划和角色选择，不预先固定在人物卡中。
 
-以下已按当前基线采用，不再重复标记为待确认：Crew Name 灰栅事务所、Reputation Professional、Preferred Operation Battle、Hunting Grounds Crow's Foot、Bravos Rigging、Secure Lair、Cohort Loyal / Principled、Favorite Contact Oswin Bell。
+以下仍保留为当前基线：Crew Name 灰栅事务所、Reputation Professional、Secure Lair、Favorite Contact Oswin Bell。Preferred Operation、Crew Special Ability、Market 具体位置，以及是否以 Thief Rigging 替代 Bravos Rigging，待用户确认。
 
 ---
 
 ## 建团完成状态
 
-Crew 的开局基线已建立并与 CREW_CARD.md 对齐。两项额外升级的帮助／受损派系来源已确定并结算；仅具体门牌与每次行动的 Loadout 按需处理。
+Crew 已切换为 Shadows；开局机械基线正在按新类型重整。两项额外升级的帮助／受损派系来源保留为回响道途 +1、赤烛会 −2。Crew Ability、Preferred Operation、Market 位置与 Thief Rigging 替换选择尚待确认。
 
 **本 Campaign 仍为 PREPARATION / NOT_STARTED。** 本文件的建立、Crew 机械方案与组织背景整理都不启动游戏内时间，不生成开场场景，也不启动 Score。只有用户明确说「开始」后才进入正式游戏。
