@@ -24,6 +24,10 @@
 - 开场之后自然进入更广阔的灰帆镇生活、委托、探索与人际网络。
 - 尽快引入第一位 PC 级 L3 NPC 伙伴；该 NPC 有自己的目标、判断、行动和成长，不是玩家的附属工具人。
 
+## 当前冒险模组
+
+- **《檀木林信使》**：作为《未竟之旅》Campaign 下的新 Module 运行，沿用藏法的角色与战役连续性，不建立独立 Campaign。模组资料位于 [Modules/Thornwood_Messenger](./Modules/Thornwood_Messenger/README.md)；两位既有 L3 伙伴的组队与互动准备见 [GM-only 伙伴整合计划](./Modules/Thornwood_Messenger/03_COMPANION_INTEGRATION_GM_ONLY.md)。
+
 ## 目录
 - SYSTEM_BINDING.md：规则系统与版本绑定
 - CAMPAIGN_STATE.md：当前战役状态
