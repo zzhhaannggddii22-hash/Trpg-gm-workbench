@@ -91,7 +91,70 @@
 - 用户称网站内容对应中文版 1.3；网站页面没有显示可独立读取的 1.3 版本号。工程按用户指定绑定，但应记录该版本识别来源。
 - 网站是公开 SRD，不等于完整 Core Rulebook。SRD 未覆盖的规则书示例、完整主持指导和特定卡牌仍可能缺失。
 
-## 8. 引用与维护方式
+## 8. 休整、Fear 经济、死亡、成长与倒计时
+
+### 核心机制
+来源：https://www.daggerheart.cn/SRD/core-mechanics/
+
+已核对主题：
+- Hope：每名 PC 创建时拥有 2 Hope；上限 6；可跨 Session 保留。
+- Fear：GM 每当 PC 掷出 Fear 结果时获得 1 Fear；GM 同时最多持有 12 Fear；Fear 可跨 Session 保留。
+- 生命点：标记最后一个 HP 时角色被击败；PC 被击败后必须进行 Death Move。
+- 压力点：所有职业开始时拥有 6 Stress Slots；标记最后一个 Stress 时进入 Vulnerable，直到至少清除 1 Stress；无法继续标记 Stress 时改为标记 1 HP。
+- Short Rest：约 1 小时；每名 PC 免费调整 Loadout / Vault，然后执行最多两项休整行动（可重复）。中断时 PC 不获得短休收益。
+- Short Rest 行动：处理伤口（自己或盟友恢复 1d4 + Tier HP）；缓解压力（清除 1d4 + Tier Stress）；修理护甲（自己或盟友清除 1d4 + Tier Armor Slots）；做好准备（独自 1 Hope，组队准备则参与者各 2 Hope）。
+- Short Rest 结束：刷新“每次休息 X 次”与“每短休 X 次”；结束“持续至下次休息”效果。
+- Long Rest：扎营/放松/睡眠数小时；中断时 PC 只获得 Short Rest 收益。
+- Long Rest 行动：处理所有伤口（自己或盟友恢复全部 HP）；缓解所有压力；修理所有护甲；做好充分准备（独自 1 Hope，组队则参与者各 2 Hope）；推进长期项目（需 GM 同意）。
+- Long Rest 结束：刷新“每次休息一次”与“每长休一次”；结束“持续至下次休息”与“持续至下次长休”效果。
+- Short Rest 的 GM 后果：获得 1d4 Fear；Long Rest 的 GM 后果：获得 1d4 + PC 数量 Fear，并且可以推进 GM 选择的一个 Long-term Countdown。
+- 连续 3 次 Short Rest 后，下次休整必须为 Long Rest。
+- Death Move：光荣就义、回避死亡、孤注一掷三选一。回避死亡的 Hope Die 结果若 ≤ 角色等级则获得 Scar，永久划去一个 Hope Slot；最后一个 Hope Slot 被划去则角色旅程终结。
+- Level-up：GM 判断达到叙事重要节点时全队同步升级，通常约每 3 场游戏；共 10 级、4 位阶。升级包括 Tier Achievement、两项 Advancement、全部伤害阈值 +1，以及获取一张符合等级/职业领域限制的新 Domain Card。
+
+### 运作一场游戏
+来源：https://www.daggerheart.cn/SRD/running-a-game/
+
+已核对主题：
+- Campaign 开始时，GM Fear 初始数量等于 PC 数量；上限 12，跨 Session 保留。
+- 恐惧点支出包括打断玩家夺取 Spotlight 并执行 GM Action、执行额外 GM Action、使用敌人或环境 Fear Feature、为敌人掷骰加入相关 Experience。
+- GM 可以在任何时候执行 GM Action；其频率和强度由故事类型、玩家行动与场景基调决定。
+- 标准 Countdown：每次 PC 进行 Action Roll 时推进。
+- 动态 Countdown：根据 Action Roll 结果推进；Progress / Consequence 推进表见下。
+- 进阶 Countdown：随机起始值、Loop、Increasing、Decreasing、Linked、Long-term。
+- Long-term Countdown 在休息而非 Action Roll 后推进。
+- 长休的“推进长期项目”行动需 GM 同意；项目起始值考虑复杂性、工具可用性和故事影响。简单项目通常自动推进，复杂项目通常需要掷骰。
+- NPC 的基本构成是姓名、描述、动机；若 PC 可能对其行动掷骰，可考虑为其设置 Difficulty。
+- 成为战斗盟友的 NPC 不需要完整 Stat Block；聚焦其行动并展示参与造成的故事转折。PC 利用其帮助时，给予 PC Advantage。
+- 没有 HP / Stress 的 NPC 仍可因剧情需要受伤或死亡。
+
+### Dynamic Countdown 推进表
+
+| PC Action Roll 结果 | Progress 减少 | Consequence 减少 |
+|---|---:|---:|
+| Fear Failure | 0 | 3 |
+| Hope Failure | 0 | 2 |
+| Fear Success | 1 | 1 |
+| Hope Success | 2 | 0 |
+| Critical Success | 3 | 0 |
+
+### Level-up 具体步骤
+来源：https://www.daggerheart.cn/SRD/core-mechanics/
+
+- Tier 1：1 级；Tier 2：2–4 级；Tier 3：5–7 级；Tier 4：8–10 级。
+- Lv2 / Lv5 / Lv8 Tier Achievement：各获得一个 +2 Experience、Proficiency 永久 +1；Lv5 / Lv8 还清除已标记的 Trait 提升标记。
+- 每次升级从当前或更低 Tier 中选择两项仍有空位的 Advancement；有多格的选项可多次选取，黑框选项需要两个 Advancement 槽。
+- Advancement 包括：提高两个 Traits、增加 HP Slots、增加 Stress Slots、提高两项 Experiences、额外 Domain Card、Evasion +1、升级 Subclass、Proficiency +1（两格）、Multiclass（两格）。
+- 每次升级所有 Damage Threshold +1。
+- 每次升级再获取一张等级不高于当前等级、来自角色可用 Domain 的新领域卡；可放 Loadout / Vault，并可用一张同级或更低级卡替换已持有领域卡。
+- Lv5 起可选择 Multiclass；兼职会限制本 Tier 的 Subclass 升级与所有 Tier 的其他 Multiclass 选项。
+
+### 尚未解决
+- 中断 Short / Long Rest 时，GM Fear 收入、Long-term Countdown 后果及连续短休计数如何处理，公开页面没有明确说明，见 DH-I-019。
+- 网站公开 SRD 并非完整 Core Rulebook；规则书专有主持建议、示例和未公开内容仍有缺口。
+- 网站页面没有独立显示“1.3”版本号；当前按用户确认绑定中文版 1.3。
+
+## 9. 引用与维护方式
 
 - 本地文档引用本索引中的具体 URL，不复制整章原文。
 - 重要规则的核对记录应保留章节标题、关键结论、核对日期和未解决边界。
