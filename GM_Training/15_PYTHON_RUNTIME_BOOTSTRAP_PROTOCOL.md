@@ -3,26 +3,39 @@
 > Purpose: initialize a conversation-local Python execution environment from the current system's canonical Runtime source. Python state is reusable only inside the current kernel lifetime; a new conversation reloads it once.
 > Scope: cross-system execution policy. This file does not define game-system mechanics and does not make an unavailable executor ACTIVE. The shared Host / execution / transaction architecture is defined in [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md); this file defines bootstrap and system-specific manifests.
 
-## 1. Mandatory new-conversation initialization
+## 1. When to load
 
-When a new conversation continues a TRPG campaign, or when the Python kernel has reset:
+Load or initialize Python code when:
+- a new conversation continues a campaign and the current task needs Python execution;
+- the Python kernel has reset and a later action needs the Runtime;
+- the current system's code or rules version has changed.
 
-1. Resolve the active Campaign and its exact system_id, rules edition/version, canonical system_entry, Campaign ID, character bindings, and Runtime revision from authoritative project records. Do not infer the system from character names or recent chat alone.
-2. Read `REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md` first and follow its GitHub Tree → exact path → Blob SHA procedure. Then read `SYSTEM_CONTEXT_PROTOCOL.md`, `GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md`, `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md`, and this file.
-3. Read the active system's entry protocol and only the system-specific Runtime/roll specifications and player-render templates it points to. Do not load other systems.
-4. Load the exact complete source files listed by that system's Runtime bootstrap manifest into the current Python kernel. Load all required dependencies; do not paste summaries, rewrite algorithms, or substitute a local approximation.
-5. Verify each loaded source against its canonical repository, main commit SHA, path, content hash, supported rules version, and declared dependency versions. Record a compact in-kernel manifest (repository, commit, paths, hashes, system/version, load timestamp).
-6. Run only a non-mutating import/initialization check. Do not run unit tests, regression suites, repository-wide scans, or synthetic campaign operations during ordinary game recovery.
-7. Read the latest authoritative dynamic state/revision through the system's approved state interface. Static code and static character data may be cached; Hope, Fear, HP, Stress, Armor, clocks, counters, pending drafts, idempotency records, and revision must never be treated as permanently cached truth.
-8. Mark the system executor ACTIVE only if source loading, rule/version binding, state access, safe transaction commit, idempotency, serialization, and player-safe result projection are all available. Otherwise mark the exact blocker and pause operations that require that executor. Never silently fall back to CI/Actions or a model-written substitute.
+Do not load Python merely because a TRPG conversation has started. Read the current system entry and follow its declared Runtime path only when the task requires it.
 
-## 2. Same-conversation reuse
+## 2. Basic loading procedure
 
-- Once successfully loaded and verified, reuse the same imported modules and immutable static bindings for subsequent actions in that kernel.
-- Do not re-fetch or re-parse source code on every roll.
-- For every state-changing operation, obtain the latest revision through the approved transaction interface and enforce the system's expected-revision / idempotency contract.
-- Serialize writes for the same Campaign. A conflict must be reconciled against the latest committed state; never overwrite a newer revision.
-- If the source commit, rules version, static binding revision, dependency version, or kernel lifetime changes, invalidate the affected cache and reload/reverify.
+1. Resolve the active Campaign, system ID, exact rules version and the system's authoritative entry.
+2. Read REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md and follow its repository/path verification requirements.
+3. Read the current system's own Runtime instructions and only the source files needed for the current execution.
+4. Load the complete required source and dependencies into the current Python kernel. Do not replace executable source with summaries or hand-written approximations.
+5. Keep already loaded static modules available for the current kernel lifetime. Do not reload or re-parse them for every roll.
+6. Read dynamic Campaign state from its designated authority when an operation depends on it. Do not treat old in-memory values as current truth.
+7. If the source, version, dependency or kernel changes, reload the affected code before relying on it.
+
+This is a loading procedure, not a requirement to run unit tests or a full regression suite during ordinary game recovery.
+
+## 3. Lightweight system-specific declaration
+
+A system that uses Python should document, in its own directory:
+- its Runtime entry file(s);
+- how to load and call them;
+- required dependencies;
+- which rules/version they implement;
+- where any dynamic Campaign state comes from;
+- how results are saved, if the Runtime changes persistent state;
+- known limitations.
+
+This can be a short README section or a small manifest. No fixed schema is required. A system that does not need Python does not need a manifest.
 
 ## 3. Daggerheart bootstrap manifest
 
