@@ -1,7 +1,7 @@
 # Python Runtime Bootstrap Protocol
 
 > Purpose: initialize a conversation-local Python execution environment from the current system's canonical Runtime source. Python state is reusable only inside the current kernel lifetime; a new conversation reloads it once.
-> Scope: cross-system execution policy. This file does not define game-system mechanics and does not make an unavailable executor ACTIVE. The shared Host / execution / transaction architecture is defined in [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md); this file defines bootstrap and system-specific manifests.
+> Scope: lightweight cross-system loading guidance. Each game system may keep an independent Runtime; this file does not require a shared Host or common code interface.
 
 ## 1. When to load
 
