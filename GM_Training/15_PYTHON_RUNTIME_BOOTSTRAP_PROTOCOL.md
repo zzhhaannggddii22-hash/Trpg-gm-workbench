@@ -35,6 +35,7 @@ Load and verify these Workbench files:
 
 1. Systems/Daggerheart/Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md
 2. Systems/Daggerheart/Runtime/ROLL_RUNTIME_SPEC.md
+3. Systems/Daggerheart/Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md
 3. Systems/Daggerheart/Runtime/chat_runtime_cli.py
 4. Systems/Daggerheart/Runtime/roll_runtime.py
 
