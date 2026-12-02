@@ -320,7 +320,7 @@ The reusable render source is the single layout/component reference. Character-s
 
 ## 11. 当前默认调用策略覆盖（2026-12-03）
 
-普通游戏行动不再默认调用本地 Python Runtime。优先遵循 [快速投掷与资源增量记录协议](./QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)：
+普通游戏行动不再默认调用本地 Python Runtime。优先遵循 [快速路径第 7 节](./RUNTIME_PERFORMANCE_FAST_PATH.md)：
 
 - 普通检定：玩家提供「Hope，Fear」骰面时直接裁定；未提供时 GM 直接生成两个 D12。快速路径不调用 Runtime。
 - PC 攻击：同一轮完成攻击检定、命中判定、伤害骰和适用的伤害/资源结算；不把攻击与伤害拆成多轮。需要玩家作出的 Armor Slot 等选择才暂停。
