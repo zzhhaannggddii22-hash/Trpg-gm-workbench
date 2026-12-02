@@ -35,7 +35,10 @@
 - [核心规则索引](./Rule_Reference/CORE_RULE_INDEX.md)：Rule Area 与 Rule ID 导航。
 - [Countdown 与长期项目运行程序](./Rule_Reference/COUNTDOWN_AND_PROJECT_RUNTIME.md)：Standard / Dynamic / Long-term Countdown、Work on a Project 与休息期间的世界推进。
 - [核心规则运行手册](./Rule_Reference/CORE_RULES_RUNTIME.md)：已规范化的高频核心机制，可按触发直接调用。
-- [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。\n- [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。\n- [Roll Adapter 自动测试](../../tests/test_daggerheart_roll_runtime.py)：27 项专项自动化回归。
+- [投掷 Runtime 流程规范](./Runtime/ROLL_RUNTIME_SPEC.md)：Action / Reaction / Attack / Spellcast 等投掷的调用流程、UI 契约、资源事务与验收矩阵。
+- [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
+- [Roll Adapter 自动测试](../../tests/test_daggerheart_roll_runtime.py)：28 项专项自动化回归。
+- [Roll Adapter 自动执行记录](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：28/28 专项测试与 109/109 规则 Oracle 测试结果。
 - [专属 GM Skill](./GM_SKILL.md)：Core Set 主持原则、场景节奏、GM Move、Fear、NPC 与战斗准备。
 - [GM 运行专题：Hope / Fear、GM Moves 与 Spotlight](./GM_RUNTIME_FIELD_GUIDE.md)：细化骰子结果、聚焦转移、GM Move 严重度、Fear 收支、敌人 Spotlight 和运行测试。
 - [GM 设计专题：后果选择、战斗叙事与敌人行为](./GM_DESIGN_FIELD_GUIDE.md)：后果选择、战斗节奏、敌人动机与类型、环境使用、敌人设计及轻量备团方法。
