@@ -205,6 +205,7 @@
   - Fear Feature 不是第四种类型，而是要求 GM 支付 Fear 的高影响效果标签；Action 或 Reaction 也可能带 Fear 成本。
   - Feature 自身成本与额外 GM Action / 打断玩家的成本只有在确实存在两笔独立费用时才分别支付。
 - Runtime 处理：已新增 SPOTLIGHT_FEATURE_AUDIT.md，更新 GM_SPOTLIGHT_ADVERSARY_RUNTIME.md 与 GM_RUNTIME_FIELD_GUIDE.md 的费用区分；以上案例按 Feature 完整效果结算。
+- Spotlight 次数限制：Feature 明确授予的每一次 Spotlight 仍计入目标敌人的 Relentless (X) 每 GM Turn 次数上限，除非该 Feature 明确写出例外；Fear 成本仍按 Feature 自身文本判断。
 - 尚未完成：尚未逐条人工核对所有敌人和环境卡面。对未列入审计文件、且未明确写出费用覆盖关系的特殊 Feature，继续逐项核对，不把上述结论机械推广到所有未知卡面。
 - 来源：中文版 HTML SRD 核心机制、运作一场游戏、敌人机制介绍、敌人数据与环境数据。详见 CHINESE_HTML_SRD_SOURCE_INDEX.md 与 SPOTLIGHT_FEATURE_AUDIT.md。
 
