@@ -865,11 +865,3 @@ class DaggerheartRollRuntime:
         raise ValueError("viewer must be player or gm")
 
 
-        """Return one UI-ready envelope for the current draft or resolved result."""
-        if roll_id in self.results:
-            return {"component": "DaggerheartRollCard",
-                    "data": deepcopy(self.results[roll_id])}
-        if roll_id in self.drafts:
-            return {"component": "DaggerheartRollCard",
-                    "data": self._draft_card(self.drafts[roll_id])}
-        raise KeyError("Unknown roll")
