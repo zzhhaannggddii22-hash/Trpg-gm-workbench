@@ -118,7 +118,7 @@ Favorite Contact 派系关系：
 - Turf：0。
 - Claims：0。
 - 未拥有 Barracks、Infirmary、Informants 等 Claim。
-- 当前没有起始 Cohort；可在后续以 Crew Upgrade 招募组织级人手。
+- 开局拥有 Cult 预设的 Gang / Adepts Cohort；具体成员、Edges 与 Flaws 待建立。
 - 未拥有 Secure Lair 第二级的奥术防御。
 
 ## 建团确认状态
