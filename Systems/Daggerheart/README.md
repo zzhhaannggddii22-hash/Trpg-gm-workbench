@@ -43,6 +43,7 @@
 - [Roll Adapter 实现](./Runtime/roll_runtime.py)：可执行的投掷流程组件，输出 UI-ready 结果数据。
 - [Roll Runtime 宿主集成契约](./Runtime/HOST_INTEGRATION.md)：对接现有通用 GM Runtime / Resource Ledger，不新建第二套账本。
 - [Chat Runtime 调用协议](./Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)：自然语言 / 快捷入口如何稳定调用、确认、恢复、提交和呈现玩家安全结果。
+- [本地 Python Host 编排协议](./Runtime/LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md)：Python 规则执行、GitHub 私有状态读写、原子提交、CAS 并发保护、幂等恢复与叙事并行边界。
 - [Roll Adapter 自动测试](../../tests/test_daggerheart_roll_runtime.py)：28 项专项自动化回归。
 - [Roll Adapter 自动执行记录 Run 01](./Testing/ROLL_RUNTIME_ADAPTER_RUN_01.md)：初版 28 项测试。
 - [Roll Adapter 自动执行记录 Run 02](./Testing/ROLL_RUNTIME_ADAPTER_RUN_02.md)：47/47 投掷与伤害 Runtime 测试、109/109 规则 Oracle 测试。
