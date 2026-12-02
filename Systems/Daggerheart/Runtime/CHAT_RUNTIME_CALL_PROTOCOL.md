@@ -302,11 +302,11 @@ The reusable render source is the single layout/component reference. Character-s
 
 遵循通用协议 [GM Runtime Control §15](../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#15-runtime-等待期间的叙事并行准备跨系统强制)。《匕首之心》调用时具体执行如下：
 
-- 等待 Bridge / GitHub Actions 返回期间，可以同步准备与本次 Roll / Damage / Apply 结果无关的场景描写、环境反馈、NPC 独立行动素材和后续叙事衔接。
+- 等待本地 Python Runtime 与 GitHub Host 事务提交期间，可以同步准备与本次 Roll / Damage / Apply 结果无关的场景描写、环境反馈、NPC 独立行动素材和后续叙事衔接。
 - 不得提前确定 Hope / Fear、检定结果、伤害、Armor Slot、HP / Stress 变化、目标状态或 NPC 对结果的最终反应；不得提前写入 Session State 或 CANON。
-- Runtime 回执及权威状态确认后，再依据真实结果筛选和整合叙事；与结果不符的预备内容必须丢弃或修订。
+- 只有 GitHub 原子提交成功、receipt 与最新 revision 核验完成后，才依据真实结果筛选和整合叙事；与结果不符的预备内容必须丢弃或修订。
 - NPC 反应仍由其知识、目标、动机、能力、资源和机会决定，不因玩家检定结果或 GM 等待便利而自动配合。
-- 同一 Campaign 的 Bridge 状态变更请求严格串行；叙事准备可并行，但不得并发提交共享 revision 的写入。继续遵守 request_id 幂等、expected_revision 和玩家确认门槛。
+- 同一 Campaign 的状态变更请求严格串行；叙事准备可并行。GitHub main 写入使用 expected-head compare-and-swap；冲突或提交结果不明时先回读核验，不得覆盖、盲目重试或重掷。详见 LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md。
 
 此项为默认执行要求，不需要玩家在每次行动前重复提出。
 
@@ -327,9 +327,11 @@ The reusable render source is the single layout/component reference. Character-s
 
 ### 10.2 当前状态与阻断行为
 
-截至本节写入时，当前 Python 内核虽然能在同一对话内保留变量和已导入模块，但 Python 执行环境与 GitHub Connector 隔离，不能直接读取私人仓库源码或调用 Connector 完成 Runtime 事务提交；Python 本身也没有网络访问。此前测得的 Python 微基准及本地模拟管线不是权威 Daggerheart Runtime 的端到端验证。
+当前已验证：两份权威 Python 源码可在当前内核加载；`process_request` 已通过合成状态的真实 Runtime 检定、player_card、host_events 与 snapshot 输出检查。GitHub Connector 与 Python 内核仍是隔离工具环境，必须由 ChatGPT Host 显式搬运请求/状态与结果；这不是原生直连，也不能宣称 Python 自己调用 GitHub。
 
-因此当前状态为 `BLOCKED_LOCAL_AUTHORITY_EXECUTOR_UNAVAILABLE`，不是 ACTIVE。**用户已明确要求不使用 GitHub Actions 作为正常游戏检定路径；在本地执行桥梁完成前，不得静默回退到旧 Actions Bridge，不得用手写/简化骰子算法冒充 Runtime。** 若玩家提出需要正式检定的行动，先说明本地权威执行器尚未就绪并暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
+本地 Host 编排协议已建立，定义了同一 Campaign 单写者、expected_revision、Git main expected-head compare-and-swap、campaign state + receipt 单一 Git commit、幂等恢复和未知提交结果核验。**但完整的真实战役状态读取 → Python 执行 → GitHub 原子提交 → 回执回读 → 用户骰子模板渲染，尚未完成端到端验证。** 当前状态仍为 `BLOCKED_END_TO_END_HOST_TRANSACTION_AND_DICE_TEMPLATE_VERIFICATION`；不得将局部 Runtime 测试描述为完整启用。
+
+GitHub Actions 不得作为正常游戏检定路径或静默回退。若正式行动需要检定，而本地 Host 事务或用户指定骰子模板仍未就绪，暂停该次机制结算；只有用户明确批准某一次临时回退时，才可使用旧 Bridge。
 
 ### 10.3 缓存与恢复
 
