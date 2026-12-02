@@ -202,6 +202,20 @@ class RestResolutionTests(unittest.TestCase):
         reset_as_long.resolve_interrupted_long_rest_counter("reset_as_long")
         self.assertEqual(reset_as_long.rest_state["consecutive_short_rests"], 0)
 
+    def test_interrupted_rest_counter_ruling_survives_snapshot_restore(self):
+        runtime = self.make_runtime()
+        runtime.resolve_rest(
+            rest_type="long", interrupted=True, moves=[],
+            tiers={"hero": 1}, pc_count=1,
+        )
+        restored = DaggerheartRollRuntime.from_snapshot(
+            runtime.to_snapshot(), characters=runtime.characters,
+            gm=runtime.gm, damage_targets=runtime.damage_targets,
+        )
+        self.assertTrue(restored.rest_state["counter_resolution_pending"])
+        ruling = restored.resolve_interrupted_long_rest_counter("count_as_short")
+        self.assertEqual(ruling["after"], 1)
+
     def test_three_completed_short_rests_require_long_rest(self):
         runtime = self.make_runtime()
         for _ in range(3):
