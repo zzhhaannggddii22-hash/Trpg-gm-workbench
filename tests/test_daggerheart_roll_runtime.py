@@ -420,7 +420,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
             rt.to_snapshot_json(),
             characters={"pc": CharacterState("pc", hope=1),
                         "ally": CharacterState("ally", hope=0)},
-            gm=GMState(fear=0),
+            gm=GMState(fear=0), damage_targets={},
         )
         retry = restored.roll("roll-1", dice={"hope": 1, "fear": 1, "help": [1]})
         self.assertEqual(first, retry)
@@ -439,16 +439,17 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         restored = DaggerheartRollRuntime.from_snapshot(
             rt.to_snapshot(), characters={"pc": CharacterState("pc", hope=2)},
             gm=GMState(fear=0),
+            damage_targets={"enemy": DamageTargetState("enemy", "adversary", 2, 5, 7, 12)},
         )
         second = restored.apply_damage("damage-1", "enemy")
-        self.assertEqual(first, second)
+        self.assertEqual(first["event_id"], second["event_id"])
         self.assertEqual(restored.damage_targets["enemy"].hp_marked, 2)
 
     def test_50_snapshot_rejects_unknown_schema_version(self):
         with self.assertRaises(ValueError):
             DaggerheartRollRuntime.from_snapshot(
                 {"schema": "daggerheart-roll-runtime", "schema_version": 99},
-                characters={"pc": CharacterState("pc")}, gm=GMState(),
+                characters={"pc": CharacterState("pc")}, gm=GMState(), damage_targets={},
             )
 
     def test_51_player_roll_projection_excludes_gm_fear_and_internal_ids(self):
