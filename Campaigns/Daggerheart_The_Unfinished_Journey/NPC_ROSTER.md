@@ -2,7 +2,7 @@
 
 ## 第一位伙伴
 
-首位伙伴为艾妮娅·洛温，19 岁、因意外获得狼人身份的小贵族独生女。正式 PC 级 L3 NPC 人物卡：[`NPC_01_WOLF_GIRL_CHARACTER_CARD.md`](NPC_01_WOLF_GIRL_CHARACTER_CARD.md)；详细 GM 私有档案：[`NPC_01_WOLF_GIRL_GM_ONLY.md`](NPC_01_WOLF_GIRL_GM_ONLY.md)。规则等级为 1 / Tier 1；L3 仅指 NPC 模拟优先级。她尚未正式引入，也未绑定 Runtime。原型为 Enid Sinclair，混合少量哈莉·奎茵式俏皮；人格基线、可爱表现和独立行动规则以私有档案为准。
+首位伙伴为艾妮娅·洛温，19 岁、因意外获得狼人身份的小贵族独生女。正式 PC 级 L3 NPC 人物卡：[`NPC_01_WOLF_GIRL_CHARACTER_CARD.md`](NPC_01_WOLF_GIRL_CHARACTER_CARD.md)；详细 GM 私有档案：[`NPC_01_WOLF_GIRL_GM_ONLY.md`](NPC_01_WOLF_GIRL_GM_ONLY.md)。规则等级为 1 / Tier 1；L3 仅指 NPC 模拟优先级。她已在 Session 01 旧渡桥场景与藏法初识；尚未绑定 Runtime，是否成为长期伙伴通过后续互动落实。原型为 Enid Sinclair，混合少量哈莉·奎茵式俏皮；人格基线、可爱表现和独立行动规则以私有档案为准。
 Session 01 开始后尽快引入第一位 PC 级 L3 NPC 伙伴。具体身份、背景、动机与关系由 GM 私下准备，不在开场前强行确定为玩家已知事实。
 
 
