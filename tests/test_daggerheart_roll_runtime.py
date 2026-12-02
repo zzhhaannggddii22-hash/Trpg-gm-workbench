@@ -9,8 +9,8 @@ from roll_runtime import CharacterState, DamageTargetState, GMState, Daggerheart
 
 
 class DaggerheartRollRuntimeTests(unittest.TestCase):
-    def make_runtime(self, *, hope=2, stress=0, fear=0, helpers=None):
-        characters = {"pc": CharacterState("pc", hope=hope, stress=stress)}
+    def make_runtime(self, *, character_id="pc", hope=2, stress=0, fear=0, helpers=None):
+        characters = {character_id: CharacterState(character_id, hope=hope, stress=stress)}
         for helper_id, helper_hope in (helpers or {}).items():
             characters[helper_id] = CharacterState(helper_id, hope=helper_hope)
         return DaggerheartRollRuntime(characters, GMState(fear=fear))
@@ -107,7 +107,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         result = rt.roll("roll-1", dice={"hope": 9, "fear": 1})
         rt.commit("roll-1")
         self.assertEqual(result["result"], "reaction_success")
-        self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 3))
+        self.assertEqual((rt.characters["pc-target"].hope, rt.gm.fear), (2, 3))
 
     def test_12_reaction_failure_does_not_change_resources(self):
         rt = self.make_runtime(hope=2, fear=3)
@@ -358,7 +358,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.damage_targets["enemy"].hp_marked, 3)
 
     def test_43_pc_armor_slot_reduces_damage_severity_by_one_threshold(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         self.draft(rt, flow="attack")
         rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}], flat_modifier=2)
@@ -391,7 +391,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(event["hp_delta"], 0)
 
     def test_46_direct_damage_cannot_be_reduced_by_armor_slots(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         self.draft(rt, flow="attack")
         rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 10}])
@@ -523,7 +523,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertNotIn("gm_fear", str(events[0]["player_reply_payload"]))
 
     def test_57_host_event_payload_maps_damage_and_armor_slot_fields(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         self.draft(rt, flow="attack")
         rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         rt.commit("roll-1")
@@ -603,7 +603,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(result["dice"]["disadvantage_penalty"], 5)
 
     def test_64_only_one_armor_slot_can_be_marked_per_incoming_attack(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         self.draft(rt, flow="attack")
         rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}])
@@ -614,7 +614,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.damage_targets["pc-target"].armor_slots_marked, 0)
 
     def test_65_explicit_armor_feature_can_allow_additional_slot(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         self.draft(rt, flow="attack")
         rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}])
@@ -625,7 +625,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(event["hp_delta"], 1)
 
     def test_66_armor_feature_can_reduce_two_thresholds_per_slot(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         self.draft(rt, flow="attack")
         rt.roll("roll-1", dice={"hope": 8, "fear": 2})
         rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}])
@@ -636,7 +636,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(event["hp_delta"], 1)
 
     def test_67_adversary_d20_attack_hits_pc_evasion_without_duality_dice(self):
-        rt = self.make_runtime(hope=2, fear=3)
+        rt = self.make_runtime(character_id="pc-target", hope=2, fear=3)
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=2,
             target_evasion=16, damage_groups=[{"count": 2, "sides": 8}], attack_id="enemy-attack")
@@ -647,7 +647,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual((rt.characters["pc"].hope, rt.gm.fear), (2, 3))
 
     def test_68_adversary_attack_miss_cannot_roll_damage(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=2,
             target_evasion=16, damage_groups=[{"count": 2, "sides": 8}], attack_id="enemy-attack")
@@ -657,7 +657,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
             rt.prepare_adversary_damage("enemy-attack")
 
     def test_69_adversary_natural_twenty_adds_maximum_damage_dice(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=0,
             target_evasion=20, damage_groups=[{"count": 2, "sides": 6}],
@@ -670,7 +670,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(damage["total"], 16)
 
     def test_70_player_adversary_attack_projection_has_no_internal_ids(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-secret", )
         rt.register_damage_target(DamageTargetState("pc-secret", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy-secret", target_id="pc-secret", attack_modifier=1,
             target_evasion=12, damage_groups=[{"count": 1, "sides": 6}], attack_id="attack-secret")
@@ -682,7 +682,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertNotIn("enemy-secret", str(payload))
 
     def test_71_adversary_damage_applies_to_pc_and_maps_to_host_ledger(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=2,
             target_evasion=10, damage_groups=[{"count": 2, "sides": 8}], attack_id="enemy-attack")
@@ -697,7 +697,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(host_event["resource_deltas"], {"pc.zarek.hp": 2, "pc.zarek.armor_slots": 1})
 
     def test_72_adversary_natural_one_is_not_an_automatic_miss(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=20,
             target_evasion=15, damage_groups=[{"count": 1, "sides": 6}], attack_id="enemy-attack")
@@ -717,7 +717,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertIsNone(resolve_roll_shortcut(""))
 
     def test_75_immune_damage_cannot_consume_an_armor_slot(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2, immunities=["magic"]))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=0,
             target_evasion=10, damage_groups=[{"count": 1, "sides": 8}],
@@ -732,7 +732,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.damage_targets["pc-target"].armor_slots_marked, 0)
 
     def test_76_adversary_advantage_rolls_two_d20_and_uses_higher(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=15, damage_groups=[{"count": 1, "sides": 6}],
@@ -744,7 +744,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertTrue(result["success"])
 
     def test_77_adversary_disadvantage_rolls_two_d20_and_uses_lower(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=15, damage_groups=[{"count": 1, "sides": 6}],
@@ -755,7 +755,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertFalse(result["success"])
 
     def test_78_adversary_advantage_and_disadvantage_cancel_to_one_d20(self):
-        rt = self.make_runtime()
+        rt = self.make_runtime(character_id="pc-target", )
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=15, damage_groups=[{"count": 1, "sides": 6}],
@@ -765,7 +765,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(result["advantage_state"], "none")
 
     def test_79_adversary_experience_spends_one_fear_and_maps_ledger_event(self):
-        rt = self.make_runtime(fear=2)
+        rt = self.make_runtime(character_id="pc-target", fear=2)
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
@@ -781,7 +781,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertNotIn("gm_fear", str(event["player_reply_payload"]))
 
     def test_80_adversary_experience_cannot_be_prepared_without_fear(self):
-        rt = self.make_runtime(fear=0)
+        rt = self.make_runtime(character_id="pc-target", fear=0)
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         with self.assertRaises(ValueError):
             rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
@@ -789,7 +789,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
                 experience={"name": "猎手", "value": 3})
 
     def test_81_adversary_experience_revalidates_fear_at_roll_confirmation(self):
-        rt = self.make_runtime(fear=1)
+        rt = self.make_runtime(character_id="pc-target", fear=1)
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
@@ -800,7 +800,7 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.gm.fear, 0)
 
     def test_82_adversary_experience_roll_retry_does_not_spend_fear_twice(self):
-        rt = self.make_runtime(fear=2)
+        rt = self.make_runtime(character_id="pc-target", fear=2)
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
@@ -811,14 +811,14 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.gm.fear, 1)
 
     def test_83_adversary_fear_cost_event_survives_snapshot_restore(self):
-        rt = self.make_runtime(fear=2)
+        rt = self.make_runtime(character_id="pc-target", fear=2)
         rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
         rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
             target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
             experience={"name": "猎手", "value": 3}, attack_id="enemy-attack")
         first = rt.roll_adversary_attack("enemy-attack", d20=10)
         restored = DaggerheartRollRuntime.from_snapshot(
-            rt.to_snapshot(), characters={"pc": CharacterState("pc")},
+            rt.to_snapshot(), characters={"pc-target": CharacterState("pc-target")},
             gm=GMState(fear=1),
             damage_targets={"pc-target": DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2)},
         )
