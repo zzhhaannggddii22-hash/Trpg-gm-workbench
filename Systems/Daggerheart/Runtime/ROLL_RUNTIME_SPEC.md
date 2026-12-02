@@ -2,7 +2,7 @@
 
 > 适用规则集：Daggerheart Core Set  
 > 规则参考：Official Daggerheart SRD 2.0（2026-08-25），并以本目录 Rule_Reference / Errata Crosscheck 为本地裁定基准  
-> 状态：ROLL ADAPTER IMPLEMENTED / UI NOT INTEGRATED / NOT LIVE-VALIDATED  
+> 状态：ROLL ADAPTER IMPLEMENTED / PRIVATE CHAT BRIDGE VERIFIED / NATIVE UI NOT INTEGRATED  
 > 目的：把高频投掷转化为可复用、可暂停、可审计的运行流程；不改变规则，也不把参考执行器误称为生产 Runtime。
 
 ## 0. 版本边界与术语
@@ -291,9 +291,9 @@ Hope 与 Fear 应采用独立颜色和图形语义，但不可只用颜色传递
 
 已实现独立 Python Roll Adapter（`Runtime/roll_runtime.py`）与传输中立的聊天宿主 CLI（`Runtime/chat_runtime_cli.py`），覆盖 Action / Attack / Spellcast / Reaction、Adversary d20 Attack、玩家伤害骰与伤害应用、/行动 /攻击 /施法 /反应快捷入口、Experience 预支付、Help 计入 Advantage 来源并参与一对一抵消；优势骰池仅取最高值、Hope / Fear / Stress 结算、伤害骰、暴击伤害、伤害阈值、Armor Slot、Resistance / Immunity、应用事件去重、可恢复快照和玩家安全投影。玩家投影默认公开显示 Fear 池与本次变化，但不暴露内部 GM 字段。自动化测试位于仓库根目录：Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 8 项，均通过。
 
-聊天宿主 CLI 已通过私有 GitHub Actions Bridge 完成端到端验证：ChatGPT 通过已连接的 GitHub 工具提交请求，Actions 调用本仓库 Python Runtime，结果再由 ChatGPT 读回并在对话中渲染。玩家界面仍然是 ChatGPT 对话，不存在独立游戏网页或客户端。当前这是低频单人游戏的桥接原型，不是原生 MCP 工具；每次操作需要一次 Git 提交和 Actions 执行，延迟高于直接工具调用。
+聊天宿主 CLI 已通过私有 GitHub Actions Bridge 完成端到端验证：状态可自动恢复、revision 冲突会阻断、成功后自动保存、最近 100 个请求具备幂等重试记录。合成战斗已验证玩家 Attack → Damage → Adversary HP，以及 Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP 的完整闭环。玩家界面仍然是 ChatGPT 对话，不存在独立游戏网页或客户端。当前这是低频单人游戏的桥接原型，不是原生 MCP 工具；每次操作需要一次 Git 提交和 Actions 执行，延迟高于直接工具调用。
 
-角色卡数据源、持久化战役状态 / Resource Ledger 的自动读写与独立 read-back 尚未接通；当前宿主请求必须携带最新 Hope / Fear / Stress、HP、Armor Slot 等权威状态和 Runtime snapshot，返回状态需由宿主保存后再用于下一次请求。卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。Roll snapshot 不保存资源余额；恢复时必须由宿主从权威 Runtime State 注入当前余额。Adapter 对宿主注入状态使用隔离副本，不能在 Ledger 应用前修改宿主权威对象。
+私有 Bridge 已持久化战役状态和 Runtime snapshot；绑定后后续请求只需提交 operation、input、request_id 和 expected_revision，不再手动携带 state。Bridge 的 campaign.json 是本 Bridge 管理字段的当前权威快照。角色卡数据源导入、与外部通用 Resource Ledger 的自动应用 / 独立 read-back 尚未接通；host_events 已在私人状态中保留供审计与后续适配，不应误称为外部 Ledger 已提交。卡牌专属修正、Group Action / Tag Team、伤害后的完整 GM 后果与 Countdown 事务衔接仍待后续实现。Roll snapshot 不保存资源余额；恢复时必须由宿主从权威 Runtime State 注入当前余额。Adapter 对宿主注入状态使用隔离副本，不能在 Ledger 应用前修改宿主权威对象。
 
 ## 10. 第一阶段交付边界
 
