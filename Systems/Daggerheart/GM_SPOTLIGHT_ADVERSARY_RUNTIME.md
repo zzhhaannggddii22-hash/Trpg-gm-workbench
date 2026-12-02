@@ -188,6 +188,7 @@ GM Action 示例中明确包含“聚焦一个敌人”。因此，运行时应�
 - VERSION_BINDING.md：规则版本与权威来源。
 - Rule_Reference/CORE_RULE_INDEX.md：Rule ID 导航。
 - Rule_Reference/CORE_RULES_RUNTIME.md：基础机制运行摘要。
+- CHINESE_HTML_SRD_SOURCE_INDEX.md：中文版 HTML SRD 页面级来源索引。
 - GM_RUNTIME_FIELD_GUIDE.md：Hope / Fear、GM Move 与 Spotlight 参考。
 - GM_DESIGN_FIELD_GUIDE.md：战斗叙事、后果选择与敌人行为。
 - Rule_Reference/ADVERSARY_INDEX.md 与 Reference_Data/Core_Set/adversaries.json：敌人检索和完整特性。
