@@ -67,3 +67,17 @@ Preflight 必须把本场可能使用的敌人数据装入当前上下文，至�
 - Session 结束、明确保存、交接/切换或重大状态变化时才使用 checkpoint 响应导出完整 state 与 runtime_snapshot。
 - Python 内核重置后，使用最近一次检查点恢复；不要把进程内缓存当成跨内核持久存储。
 - 旧式不带 Session ID 的 stateless/full 请求仍可兼容，但正式战役不再每轮重建快照。
+
+
+## 7. 默认快速路径修订（2026-12-03）
+
+本节优先于本文件此前“检定调用本地 Python Runtime 一次”的表述。默认采用 [快速投掷与资源增量记录协议](./QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)：
+
+1. 普通检定由玩家提供 Hope/Fear 骰面，或由 GM 直接生成两个 D12；默认不调用 Runtime。
+2. 攻击在同一轮完成检定、命中与伤害处理；不拆成多轮工具调用。
+3. 动态资源在活动对话的 Quick Resource State 中增量更新，只记本次变化字段及结果，不全量重读人物卡、不全表重算。
+4. 不为普通行动读取 GitHub 或写入检查点；只在明确存档点保存。
+5. Runtime 仅用于复杂联动、冲突恢复/对账、必须依赖其事务状态机的机制，或用户明确要求。
+6. 叙事质量不降级；优化后台工具与状态流程，不压缩场景和人物呈现。
+
+旧有常驻 Runtime、compact/checkpoint、复合操作等技术要求只在进入 Runtime 例外路径时适用。
