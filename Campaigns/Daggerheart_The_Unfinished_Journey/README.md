@@ -32,6 +32,8 @@
 - NPC_ROSTER.md：NPC 总表与角色独立性要求
 - NPC_01_WOLF_GIRL_CHARACTER_CARD.md：首位 PC 级 L3 NPC 正式人物卡（静态 canonical sheet，当前未绑定 Runtime）
 - NPC_01_WOLF_GIRL_GM_ONLY.md：首位 L3 伙伴私有档案
+- NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md：第二位 PC 级 L3 NPC 正式静态人物卡（尚未引入、未绑定 Runtime）
+- NPC_02_LISETTE_VEYLAN_GM_ONLY.md：莉赛特的 GM 私有档案
 - ROLL_INTEGRATION.md：藏法人物卡与 Daggerheart 检定器绑定契约
 - Sessions/SESSION_01_PREP_GM_ONLY.md：Session 01 幕后准备
 - Sessions/SESSION_01_QUICK_ENCOUNTER_GM_ONLY.md：正式开场短遭遇
