@@ -298,3 +298,33 @@
   - 等取得可核验的中文版 1.3 Core Rulebook 相关章节或官方补充说明后，再关闭此问题。
 - 运行文件：[COUNTDOWN_AND_PROJECT_RUNTIME.md](../COUNTDOWN_AND_PROJECT_RUNTIME.md)、[FEATURE_COUNTDOWN_AUDIT.md](../FEATURE_COUNTDOWN_AUDIT.md)。
 - 来源：中文版核心机制页 https://www.daggerheart.cn/SRD/core-mechanics/ 的“倒计时”与“休整”章节；当前页面公开了 Standard / Dynamic / Long-term 的定义，但未提供上述高级标签的完整通用定义。
+
+## DH-I-026｜Phase Change 的旧状态继承规则
+
+- 状态：OPEN / CHINESE_CORE_RULEBOOK_SOURCE_REQUIRED
+- 现象：多张敌人卡将 Phase Change 标为 Reaction，写明在特定 HP / Defeated / 身份揭露事件后“替换”为另一 Stat Block，并立即聚焦新敌人；但卡面没有统一说明旧实体的 Stress、Conditions、Tokens、Countdown、位置与场景次数如何继承。
+- 与 Evolution 的区别：敌人机制页单独定义 Evolution，并明确同一敌人的 Evolution 每场景不能触发超过一次。Phase Change 在具体卡面中标为 Reaction，不得自动套用 Evolution 的限制或清除规则。
+- 处理：新旧 Stat Block、替换事件和立即 Spotlight 分开记录；只按卡面明示迁移状态。未说明的继承范围保留待裁定，不静默全清或全继承。
+- 运行文件：[ADVERSARY_STATE_LIFECYCLE_AUDIT.md](../ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
+
+## DH-I-027｜反射伤害的类型与 Direct Damage 属性
+
+- 状态：OPEN / CARD_TEXT_INCOMPLETE
+- 现象：Minor Chaos Elemental / Magical Reflection 与 Atototl / Archer’s Bane 的中文卡面描述反射伤害，但没有明确标注伤害类型，也没有写 Direct Damage。
+- 处理：必须建立反向伤害结果并重新检查受害者防护；不得仅因其为“反射伤害”就自动认定为 Direct Damage，也不得擅自决定继承原攻击伤害类型。缺失信息保留待核。
+- 运行文件：[ADVERSARY_STATE_LIFECYCLE_AUDIT.md](../ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
+
+## DH-I-028｜HP 标记触发 Reaction 的逐点频率
+
+- 状态：PARTIALLY_RESOLVED / CARD_TEXT_SPECIFIC
+- 现象：Phoenix / Fireseed 明确“每标记 1 HP”召唤一个 Minor Fire Elemental，触发频率按实际 HP 标记数量计算。其他卡面若仅写“当敌人标记 HP 时”，措辞不一定表达逐个 HP 标记分别触发。
+- 处理：Fireseed 按每 1 HP 标记逐次触发；其他 Reaction 必须按原卡面措辞逐项判断，不将 Fireseed 的逐点频率推广到所有 HP-triggered Feature。
+- 运行文件：[ADVERSARY_STATE_LIFECYCLE_AUDIT.md](../ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
+
+## DH-I-029｜复归后每场景 Feature 使用次数
+
+- 状态：OPEN / CARD_TEXT_SPECIFIC
+- 现象：Spellbound Armor / Clatter & Recombobulate 明确每场景一次；Skeleton Warrior / Won’t Stay Dead、Phantom / Lingering Haunt 等复归效果并未在卡面使用同样的每场景次数限制。
+- 处理：按每张卡的明文次数限制追踪；复归本身不自动重置已经消费的场景次数。没有明示限制的卡面不得套用其他卡的次数限制，也不得仅凭复归假设可无限触发。
+- 运行文件：[ADVERSARY_STATE_LIFECYCLE_AUDIT.md](../ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
+
