@@ -26,6 +26,9 @@ CAMPAIGN_ID = "daggerheart-the-unfinished-journey"
 CAMPAIGN_PATH = "Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/campaign.json"
 RECEIPT_PATH = "Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/last_response.json"
 PENDING_PATH = "Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/bridge/pending_request.json"
+TEST_PENDING_PATH = "bridge/selftest/pending_request.json"
+TEST_CAMPAIGN_PATH = "bridge/selftest/campaign.json"
+TEST_RECEIPT_PATH = "bridge/selftest/last_response.json"
 CLI_PATH = "Systems/Daggerheart/Runtime/chat_runtime_cli.py"
 ROLL_PATH = "Systems/Daggerheart/Runtime/roll_runtime.py"
 
@@ -318,7 +321,103 @@ def _resolve_roll_input(campaign: dict, operation: str, raw_input: dict) -> dict
     return args
 
 
+
+def _process_test_pending() -> dict | None:
+    """Execute one real roll against an isolated copy; never mutate campaign state."""
+    base_sha = _main_head()
+    tree_sha = _commit_tree_sha(base_sha)
+    try:
+        pending_raw, _ = _read_file(TEST_PENDING_PATH, base_sha)
+    except RuntimeError as exc:
+        if "returned 404" in str(exc):
+            return None
+        raise
+    queued = json.loads(pending_raw.decode("utf-8"))
+    if not isinstance(queued, dict) or queued.get("schema") != "daggerheart-bridge-selftest" or queued.get("schema_version") != 1:
+        raise RuntimeError("Invalid isolated self-test request")
+    request_id = queued.get("request_id")
+    if not isinstance(request_id, str) or not request_id.startswith("bridge-selftest-"):
+        raise RuntimeError("Invalid self-test request_id")
+    source_raw, _ = _read_file(CAMPAIGN_PATH, base_sha)
+    source_campaign = json.loads(source_raw.decode("utf-8"))
+    try:
+        test_raw, _ = _read_file(TEST_CAMPAIGN_PATH, base_sha)
+        test_campaign = json.loads(test_raw.decode("utf-8"))
+    except RuntimeError as exc:
+        if "returned 404" not in str(exc):
+            raise
+        test_campaign = json.loads(json.dumps(source_campaign))
+        test_campaign["processed_requests"] = {}
+        test_campaign["last_request_id"] = None
+    if test_campaign.get("binding", {}).get("campaign_id") != CAMPAIGN_ID or not test_campaign.get("bound"):
+        raise RuntimeError("Isolated test copy has invalid campaign binding")
+    if queued.get("expected_revision") != test_campaign.get("revision"):
+        raise RuntimeError("SELFTEST_STATE_CONFLICT: isolated test revision changed")
+    operation = queued.get("operation")
+    if operation != "quick_roll":
+        raise RuntimeError("Self-test permits only quick_roll")
+    raw_input = queued.get("input")
+    if not isinstance(raw_input, dict) or raw_input.get("flow") != "action":
+        raise RuntimeError("Self-test permits only a harmless Action Roll")
+    if _contains_injected_dice(raw_input):
+        raise RuntimeError("Self-test rejects injected dice")
+    resolved = _resolve_roll_input(test_campaign, operation, raw_input)
+    runtime_request = {
+        "schema": "daggerheart-chat-runtime-request",
+        "schema_version": 1,
+        "request_id": request_id,
+        "operation": operation,
+        "input": resolved,
+        "state": test_campaign["runtime_state"],
+    }
+    fingerprint = _canonical_fingerprint(runtime_request)
+    prior = test_campaign.setdefault("processed_requests", {}).get(request_id)
+    if prior:
+        if prior.get("request_fingerprint") != fingerprint:
+            raise RuntimeError("SELFTEST_IDEMPOTENCY_REJECTED")
+        return {"status": "duplicate", "request_id": request_id}
+    info = _load_runtime(base_sha)
+    response = info["cli"].process_request(runtime_request)
+    if not response.get("ok"):
+        raise RuntimeError("Canonical Runtime self-test returned ok=false")
+    revision = int(test_campaign["revision"]) + 1
+    next_state = dict(response["state"])
+    next_state["runtime_snapshot"] = response["runtime_snapshot"]
+    status = _character_status(test_campaign, next_state, revision)
+    card = response.get("player_card")
+    events = response.get("host_events", [])
+    test_campaign["runtime_state"] = next_state
+    test_campaign["revision"] = revision
+    test_campaign["last_request_id"] = request_id
+    test_campaign["last_operation"] = operation
+    test_campaign["last_player_card"] = card
+    test_campaign["last_host_events"] = events
+    test_campaign["last_character_status"] = status
+    test_campaign["processed_requests"][request_id] = {
+        "request_fingerprint": fingerprint, "revision": revision, "operation": operation,
+        "player_card": card, "host_events": events, "character_status": status,
+    }
+    receipt = _receipt(request_id, fingerprint, operation, base_sha, base_sha, revision,
+        {"exit_code": 0, "ok": True, "response": response, "isolated_test": True},
+        card, events, status)
+    new_sha = _write_atomic(base_sha, tree_sha, {
+        TEST_CAMPAIGN_PATH: _json_bytes(test_campaign),
+        TEST_RECEIPT_PATH: _json_bytes(receipt),
+        TEST_PENDING_PATH: None,
+    }, f"Daggerheart isolated Runtime self-test: {request_id}")
+    verified_raw, _ = _read_file(TEST_RECEIPT_PATH, new_sha)
+    verified = json.loads(verified_raw.decode("utf-8"))
+    if verified.get("request_id") != request_id or verified.get("request_fingerprint") != fingerprint:
+        raise RuntimeError("Isolated self-test receipt verification failed")
+    return {"status": "selftest_processed", "request_id": request_id,
+        "revision": revision, "main_commit": new_sha, "isolated": True,
+        "player_card": card, "character_status": status}
+
+
 def _process_pending() -> dict:
+    isolated = _process_test_pending()
+    if isolated is not None:
+        return isolated
     base_sha = _main_head()
     tree_sha = _commit_tree_sha(base_sha)
     try:
