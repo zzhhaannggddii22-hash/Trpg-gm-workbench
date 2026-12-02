@@ -1050,11 +1050,6 @@ class DaggerheartRollRuntime:
         if any(count > limits[key] for key, count in used.items()):
             raise ValueError("Each PC may take at most two Downtime Moves, plus explicit environment-granted moves")
 
-        short_map = {
-            "tend_to_all_wounds": "tend_to_wounds",
-            "clear_all_stress": "clear_stress",
-            "repair_all_armor": "repair_armor",
-        }
         allowed_short = {"tend_to_wounds", "clear_stress", "repair_armor", "prepare"}
         allowed_long = {"tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "prepare", "work_on_project"}
         effective_short_benefits = rest_type == "short" or (rest_type == "long" and interrupted)
@@ -1074,12 +1069,6 @@ class DaggerheartRollRuntime:
                         raise ValueError(f"Unsupported Long Rest move: {move_name}")
                     effective_move = move_name
 
-                if effective_move == "work_on_project" and effective_short_benefits:
-                    applied.append({
-                        "move": "work_on_project", "character_id": actor_id,
-                        "not_applied_due_to_interrupted_long_rest": True,
-                    })
-                    continue
                 if effective_move == "prepare":
                     gain = 1 if len(participants) == 1 else 2
                     for participant in participants:
