@@ -800,6 +800,24 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(rt.gm.fear, 1)
 
+    def test_83_adversary_fear_cost_event_survives_snapshot_restore(self):
+        rt = self.make_runtime(fear=2)
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.prepare_adversary_attack(attacker_id="enemy", target_id="pc-target", attack_modifier=1,
+            target_evasion=14, damage_groups=[{"count": 1, "sides": 6}],
+            experience={"name": "猎手", "value": 3}, attack_id="enemy-attack")
+        first = rt.roll_adversary_attack("enemy-attack", d20=10)
+        restored = DaggerheartRollRuntime.from_snapshot(
+            rt.to_snapshot(), characters={"pc": CharacterState("pc")},
+            gm=GMState(fear=1),
+            damage_targets={"pc-target": DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2)},
+        )
+        retry = restored.roll_adversary_attack("enemy-attack", d20=1)
+        event = restored.host_adversary_attack_event_payload("enemy-attack", gm_fear_field="gm.fear")
+        self.assertEqual(first["total"], retry["total"])
+        self.assertEqual(restored.gm.fear, 1)
+        self.assertEqual(event["resource_deltas"], {"gm.fear": -1})
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
