@@ -112,4 +112,15 @@ Preflight 完成后，向用户简要报告：
 - [ ] 多个符合条件的 Reaction 均会被检查；同一 Reaction 对同一事件不会重复结算。
 - [ ] 规则未定义的多重 Reaction 顺序、混合伤害类型或多目标 Reaction 触发频率已标记待核，不在战斗中临时假定。
 - [ ] 叙事呈现不会替代规则检查，也不会把内部事件队列逐条暴露给玩家。
+## 11. 敌人状态生命周期预检
 
+本场战斗若包含复归、重组、召回、Evolution 或 Phase Change，读取 `ADVERSARY_STATE_LIFECYCLE_AUDIT.md`，并确认：
+
+- [ ] 已区分 Defeated 与死亡；敌人最后 HP 标记后按卡面检查击败触发器。
+- [ ] 已区分 Damage、HPMarked、LastHP 与 Defeated，不将它们当成同一事件。
+- [ ] 已识别每个敌人的 Evolution，并追踪本场景是否已触发；同一敌人的 Evolution 不会在同场景触发第二次。
+- [ ] 已将 Evolution 与标为 Reaction 的 Phase Change 分开处理。
+- [ ] 已逐项核对复归 / 召回时恢复哪些 HP、Stress、Conditions、Tokens 与位置；不把“清除 HP”扩大为全状态重置。
+- [ ] 已确认是否明确授予立即 Spotlight；没有明文时不自动聚焦。
+- [ ] 已为同一 Stat Block 的不同敌人建立独立实例状态；替换后的旧实体不会继续行动。
+- [ ] 反射伤害的 Direct Damage 标记与伤害类型仅在卡面明确时使用，缺少说明的边界已登记待核。
