@@ -300,7 +300,7 @@ The reusable render source is the single layout/component reference. Character-s
 
 ## 9. Runtime 等待期间的叙事并行准备
 
-遵循通用协议 [GM Runtime Control §15](../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#15-runtime-等待期间的叙事并行准备跨系统强制)。《匕首之心》调用时具体执行如下：
+遵循通用协议 [GM Runtime Control §15](../../../GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md#15-runtime-等待期间的叙事并行准备跨系统强制)。《匕首之心》调用时具体执行如下：
 
 - 等待本地 Python Runtime 与 GitHub Host 事务提交期间，可以同步准备与本次 Roll / Damage / Apply 结果无关的场景描写、环境反馈、NPC 独立行动素材和后续叙事衔接。
 - 不得提前确定 Hope / Fear、检定结果、伤害、Armor Slot、HP / Stress 变化、目标状态或 NPC 对结果的最终反应；不得提前写入 Session State 或 CANON。
