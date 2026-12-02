@@ -100,7 +100,7 @@ GM Move 不等于攻击，也不等于必须花费 Fear。选择时先问：
 Fear 可用于：
 - 抢夺 Spotlight 并执行 GM Move；
 - 执行额外 GM Move；
-- 让额外 Adversary 获得 Spotlight；
+- 执行额外 GM Action（例如聚焦额外敌人）；
 - 使用 Adversary Fear Feature；
 - 使用 Environment Fear Feature；
 - 按规则为敌方掷骰加入 Adversary Experience。
