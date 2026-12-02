@@ -187,3 +187,13 @@
   - Glass Snake 的 Spitter：支付 1 Fear 引入 Spitter Die，并允许 Glass Snake 在本 GM Turn 再次获得 Spotlight。SRD 文字没有明确说明这次额外 Spotlight 是否另付 1 Fear；在官方 FAQ / Errata 澄清前标记 DISPUTED，不自动作出双重收费或免费处理。
 - 当前参考执行器已支持 Spotlighting Feature 的逐目标 Spotlight 锁、禁止链式触发，以及每个明确授予 Spotlight 的 Feature 成本覆盖；普通额外 Spotlight、Relentless 重复 Spotlight 与 Fear Feature 独立成本仍分开结算。Glass Snake Spitter 的第二次 Spotlight 费用仍待官方澄清。
 - 来源：官方 SRD 2.0 的 Making Moves / Using Adversaries；官方 Homebrew Kit 对召唤型 Environment Feature 的说明；Core Rulebook Spotlighting Features / Relentless 规则。第三方社区讨论仅作问题定位，不作为裁定依据。
+
+
+## DH-I-021｜用户指定中文版 1.3 的原始来源尚未归档
+
+- 状态：OPEN / SOURCE_FILE_NOT_ARCHIVED
+- 用户约束：实际规则运行与术语以《匕首之心》中文版 1.3 为基准。
+- 当前档案：私人库已登记中文 SRD 入口及英文 SRD 2.0；截至 2026-12-02，未找到可确认的中文版 1.3 完整规则文件/完整核心规则书原件，也没有证据证明已完成逐条导入。
+- 影响：现有 CORE_RULES_RUNTIME、GM_RUNTIME_FIELD_GUIDE 与 Reference_Data/Core_Set 数据主要由 SRD 2.0 导入，不能自动视为中文版 1.3 已核验。
+- 处理：以根目录 VERSION_BINDING.md 为运行权威；SRD 2.0 仅辅助检索和交叉核验。行动成本、Spotlight 时机、敌人行动次数、特性效果、伤害与生死相关差异，未经同版核对不得静默裁定。
+- 后续：取得/读取中文版 1.3 对应规则文本后，优先核对 DH-SPOTLIGHT、DH-GM-MOVE、DH-ENEMY-DATA、DH-ADVERSARY-ACTIONS、DH-DAMAGE、DH-REACTION、DH-RANGE、DH-CONDITION；核对完成的条目标记 VERIFIED_CN_1_3。
