@@ -246,6 +246,31 @@ class StressAndDeathMoveTests(unittest.TestCase):
         self.assertTrue(event["death_move_required"])
         self.assertEqual(runtime.characters["hero"].death_status, "awaiting_death_move")
 
+    def test_unconscious_pc_cannot_act_be_targeted_or_clear_stress(self):
+        runtime = self.make_runtime(hp_marked=6)
+        runtime.characters["hero"].death_status = "unconscious"
+        with self.assertRaisesRegex(ValueError, "cannot take an ordinary action"):
+            runtime.prepare(
+                actor_id="hero", description="Act", difficulty=10,
+                trait_name="本能", trait_value=1,
+            )
+        runtime.damage_results["incoming"] = {
+            "status": "resolved", "damage_type": "physical", "total": 3,
+        }
+        with self.assertRaisesRegex(ValueError, "cannot be targeted"):
+            runtime.apply_damage("incoming", "hero")
+        with self.assertRaisesRegex(ValueError, "Only an active character"):
+            runtime.clear_stress("hero", 1)
+
+    def test_rest_cannot_heal_a_pc_before_their_pending_death_move(self):
+        runtime = self.make_runtime(pc_count=2, hp_marked=6, death_status="awaiting_death_move")
+        with self.assertRaisesRegex(ValueError, "resolve its Death Move"):
+            runtime.resolve_rest(
+                rest_type="long",
+                moves=[{"character_id": "ally", "move": "tend_to_all_wounds", "target_id": "hero"}],
+                tiers={"hero": 1, "ally": 1}, pc_count=2, gm_fear_die=1,
+            )
+
     def test_automatic_hope_gain_respects_scar_reduced_hope_slots(self):
         runtime = DaggerheartRollRuntime(
             {"hero": CharacterState("hero", hope=5, hope_max=5)}, GMState()
