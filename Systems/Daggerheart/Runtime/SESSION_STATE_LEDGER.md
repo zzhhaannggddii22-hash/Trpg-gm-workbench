@@ -9,7 +9,7 @@
 - Campaign adaptation:
 
 ## PC Snapshot
-| PC | HP | Stress | Hope | Armor Slots | Conditions | Traits / Evasion / Proficiency |
+| PC | Level / Tier | HP | Stress | Hope / Hope Slots | Armor Slots | Conditions / Scars | Traits / Evasion / Proficiency |
 |---|---|---|---|---|---|---|
 
 ## Loadout / Gear
