@@ -6,6 +6,32 @@
 
 This document binds the Daggerheart-specific roll resolver to the repository's existing system-neutral GM Runtime and Resource Ledger contracts. It does not create a second ledger, event store, campaign database, or UI application.
 
+## Chat host entrypoint
+
+`chat_runtime_cli.py` is the transport-neutral JSON entrypoint for a chat host. It is deliberately not a standalone game UI and does not claim to connect to ChatGPT by itself.
+
+Supported operations in v1:
+- `healthcheck` — report the CLI contract and supported operations;
+- `prepare_roll` — create a pending roll draft and return a player-safe card;
+- `confirm_roll` — execute the pending roll, commit its outcome, and return the player-safe result plus private host state/events;
+- `cancel_roll` — cancel an unconfirmed draft without spending resources.
+
+Request envelope:
+- `schema`: `daggerheart-chat-runtime-request`;
+- `schema_version`: `1`;
+- `request_id`: stable caller-supplied request identifier;
+- `operation`: one supported operation;
+- `state`: authoritative character/GM/target balances plus optional runtime snapshot;
+- `input`: operation-specific arguments.
+
+The response separates:
+- `player_card`: allowlisted data suitable for the chat UI;
+- `host_events`, `state` and `runtime_snapshot`: private host-side data that must not be copied into player-visible output.
+
+Injected dice are rejected unless the request explicitly enables `test_mode`; production hosts should omit that flag. A host must persist the returned state/snapshot and re-load them for the next operation. The CLI does not provide persistence, authentication, transport, or a ChatGPT tool registration layer.
+
+The current ChatGPT Go account path does not have a verified custom MCP write-tool connection. The CLI is therefore a tested integration boundary, not proof of live in-chat execution. A future MCP host or private CI bridge can call this same entrypoint without changing Daggerheart rules logic or the player-facing chat experience.
+
 Authoritative cross-system references:
 - `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md`
 - `GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md` — especially the player_reply_payload allowlist and §14.14 / §14.19
