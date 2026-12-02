@@ -38,12 +38,12 @@
 
 ## D. Crew 与组织状态
 
-- [x] Crew：灰栅事务所（Greybar Company），Type：Shadows。
-- [x] 起始数值：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Coin 2、Vault Capacity 4、Heat 0、Wanted 0、Claims 0。Shadows 使用 Market，不支付 Hunting Grounds 活动空间费用。
-- [ ] Crew Special Ability 待选择（推荐 Ghost Echoes）；Preferred Operation 待选择（推荐 Burglary）；Market 具体位置待确定。
-- [x] Shadows 预设升级：Training: Prowess、Hidden Lair；保留 Secure Lair；原 Bravos Rigging 不再适用，建议以 Thief Rigging 替换，待用户确认。
-- [x] Shadows 起始包不包含 Cohort；当前没有起始组织级 Cohort，后续可通过 Crew Upgrade 招募。
-- [x] Lair 概念已建立；Hidden Lair 为 Shadows 预设，Secure Lair 保留为额外升级。Market 具体位置待确定；The Crows Status 仍为 0，但不再与 Hunting Grounds 费用挂钩。
+- [x] Crew：灰栅事务所（Greybar Company），Type：Cult（非宗教型超自然研究秘密结社）。
+- [x] 起始数值：Tier 0、Strong Hold、Rep 0、Turf 0、Crew XP 0/8、Coin 2、Vault Capacity 4、Heat 0、Wanted 0、Claims 0。Cult 使用 Sacred Site，不支付 Hunting Grounds 活动空间费用。
+- [ ] Cult Crew Special Ability 待从 Cult 专属能力中选择；Preferred Operation 待从 Acquisition / Augury / Consecration / Sacrifice 中选择；Sacred Site 具体位置与性质待确定。
+- [x] Cult 预设升级：Training: Resolve、Cohort: Gang / Adepts；保留 Secure Lair；原 Bravos Rigging 不再适用，建议以 Cult Rigging 替换，待用户确认。
+- [x] Cult 起始包包含 Cohort: Gang / Adepts；具体成员、Edges 与 Flaws 待建立。
+- [x] Lair 概念已建立；Cult 的 Sacred Site 具体位置与性质待确定；The Crows Status 仍为 0，与 Sacred Site 无额外关联。
 - [x] 联系人与基本派系状态已记录：Oswin Bell；Lampblacks +1、Bluecoats −1、The Crows 0。
 - [x] 两项额外自选升级的派系影响已按用户此前决定完成：回响道途（The Path of Echoes）帮助方 +1；赤烛会（The Crimson Candle）受损方 −2。
 - [x] Lair 与货栈的确切门牌不影响初始机械状态，可在实际场景需要时建立。
@@ -72,7 +72,7 @@
 
 **准备状态：CREW_RECONFIGURATION_PENDING。**
 
-- Crew 类型已切换为 Shadows，但 Crew Ability、Preferred Operation、Market 位置与 Thief Rigging 替换仍待确认；这些机械选择完成前，不将本 Preflight 标记为完整就绪。
+- Crew 类型已切换为 Cult；Crew Ability、Preferred Operation、Sacred Site 位置与 Cult Rigging 替换仍待确认；这些机械选择完成前，不将本 Preflight 标记为完整就绪。
 - 两项额外 Crew Upgrade 的派系来源已经确定并写入 Crew Card：回响道途 +1、赤烛会 −2。
 - 通用 GM Skill 直接作为当前有效主持规范使用；实际运行中发现具体问题时再定向修正，不设置额外候选验证门槛。
 - 本页的准备结论用于开局核验。实际是否已开场、当前阶段与续团起点，以 §H 指定的最新有效记录为准。
