@@ -990,6 +990,14 @@ class DaggerheartRollRuntime:
             move_name = raw.get("move")
             if actor_id not in self.characters:
                 raise ValueError(f"Unknown downtime move character: {actor_id}")
+            valid_moves = {"tend_to_wounds", "clear_stress", "repair_armor", "prepare",
+                           "tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "work_on_project"}
+            if move_name not in valid_moves:
+                raise ValueError(f"Unsupported Downtime Move: {move_name}")
+            if rest_type == "short" and move_name not in {"tend_to_wounds", "clear_stress", "repair_armor", "prepare"}:
+                raise ValueError(f"Unsupported Short Rest move: {move_name}")
+            if rest_type == "long" and move_name not in {"tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "prepare", "work_on_project"}:
+                raise ValueError(f"Unsupported Long Rest move: {move_name}")
             if actor_id not in tiers or not isinstance(tiers[actor_id], int) or isinstance(tiers[actor_id], bool) or not 1 <= tiers[actor_id] <= 4:
                 raise ValueError(f"Missing valid Tier for {actor_id}")
             participants = raw.get("participants")
