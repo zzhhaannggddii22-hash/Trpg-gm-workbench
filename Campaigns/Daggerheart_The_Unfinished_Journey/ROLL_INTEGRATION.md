@@ -1,16 +1,16 @@
 # Daggerheart 检定器｜角色卡绑定与运行说明
 
-状态：ACTIONS_BRIDGE_VERIFIED / CAMPAIGN_BOUND / READY_NOT_STARTED
+状态：ACTIONS_BRIDGE_VERIFIED / CAMPAIGN_BOUND / QUICK_RESUME_READY / READY_NOT_STARTED
 
 ## 唯一角色卡数据源
 - 正式人物卡：本战役 PC_CANGFA.md
 - Runtime character_id：cangfa
 - 显示名：藏法
 - Sheet ID：unfinished-journey-cangfa-v1
-- Sheet Revision：PC_CANGFA:c4be0e0b1380f799256c327015d94bdb4e6e3f3a;mechanics-confirmation:b2698254708ea1bb88c73ae176e5ced7ac9e7d01
+- Sheet Revision：PC_CANGFA:ce01683ba47b80a48293b3da8a6a9d25a0317816
 - 绑定规则版本：zh-CN-1.3
 - 扩展范围：CORE_ONLY
-- 当前 Runtime Revision：8（已执行 read_status 独立读回）
+- 当前 Runtime Revision：9（已执行人物卡迁移并保留实时资源；新对话只需一次 read_status 快速恢复）
 
 不得以私有库中其他角色名或旧卡片替换本战役正式身份。此前确认的装备补充数据已合并进本战役人物卡；长杖（双手法杖）、法师布衣（法师长袍）、家族戒指保持不变。
 
@@ -47,12 +47,12 @@ Bridge 在调用 CLI 前自动解析绑定人物卡：
 - 所有正式 Action / Attack / Spellcast / Reaction、伤害骰、Adversary 攻击和伤害应用，默认通过私有 GitHub Actions Bridge 执行。
 - 传输方式是更新私有仓库 TRPG/Daggerheart_Runtime_Bridge/requests/current.json 并推送 main；push 自动触发 .github/workflows/daggerheart-chat-runtime.yml。不是手动 workflow_dispatch，也不是本地手算。
 - 每次请求使用唯一 request_id 与当前 expected_revision；等待 Actions 成功后读取结果和最新 character_status。
-- 新会话先调用 read_status；绑定只执行一次，普通操作不得携带 state 或 binding。
+- 新会话只调用一次 read_status 恢复当前状态；不重跑 Preflight、不重审人物卡、不重复跑测试。绑定只执行一次，普通操作不得携带 state 或 binding。
 - 正式调用不得设置 test_mode 或注入骰面。
 - 若 Actions 失败、revision 冲突或结果无法读回，停止本次机制推进，不猜测结果、不重掷。
 
 ## 验证结果
-- 私有 Bridge 的 bound-sheet 自动解析测试：4/4 通过。
+- 私有 Bridge 的 bound-sheet / Runtime 自动化测试已纳入 GitHub Actions；日常恢复不重复执行测试。
 - healthcheck：成功。
 - bind_campaign：成功，Revision 7 → 8。
 - bind 后 read_status：成功，确认显示名、角色资源与唯一权威来源。

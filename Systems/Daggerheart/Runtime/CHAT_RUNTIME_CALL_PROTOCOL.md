@@ -7,9 +7,31 @@
 
 ## 1. 运行前提
 
-### 既有 Campaign 的 Runtime 人物卡复审
+## 新对话快速恢复（默认路径）
 
-每次恢复既有 Campaign，或用户要求复审人物卡 / Runtime 绑定时，不能只执行 read_status 并照抄资源栏。必须同时检查静态角色卡与绑定快照：
+继续既有 Campaign 时，默认走快速恢复，不重跑 Preflight，也不重新审计整套人物卡：
+
+1. 读取该 Campaign 的 ROLL_INTEGRATION、当前 SESSION_STATE，以及最近一次 Session Log / 交接记录；只补读当前场景直接相关的 GM Prep 与 NPC 私有档案。
+2. 通过私有 GitHub Actions Bridge 执行一次 `read_status`，确认 campaign_id、revision、角色身份和当前资源投影。以返回的 Runtime 状态为准。
+3. 对照 Session State 的非 Runtime 投影，确认场景、时间、位置、领域卡指示物和待处理事项；只修正明确过期的只读快照。
+4. 恢复叙事，不重复介绍已经发生的事实，不重新打开已打开的场景，不重掷、不重结算。
+
+快速恢复的默认边界：
+- 不重新执行完整人物卡复审、规则回归测试、全仓库审计或 Actions 日志检查。
+- 不重新读取整本规则书；只在当前行动涉及具体规则时，从仓库 / 私人规则库读取对应条目。
+- 不搜索外部网页。只有用户明确要求外部研究、规则库缺失关键来源，或需要核验最新官方勘误时才进行网页搜索。
+- 不为恢复游戏而修改代码、更新文档或触发额外 Actions。发现非阻断性工程问题时记录为待维护事项，不打断游戏。
+- 若 read_status 失败、campaign_id 不匹配、revision 冲突或资源状态不完整，只调查这个具体故障，不扩大成全项目审计。
+
+只有以下情况才升级到完整人物卡 / Runtime 绑定复审：
+- 用户明确要求复审或修改人物卡；
+- 正式人物卡的 sheet_revision / source_ref 发生变化；
+- Runtime 资源上限、角色身份或机制映射出现不一致；
+- 当前行动依赖的关键特性、装备或数值在绑定快照中缺失。
+
+### 既有 Campaign 的 Runtime 人物卡复审（按需执行）
+
+仅在上述升级条件成立时，才执行完整复审。不能只执行 read_status 并照抄资源栏；必须同时检查静态角色卡与绑定快照：
 
 1. 执行 read_status，读取活动 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与当前值。
 2. 按绑定 manifest 中的 source_ref 读取唯一正式角色卡；核对文件路径、角色姓名、character_id、sheet_id、sheet_revision。角色名或来源不匹配时，不得因为属性和数值相似就认定是同一角色。

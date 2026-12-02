@@ -6,15 +6,15 @@
 - PC: 藏法
 - Runtime Character ID: cangfa
 - Runtime Campaign ID: daggerheart-the-unfinished-journey
-- Runtime Revision at Preflight: 8
+- Runtime Revision at Preflight: 9
 - Current Location: 灰帆镇外围旧宅（开场前）
 
-## Runtime 权威资源快照（Revision 8）
+## Runtime 权威资源快照（Revision 9）
 | 项目 | 当前值 |
 |---|---:|
 | HP | 0 / 6 已标记 |
 | Hope | 2 / 6 |
-| Stress | 0 / 6 |
+| Stress | 0 / 7 |
 | Armor Score | 2 |
 | Armor Slots | 0 / 2 已标记 |
 | Evasion | 10 |
