@@ -145,6 +145,19 @@
 - **中断休整：** 中断 Short Rest 不给 PC 休整收益；中断 Long Rest 只给 Short Rest 收益，因此必须选择 Short Rest Moves。中断时 GM Fear / Long-term Countdown 后果按 DH-I-019 显式裁定，不自动假设为 0。中断 Long Rest 后还必须通过 `resolve_interrupted_long_rest_counter` 选择 `count_as_short`、`reset_as_long` 或 `preserve`，完成裁定前不得开始下一次休整。
 - **领域卡：** Runtime 返回免费 Loadout / Vault 调整与用途刷新信号；当前卡牌装载与单卡使用次数仍由 Session State 维护，不要把“刷新信号”误认为 Runtime 已修改卡牌库存。
 
+
+### Runtime 与 GM / Session State 的职责边界
+
+Runtime 自动提交的是有明确规则输入与状态所有权的机械结果：PC Hope / Stress / HP / Armor、GM Fear、已注册目标的伤害应用、多目标幂等、Death Move 与休整资源结算。GM 仍负责判断何时触发行动、选择目标与卡牌效果，并把结果叙述成虚构世界中的变化。
+
+以下机制当前不由通用 Runtime 引擎自动调度，继续由 GM 按中文版 1.3 卡面 / 规则处理，并记录在 Session State：
+- Spotlight / GM Turn 的推进、打断与行动顺序；
+- Countdown 的创建、触发条件、推进选择与到零后的叙事后果；Long Rest 的 Long-term Countdown 推进仍由 GM 选择；
+- Adversary Stress、Conditions、Feature Action / Reaction / Passive 的卡面特定触发与效果；
+- Evolution、Phase Change、Minion / Horde 等依赖具体敌人数据的生命周期或特殊伤害处理。
+
+这不是把规则交给即兴叙事：GM 必须逐条遵守对应卡面与规则；但不要为这些差异巨大的机制建立一个臆测性的通用状态引擎。若 Feature 改变了 Runtime 管理的 Hope / Stress / HP / Armor / Fear，仍须通过对应 Runtime / Bridge 操作提交，不能只改 Session State 的展示值。已注册目标的伤害应用会返回 `death_move_required` 或 `adversary_defeated` 信号，GM 据此继续处理对应规则流程。
+
 ## 4. 关键事务边界
 
 - **Prepare 不等于 Roll**：准备卡先呈现行动、属性、难度、成本和可见风险；玩家确认前不得掷骰。
