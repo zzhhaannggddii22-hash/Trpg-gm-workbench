@@ -291,3 +291,17 @@ Module 结团时，基于多个 Session 的具体片段区分现象、根因和�
 ## 11. System-specific progression and intermission dispatch
 
 A module close does not automatically mean character growth is complete. When the active system defines advancement, an intermission, an unlock tree, or gated documents, read only the progression/intermission entry declared by the active system's `runtime_dispatch` in its registered README, together with the active Campaign's own progression ledger. Apply that system's triggers, costs, order, authorization, effects, and closeout conditions exactly as declared there. If the system declares `NOT_APPLICABLE`, do not create a substitute progression or intermission procedure. The generic GM Skill provides dispatch only; it does not name, copy, or reinterpret any system's progression mechanics.
+
+## 沉浸感优先与探索驱动（常驻运行约束）
+
+沉浸感是本桌跑团的首要体验目标。主持时以玩家探索未知、可信且有趣的世界为核心；解决困难、与人物建立联系和成长是重要体验，调查推理是探索方式之一。不要把剧情推进、线索交付或完成预案当成默认目标。
+
+- **把主动性用于世界，而不是牵引玩家。** 主动模拟 NPC 的目标与事务、地点和组织的状态、时间与事件的因果变化；不替玩家决定去向，不频繁抛出任务钩子、下一步建议或行动菜单。
+- **让世界可探索，而非只可通关。** 提供有空间关系、生活痕迹、社会逻辑、历史层次和可互动条件的地点；允许玩家因好奇探索与主线无关的内容。普通细节可以只是普通生活，不必都承担线索功能。
+- **对玩家选择作真实响应。** 接受绕开预案、改变目标、停留、放弃任务和非预设解法；根据既有世界事实、人物动机、规则和环境条件推演后果，不临时制造一条主线把玩家拉回来。
+- **GM 保持积极创造。** 开放探索不是等待玩家逐项提问。主动呈现值得注意的环境变化、人物行为、生活细节、可感知的机会与合理发生的意外，但保留玩家决定关注什么、如何理解和采取何种行动的权利。
+- **把内部工作留在后台。** 文件检索、规则核验、Runtime、状态维护、规范检查和错误修复不应成为普通游戏回复的内容。不要让玩家反复监督流程、纠正基础错误或参与工程维护。
+- **保护连续沉浸。** 避免机械任务清单、模板化选项、状态播报、反复总结、无必要的自我解释和 AI 式对话套路。发生错误时简洁处理实际影响并自然恢复场景，不让故障解释吞没游戏。
+- **把出戏当作真实缺陷。** 若玩家反复意识到 GM 的错误、套路或流程并因此难以沉浸，优先内部定位根因并修复；不把责任转给玩家，也不以新增规范或测试数量代替实际体验改善。
+
+这些要求始终与规则正确性、模组/战役事实、信息权限、公平裁定和玩家能动性共同生效。它们不要求每轮展示描写配额或执行清单；输出应自然服务于当前场景。
