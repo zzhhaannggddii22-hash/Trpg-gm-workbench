@@ -2,6 +2,8 @@
 
 ## Decision
 
+Formal character binding is a mandatory Campaign Start Gate. It happens once after Preflight and before the first scene or game mechanic. It is not deferred until the first roll, and it is not repeated at each Session within the same Campaign. Continuing a bound Campaign uses `read_status` instead.
+
 The private Chat Runtime Bridge campaign state is the **only authoritative source** for live mutable Daggerheart resources handled by this Runtime. A character sheet is bound reference data and a presentation source, not a second live resource ledger.
 
 The ChatGPT conversation remains the only player-facing interface. GitHub Actions remains the current low-frequency execution transport.
@@ -22,7 +24,7 @@ The character sheet snapshot may contain static identity, traits, Experiences, c
 
 ## Binding envelope
 
-The first state-changing Bridge request must include a `binding` object:
+The dedicated first Campaign operation is `bind_campaign`; it must include a `binding` object and the complete initial `state`:
 
 ```json
 {
@@ -50,7 +52,7 @@ The first state-changing Bridge request must include a `binding` object:
 
 The bridge validates that every Runtime character has exactly one sheet binding, every bound PC has a matching PC damage target, all required identity/source fields are present, and the static sheet snapshot does not duplicate mutable resource fields. It generates fixed resource paths rather than accepting caller-defined paths.
 
-After the first successful bind, callers must omit both `state` and `binding`. The private bridge restores the binding and live resources from `state/campaign.json`. A subsequent request cannot silently replace the character sheet or campaign identity.
+`bind_campaign` is a distinct, non-roll initialization transaction: it does not invoke the game Runtime, roll dice, advance time or trigger a GM Move. Ordinary game operations are rejected while unbound. After the first successful bind, callers must omit both `state` and `binding`. The private bridge restores the binding and live resources from `state/campaign.json`. A subsequent request cannot silently replace the character sheet or campaign identity.
 
 ## Rendering rule
 
@@ -83,4 +85,4 @@ The private Bridge now persists campaign identity, formal sheet references, a st
 
 The actual 阿蔻洛斯 sheet is not yet ready for binding: the current character-building work has not finalized all mechanical fields or established a canonical complete sheet source. Do not bind a partial or synthetic card as the production character. A synthetic binding can be used for isolated contract tests only.
 
-A chat-facing reset/rebind operation is not yet implemented. Until it exists, campaign replacement must be a deliberate, reviewed maintenance action; do not overwrite the current campaign state as an ordinary turn.
+A player-facing close/reset/rebind operation is not yet implemented. Until it exists, a different Campaign cannot be bound over an active one; campaign replacement must be a deliberate, reviewed maintenance action. At campaign start, if `read_status` reports an existing binding, do not overwrite it or pretend a new binding succeeded.
