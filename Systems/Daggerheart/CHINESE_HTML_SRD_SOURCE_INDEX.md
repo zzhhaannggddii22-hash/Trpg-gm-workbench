@@ -96,7 +96,7 @@
 
 - 已明确写入具体卡面并完成区分：Feature 明确授予 Spotlight / 再次 Spotlight 时，按其完整效果处理，不额外追加通用 Fear；Relentless (X) 明确要求照常支付 Fear。代表性卡面审计见 SPOTLIGHT_FEATURE_AUDIT.md。
 - 尚未穷尽全部敌人和环境卡面；未列入审计的特殊 Feature 仍需逐项核对，不能机械推广。
-- Feature 授予的再次 Spotlight 与 Relentless (X) 的次数如何交互：需要结合具体卡面与版本文本。
+- Feature 明确授予的 Spotlight 仍计入 Relentless (X) 的每 GM Turn 次数上限，除非特定 Feature 明确写出例外；Relentless (X) 本身要求照常支付 Fear。具体卡面费用与次数限制见 SPOTLIGHT_FEATURE_AUDIT.md。
 - 用户称网站内容对应中文版 1.3；网站页面没有显示可独立读取的 1.3 版本号。工程按用户指定绑定，但应记录该版本识别来源。
 - 网站是公开 SRD，不等于完整 Core Rulebook。SRD 未覆盖的规则书示例、完整主持指导和特定卡牌仍可能缺失。
 
