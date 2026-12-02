@@ -8,7 +8,7 @@
 - [Cairn /《石冢》](./Cairn/README.md) — `system_id: cairn`；Cairn Second Edition；第二套系统接入准备中，当前为 candidate，尚未开放正式运行。
 - [Blades in the Dark /《暗影之刃》（中文 SRD 译名：《暗夜冷锋》）](./Blades_in_the_Dark/README.md) — `system_id: blades_in_the_dark`；已在《灰烬与欠账》运行中文核心规则书 V1.3（英文原版 v8.2）。战役扩展按其绑定启用。
 
-- [Daggerheart™ Compatible /《匕首心》](./Daggerheart/README.md) — `system_id: daggerheart`；默认规则集 Daggerheart Core Set；SRD 2.0 混合收录 Core 与 Hope & Fear，已分库并默认关闭扩展；当前为 candidate。
+- [Daggerheart™ Compatible /《匕首心》](./Daggerheart/README.md) — `system_id: daggerheart`；默认规则集 Daggerheart Core Set；SRD 2.0 混合收录 Core 与 Hope & Fear，已分库并默认关闭扩展；`status: active`，`readiness: ACTIVE_WITH_LIMITS`（允许正式 Campaign 运行，未实现或来源未覆盖的机制按系统入口标记为限制，不得臆测补齐）。
 - [Worlds Without Number（WWN）](./Worlds_Without_Number/README.md) — `system_id: worlds_without_number`；英文核心规则与 SRD 1.0 作为研究基线；独立研究中，当前为 candidate，尚未开放正式运行。
 - [Mothership / 母舰](./Mothership/README.md) — `system_id: mothership`；Mothership 1E；规则与模组运行准备中，当前为 candidate。
 - [Wildsea / 树海](./Wildsea/README.md) — `system_id: wildsea`；The Wildsea Core Rules Yewtide 1.3，Wild Words SRD v1.0 作为底层机制参考；研究专用 candidate，未接入正式运行。
@@ -31,7 +31,9 @@ systems:
     system_entry: Systems/Daggerheart/README.md
     ruleset_versions: ["Daggerheart Core Set", "Official SRD v2.0 (2026-08-25; mixed Core + Hope & Fear reference)"]
     default_expansion_scope: CORE_ONLY
-    status: candidate
+    status: active
+    readiness: ACTIVE_WITH_LIMITS
+    operational_scope: Core Set / zh-CN-1.3; Hope & Fear expansion disabled; unresolved mechanics remain gated
   - system_id: worlds_without_number
     system_entry: Systems/Worlds_Without_Number/README.md
     ruleset_versions: ["Worlds Without Number Core Rulebook", "SRD 1.0 (mechanics reference)"]
@@ -58,6 +60,10 @@ systems:
 系统之间完全隔离。研究或 Candidate 验证某系统不代表它已被正式 Campaign 采用；正式 Campaign 以 SYSTEM_BINDING 为准。Candidate 验证必须使用 TEST_ONLY_NON_CANON Validation Manifest，禁止继承/写入正式战役状态。不要仅凭仓库默认系统、用户过去玩过的系统或常见 TRPG 习惯推断当前系统。
 
 通用 GM 能力统一维护在 `GM_Training/`。系统规则、术语、裁定和专属研究只维护在登记的对应系统目录，不复制到通用 Skill。
+
+## Daggerheart 正式接入范围
+
+Daggerheart 已开放正式 Campaign 运行（`active`），但采用有限范围就绪：运行基准为 Campaign 明确绑定的中文版 1.3 / Core Set，Hope & Fear 扩展关闭。`active` 表示允许在该明确范围内主持，不表示完整 Core Rulebook 已归档、所有规则主题均已实现或所有机制均已通过真实桌面验收。具体来源缺口、Runtime 未实现项和手工裁定边界以 `Systems/Daggerheart/README.md` 为准；触及未核实原文或未实现机制时，只暂停受影响的裁定，不得用其他系统规则或臆测补齐。
 
 ## Cairn 接入状态
 
