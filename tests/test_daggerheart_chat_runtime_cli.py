@@ -19,6 +19,31 @@ def base_state():
     }
 
 
+def adversary_target_state():
+    state = base_state()
+    state["damage_targets"] = {
+        "enemy-1": {
+            "target_id": "enemy-1", "kind": "adversary",
+            "hp_marked": 0, "hp_max": 6,
+            "major_threshold": 5, "severe_threshold": 10,
+        }
+    }
+    return state
+
+
+def pc_target_state():
+    state = base_state()
+    state["damage_targets"] = {
+        "pc-1": {
+            "target_id": "pc-1", "kind": "pc",
+            "hp_marked": 0, "hp_max": 6,
+            "major_threshold": 5, "severe_threshold": 10,
+            "armor_slots": 2, "armor_slots_marked": 0,
+        }
+    }
+    return state
+
+
 def request(operation, *, state=None, input_data=None, test_mode=False):
     return {
         "schema": REQUEST_SCHEMA,
@@ -31,6 +56,12 @@ def request(operation, *, state=None, input_data=None, test_mode=False):
     }
 
 
+def continue_state(response):
+    state = response["state"]
+    state["runtime_snapshot"] = response["runtime_snapshot"]
+    return state
+
+
 class DaggerheartChatRuntimeCliTests(unittest.TestCase):
     def test_healthcheck_does_not_require_campaign_state(self):
         result = process_request({
@@ -39,6 +70,7 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
         })
         self.assertTrue(result["ok"])
         self.assertIn("prepare_roll", result["supported_operations"])
+        self.assertIn("apply_damage", result["supported_operations"])
 
     def test_prepare_returns_player_card_and_persistable_snapshot(self):
         result = process_request(request(
@@ -66,10 +98,8 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
                 "roll_id": "roll-1",
             },
         ))
-        state = prepared["state"]
-        state["runtime_snapshot"] = prepared["runtime_snapshot"]
         result = process_request(request(
-            "confirm_roll", state=state,
+            "confirm_roll", state=continue_state(prepared),
             input_data={"roll_id": "roll-1", "dice": {"hope": 6, "fear": 3}},
             test_mode=True,
         ))
@@ -84,7 +114,7 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
         self.assertNotIn("gm_fear", card)
         self.assertEqual(result["host_events"][0]["event_type"], "roll_resolved")
 
-    def test_injected_dice_are_rejected_outside_test_mode(self):
+    def test_injected_action_dice_are_rejected_outside_test_mode(self):
         prepared = process_request(request(
             "prepare_roll",
             input_data={
@@ -92,13 +122,98 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
                 "trait_name": "敏捷", "trait_value": 0, "roll_id": "roll-2",
             },
         ))
-        state = prepared["state"]
-        state["runtime_snapshot"] = prepared["runtime_snapshot"]
         with self.assertRaisesRegex(ValueError, "test_mode"):
             process_request(request(
-                "confirm_roll", state=state,
+                "confirm_roll", state=continue_state(prepared),
                 input_data={"roll_id": "roll-2", "dice": {"hope": 1, "fear": 1}},
             ))
+
+    def test_pc_attack_damage_and_application_lifecycle(self):
+        prepared = process_request(request(
+            "prepare_roll", state=adversary_target_state(),
+            input_data={
+                "flow": "attack", "actor_id": "pc-1", "target_id": "enemy-1",
+                "description": "攻击测试目标", "difficulty": 1,
+                "trait_name": "力量", "trait_value": 0, "roll_id": "attack-1",
+            },
+        ))
+        rolled = process_request(request(
+            "confirm_roll", state=continue_state(prepared),
+            input_data={"roll_id": "attack-1", "dice": {"hope": 6, "fear": 3}},
+            test_mode=True,
+        ))
+        damage_draft = process_request(request(
+            "prepare_damage", state=continue_state(rolled),
+            input_data={
+                "attack_roll_id": "attack-1",
+                "dice_groups": [{"count": 1, "sides": 8, "source": "武器"}],
+                "damage_type": "physical", "damage_id": "damage-1",
+            },
+        ))
+        self.assertEqual(damage_draft["player_card"]["data"]["kind"], "damage_draft")
+        damage_roll = process_request(request(
+            "roll_damage", state=continue_state(damage_draft),
+            input_data={"damage_id": "damage-1", "dice": {"0": [5]}},
+            test_mode=True,
+        ))
+        self.assertEqual(damage_roll["player_card"]["data"]["result"], 5)
+        applied = process_request(request(
+            "apply_damage", state=continue_state(damage_roll),
+            input_data={
+                "damage_id": "damage-1", "target_id": "enemy-1",
+                "damage_fields": {"enemy-1": {"hp": "adversaries.enemy-1.hp"}},
+            },
+        ))
+        self.assertEqual(applied["state"]["damage_targets"]["enemy-1"]["hp_marked"], 2)
+        self.assertEqual(
+            applied["host_events"][0]["resource_deltas"],
+            {"adversaries.enemy-1.hp": 2},
+        )
+        self.assertEqual(applied["player_card"]["data"]["pending_notice"], "伤害已应用")
+
+    def test_adversary_attack_and_damage_lifecycle(self):
+        prepared = process_request(request(
+            "prepare_adversary_attack", state=pc_target_state(),
+            input_data={
+                "attacker_id": "enemy-1", "target_id": "pc-1",
+                "attack_modifier": 2, "target_evasion": 10,
+                "damage_groups": [{"count": 1, "sides": 6}],
+                "description": "敌方攻击测试", "attack_id": "enemy-attack-1",
+            },
+        ))
+        rolled = process_request(request(
+            "roll_adversary_attack", state=continue_state(prepared),
+            input_data={"attack_id": "enemy-attack-1", "d20": 12},
+            test_mode=True,
+        ))
+        self.assertTrue(rolled["player_card"]["data"]["success"])
+        damage_draft = process_request(request(
+            "prepare_adversary_damage", state=continue_state(rolled),
+            input_data={"attack_id": "enemy-attack-1", "damage_id": "enemy-damage-1"},
+        ))
+        damage_roll = process_request(request(
+            "roll_damage", state=continue_state(damage_draft),
+            input_data={"damage_id": "enemy-damage-1", "dice": {"0": [5]}},
+            test_mode=True,
+        ))
+        applied = process_request(request(
+            "apply_damage", state=continue_state(damage_roll),
+            input_data={
+                "damage_id": "enemy-damage-1", "target_id": "pc-1",
+                "armor_slots_to_mark": 1,
+                "damage_fields": {"pc-1": {
+                    "hp": "characters.pc-1.hp",
+                    "armor_slots": "characters.pc-1.armor_slots_marked",
+                }},
+            },
+        ))
+        target = applied["state"]["damage_targets"]["pc-1"]
+        self.assertEqual(target["hp_marked"], 1)
+        self.assertEqual(target["armor_slots_marked"], 1)
+        self.assertEqual(
+            applied["host_events"][0]["resource_deltas"],
+            {"characters.pc-1.hp": 1, "characters.pc-1.armor_slots_marked": 1},
+        )
 
     def test_unknown_operation_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unsupported operation"):
