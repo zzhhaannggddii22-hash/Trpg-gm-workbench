@@ -49,9 +49,14 @@
 |---|---|---|---|---|---|
 
 ## Rest / refresh
-- Short Rest count since last Long Rest:
-- Downtime moves used:
-- Long-rest effects / countdowns:
+- Consecutive Short Rests since last Long Rest (0–3):
+- Current rest type / interrupted? (Short / Long / no; yes / no):
+- Downtime moves used per PC (max 2 each):
+- PC rest benefits actually granted (for interrupted-rest resolution):
+- GM Fear rest consequence resolved? (yes / no / table ruling pending):
+- GM Long-term Countdown advancement (chosen countdown / advanced? / table ruling pending):
+- Per-rest / per-short-rest / per-long-rest refreshes actually applied:
+- Effects ending at next rest / next long rest:
 - Pending refresh triggers:
 
 ## Session resume integrity
