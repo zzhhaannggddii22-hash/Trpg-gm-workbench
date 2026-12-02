@@ -2,6 +2,7 @@
 
 > 跨系统执行框架；不定义任何系统的骰型、检定触发、成功条件、资源或结算公式。
 > 权威架构：`SYSTEM_CONTEXT_PROTOCOL.md`。运行依赖：`GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md`。
+> 通用执行宿主、复杂检定管线与事务边界见 [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)。
 > 状态：DESIGN / 自测中；未启用为主 Skill 强制入口。
 
 ## 1. 职责
