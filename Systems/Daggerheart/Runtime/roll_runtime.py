@@ -1018,6 +1018,8 @@ class DaggerheartRollRuntime:
             not isinstance(advance_trigger, str) or not advance_trigger.strip()
         ):
             raise ValueError("Feature-defined Countdown requires its explicit advance trigger")
+        if countdown_type != "feature" and advance_trigger is not None:
+            raise ValueError("Only Feature-defined Countdowns accept a custom advance trigger")
         if countdown_id in self.countdowns:
             existing = self.countdowns[countdown_id]
             expected = (
