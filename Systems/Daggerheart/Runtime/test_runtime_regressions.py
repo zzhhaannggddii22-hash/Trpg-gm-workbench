@@ -339,7 +339,7 @@ class StressAndDeathMoveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "resolve its Death Move"):
             runtime.resolve_rest(
                 rest_type="long",
-                moves=[{"character_id": "ally", "move": "tend_to_all_wounds", "target_id": "hero"}],
+                moves=[{"character_id": "ally", "move": "tend_to_wounds", "target_id": "hero"}],
                 tiers={"hero": 1, "ally": 1}, pc_count=2, gm_fear_die=1,
             )
 
@@ -379,8 +379,7 @@ class StressAndDeathMoveTests(unittest.TestCase):
         self.assertEqual(runtime.characters["hero"].death_status, "unconscious")
 
     def test_last_hope_slot_scar_ends_the_journey_without_wake_condition(self):
-        runtime = self.make_runtime(hp_marked=6, hp_max=6, hope_max=1)
-        runtime.characters["hero"].hope = 1
+        runtime = self.make_runtime(hp_marked=6, hp_max=6, hope=1, hope_max=1)
         runtime.characters["hero"].death_status = "awaiting_death_move"
         event = runtime.resolve_death_move(
             "hero", "avoid_death", level=1, hope_die=1
