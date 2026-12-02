@@ -70,6 +70,7 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
         })
         self.assertTrue(result["ok"])
         self.assertIn("prepare_roll", result["supported_operations"])
+        self.assertIn("quick_roll", result["supported_operations"])
         self.assertIn("apply_damage", result["supported_operations"])
 
     def test_prepare_returns_player_card_and_persistable_snapshot(self):
@@ -115,6 +116,45 @@ class DaggerheartChatRuntimeCliTests(unittest.TestCase):
         self.assertEqual(card["current_resources"]["fear"], 0)
         self.assertNotIn("gm_fear", card)
         self.assertEqual(result["host_events"][0]["event_type"], "roll_resolved")
+
+    def test_quick_roll_resolves_no_cost_action_in_one_operation(self):
+        result = process_request(request(
+            "quick_roll",
+            input_data={
+                "flow": "action", "actor_id": "pc-1",
+                "description": "快速检定", "difficulty": 10,
+                "trait_name": "敏捷", "trait_value": 1,
+                "roll_id": "quick-roll-1",
+                "dice": {"hope": 7, "fear": 2},
+            },
+            test_mode=True,
+        ))
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["player_card"]["data"]["kind"], "roll_result")
+        self.assertEqual(result["player_card"]["data"]["result"], "希望成功")
+        self.assertEqual(result["state"]["characters"]["pc-1"]["hope"], 3)
+        self.assertEqual(result["runtime_snapshot"]["drafts"]["quick-roll-1"]["status"], "committed")
+        self.assertEqual(result["host_events"][0]["event_type"], "roll_resolved")
+
+    def test_quick_roll_rejects_experience_or_help_hope_costs(self):
+        with self.assertRaisesRegex(ValueError, "quick_roll cannot spend Hope"):
+            process_request(request(
+                "quick_roll",
+                input_data={
+                    "actor_id": "pc-1", "description": "需要支付希望的检定",
+                    "difficulty": 10, "trait_name": "敏捷", "trait_value": 1,
+                    "experiences": [{"name": "街头老练", "value": 2}],
+                },
+            ))
+        with self.assertRaisesRegex(ValueError, "quick_roll cannot spend Hope"):
+            process_request(request(
+                "quick_roll",
+                input_data={
+                    "actor_id": "pc-1", "description": "需要协助的检定",
+                    "difficulty": 10, "trait_name": "敏捷", "trait_value": 1,
+                    "help_character_ids": ["ally-1"],
+                },
+            ))
 
     def test_confirm_fear_roll_increments_public_fear_track(self):
         prepared = process_request(request(
