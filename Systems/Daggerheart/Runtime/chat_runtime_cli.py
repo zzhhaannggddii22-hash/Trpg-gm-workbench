@@ -27,7 +27,7 @@ RESPONSE_SCHEMA = "daggerheart-chat-runtime-response"
 SCHEMA_VERSION = 1
 SUPPORTED_OPERATIONS = (
     "healthcheck",
-    "prepare_roll", "confirm_roll", "cancel_roll",
+    "prepare_roll", "quick_roll", "confirm_roll", "cancel_roll",
     "prepare_damage", "roll_damage", "apply_damage",
     "prepare_adversary_attack", "roll_adversary_attack",
     "prepare_adversary_damage",
@@ -129,6 +129,19 @@ def process_request(request):
     if operation == "prepare_roll":
         draft = runtime.prepare(**args)
         roll_id = draft["roll_id"]
+        player_card = runtime.render_payload(roll_id, viewer="player")
+
+    elif operation == "quick_roll":
+        # Fast path for an explicitly committed action with no pre-roll Hope costs.
+        # Experience and Help require the normal prepare/confirm interaction.
+        if args.get("experiences") or args.get("help_character_ids"):
+            raise ValueError("quick_roll cannot spend Hope; use prepare_roll then confirm_roll")
+        dice = args.pop("dice", None)
+        _allow_injected_dice({"dice": dice} if dice is not None else {}, test_mode, ("dice",))
+        draft = runtime.prepare(**args)
+        roll_id = draft["roll_id"]
+        runtime.roll(roll_id, dice=dice)
+        host_events.append(runtime.commit(roll_id))
         player_card = runtime.render_payload(roll_id, viewer="player")
 
     elif operation == "confirm_roll":
