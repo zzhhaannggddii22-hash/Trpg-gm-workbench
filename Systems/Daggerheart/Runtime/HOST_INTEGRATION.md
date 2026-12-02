@@ -1,0 +1,100 @@
+# Daggerheart Roll Runtime — Host Integration Contract
+
+> Status: IMPLEMENTED ADAPTER CONTRACT / NO PRODUCTION UI CONNECTOR
+
+## Purpose
+
+This document binds the Daggerheart-specific roll resolver to the repository's existing system-neutral GM Runtime and Resource Ledger contracts. It does not create a second ledger, event store, campaign database, or UI application.
+
+Authoritative cross-system references:
+- `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md`
+- `GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md` — especially the player_reply_payload allowlist and §14.14 / §14.19
+- `GM_Training/GITHUB_RUNTIME_SAVE_QUICK_PATH.md`
+- `GM_Training/Testing/Fixtures/ROLL_RUNTIME_APPLICATION_ADAPTER_v1/README.md`
+
+Daggerheart-specific authority:
+- `Systems/Daggerheart/Runtime/ROLL_RUNTIME_SPEC.md`
+- `Systems/Daggerheart/Runtime/roll_runtime.py`
+
+## Host call sequence
+
+1. Resolve the active Campaign Binding and verify Core Set / expansion scope.
+2. Load the authoritative current character, GM, target and scene fields from existing Runtime State / Resource Ledger. Do not hydrate Hope or Fear from a stale roll snapshot.
+3. Prepare the Daggerheart Roll Draft using the bound character / scene facts.
+4. Render only `render_payload(roll_id, viewer="player")` for player confirmation. Keep `viewer="gm"` on the GM side.
+5. After confirmation, call `roll()`. This applies pre-roll Experience and Help costs in the adapter's in-memory working state and records a separate cost event.
+6. Resolve the automatic result with `commit()`. The result event is separate from the pre-roll cost event.
+7. If an Attack / damaging Spellcast succeeds, prepare and roll damage. Resolve target damage only after any player Armor Slot choice is made.
+8. Call `host_event_payloads()` with canonical Resource Ledger field paths. It returns separate pre-cost, outcome and optional damage-application event payloads in order.
+9. The existing host adds its event revision, batch, base/target revision and payload-version metadata, then applies the events through the existing Runtime / Resource Ledger flow.
+10. Render the returned `player_reply_payload` only after the host has applied and verified the relevant event batch. Do not expose the internal event envelope to the player.
+
+## Host event mapping
+
+Example mapping (illustrative field paths; the active Campaign must supply real IDs):
+
+```python
+events = runtime.host_event_payloads(
+    roll_id,
+    resource_fields={
+        "actor_hope": "characters.zarek.hope",
+        "actor_stress": "characters.zarek.stress",
+        "gm_fear": "gm.fear",
+        "helpers": {
+            "ally_01": "characters.ally_01.hope",
+        },
+    },
+    damage_id="damage_01",
+    damage_fields={
+        "adversary_01": {
+            "hp": "adversaries.adversary_01.hp",
+        },
+        "zarek": {
+            "hp": "characters.zarek.hp",
+            "armor_slots": "characters.zarek.armor_slots_marked",
+        },
+    },
+)
+```
+
+The adapter emits an ordered list. Each item contains:
+- `event_id`: stable event identity from the Daggerheart adapter;
+- `event_type`: pre-roll cost, roll resolution or damage application;
+- `resource_deltas`: canonical field-path deltas for the host ledger;
+- `player_reply_payload`: allowlisted player-facing projection only.
+
+The host remains responsible for `event_revision_id`, `batch_id`, `base_revision`, `target_revision`, `payload_version`, persistence proof and independent read-back. The adapter does not claim that an event is saved merely because it returned an envelope.
+
+## Resource ownership and recovery
+
+- Hope, Fear and Stress balances are owned by the existing Resource Ledger / active Runtime State.
+- `to_snapshot()` stores roll drafts, resolved dice, idempotency events, damage rolls and damage application records. It deliberately omits character and GM resource balances.
+- `from_snapshot(..., characters=..., gm=...)` requires the host to inject authoritative current balances.
+- DamageTargetState stores current HP and Armor Slot state for the in-memory adapter; when persisted, those fields must be reconciled with the campaign's authoritative Runtime State / character data.
+- A duplicate event is a verify/read operation. The host must not apply the same `event_id` twice.
+- If host persistence fails or read-back disagrees, keep the batch INCOMPLETE / DISPUTED according to the generic Runtime protocol. Do not continue as though the player-facing state is committed.
+
+## Player projection security
+
+The adapter's player projection uses only the generic Runtime allowlist:
+`kind`, `headline`, `result`, `dice`, `choices`, `resource_changes`, `current_resources`, `narrative`, `pending_notice`.
+
+It excludes:
+- GM Fear balance;
+- internal roll / event / batch / ledger / manifest IDs;
+- GM-only consequence drafts;
+- hidden Difficulty when `difficulty_visible=False`;
+- internal target IDs from damage cards.
+
+The GM payload is a separate explicit path. The renderer must never receive the GM payload and attempt to hide fields with CSS or client-side filtering.
+
+## Current UI boundary
+
+The repository currently contains rule documents, Python reference/runtime components and test harnesses, but no Daggerheart frontend package or production ChatGPT UI connector. `DaggerheartRollCard` and `DaggerheartDamageCard` are structured renderer contracts only. A future host renderer must display the Hope and Fear dice distinctly, list each modifier and Experience, show actual resource deltas, and expose only player-approved fields.
+
+Until a real renderer is connected and independently tested, status remains:
+- Roll / damage mechanics: implemented and automated-tested.
+- Player-safe projection contract: implemented and automated-tested.
+- Existing Runtime / Resource Ledger host mapping: contract implemented; production host call not yet connected.
+- Interactive chat UI: not integrated.
+- Live play validation: not started.
