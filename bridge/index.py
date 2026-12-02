@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import importlib.util
 import json
 import os
@@ -441,7 +442,7 @@ async def poll(authorization: str | None = Header(default=None)):
 
 def _authorize(authorization: str | None):
     expected = "Bearer " + _env("BRIDGE_ACCESS_TOKEN")
-    if not authorization or not hashlib.sha256(authorization.encode()).digest() == hashlib.sha256(expected.encode()).digest():
+    if not authorization or not hmac.compare_digest(authorization, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
@@ -507,9 +508,7 @@ button{padding:10px 16px;border:0;border-radius:8px;background:#b8d4ff;color:#14
       if(result.status!=="idle") log("队列结果："+JSON.stringify(result));
     }catch(error){
       log("队列处理暂停："+error.message);
-      if(error.message.indexOf("STATE_CONFLICT")>=0||error.message.indexOf("IDEMPOTENCY_REJECTED")>=0){
-        active=false;clearInterval(timer);stateEl.textContent="发生状态冲突，已暂停；请让 ChatGPT 检查回执。";
-      }
+      active=false;clearInterval(timer);stateEl.textContent="发生错误，已暂停；请让 ChatGPT 检查状态与回执后再恢复。";
     }finally{busy=false;}
   }
   checkBtn.addEventListener("click",health);
