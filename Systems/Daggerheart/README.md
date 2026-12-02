@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 运行规则基准：用户指定的《匕首之心》中文版 1.3（以分散的中文版 HTML SRD 页面为当前主源）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：candidate（中文版 HTML SRD 已建立页面级来源索引；完整 Core Rulebook 未归档，网站未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与 PC / Adversary 攻防伤害链路；Short / Long Rest 核心恢复、Stress / Vulnerable 与 Death Move 已实现；一般 Conditions、Countdown 与敌人特性调度仍未实现；原生 MCP、正式角色卡的实际导入与真实 Campaign 绑定、外部通用 Resource Ledger 自动接入和真实短场景仍未验收）
+> 状态：candidate（中文版 HTML SRD 已建立页面级来源索引；完整 Core Rulebook 未归档，网站未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项专项测试通过；私有 ChatGPT 对话桥已验证状态持久化、幂等重试、revision 冲突保护与 PC / Adversary 攻防伤害链路；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未实现；原生 MCP、正式角色卡的实际导入与真实 Campaign 绑定、外部通用 Resource Ledger 自动接入和真实短场景仍未验收）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前阶段以基础版 Core Set 为默认规则集，先建立可准确检索、可直接主持的本地规则和数据资料，再通过短场景验证。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
