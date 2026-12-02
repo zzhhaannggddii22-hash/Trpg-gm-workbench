@@ -5,6 +5,7 @@
 > 核对日期：2026-12-02。
 > 来源索引：./CHINESE_HTML_SRD_SOURCE_INDEX.md
 > 运行规则：./COUNTDOWN_AND_PROJECT_RUNTIME.md
+> 交叉触发：./FEATURE_CROSS_TRIGGER_AUDIT.md
 
 ## 1. 本轮结论
 
