@@ -179,17 +179,16 @@ class CountdownResolutionTests(unittest.TestCase):
             countdown_type="feature", start=2, effect="仪式完成",
             advance_trigger="每当施法者受到伤害时",
         )
+        runtime.add_countdown(
+            countdown_id="standard-1", name="标准倒计时",
+            countdown_type="standard", start=3, effect="标准效果",
+        )
         roll_id, _ = self.action_roll(runtime, 10, 2, 0)
         self.assertEqual(runtime.countdowns["long-1"]["current"], 3)
         self.assertEqual(runtime.countdowns["feature-1"]["current"], 2)
-        with self.assertRaisesRegex(ValueError, "manual advancement"):
+        with self.assertRaisesRegex(ValueError, "Only Long-term or Feature-defined"):
             runtime.advance_countdown(
-                "long-1", source_event_id="rest-1", reason="长休"
-            ) if False else runtime.advance_countdown(
-                "feature-1", amount=1, source_event_id="feature-1", reason="manual"
-            ) if False else runtime._advance_countdown(
-                "long-1", 1, source_event_id="not-manual",
-                reason="test", allow_automatic=True,
+                "standard-1", source_event_id="manual-standard", reason="manual"
             )
         long_event = runtime.advance_countdown(
             "long-1", source_event_id="rest-1", reason="长休选择推进"
