@@ -86,7 +86,7 @@
 
 ## 7. 当前默认策略覆盖（2026-12-03）
 
-本节由 `QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md` 设定，优先于本文件前文中将 Runtime 作为默认骰子执行器的表述。
+本节由 `RUNTIME_PERFORMANCE_FAST_PATH.md` 设定，优先于本文件前文中将 Runtime 作为默认骰子执行器的表述。
 
 - 普通检定默认走快速路径：玩家提供骰面时直接使用；否则 GM 直接生成 Hope / Fear 两个 D12 数值。不调用 Python Runtime。
 - 普通攻击在同一轮完成命中与伤害处理，不拆成多轮；只有真实玩家选择处暂停。
@@ -95,4 +95,4 @@
 - 进入 Runtime 例外路径时，本文件原有的模块装载、Session 复用、复合行动、快照和失败处理规范仍然有效。
 - GitHub 仍只用于明确检查点和交接，不进入普通行动热路径。
 
-详见 [快速投掷与资源增量记录协议](./QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)。
+详见 [快速路径第 7 节](./RUNTIME_PERFORMANCE_FAST_PATH.md)。
