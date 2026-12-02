@@ -171,7 +171,7 @@
 - 未明确内容：官方文本没有单独说明中断的 Short / Long Rest 是否仍触发 GM 的 Fear 与 Countdown 后果，也没有说明中断 Long Rest 是否改变连续 Short Rest 计数。
 - 当前参考执行器策略：中断 Long Rest 只发放 Short Rest 的 PC 收益；中断 Short Rest 不发放 PC 收益。两种情况均不自动结算 GM Fear / Countdown，并返回 gm_consequence_required 标记，要求 Campaign Binding / 桌面裁定；中断 Long Rest 不改变连续 Short Rest 计数。这里的“不自动结算”不等于官方确认 GM 后果为 0。
 - 后续处理：实际开团前在 Campaign Binding 中明确采用的桌面裁定；若后续官方 FAQ / Errata 给出明确说明，再替换本地策略。
-- 来源：官方 Daggerheart SRD 休息与 Downtime Consequences 章节；SRD 2.0 第 52 页第三方索引仅作页码定位，仍以官方 PDF 为准。
+- 来源：中文版 HTML SRD 核心机制页“休整”与“休整的后果”章节：https://www.daggerheart.cn/SRD/core-mechanics/；公开文本本身没有说明中断时 GM 后果是否触发。
 
 
 ## DH-I-020｜Feature 授予 Spotlight 与通用额外 GM Action Fear 成本
@@ -238,3 +238,28 @@
   - Range 的抽象距离、PC / Enemy 移动差异、群体效果默认范围、视线与掩护。
   - Hidden / Restrained / Vulnerable 三种标准状态；Temporary 与 Special 状态的解除程序不同；敌人清除 Temporary 状态会消耗一次 Spotlight。
 - 未决范围：特定武器、护甲、职业/领域卡、敌人或环境 Feature 对上述通则的覆盖，以具体卡面为准；不把通用结算流程覆盖到明确的特例上。
+
+
+## DH-I-024｜休整、Countdown、死亡与升级的中文版 HTML SRD 校准
+
+- 状态：SOURCE_CHECKED_CN_HTML / INTERRUPTED_REST_EDGE_CASE_OPEN
+- 来源：
+  - 核心机制：https://www.daggerheart.cn/SRD/core-mechanics/
+  - 运作一场游戏：https://www.daggerheart.cn/SRD/running-a-game/
+- 已核实并写入 CORE_RULES_RUNTIME.md：
+  - Short Rest / Long Rest 的时长、PC 收益、每名 PC 两项休整行动、Loadout / Vault 免费调整、刷新与持续效果结束。
+  - 连续三次 Short Rest 后，下次必须 Long Rest。
+  - Short Rest 的 GM Fear 收入为 1d4；Long Rest 为 1d4 + PC 数量，并且 GM 可以推进其选择的一个 Long-term Countdown。
+  - Campaign 开始时 GM Fear 初始值等于 PC 数量；Fear 上限 12，跨 Session 保留。
+  - Standard / Dynamic / Progress / Consequence / Loop / Increasing / Decreasing / Linked / Long-term Countdown 定义及动态推进表。
+  - Long Rest 的长期项目行动：需 GM 同意；项目复杂度、工具可用性与故事影响决定起始值；简单项目通常自动推进，复杂项目通常掷骰。
+  - Death Move 三种选择及 Scar / Hope Slot 的后果。
+  - Level-up 的四个步骤、Tier Achievement、两项 Advancement、Damage Threshold +1 与额外 Domain Card。
+  - GM 运作 NPC 的基础要求：姓名、描述、动机；战斗盟友通常不需要完整 Stat Block，PC 利用其帮助时获得 Advantage。
+- Runtime 文件：
+  - CORE_RULES_RUNTIME.md
+  - COUNTDOWN_AND_PROJECT_RUNTIME.md
+  - SESSION_STATE_LEDGER.md
+  - GM_SKILL.md
+- 未决边界：中断休息时 GM Fear 收入、Long-term Countdown 后果与连续短休计数仍未被公开文本说明，继续按 DH-I-019 要求 Campaign Binding 桌面裁定。
+- 版本说明：网站页面未独立标注“1.3”；当前按用户指定版本绑定。完整 Core Rulebook 未归档的内容仍不声称已核验。
