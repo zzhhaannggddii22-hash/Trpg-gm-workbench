@@ -109,12 +109,13 @@
 
 提交后：
 1. 等待对应 GitHub Actions run 完成。
-2. 读取其结果和私人 `campaign.json`。
-3. 成功时确认 revision 恰好递增 1，且最后处理的 request_id 与本次一致；同时读取返回的 `character_status`，用它刷新聊天中的人物资源栏。
-4. 只向玩家呈现 `player_card` 的允许字段与 `character_status` 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
-5. 失败时停止推进，不自行猜测是否提交成功；先查 state 和 workflow 日志。
-6. 同一请求重试必须复用原 request_id；不得生成新 ID 重掷。Bridge 保留最近 100 个成功请求的幂等记录。`close_campaign` 的请求记录也保留在活动状态与归档快照中，重试不会重复关闭或生成第二份归档。
-7. `STATE_CONFLICT` 表示请求基于旧 revision。先读取最新状态，再判断原操作是否已提交；不可直接覆盖或盲目重发。
+2. 读取 `state/last_response.json`，核对 `request_id`、`runtime.ok=true`、`exit_code=0`，并确认返回 revision 与预期一致。
+3. 对成功的状态变更操作，工作流会把 receipt 与 `campaign.json` 放进同一个 Git commit，并且只有状态提交成功后才会以成功结束。因此可直接使用该已提交 receipt 中由权威状态生成的 `character_status` 投影刷新聊天人物资源栏；**正常操作不再额外读取 `campaign.json`**，避免一次冗余 GitHub 往返。
+4. 仅在新会话恢复、Actions 失败/结果不明、receipt 不匹配、revision 冲突或发现状态异常时，才单独读取 `campaign.json` 并检查 workflow 日志。此时以 `campaign.json` 为最终权威，receipt 只作执行回执。
+5. 只向玩家呈现 `player_card` 的允许字段与 `character_status` 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
+6. 失败时停止推进，不自行猜测是否提交成功；先查 state 和 workflow 日志。
+7. 同一请求重试必须复用原 request_id；不得生成新 ID 重掷。Bridge 保留最近 100 个成功请求的幂等记录。`close_campaign` 的请求记录也保留在活动状态与归档快照中，重试不会重复关闭或生成第二份归档。
+8. `STATE_CONFLICT` 表示请求基于旧 revision。先读取最新状态，再判断原操作是否已提交；不可直接覆盖或盲目重发。
 
 生产调用不得设置 `test_mode`，不得向 Runtime 注入骰面。测试模式仅用于自动化 / 合成战斗验收。
 
