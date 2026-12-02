@@ -1,6 +1,8 @@
 # Daggerheart Roll Runtime — Host Integration Contract
 
-> Status: CHAT HOST CLI IMPLEMENTED / PRIVATE ACTIONS BRIDGE VERIFIED / NO NATIVE MCP CONNECTOR
+> Status: CHAT HOST CLI IMPLEMENTED / HISTORICAL PRIVATE ACTIONS BRIDGE VERIFIED / LOCAL PYTHON HOST ORCHESTRATION SPECIFIED / NO NATIVE MCP CONNECTOR
+>
+> The GitHub Actions Bridge described below is retained as historical transport and one-time fallback only. The normal target is the local Python Runtime coordinated by ChatGPT Host under `LOCAL_PYTHON_HOST_ORCHESTRATION_PROTOCOL.md`; do not route ordinary game rolls through Actions.
 
 ## Purpose
 
