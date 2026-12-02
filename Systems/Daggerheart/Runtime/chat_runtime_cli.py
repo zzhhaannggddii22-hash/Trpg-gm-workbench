@@ -33,6 +33,7 @@ SUPPORTED_OPERATIONS = (
     "prepare_adversary_damage",
     "mark_stress", "clear_stress", "resolve_death_move", "complete_blaze_of_glory",
     "resolve_rest", "resolve_interrupted_long_rest_counter",
+    "add_countdown", "advance_countdown", "close_countdown",
 )
 
 
@@ -271,6 +272,21 @@ def process_request(request):
             "component": "DaggerheartDeathMoveCard",
             "data": outcome,
         }
+
+    elif operation == "add_countdown":
+        outcome = runtime.add_countdown(**args)
+        host_events.append(outcome)
+        player_card = {"component": "DaggerheartCountdownCard", "data": outcome}
+
+    elif operation == "advance_countdown":
+        outcome = runtime.advance_countdown(**args)
+        host_events.append(outcome)
+        player_card = {"component": "DaggerheartCountdownCard", "data": outcome}
+
+    elif operation == "close_countdown":
+        outcome = runtime.close_countdown(**args)
+        host_events.append(outcome)
+        player_card = {"component": "DaggerheartCountdownCard", "data": outcome}
 
     elif operation == "prepare_adversary_attack":
         draft = runtime.prepare_adversary_attack(**args)
