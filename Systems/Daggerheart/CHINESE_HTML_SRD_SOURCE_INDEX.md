@@ -188,7 +188,18 @@
 - 可选规则允许使用“枚”作为更细单位：10 枚 = 1 把。
 - Gold / Gear / Loot 的重要性与价格可按战役基调调整；GM 可选择不追踪金币，改用符合地点和设定的简短购买清单。
 
-## 10. Countdown Feature 卡面审计
+## 10. Feature 交叉触发审计
+
+来源：
+- 中文敌人数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
+- 中文核心机制：https://www.daggerheart.cn/SRD/core-mechanics/
+- 中文主持规则：https://www.daggerheart.cn/SRD/running-a-game/
+
+已核验代表性敌人卡面：Phantom / Lingering Haunt、Mortal Hunter / Rampage、Secret-Keeper / Summoning Ritual 与 Fallen Hounds、Shark / Blood in the Water、Drake / Guard Dog、Gorgon / Petrifying Gaze、Dullahan / Death Glare、Fire Titan / Masterwork Armor、Temporal Enforcer / Time Looper、Fire Titan Warlord / Colossus Crafter。
+
+交叉触发、事件队列、伤害与 Spotlight 触发边界见 [FEATURE_CROSS_TRIGGER_AUDIT.md](./FEATURE_CROSS_TRIGGER_AUDIT.md)。其中 Masterwork Armor 同一击的减伤与倒计时推进顺序、Loop 标签的通用推进 / 重置语义仍保留待核，不当作已解决规则。
+
+## 11. Countdown Feature 卡面审计
 
 来源：
 - 环境数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/environment-data/
