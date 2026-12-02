@@ -1019,9 +1019,9 @@ class DaggerheartRollRuntime:
                            "tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "work_on_project"}
             if move_name not in valid_moves:
                 raise ValueError(f"Unsupported Downtime Move: {move_name}")
-            if rest_type == "short" and move_name not in {"tend_to_wounds", "clear_stress", "repair_armor", "prepare"}:
+            if (rest_type == "short" or interrupted) and move_name not in {"tend_to_wounds", "clear_stress", "repair_armor", "prepare"}:
                 raise ValueError(f"Unsupported Short Rest move: {move_name}")
-            if rest_type == "long" and move_name not in {"tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "prepare", "work_on_project"}:
+            if rest_type == "long" and not interrupted and move_name not in {"tend_to_all_wounds", "clear_all_stress", "repair_all_armor", "prepare", "work_on_project"}:
                 raise ValueError(f"Unsupported Long Rest move: {move_name}")
             if actor_id not in tiers or not isinstance(tiers[actor_id], int) or isinstance(tiers[actor_id], bool) or not 1 <= tiers[actor_id] <= 4:
                 raise ValueError(f"Missing valid Tier for {actor_id}")
@@ -1066,11 +1066,9 @@ class DaggerheartRollRuntime:
                 target_id = move["target_id"]
                 participants = move["participants"]
                 if effective_short_benefits:
-                    if rest_type == "short" and move_name not in allowed_short:
-                        raise ValueError(f"Unsupported Short Rest move: {move_name}")
-                    if rest_type == "long" and move_name not in allowed_long:
-                        raise ValueError(f"Unsupported interrupted Long Rest move: {move_name}")
-                    effective_move = short_map.get(move_name, move_name)
+                    if move_name not in allowed_short:
+                        raise ValueError(f"Interrupted rest requires a Short Rest move: {move_name}")
+                    effective_move = move_name
                 else:
                     if move_name not in allowed_long:
                         raise ValueError(f"Unsupported Long Rest move: {move_name}")
@@ -1222,6 +1220,7 @@ class DaggerheartRollRuntime:
             "rest_type": rest_type,
             "interrupted": interrupted,
             "rest_benefits": "none" if rest_type == "short" and interrupted else "short" if effective_short_benefits else "long",
+            "domain_card_adjustment_available": True,
             "moves_used": used,
             "moves_applied": applied,
             "consecutive_short_rests": next_consecutive,
