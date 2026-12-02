@@ -1,6 +1,6 @@
 # CREW STATE｜开局 Crew 状态
 
-> 状态：CREW_RECONFIGURATION_PENDING / PREPARATION  
+> 状态：BASELINE_ESTABLISHED / PREPARATION  
 > Campaign：`bitd_doskvol_02_new_crew`  
 > 本文件与 CREW_CARD.md 共同构成灰栅事务所开局基线。已确认的选择按卡面执行；此前提出的推荐方案作为当前默认配置。两项额外升级的派系影响已按用户 2026-12-01 的明确决定结算。战役仍处于 PREPARATION / NOT_STARTED。
 
@@ -38,7 +38,7 @@
 | Heat | 0 |
 | Wanted Level | 0 |
 | Claims | 0 |
-| Cohorts | **1**（Cult 预设包含 Gang / Adepts） |
+| Cohorts | **1**（Gang / Adepts；Tier 0 Quality 0、Scale 0） |
 
 Crew Coin 与 PC 个人 Coin、Stash 分开记账。Crew 金库容量为 4 Coin；没有 Vault 升级前不提高容量。
 
@@ -98,12 +98,12 @@ Cult 的 Sacred Sites 是其特殊经营领域，代表组织围绕超自然场�
 
 | 派系 | 推荐初始 Status | 来源与理由 |
 |---|---:|---|
-| The Crows（乌鸦帮） | **0** | 用户指定保持中立；与 Cult 的 Sacred Site 无关 |
+| The Crows（乌鸦帮） | **0** | 用户指定保持中立；与 Cult 的 Sacred Sites 无关 |
 | Bluecoats（蓝衣卫） | **-1** | 用户指定最低为 –1；由 Favorite Contact 敌对关系产生 –1，不再叠加升级受损关系 |
 | 其他派系 | 0 | 暂不建立额外关系 |
 
 Faction Status 的建团来源记录：
-- Sacred Site：不支付 Hunting Grounds 活动空间费用，不产生额外 Status 变化。
+- Sacred Sites：不支付 Hunting Grounds 活动空间费用，不产生额外 Status 变化；不指定固定经营地址。
 - 两项额外升级的受益／受损派系：回响道途（The Path of Echoes）+1；赤烛会（The Crimson Candle）−2。
 - Favorite Contact 的友好／敌对派系关系：Lampblacks +1、Bluecoats -1。
 - 上表显示各来源累计后的推荐最终值；若后续更换升级受益方、当地控制派系或联系人关系，应重新结算，不能重复累计同一来源。
@@ -141,11 +141,11 @@ Faction Status 的建团来源记录：
 - Bluecoats：**-1**
 - 其他派系：暂时保持 0，除非建团关系来源另有明确选择。
 
-升级帮助方与受损方已确定为回响道途与赤烛会，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。Cult 使用 Sacred Site，不支付 Hunting Grounds 活动空间费用，起始 2 Coin 全部保留。
+升级帮助方与受损方已确定为回响道途与赤烛会，并在正式 Crew 卡中保留来源账目。联系人关系已确定为 Lampblacks +1、Bluecoats -1。Cult 使用 Sacred Sites，不支付 Hunting Grounds 活动空间费用，起始 2 Coin 全部保留。
 
 ## 11. 起始 Claims 与后续路线
 
-- 开局 Claims：**0**。Sacred Site 不等于 Turf 或 Claim。
+- 开局 Claims：**0**。Sacred Sites 不等于 Turf 或 Claim。
 - 不预先取得 Claim Map 上的其他节点。
 - 与战役目标契合的 Claim 方向包括 **Ancient Obelisk（古代方尖碑）**、**Ancient Tower（古代高塔）**、**Spirit Well（灵界之井）**、**Ancient Gate（古代之门）**、**Sanctuary（圣所）**、**Sacred Nexus（神圣枢纽）** 与 **Ancient Altar（古代祭坛）**。这些是未来可争取的组织资产，不是开局已拥有的 Claim。
 - 以上只是发展方向；每项 Claim 仍需沿 Cult Crew Claim Map 路径取得，并通过实际 Score 完成，不是开局资产。
