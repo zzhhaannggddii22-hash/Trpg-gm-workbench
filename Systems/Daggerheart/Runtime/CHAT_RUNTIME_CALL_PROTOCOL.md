@@ -30,8 +30,8 @@
 提交后：
 1. 等待对应 GitHub Actions run 完成。
 2. 读取其结果和私人 `campaign.json`。
-3. 成功时确认 revision 恰好递增 1，且最后处理的 request_id 与本次一致。
-4. 只向玩家呈现 `player_card` 的允许字段；不呈现 host_events、内部快照、ID 或 GM-only 数据。
+3. 成功时确认 revision 恰好递增 1，且最后处理的 request_id 与本次一致；同时读取返回的 `character_status`，用它刷新聊天中的人物资源栏。
+4. 只向玩家呈现 `player_card` 的允许字段与 `character_status` 投影；不呈现 host_events、内部快照、绑定元数据、内部 ID 或 GM-only 数据。
 5. 失败时停止推进，不自行猜测是否提交成功；先查 state 和 workflow 日志。
 6. 同一请求重试必须复用原 request_id；不得生成新 ID 重掷。Bridge 保留最近 100 个成功请求的幂等记录。
 7. `STATE_CONFLICT` 表示请求基于旧 revision。先读取最新状态，再判断原操作是否已提交；不可直接覆盖或盲目重发。
@@ -77,7 +77,7 @@
 
 ## 6. 恢复与连续性
 
-- 新对话恢复：读取一次权威 campaign state 和当前未完成的 Draft / Result / Damage 阶段。
+- 新对话恢复：先调用 `read_status` 读取权威人物资源栏与 revision，再恢复当前未完成的 Draft / Result / Damage 阶段。
 - 当前对话继续：复用已核验状态与 revision；只在提交后更新 revision。
 - 中断发生在提交前：查看 workflow 是否完成。未完成且无状态变化时，用同一 request_id 重试。
 - 中断发生在提交后：读取保存状态与 processed_requests，恢复已有结果，不重掷。
@@ -88,6 +88,6 @@
 
 已端到端验证：玩家 Attack → Damage → Adversary HP；Adversary d20 Attack → Fear Experience 成本 → Incoming Damage → Armor Slot / PC HP；状态跨多次 Actions 恢复；Fear / HP / Armor 变化持久化。
 
-已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。仍未完成：阿蔻洛斯正式卡片完整字段与 canonical 文件尚未定稿，故尚未进行真实角色绑定；原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
+已新增正式角色卡绑定契约：绑定时锁定 campaign_id、规则版本、sheet_id / sheet_revision 和静态卡片快照；当前 Hope / Stress / HP / Armor Slots / Fear 统一归属私有 Bridge Runtime State，不再设置外部第二份实时账本。每次成功提交现在都会返回从同一 Runtime State 构建的 `character_status`，重复请求会返回原状态投影；`read_status` 可在新会话恢复时无副作用地读取。仍未完成：阿蔻洛斯正式卡片完整字段与 canonical 文件尚未定稿，故尚未进行真实角色绑定；原生 MCP / 低延迟工具调用、完整卡牌 / 子职业专属效果、完整战斗叙事与 GM 后果自动衔接仍待后续实现。
 
 这份协议是 GM 的调用入口，不代表系统规则核验或实际战役 Preflight 可以省略。
