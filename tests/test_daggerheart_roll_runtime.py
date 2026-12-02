@@ -5,7 +5,7 @@ from pathlib import Path
 
 RUNTIME_DIR = Path(__file__).resolve().parents[1] / "Systems" / "Daggerheart" / "Runtime"
 sys.path.insert(0, str(RUNTIME_DIR))
-from roll_runtime import CharacterState, GMState, DaggerheartRollRuntime
+from roll_runtime import CharacterState, DamageTargetState, GMState, DaggerheartRollRuntime
 
 
 class DaggerheartRollRuntimeTests(unittest.TestCase):
@@ -345,6 +345,72 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         payload = rt.render_damage_payload("damage-1")
         self.assertEqual(payload["component"], "DaggerheartDamageCard")
         self.assertEqual(payload["data"]["application_status"], "pending")
+
+    def test_42_adversary_damage_application_marks_hp_by_threshold(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}], flat_modifier=2)
+        rt.roll_damage("damage-1", dice={"0": [8, 8]})
+        rt.register_damage_target(DamageTargetState("enemy", "adversary", 0, 5, 7, 12))
+        event = rt.apply_damage("damage-1", "enemy")
+        self.assertEqual(event["hp_delta"], 3)
+        self.assertEqual(rt.damage_targets["enemy"].hp_marked, 3)
+
+    def test_43_pc_armor_slot_reduces_damage_severity_by_one_threshold(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}], flat_modifier=2)
+        rt.roll_damage("damage-1", dice={"0": [8, 8]})
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        event = rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=1)
+        self.assertEqual((event["initial_severity"], event["final_severity"], event["hp_delta"]), (3, 2, 2))
+        self.assertEqual(rt.damage_targets["pc-target"].armor_slots_marked, 1)
+
+    def test_44_resistance_halves_damage_rounding_up_before_thresholds(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 10}])
+        rt.roll_damage("damage-1", dice={"0": [9]})
+        rt.register_damage_target(DamageTargetState("resistant", "adversary", 0, 5, 7, 12, resistances=["physical"]))
+        event = rt.apply_damage("damage-1", "resistant")
+        self.assertEqual(event["damage_after_resistance"], 5)
+        self.assertEqual(event["hp_delta"], 1)
+
+    def test_45_immunity_reduces_damage_to_zero(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 10}])
+        rt.roll_damage("damage-1", dice={"0": [9]})
+        rt.register_damage_target(DamageTargetState("immune", "adversary", 0, 5, 7, 12, immunities=["physical"]))
+        event = rt.apply_damage("damage-1", "immune")
+        self.assertTrue(event["immune"])
+        self.assertEqual(event["hp_delta"], 0)
+
+    def test_46_direct_damage_cannot_be_reduced_by_armor_slots(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 10}])
+        rt.roll_damage("damage-1", dice={"0": [9]})
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        with self.assertRaises(ValueError):
+            rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=1, direct_damage=True)
+
+    def test_47_damage_application_is_idempotent(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 1, "sides": 10}])
+        rt.roll_damage("damage-1", dice={"0": [9]})
+        rt.register_damage_target(DamageTargetState("enemy", "adversary", 0, 5, 7, 12))
+        first = rt.apply_damage("damage-1", "enemy")
+        second = rt.apply_damage("damage-1", "enemy")
+        self.assertEqual(first, second)
+        self.assertEqual(rt.damage_targets["enemy"].hp_marked, 1)
 
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
