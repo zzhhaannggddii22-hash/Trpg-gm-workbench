@@ -217,7 +217,9 @@ def process_request(request):
             ))
         else:
             host_events.append(outcome)
-        player_card = runtime.render_damage_payload(damage_id, viewer="player")
+        player_card = runtime.render_damage_payload(
+            damage_id, viewer="player", target_id=target_id
+        )
 
     elif operation == "prepare_adversary_attack":
         draft = runtime.prepare_adversary_attack(**args)
