@@ -37,6 +37,7 @@
 - Sessions/SESSION_01_STATE.md：Session 01 状态
 - Sessions/SESSION_01_LOG.md：Session 01 实际记录
 - PREFLIGHT.md：开团前检查
+- 人物卡展示入口：先读取 `../../GM_Training/CHARACTER_CARD_DISPLAY_STANDARD.md`，再读取 `../../Systems/Daggerheart/Templates/CHARACTER_CARD_DISPLAY_STANDARD.md` 与 `../../Systems/Daggerheart/Templates/DAGGERHEART_PC_L3NPC_CARD_TEMPLATE.md`，最后读取本战役正式人物卡与 Runtime / Session State。
 
 ## 运行原则
 - 只使用 main，直接维护主线。
