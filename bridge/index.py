@@ -689,7 +689,7 @@ button{padding:10px 16px;border:0;border-radius:8px;background:#b8d4ff;color:#14
   }
   checkBtn.addEventListener("click",health);
   pauseBtn.addEventListener("click",function(){active=!active;pauseBtn.textContent=active?"暂停轮询":"恢复轮询";if(active)poll();});
-  health().then(function(ok){if(ok){timer=setInterval(poll,2000);poll();}});
+  health().then(function(ok){if(ok){timer=setInterval(poll,1000);poll();}});
 })();
 </script>
 </body>
