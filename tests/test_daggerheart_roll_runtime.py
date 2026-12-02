@@ -605,6 +605,28 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
             rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=2)
         self.assertEqual(rt.damage_targets["pc-target"].armor_slots_marked, 0)
 
+    def test_65_explicit_armor_feature_can_allow_additional_slot(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}])
+        rt.roll_damage("damage-1", dice={"0": [8, 8]})
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=3, armor_slots_per_hit_limit=2))
+        event = rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=2)
+        self.assertEqual(event["final_severity"], 1)
+        self.assertEqual(event["hp_delta"], 1)
+
+    def test_66_armor_feature_can_reduce_two_thresholds_per_slot(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}])
+        rt.roll_damage("damage-1", dice={"0": [8, 8]})
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=3, armor_reduction_per_slot=2))
+        event = rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=1)
+        self.assertEqual(event["final_severity"], 1)
+        self.assertEqual(event["hp_delta"], 1)
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
