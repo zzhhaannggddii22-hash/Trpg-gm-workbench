@@ -526,6 +526,34 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
             damage_fields={"pc-target": {"hp": "pc.target.hp", "armor_slots": "pc.target.armor_slots"}})
         self.assertEqual(events[-1]["resource_deltas"], {"pc.target.hp": 2, "pc.target.armor_slots": 1})
 
+    def test_58_snapshot_does_not_duplicate_resource_balances(self):
+        rt = self.make_runtime(hope=2, helpers={"ally": 1})
+        self.draft(rt, experiences=[{"name": "街头老练", "value": 2}], help_character_ids=["ally"])
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
+        rt.commit("roll-1")
+        snapshot = rt.to_snapshot()
+        self.assertNotIn("characters", snapshot)
+        self.assertNotIn("gm", snapshot)
+        self.assertNotIn("damage_targets", snapshot)
+        self.assertEqual(snapshot["results"]["roll-1"]["resource_after"], {})
+        self.assertNotIn("before", snapshot["cost_event_refs"]["roll-1"])
+
+    def test_59_host_event_payloads_rebuild_after_snapshot_restore(self):
+        rt = self.make_runtime(hope=2, helpers={"ally": 1})
+        self.draft(rt, experiences=[{"name": "街头老练", "value": 2}], help_character_ids=["ally"])
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
+        rt.commit("roll-1")
+        restored = DaggerheartRollRuntime.from_snapshot(
+            rt.to_snapshot(),
+            characters={"pc": CharacterState("pc", hope=2), "ally": CharacterState("ally", hope=0)},
+            gm=GMState(fear=0), damage_targets={},
+        )
+        events = restored.host_event_payloads("roll-1", resource_fields={
+            "actor_hope": "pc.zarek.hope", "helpers": {"ally": "pc.ally.hope"},
+        })
+        self.assertEqual(events[0]["resource_deltas"], {"pc.zarek.hope": -1, "pc.ally.hope": -1})
+        self.assertEqual(events[1]["resource_deltas"], {"pc.zarek.hope": 1})
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
