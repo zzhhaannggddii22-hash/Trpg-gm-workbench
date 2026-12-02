@@ -88,15 +88,14 @@
 
 ## 2. 每次请求的固定协议
 
-每次调用本地 `chat_runtime_cli.process_request(request)` 时，提供：
+每个活动 Campaign 使用稳定的 `runtime_session_id`。首次请求在当前 Python 环境中初始化 Runtime，并提供完整初始 `state`；后续请求只传同一 Session ID 与本次 operation/input，由活动 Python 环境复用已存在的 Runtime 实例，不再每轮重建 state / runtime_snapshot。
 
-- `schema = daggerheart-chat-runtime-request`
-- `schema_version = 1`
-- 本次逻辑行动唯一的 `request_id`
-- `operation` 与对应的 `input`
-- 当前完整 `state`：characters、gm、damage_targets 与 runtime_snapshot
+- 默认 `response_mode="compact"`，仅返回玩家卡片、事件和复合行动结果，不返回完整 state / runtime_snapshot。
+- 在 Session 结束、用户要求保存、对话交接/切换或重大状态变化时，使用 `response_mode="checkpoint"` 导出完整 state 与 runtime_snapshot。
+- Python 环境重置后，使用最近一次存档检查点恢复；如需替换当前缓存状态，显式传入新 state 并设置 `reset_runtime_session=true`。
+- 不传 `runtime_session_id` 的旧式请求仍保持 stateless/full 兼容行为。
 
-当前 Python 环境内的最新返回状态必须传入下一次请求。一次玩家行动默认只调用一次 Python 工具；攻击、伤害与应用等自动阶段在同一次调用内顺序执行，并逐阶段传递返回的 state / runtime_snapshot。只有真实玩家选择或未解决的规则依赖才暂停。
+一次玩家行动默认只发起一次 Python 工具调用。自动阶段优先使用复合 operation：PC 攻击成功后在同一请求内完成伤害骰与敌方伤害应用；敌人攻击在同一请求内完成攻击与伤害骰，并在玩家 Armor Slot 决策处暂停。需要玩家确认的预付 Hope、Help、Armor Slot、Death Move 等步骤不得自动越过。
 
 ### Runtime 结果与存档
 
@@ -116,11 +115,11 @@
 |---|---|
 | 普通有风险行动（无预付 Hope 成本，玩家已明确决定行动且赌注已说明） | `quick_roll(flow=action)`；单次本地 Python Runtime 调用完成掷骰与自动结果结算 |
 | 需要支付 Experience / Help Hope 成本，或玩家需要先检查准备卡 | `prepare_roll(flow=action)` → 展示成本 → 玩家确认 → `confirm_roll` |
-| 玩家攻击（无预付 Hope 成本且已明确承诺行动） | 在一次 Python 工具调用内依次执行 `quick_roll(flow=attack, target_id=...)` → 成功才 `prepare_damage` → `roll_damage` → `apply_damage`；只有真实玩家选择时才暂停 |
+| 玩家攻击（无预付 Hope 成本且已明确承诺行动） | 使用 `resolve_pc_attack`：一次请求完成攻击检定、命中后的伤害骰与敌方伤害应用；对 PC 目标则停在 Armor Slot 选择 |
 | 玩家攻击（使用 Experience / Help 或需先确认资源成本） | `prepare_roll(flow=attack, target_id=...)` → 玩家确认；随后在一次 Python 工具调用内执行 `confirm_roll`，并在成功时连续完成 `prepare_damage` → `roll_damage` → `apply_damage` |
 | 需要检定的施法 | `prepare_roll(flow=spellcast)` → 确认 → `confirm_roll`；只有规则 / 卡牌要求伤害时接 Damage 流程 |
 | 反应检定 | `prepare_roll(flow=reaction)` → 确认 → `confirm_roll`；按 Reaction 规则处理，不产生普通 Hope / Fear 资源结算 |
-| 敌人攻击 | `prepare_adversary_attack` → 如需支付 Fear 加 Experience，先展示成本 → `roll_adversary_attack` → 命中才 `prepare_adversary_damage` → `roll_damage` → 询问/处理 Armor Slot → `apply_damage` |
+| 敌人攻击 | 无预付 Fear 成本时使用 `resolve_adversary_attack` 一次完成攻击与伤害骰；在玩家 Armor Slot 选择处暂停，选择后调用 `apply_damage`。若支付敌人 Experience，保留原 prepare/confirm 流程 |
 | 使用治疗药剂（玩家明确选择消耗物品） | `roll_healing(source=..., die_sides=4)`；Runtime 随机掷 1d4 并减少 HP 标记，随后在 Session State 消耗对应物品数量 |
 | 取消准备 | `cancel_roll`；不得留下已提交资源变化 |
 
