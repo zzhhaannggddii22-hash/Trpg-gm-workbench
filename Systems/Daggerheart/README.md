@@ -99,7 +99,7 @@
 - [Core Errata 交叉核验](./Rule_Reference/ERRATA_CROSSCHECK.md)：旧版官方勘误与 SRD 2.0 当前条目逐项抽样对照。
 - [Preflight](./PREFLIGHT.md)：Campaign / Session 开始前核验；确认人物卡、初始 Runtime state 与场景资料，不依赖 Host / Bridge 绑定接口。
 - [角色卡数据与资源所有权](./Runtime/CHARACTER_BINDING_AND_RESOURCE_OWNERSHIP.md)：静态人物卡、活动 Runtime state 与跨会话存档检查点的边界。
-- [低延迟检定与性能约定](./Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md)：普通行动直接推进，本地 Python 快速检定，存档检查点移出实时请求流程。
+- [低延迟检定与性能约定](./Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md)：普通行动直接推进；快速投掷与资源增量为默认路径，Python Runtime 仅在例外情况下使用。
 - [回归测试矩阵](./Testing/CORE_RULE_RUNTIME_REGRESSION.md)：64 项规则与 GM 专项已完成桌面逻辑模拟（非程序自动测试）；参考执行器 109 项代码自动化测试全部通过（Run 11），新增 Countdown / Project 与 Long Rest Move 限制回归已通过；详见 [自动化执行记录 Run 11](./Testing/AUTOMATED_REFERENCE_EXECUTION_11.md)、[GM 专项桌面模拟记录](./Testing/GM_DESK_SIMULATION_01.md) 与 [第二轮 GM 场景复核](./Testing/GM_SCENARIO_REVALIDATION_02.md)。内部 GM 场景模拟已覆盖社交、探索和战斗流程；[外部盲测执行协议](./Testing/EXTERNAL_BLIND_GM_TEST_01_EXECUTION_PROTOCOL.md)、[玩家简报](./Testing/EXTERNAL_BLIND_GM_TEST_01_PLAYER_BRIEF.md)、[GM Oracle](./Testing/EXTERNAL_BLIND_GM_TEST_01_GM_ORACLE.md) 与 [评估表](./Testing/EXTERNAL_BLIND_GM_TEST_01_SCORECARD.md) 已准备，实际执行仍待验证。
 - [术语表](./Rule_Reference/GLOSSARY.md)：中英术语与暂定工作译名。
 - [Hope & Fear 扩展隔离清单](./Expansions/Hope_and_Fear/README.md)：扩展默认关闭及启用条件。
@@ -141,7 +141,3 @@ Daggerheart 保留自己的 Python Runtime、执行入口和状态处理方式�
 - [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)：多目标 Spotlight、敌人协同、跨敌人 Reaction、共享伤害事务的规则审计。
 - [ADVERSARY_STATE_LIFECYCLE_AUDIT.md](./ADVERSARY_STATE_LIFECYCLE_AUDIT.md)：敌人被击败、复归、重组、召回、Evolution、Phase Change 与状态继承规则审计。
 
-
-## 默认快速运行策略（2026-12-03）
-
-普通投掷与资源增量记录默认遵循 [快速投掷与资源增量记录协议](./Runtime/QUICK_ROLL_AND_RESOURCE_DELTA_PROTOCOL.md)：快速骰面不调用 Python Runtime；活动对话按字段增量维护资源；Runtime 仅用于复杂联动、状态冲突/恢复/对账、必须依赖事务状态机的机制或用户明确要求。该策略优先于旧文档中 Runtime 默认执行普通骰子的描述。叙事质量不降级。
