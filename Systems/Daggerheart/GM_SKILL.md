@@ -1,12 +1,12 @@
 # 专属 GM Skill｜Core Set
 
 > 规则系统：daggerheart  
-> 默认规则集：Daggerheart Core Set  
+> 默认规则集：Daggerheart Core Set；运行版本以根目录 VERSION_BINDING.md 绑定的中文版 1.3 为准  
 > 当前状态：candidate GM skill draft；规则行为需通过测试与短场景验证。
 
 本 Skill 将本系统的叙事和主持要求转换为实际桌面执行方式。规则机制以 Rule_Reference/CORE_RULES_RUNTIME.md 为准；不在 Skill 中重写规则数值。
 
-Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的具体执行顺序，另见 [GM_RUNTIME_FIELD_GUIDE.md](./GM_RUNTIME_FIELD_GUIDE.md)。
+Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细节，另见 [GM_RUNTIME_FIELD_GUIDE.md](./GM_RUNTIME_FIELD_GUIDE.md)。实际主持的 Spotlight / GM Turn / Adversary Feature 触发流程，优先见 [GM_SPOTLIGHT_ADVERSARY_RUNTIME.md](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)，并受中文版 1.3 版本绑定约束。
 
 后果选择、战斗中的叙事推进、敌人动机/类型、Environment 与轻量遭遇备团方法，另见 [GM_DESIGN_FIELD_GUIDE.md](./GM_DESIGN_FIELD_GUIDE.md)。
 
