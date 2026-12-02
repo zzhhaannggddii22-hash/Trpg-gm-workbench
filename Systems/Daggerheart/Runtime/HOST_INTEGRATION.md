@@ -31,7 +31,7 @@ The response separates:
 
 Injected dice are rejected unless the request explicitly enables `test_mode`; production hosts should omit that flag. A host must persist the returned state/snapshot and re-load them for the next operation. The CLI does not provide persistence, authentication, transport, or a ChatGPT tool registration layer.
 
-The current ChatGPT Go account path does not have a verified custom MCP write-tool connection. The CLI is therefore a tested integration boundary, not proof of live in-chat execution. A future MCP host or private CI bridge can call this same entrypoint without changing Daggerheart rules logic or the player-facing chat experience.
+The private GitHub Actions Bridge is now an end-to-end chat execution path: it restores a private campaign state, checks the expected revision, invokes this CLI, commits the new state after success, and returns a player-safe card. It is a low-frequency single-user bridge, not a native MCP tool; each operation incurs a Git commit and Actions run. The player-facing interface remains the ChatGPT conversation.
 
 Authoritative cross-system references:
 - `GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md`
@@ -90,7 +90,7 @@ The adapter emits an ordered list. It works on deep copies of all injected state
 - `resource_deltas`: canonical field-path deltas for the host ledger;
 - `player_reply_payload`: allowlisted player-facing projection only.
 
-The host remains responsible for `event_revision_id`, `batch_id`, `base_revision`, `target_revision`, `payload_version`, persistence proof and independent read-back. The adapter does not claim that an event is saved merely because it returned an envelope.
+The host remains responsible for `event_revision_id`, `batch_id`, `base_revision`, `target_revision`, `payload_version`, persistence proof and independent read-back. The adapter does not claim that an event is saved merely because it returned an envelope. The private Bridge now retains returned host event envelopes in its private campaign state for audit and future integration; this does not mean the external generic Resource Ledger has applied them.
 
 ## Resource ownership and recovery
 
@@ -131,9 +131,9 @@ The GM payload is a separate explicit path. The renderer must never receive the 
 
 ## Current UI boundary
 
-The repository currently contains rule documents, Python reference/runtime components and test harnesses, but no Daggerheart frontend package or production ChatGPT UI connector. `DaggerheartRollCard` and `DaggerheartDamageCard` are structured renderer contracts only. A future host renderer must display the Hope and Fear dice distinctly, list each modifier and Experience, show actual resource deltas, and expose only player-approved fields.
+The repository contains rule documents, Python runtime components, test harnesses and a private Actions execution bridge. The ChatGPT conversation is the player-facing interface; there is no separate Daggerheart frontend package or native ChatGPT MCP connector. `DaggerheartRollCard` and `DaggerheartDamageCard` are structured renderer contracts only. A future host renderer must display the Hope and Fear dice distinctly, list each modifier and Experience, show actual resource deltas, and expose only player-approved fields.
 
-Until a real renderer is connected and independently tested, status remains:
+Until a native renderer is connected and independently tested, status remains:
 - Roll / damage mechanics: implemented and automated-tested.
 - Player-safe projection contract: implemented and automated-tested.
 - Existing Runtime / Resource Ledger host mapping: contract implemented; production host call not yet connected.
