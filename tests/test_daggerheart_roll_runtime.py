@@ -489,6 +489,42 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertNotIn("damage-secret-01", str(payload))
         self.assertNotIn("enemy-secret-01", str(payload))
 
+    def test_55_host_event_payload_separates_pre_cost_and_roll_reward(self):
+        rt = self.make_runtime(hope=2, helpers={"ally": 1})
+        self.draft(rt, experiences=[{"name": "街头老练", "value": 2}], help_character_ids=["ally"])
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [4]})
+        rt.commit("roll-1")
+        events = rt.host_event_payloads("roll-1", resource_fields={
+            "actor_hope": "pc.zarek.hope", "actor_stress": "pc.zarek.stress",
+            "gm_fear": "gm.fear", "helpers": {"ally": "pc.ally.hope"},
+        })
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0]["resource_deltas"], {"pc.zarek.hope": -1, "pc.ally.hope": -1})
+        self.assertEqual(events[1]["resource_deltas"], {"pc.zarek.hope": 1})
+        self.assertNotIn("gm_fear", str(events[0]["player_reply_payload"]))
+
+    def test_56_host_event_payload_maps_gm_fear_without_leaking_it_to_player(self):
+        rt = self.make_runtime(fear=0)
+        self.draft(rt)
+        rt.roll("roll-1", dice={"hope": 2, "fear": 8})
+        rt.commit("roll-1")
+        events = rt.host_event_payloads("roll-1", resource_fields={"gm_fear": "gm.fear"})
+        self.assertEqual(events[0]["resource_deltas"], {"gm.fear": 1})
+        self.assertNotIn("gm_fear", str(events[0]["player_reply_payload"]))
+
+    def test_57_host_event_payload_maps_damage_and_armor_slot_fields(self):
+        rt = self.make_runtime()
+        self.draft(rt, flow="attack")
+        rt.roll("roll-1", dice={"hope": 8, "fear": 2})
+        rt.commit("roll-1")
+        rt.prepare_damage("roll-1", damage_id="damage-1", dice_groups=[{"count": 2, "sides": 8}])
+        rt.roll_damage("damage-1", dice={"0": [8, 8]})
+        rt.register_damage_target(DamageTargetState("pc-target", "pc", 0, 6, 7, 12, armor_slots=2))
+        rt.apply_damage("damage-1", "pc-target", armor_slots_to_mark=1)
+        events = rt.host_event_payloads("roll-1", resource_fields={}, damage_id="damage-1",
+            damage_fields={"pc-target": {"hp": "pc.target.hp", "armor_slots": "pc.target.armor_slots"}})
+        self.assertEqual(events[-1]["resource_deltas"], {"pc.target.hp": 2, "pc.target.armor_slots": 1})
+
     def test_27_unknown_flow_is_rejected(self):
         rt = self.make_runtime()
         with self.assertRaises(ValueError):
