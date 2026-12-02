@@ -37,9 +37,11 @@
 
 ## 5. 三名 PC-level 角色的规则边界
 
-本 Campaign 从开局起有一名玩家角色与两名 GM-run PC-level 核心伙伴。三人均拥有完整 PC 角色卡与各自资源轨道。
+本 Campaign 从开局起有一名玩家角色与两名 GM-run PC-level 核心伙伴。三人均已建立完整 PC-level 人物卡与开局机械基线，分别见本 Campaign 的 `CHARACTERS/ZANGFA.md`、`CHARACTERS/LYCAN_GIRL.md` 与 `CHARACTERS/FUSED_KNIGHT.md`。
 
-- 两名伙伴各自拥有 Playbook、Action Ratings、Attribute、Stress、Trauma、Harm、XP、Load、装备与角色能力；具体数值待机械建卡时确定。
+- 三人均拥有各自的 Playbook、Action Ratings、属性行动分组、Stress、Trauma、Harm、XP、Load、装备选项与角色能力；开局数值以各自人物卡为准。
+- Crew Special Ability「Chosen」的额外行动评级已分别写入人物卡：藏法 Attune +1（2→3）、小狼女 Sway +1（0→1）、融合骑士 Study +1（2→3）。这些加值不计入角色建卡的 7 点行动分配。
+- 姓名、部分家庭／旧日身份细节、未揭晓事故内容与每次 Score 的 Loadout 等保留项，不属于机械建卡缺失。
 - 他们在行动、危险、Downtime 与成长中按本 Campaign 的 PC 规则处理，不按 Cohort 或普通 NPC 处理。
 - 他们不会自动给玩家提供免费骰池、Blade、行动次数或其他资源；协作按适用的 PC Teamwork 规则及当前规则基线结算。
 - 伙伴拥有独立判断、目标、风险承受意愿与拒绝权。GM 负责扮演其角色，但不得替玩家角色作出关键决定，也不得将伙伴降为服从性工具。
