@@ -10,14 +10,14 @@
 | 字段 | 当前值 |
 |---|---|
 | Crew Name | **灰栅事务所（Greybar Company）** |
-| Crew Type | **勇士（Bravos）** |
+| Crew Type | **暗影（Shadows）** |
 | Reputation | **Professional（专业）** |
-| 核心定位 | 探索、冒险行动、夺取资源与地盘竞争 |
-| Preferred Operation | **Battle（战斗）** |
-| Crew Special Ability | **烈火淬炼（Forged in the Fire）** |
-| Crew XP Trigger | 成功执行 Battle、Extortion、Sabotage 或 Smash & Grab 类型的 Score |
+| 核心定位 | 探索城市秘密、寻宝、潜入夺取、地盘竞争与地下组织发展 |
+| Preferred Operation | **待选择：Burglary / Espionage / Robbery / Sabotage** |
+| Crew Special Ability | **待选择（推荐 Ghost Echoes）** |
+| Crew XP Trigger | 成功执行 Burglary、Espionage、Robbery 或 Sabotage 类型的 Score |
 
-灰栅事务所是一支以探索、冒险和主动行动为核心的 Bravos Crew。它深入多斯科沃危险或鲜为人知的区域，追寻秘密、失落地点与有价值的资源，通过行动夺取机会、建立据点，并在街区和派系之间争取自己的地盘。武装护卫、危险事务承包和其他客户业务仍可作为收入来源、掩护或进入某个局势的途径，但不再是组织的核心定位，也不构成战役默认的接单循环。
+灰栅事务所是一支以探索、冒险和主动行动为核心的 Shadows Crew。它深入多斯科沃危险或鲜为人知的区域，追寻秘密、失落地点与有价值的资源，通过行动夺取机会、建立据点，并在街区和派系之间争取自己的地盘。武装护卫、危险事务承包和其他客户业务仍可作为收入来源、掩护或进入某个局势的途径，但不再是组织的核心定位，也不构成战役默认的接单循环。
 
 小狼女是受到保护的贵族小姐，不是事务所雇员。三名核心角色是 Crew 的核心成员与实际决策者；事务所另有普通雇员、临时合作者与组织级 Cohort。
 
@@ -49,49 +49,35 @@
 - 第二级升级可加入对抗灵体的奥术防御；当前未购买第二级。
 - 具体门锁、警报与陷阱的呈现由场景与据点布局承载，不预设成大型堡垒。
 
-## Hunting Grounds｜经营区域
+## Market｜经营市场
 
-**位置：乌鸦区（Crow’s Foot），约 3–4 个相邻街区。**
+**市场：暂定乌鸦区（Crow’s Foot）的地下交易市场；具体市场形态与活动范围待确定。**
 
 - 局部控制派系：The Crows（乌鸦帮）。
 - 用户指定 The Crows 初始 Status：**0（中立）**。
 - 已支付 1 Coin 取得在此经营的活动空间；不额外改变 The Crows 的 Status。
 - Hunting Grounds 不等于 Turf 或 Claim；Crew 开局 Turf 仍为 0。
 
-当 Score 位于该 Hunting Grounds，且属于 Preferred Operation（Battle）时，相关准备 Gather Information 获得 +1d，并获得一个只能用于该次 Score 准备的额外 Downtime Activity。
+当 Score 与所选 Market 经营领域相关，且属于 Shadows 的 Preferred Operation 时，相关准备 Gather Information 获得 +1d，并获得一个只能用于该次 Score 准备的额外 Downtime Activity。
 
-## Crew Special Ability｜烈火淬炼
+## Crew Special Ability｜待选择
 
-**Forged in the Fire（烈火淬炼）**
-- Crew 全体 PC 的 Resistance Roll 获得 +1d。
-- 本 Campaign 使用 Deep Cuts Threat Dice 行动系统；按本 Campaign 的规则映射，原 Resistance Roll 的 +1d 转为对应抵抗时的 Push Yourself +1d。
-- 该加值只作用于符合条件的抵抗，不是普通行动骰加值。
-- 作用范围包括玩家角色、小狼女与融合骑士；两名 GM-run PC-level 伙伴同样受益。
+Shadows 起始 Crew Ability 尚待从该类型能力列表中选择。**推荐 Ghost Echoes（幽灵回声）**：全体成员能够看见并互动于 Ghost Field 中多斯科沃的灵体建筑、街道与物件回声，直接支持本战役探索城市隐藏历史与超自然秘密的核心目标。最终选择以用户确认后为准。
 
 ## 起始 Upgrades｜四项
 
 | Upgrade | 来源 | 状态与效果 |
 |---|---|---|
-| Training: Prowess（体魄训练） | 勇士预设 | 已拥有；对应 Downtime Training 时，Prowess XP 训练收益按规则提高 |
-| Cohort: Gang / Thugs（暴徒帮派） | 勇士预设 | 已拥有；取得一队组织级暴徒 |
-| Bravos Rigging（勇士装备改装） | 额外自选 | 已确认；武器与护甲类装备获得免费 Load |
+| Training: Prowess（体魄训练） | 暗影预设 | 已拥有；对应 Downtime Training 时，Prowess XP 训练收益按规则提高 |
+| Hidden Lair（隐蔽巢穴） | 暗影预设 | 已拥有；巢穴位置与外观经过隐蔽处理 |
+| Thief Rigging（盗贼装备改装） | 额外自选建议替换 | 建议替代原 Bravos Rigging；工具与装备获得免费 Load，待用户确认 |
 | Secure Lair（安全巢穴） | 额外自选 | 已确认；巢穴具有锁、警报与陷阱 |
 
-Crew Type 预设两项升级，另选两项，总计四项。Secure Lair 是通用 Crew Upgrade，可以作为额外自选升级；它不是勇士专属升级。
+Crew Type 预设两项升级，另选两项，总计四项。当前按 Shadows 预设为 Training: Prowess 与 Hidden Lair；保留已确认的通用升级 Secure Lair，并建议以 Shadows 专属 Thief Rigging 替代失效的 Bravos Rigging。
 
-## Cohort｜暴徒帮派
+## Cohort｜组织级人手
 
-| 字段 | 当前值 |
-|---|---|
-| Type | Gang / Thugs（暴徒帮派） |
-| Quality | **0**（Crew Tier 0） |
-| Scale | **0**（约 1–2 人） |
-| Edge | **Loyal（忠诚）** |
-| Flaw | **Principled（有原则）** |
-
-这是一小队可靠、有职业操守的武装雇员，能执行站岗、护送、外围警戒、集体威慑和简单武力支援。忠诚意味着他们会认真对待与事务所的关系；有原则意味着他们有自己的行为底线，不会因为领薪就无条件执行任何命令。
-
-Cohort 与三名 PC-level 核心角色严格区分，不是角色卡替代品，也不赋予三名核心角色额外行动。Quality 与 Scale 随 Crew Tier 按规则成长；开局 Tier 0 不额外加成。
+Shadows 的预设升级不包含 Cohort，因此切换后不再自动拥有起始 Gang / Thugs。组织仍可在后续以 Crew Upgrade 招募 Gang 或 Expert；这会成为帮派组织面向的一项实际成长选择。Cohort 与三名 PC-level 核心角色始终严格区分，不替代核心角色，也不赋予其额外行动。
 
 ## Favorite Contact｜组织亲近联系人
 
@@ -134,18 +120,17 @@ Favorite Contact 派系关系：
 - Turf：0。
 - Claims：0。
 - 未拥有 Barracks、Infirmary、Informants 等 Claim。
-- 未拥有 Elite Thugs；当前 Cohort 仍为基础 Tier 0 暴徒帮派。
+- 当前没有起始 Cohort；可在后续以 Crew Upgrade 招募组织级人手。
 - 未拥有 Secure Lair 第二级的奥术防御。
 
 ## 建团确认状态
 
 **已由用户确认：**
-- Crew Type：勇士（Bravos）。
-- Special Ability：烈火淬炼。
-- Cohort Edge / Flaw：忠诚 + 有原则。
+- Crew Type：暗影（Shadows）。
+- Shadows Special Ability 与 Preferred Operation 尚待用户最终选择。
 - The Crows：0；Bluecoats 最低 –1。
 - Lair 位于乌鸦区外侧或邻近平民区。
-- 起始自选升级：Bravos Rigging + Secure Lair。
+- 起始自选升级：保留 Secure Lair；建议以 Thief Rigging 替换 Bravos Rigging，待确认。
 
 **已由 GM 具体化、等待后续整体审阅：**
 - Crew 名称：灰栅事务所。
@@ -155,7 +140,7 @@ Favorite Contact 派系关系：
 - Favorite Contact：奥斯温·贝尔，独立批发商；Lampblacks +1、Bluecoats –1。
 
 **仍待补齐：**
-- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2。
+- 两项额外升级的派系来源已确定：回响道途 +1、赤烛会 −2；若最终仍采用 Thief Rigging + Secure Lair，沿用该账目。
 - Lair 的具体街区与门牌。
 - 商行具体店址与少量细节可在正式游戏中自然落地。
 
