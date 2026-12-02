@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import copy
+import hashlib
 import json
+import uuid
+from collections import OrderedDict
 from pathlib import Path
 import sys
 
@@ -26,7 +30,7 @@ REQUEST_SCHEMA = "daggerheart-chat-runtime-request"
 RESPONSE_SCHEMA = "daggerheart-chat-runtime-response"
 SCHEMA_VERSION = 1
 SUPPORTED_OPERATIONS = (
-    "healthcheck",
+    "healthcheck", "export_checkpoint", "resolve_pc_attack", "resolve_adversary_attack",
     "prepare_roll", "quick_roll", "confirm_roll", "cancel_roll",
     "prepare_damage", "roll_damage", "apply_damage",
     "prepare_adversary_attack", "roll_adversary_attack",
@@ -81,6 +85,45 @@ def _load_runtime(state):
     return runtime
 
 
+# Keep one live Runtime per campaign in the persistent Python process.
+_ACTIVE_RUNTIME_SESSIONS = OrderedDict()
+_MAX_ACTIVE_RUNTIME_SESSIONS = 8
+_REQUEST_RESPONSE_CACHE = OrderedDict()
+_MAX_CACHED_REQUESTS = 256
+
+
+def _select_runtime(request):
+    session_id = request.get("runtime_session_id")
+    reset = request.get("reset_runtime_session", False)
+    if not isinstance(reset, bool):
+        raise ValueError("reset_runtime_session must be boolean")
+    if session_id is None:
+        return _load_runtime(request.get("state")), None
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError("runtime_session_id must be a non-empty string")
+    if session_id in _ACTIVE_RUNTIME_SESSIONS and not reset:
+        runtime = _ACTIVE_RUNTIME_SESSIONS.pop(session_id)
+        _ACTIVE_RUNTIME_SESSIONS[session_id] = runtime
+        return runtime, session_id
+    if request.get("state") is None:
+        raise ValueError("A new or reset Runtime session requires state")
+    runtime = _load_runtime(request["state"])
+    _ACTIVE_RUNTIME_SESSIONS.pop(session_id, None)
+    _ACTIVE_RUNTIME_SESSIONS[session_id] = runtime
+    while len(_ACTIVE_RUNTIME_SESSIONS) > _MAX_ACTIVE_RUNTIME_SESSIONS:
+        _ACTIVE_RUNTIME_SESSIONS.popitem(last=False)
+    return runtime, session_id
+
+
+def _cache_runtime(runtime, session_id):
+    if session_id is None:
+        return
+    _ACTIVE_RUNTIME_SESSIONS.pop(session_id, None)
+    _ACTIVE_RUNTIME_SESSIONS[session_id] = runtime
+    while len(_ACTIVE_RUNTIME_SESSIONS) > _MAX_ACTIVE_RUNTIME_SESSIONS:
+        _ACTIVE_RUNTIME_SESSIONS.popitem(last=False)
+
+
 def _export_state(runtime):
     return {
         "characters": {
@@ -100,7 +143,7 @@ def _allow_injected_dice(args, test_mode, keys):
     return found
 
 
-def process_request(request):
+def _process_request_uncached(request):
     request = _require_object(request, "request")
     if request.get("schema") != REQUEST_SCHEMA:
         raise ValueError("Unsupported request schema")
@@ -121,7 +164,10 @@ def process_request(request):
     if operation not in SUPPORTED_OPERATIONS:
         raise ValueError(f"Unsupported operation: {operation}")
 
-    runtime = _load_runtime(request.get("state"))
+    runtime, runtime_session_id = _select_runtime(request)
+    response_mode = request.get("response_mode", "compact" if runtime_session_id else "full")
+    if response_mode not in {"compact", "full", "checkpoint"}:
+        raise ValueError("response_mode must be compact, full, or checkpoint")
     args = dict(_require_object(request.get("input", {}), "input"))
     test_mode = request.get("test_mode", False)
     if not isinstance(test_mode, bool):
@@ -131,7 +177,10 @@ def process_request(request):
     damage_id = None
     attack_id = None
 
-    if operation == "prepare_roll":
+    if operation == "export_checkpoint":
+        player_card = None
+
+    elif operation == "prepare_roll":
         draft = runtime.prepare(**args)
         roll_id = draft["roll_id"]
         player_card = runtime.render_payload(roll_id, viewer="player")
@@ -315,17 +364,94 @@ def process_request(request):
         damage_id = draft["damage_id"]
         player_card = runtime.render_damage_payload(damage_id, viewer="player")
 
-    runtime_snapshot = runtime.to_snapshot()
-    snapshot_size = len(json.dumps(runtime_snapshot, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
-    if snapshot_size > 192 * 1024:
-        raise ValueError(f"Runtime snapshot exceeds 192 KiB safety budget ({snapshot_size} bytes)")
+    if runtime_session_id is not None:
+        _ACTIVE_RUNTIME_SESSIONS.pop(runtime_session_id, None)
+        _ACTIVE_RUNTIME_SESSIONS[runtime_session_id] = runtime
+        while len(_ACTIVE_RUNTIME_SESSIONS) > _MAX_ACTIVE_RUNTIME_SESSIONS:
+            _ACTIVE_RUNTIME_SESSIONS.popitem(last=False)
     response = {
         "schema": RESPONSE_SCHEMA, "schema_version": SCHEMA_VERSION,
         "request_id": request_id, "ok": True, "operation": operation,
         "player_card": player_card, "host_events": host_events,
-        "state": _export_state(runtime), "runtime_snapshot": runtime_snapshot,
     }
+    if runtime_session_id is not None:
+        response["runtime_session_id"] = runtime_session_id
+    if response_mode in {"full", "checkpoint"}:
+        runtime_snapshot = runtime.to_snapshot()
+        snapshot_size = len(json.dumps(runtime_snapshot, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        if snapshot_size > 192 * 1024:
+            raise ValueError(f"Runtime snapshot exceeds 192 KiB safety budget ({snapshot_size} bytes)")
+        response["state"] = _export_state(runtime)
+        response["runtime_snapshot"] = runtime_snapshot
     return response
+
+
+def process_request(request):
+    """Idempotent request boundary for persistent campaign sessions."""
+    request = _require_object(request, "request")
+    request_id = request.get("request_id")
+    session_id = request.get("runtime_session_id")
+    if not isinstance(request_id, str) or not request_id.strip():
+        return _process_request_uncached(request)
+    if not isinstance(session_id, str) or request.get("operation") == "export_checkpoint":
+        return _process_request_uncached(request)
+    try:
+        canonical = json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Request must contain JSON-compatible values") from exc
+    fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    key = (session_id, request_id)
+    cached = _REQUEST_RESPONSE_CACHE.get(key)
+    if cached is not None:
+        old_fingerprint, old_response = cached
+        if old_fingerprint != fingerprint:
+            raise ValueError("request_id was already used with different request content")
+        _REQUEST_RESPONSE_CACHE.move_to_end(key)
+        return copy.deepcopy(old_response)
+    transactional = request.get("operation") in {"resolve_pc_attack", "resolve_adversary_attack"}
+    prior = copy.deepcopy(_ACTIVE_RUNTIME_SESSIONS[session_id]) if transactional and session_id in _ACTIVE_RUNTIME_SESSIONS else None
+    try:
+        response = _process_request_uncached(request)
+    except Exception:
+        if transactional:
+            if prior is None:
+                _ACTIVE_RUNTIME_SESSIONS.pop(session_id, None)
+            else:
+                _ACTIVE_RUNTIME_SESSIONS[session_id] = prior
+        raise
+    _REQUEST_RESPONSE_CACHE[key] = (fingerprint, copy.deepcopy(response))
+    while len(_REQUEST_RESPONSE_CACHE) > _MAX_CACHED_REQUESTS:
+        _REQUEST_RESPONSE_CACHE.popitem(last=False)
+    return response
+
+
+def call(operation, input=None, *, state=None, session_id="daggerheart-active-session",
+         response_mode=None, test_mode=False, **options):
+    request = {
+        "schema": REQUEST_SCHEMA, "schema_version": SCHEMA_VERSION,
+        "request_id": f"dh-{uuid.uuid4().hex}", "operation": operation,
+        "runtime_session_id": session_id, "input": input or {}, "test_mode": test_mode,
+    }
+    if state is not None:
+        request["state"] = state
+    if response_mode is not None:
+        request["response_mode"] = response_mode
+    request.update(options)
+    return process_request(request)
+
+
+def start_session(state, *, session_id="daggerheart-active-session"):
+    return call("export_checkpoint", state=state, session_id=session_id,
+                reset_runtime_session=True, response_mode="checkpoint")
+
+
+def checkpoint(*, session_id="daggerheart-active-session"):
+    return call("export_checkpoint", session_id=session_id, response_mode="checkpoint")
+
+
+def restore(state, *, session_id="daggerheart-active-session"):
+    return call("export_checkpoint", state=state, session_id=session_id,
+                reset_runtime_session=True, response_mode="checkpoint")
 
 
 def main(argv=None):
