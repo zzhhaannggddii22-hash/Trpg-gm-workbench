@@ -232,4 +232,14 @@
 - Vampire Lord / Hellwing、Bloodbath：受伤触发与后续 Spotlight 触发分属不同事件。
 
 具体事件边界、成本记账、伤害事务区分及未决问题见 [ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md](./ADVERSARY_TEAMPLAY_AND_REACTION_CHAINS.md)。以上为代表性卡面核验，不代表敌人数据页全部协同 Feature 已穷尽。
+## 13. 敌人状态生命周期
 
+来源：
+- 敌人机制：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-mechanics/
+- 敌人数据：https://www.daggerheart.cn/SRD/adversaries-and-environments/adversary-data/
+
+已核对通则：敌人标记最后 HP 即被击败；被击败的叙事结果可以是失能、绑缚、溃散或死亡。Evolution 会改变敌人状态，且同一敌人的 Evolution 在同一场景中不能触发超过一次。
+
+已核对代表性卡面：Spellbound Armor / Clatter & Recombobulate、Skeleton Warrior / Won’t Stay Dead、Phantom / Lingering Haunt、Spectral Captain / Unending Battle、Phoenix / Fireseed 与 Resurrection、Mountain Troll / Stolen Armor、Bugboar / Warheart、Minor Chaos Elemental / Magical Reflection、Atototl / Archer’s Bane，以及 Entombed Empress、Guahalan Fang Lord、Shapeshifting Fiend 和 Volcanic Dragon 的 Phase Change。
+
+状态恢复范围、HP 与 Stress 的差异、复归后的 Spotlight、Evolution 与 Phase Change 的边界及未决继承问题见 [ADVERSARY_STATE_LIFECYCLE_AUDIT.md](./ADVERSARY_STATE_LIFECYCLE_AUDIT.md)。
