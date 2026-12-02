@@ -43,6 +43,8 @@ PLAYER_PENDING_LABELS = {
     "apply_damage": "等待伤害应用",
     "damage_applied": "伤害已应用",
     "confirm_damage_roll": "等待确认伤害掷骰",
+    "incoming_damage_roll": "等待承受伤害",
+    "attack_missed": "攻击未命中",
 }
 
 
@@ -916,6 +918,67 @@ class DaggerheartRollRuntime:
                     "data": deepcopy(self.damage_drafts[damage_id])}
         raise KeyError("Unknown damage roll")
 
+    def player_adversary_attack_payload(self, attack_id: str) -> dict:
+        if attack_id in self.adversary_attack_results:
+            result = self.adversary_attack_results[attack_id]
+            target = self.damage_targets[result["target_id"]]
+            return {
+                "kind": "adversary_attack_result",
+                "headline": result["description"],
+                "result": "命中" if result["success"] else "未命中",
+                "dice": {"d20": result["d20"]},
+                "choices": {
+                    "attack_modifier": result["attack_modifier"],
+                    "total": result["total"],
+                    "target_evasion": result["target_evasion"],
+                    "critical": result["critical"],
+                    "damage_type": result["damage_type"],
+                },
+                "resource_changes": {},
+                "current_resources": {
+                    "hp_marked": target.hp_marked,
+                    "armor_slots_marked": target.armor_slots_marked,
+                },
+                "narrative": None,
+                "pending_notice": _player_pending_notice(result["next_step"]),
+            }
+        draft = self.adversary_attack_drafts.get(attack_id)
+        if draft is None:
+            raise KeyError("Unknown adversary attack")
+        target = self.damage_targets[draft["target_id"]]
+        return {
+            "kind": "adversary_attack_draft",
+            "headline": draft["description"],
+            "result": "等待确认",
+            "dice": None,
+            "choices": {
+                "attack_modifier": draft["attack_modifier"],
+                "target_evasion": draft["target_evasion"],
+                "damage_type": draft["damage_type"],
+            },
+            "resource_changes": {},
+            "current_resources": {
+                "hp_marked": target.hp_marked,
+                "armor_slots_marked": target.armor_slots_marked,
+            },
+            "narrative": None,
+            "pending_notice": "等待确认敌人攻击",
+        }
+
+    def render_adversary_attack_payload(self, attack_id: str, *, viewer: str = "player") -> dict:
+        if viewer == "player":
+            return {"component": "DaggerheartAdversaryAttackCard",
+                    "data": self.player_adversary_attack_payload(attack_id)}
+        if viewer == "gm":
+            if attack_id in self.adversary_attack_results:
+                return {"component": "DaggerheartAdversaryAttackCard",
+                        "data": deepcopy(self.adversary_attack_results[attack_id])}
+            if attack_id in self.adversary_attack_drafts:
+                return {"component": "DaggerheartAdversaryAttackCard",
+                        "data": deepcopy(self.adversary_attack_drafts[attack_id])}
+            raise KeyError("Unknown adversary attack")
+        raise ValueError("viewer must be player or gm")
+
     def player_reply_payload(self, roll_id: str) -> dict:
         """Create the strict player-facing projection; never includes GM Fear or internal IDs."""
         if roll_id in self.results:
@@ -1052,6 +1115,29 @@ class DaggerheartRollRuntime:
             "pending_notice": _player_pending_notice("confirm_damage_roll"),
         }
 
+    def host_damage_event_payload(self, damage_id: str, *, damage_fields: dict) -> dict:
+        application = self.damage_applications.get(damage_id)
+        if application is None:
+            raise ValueError("Damage must be applied before building its host event")
+        target_id = application["target_id"]
+        target_map = damage_fields.get(target_id, {})
+        hp_field = target_map.get("hp")
+        if not hp_field:
+            raise ValueError(f"Missing HP ledger field for target {target_id}")
+        damage_deltas = {hp_field: int(application["hp_delta"])}
+        armor_delta = int(application["armor_slots_marked_now"])
+        if armor_delta:
+            armor_field = target_map.get("armor_slots")
+            if not armor_field:
+                raise ValueError(f"Missing Armor Slot ledger field for target {target_id}")
+            damage_deltas[armor_field] = armor_delta
+        return {
+            "event_id": application["event_id"],
+            "event_type": application["event_type"],
+            "resource_deltas": damage_deltas,
+            "player_reply_payload": deepcopy(self.player_damage_payload(damage_id)),
+        }
+
     def host_event_payloads(
         self, roll_id: str, *,
         resource_fields: dict, damage_id: str | None = None,
@@ -1120,27 +1206,7 @@ class DaggerheartRollRuntime:
             })
 
         if damage_id is not None:
-            application = self.damage_applications.get(damage_id)
-            if application is None:
-                raise ValueError("Damage must be applied before building its host event")
-            target_id = application["target_id"]
-            target_map = (damage_fields or {}).get(target_id, {})
-            hp_field = target_map.get("hp")
-            if not hp_field:
-                raise ValueError(f"Missing HP ledger field for target {target_id}")
-            damage_deltas = {hp_field: int(application["hp_delta"])}
-            armor_delta = int(application["armor_slots_marked_now"])
-            if armor_delta:
-                armor_field = target_map.get("armor_slots")
-                if not armor_field:
-                    raise ValueError(f"Missing Armor Slot ledger field for target {target_id}")
-                damage_deltas[armor_field] = armor_delta
-            payloads.append({
-                "event_id": application["event_id"],
-                "event_type": application["event_type"],
-                "resource_deltas": damage_deltas,
-                "player_reply_payload": deepcopy(self.player_damage_payload(damage_id)),
-            })
+            payloads.append(self.host_damage_event_payload(damage_id, damage_fields=damage_fields or {}))
         return payloads
 
     def render_damage_payload(self, damage_id: str, *, viewer: str = "player") -> dict:
