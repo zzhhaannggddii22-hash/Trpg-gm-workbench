@@ -1231,7 +1231,7 @@ class DaggerheartRollRuntime:
             "rest_type": rest_type,
             "interrupted": interrupted,
             "rest_benefits": "none" if rest_type == "short" and interrupted else "short" if effective_short_benefits else "long",
-            "domain_card_adjustment_available": True,
+            "domain_card_adjustment_available": receives_rest_benefits,
             "moves_used": used,
             "moves_applied": applied,
             "consecutive_short_rests": next_consecutive,
@@ -1239,7 +1239,11 @@ class DaggerheartRollRuntime:
             "fear_event": fear_event,
             "wake_events": wake_events,
             "gm_consequence_required": interrupted,
-            "gm_fear_resolution_required": interrupted,
+            "gm_fear_resolution_required": interrupted and not override.get("suppress_gm_fear", False),
+            "gm_countdown_resolution_required": (
+                interrupted and rest_type == "long"
+                and not override.get("suppress_long_term_countdown", False)
+            ),
             "long_term_countdown_choice_required": (
                 rest_type == "long" and not interrupted
                 and not override.get("suppress_long_term_countdown", False)
