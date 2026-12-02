@@ -9,6 +9,7 @@
 - The CLI emits the complete cost/outcome host event sequence for committed rolls. The private Bridge returns `host_events` to the GM caller and stores them for duplicate-request replay.
 - Runtime snapshots retain unresolved drafts and a bounded recent history (12 recent roll/damage records; 24 recent damage-application idempotency records). Snapshot serialization copies values and does not mutate live Runtime state. The CLI rejects snapshots above 192 KiB before returning them.
 - Bridge self-tests were removed from the live player-request workflow. They now run in the separate validation workflow, alongside Runtime regression tests.
+- Character-sheet migration refreshes derived HP maximum (when explicitly supplied), Armor Slots, per-slot reduction, per-hit Armor Slot limit, major/severe thresholds, and the Evasion projection from the new static sheet. Existing HP and Armor marks are preserved; migration is rejected rather than silently discarding marks when a new maximum is lower.
 
 ## Verified
 
@@ -32,5 +33,5 @@ These need separate, rule-accurate interfaces. They should be added only when th
 ## Open audit items
 
 - Multi-target adversary attack semantics still need confirmation against the Chinese 1.3 rules before implementation. Multi-target damage application is now supported, but this does not imply that one adversary attack roll automatically hits every target.
-- Character-sheet migration still needs a controlled refresh of derived combat values (HP maximum, Armor Slots, thresholds, Evasion). Current migration preserves dynamic campaign resources and updates the existing Stress cap; it does not yet reconcile every derived target field.
+- Multi-target adversary attack semantics still need confirmation against the Chinese 1.3 rules before implementation. Multi-target damage application is now supported, but this does not imply that one adversary attack roll automatically hits every target.
 - The snapshot history window is intentionally bounded. Long-term campaign history belongs in the campaign archive, not in every live Runtime request.
