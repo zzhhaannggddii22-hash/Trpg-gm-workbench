@@ -42,3 +42,67 @@ TRPG 项目的规范、模板、人物卡、战役状态和长期工程约束以
 - 仅维护 main 主干，不创建分支或 PR。
 - 不因增加本协议而扩大每次跑团的 Preflight、测试或仓库扫描范围。
 - 本协议定义资料检索与来源边界，不取代系统规则、Campaign Manifest、人物卡模板或 Runtime 状态契约。
+
+
+## GitHub API 文件定位与读取执行规程（强制）
+
+本节把上述原则落实为工具调用顺序。适用于私有仓库、跨仓库工程和所有需要精确读取的项目文件。
+
+### A. 先锁定仓库与版本
+
+1. 使用用户指定的 `owner/repo`；若任务入口声明了多个权威仓库，分别记录职责，不把仓库名或“private/archive”等字样当作路径证据。
+2. 读取仓库元数据，确认仓库可访问、默认分支和权限。TRPG 工程默认使用 `main`，除非项目入口明确指定其他 ref。
+3. 读取前记录目标 ref 对应的 commit SHA。一个连续读取任务中的文件必须尽量固定在同一 commit，避免混合不同版本。
+
+### B. 路径必须由仓库结构证明
+
+1. **禁止根据记忆、文件命名习惯、其他仓库的目录结构或旧会话摘要直接拼接路径。**
+2. 优先读取根目录 README、项目入口、索引、Manifest，沿其声明的路径逐级定位。
+3. 若入口没有给出精确路径，读取 Git Tree：
+   - 优先请求 `GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`。
+   - 检查响应的 `truncated`。若为 `true`，不能把返回结果当作完整目录；改为从根 tree SHA 逐层读取子 tree。
+   - 使用返回的 `path` 原样匹配，区分大小写、空格、Unicode 字符和扩展名。
+   - 记录每个目标文件的精确 path、blob SHA、size 和所属 commit。
+4. 对于已知目录，可请求 Contents API 逐层浏览；目录结果必须继续进入目标子目录，不能把目录名当成文件路径。
+5. GitHub 代码搜索只作辅助发现，不作权威目录索引；尤其私有仓库搜索可能无结果。搜索无结果不代表文件不存在。
+
+### C. 读取优先使用已验证的 Blob SHA
+
+1. 已从 Git Tree 获得 blob SHA 时，优先使用 `fetch_blob(repository_full_name, blob_sha)` 读取。
+2. 只有路径已由 README、Tree 或 Contents 响应确认时，才使用 `fetch_file(path, ref)`。
+3. 不允许在一次 404 后继续猜测相近路径。必须回到 Tree/Contents 检查真实路径、分支和文件类型。
+4. 读取后核对：
+   - 返回内容非空（允许合法空文件）；
+   - 文件长度/字节大小与 Tree 的 size 相符；若 API 返回的是文本字符数，应同时注意 UTF-8 多字节差异；
+   - 内容完整，没有工具截断标记或只返回行范围；
+   - 文件读取使用的 ref 与记录的 commit 一致。
+5. 大文件必须通过 Blob SHA 完整读取；若响应被工具截断或超限，应按可验证的行范围/分段读取，并检查分段连续、无遗漏。禁止把片段拼接后宣称为完整源码。
+6. 对可执行源码，额外记录 repository、commit SHA、exact path、blob SHA、size、规则版本和依赖；加载到执行环境后再核对本地内容 hash。
+
+### D. 失败处理与禁止推断
+
+- 仓库元数据可读但文件路径 404：优先视为路径/ref/大小写定位错误，回到 Git Tree，不归因于权限。
+- 仓库元数据也不可读：才检查连接器授权、仓库安装范围或权限。
+- Tree 中没有目标文件：检查入口声明的仓库和 ref；不得在其他仓库盲目搜同名文件来替代权威源。
+- Tree 返回 truncated：不得声称检索完整；继续分层读取。
+- Blob SHA 读取失败：核对 SHA 是否来自当前仓库、当前 ref 的 Tree；不凭路径猜测替代。
+- 无法确认来源、版本或完整性时，停止依赖该文件的执行，并准确报告阻塞点。
+
+### E. 工具调用后的最小记录
+
+每个关键文件至少保留以下内部定位记录：
+
+`repository | ref | commit_sha | exact_path | blob_sha | size | read_complete`
+
+同一连续任务内复用已核验的定位记录；新对话必须重新确认入口与当前 ref。不得为了普通跑团恢复而扫描整个仓库；仅在入口不清楚时做必要范围的 Tree 定位。
+
+### F. 本次故障的直接防复发规则
+
+本次私人 Bridge 的正确定位链路为：
+
+1. 确认 `personal-context-archive` 的默认分支为 `main`；
+2. 从该仓库 Git Tree 找到 `TRPG/Daggerheart_Runtime_Bridge/scripts/bridge_runner.py`；
+3. 使用 Tree 返回的 blob SHA 读取文件；
+4. 同样定位 `state/campaign.json` 与最新回执。
+
+今后遇到相同场景，禁止先试写猜测路径（例如擅自添加 campaign 子目录），也禁止把一次 `fetch_file` 404 解释成私有仓库不可读。
