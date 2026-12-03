@@ -9,6 +9,7 @@
 
 ## 待激活 Campaign
 - [Twin Lakes｜双湖区冒险（CA01_Zaf）](./CA01_Zaf/README.md) — Cairn 2e；人物卡与 EBB 模组资料已恢复；Campaign 为 candidate_setup，activation pending，尚未开始。
+- [Lauren Cheng｜L3 同行特工](./Triangle_Agency_Lauren_Cheng/README.md) — Triangle Agency 中文 v22；角色基础档案已建立，Campaign 为 candidate_setup，尚未开始。
 
 ## Candidate 隔离验证桌
 - [Twin Lakes VR｜Cairn 候选系统验证容器](./TEST_ONLY_Cairn_VR_Twin_Lakes/README.md) — TEST_ONLY_NON_CANON，不替代 CA01_Zaf 的 Campaign CANON。
