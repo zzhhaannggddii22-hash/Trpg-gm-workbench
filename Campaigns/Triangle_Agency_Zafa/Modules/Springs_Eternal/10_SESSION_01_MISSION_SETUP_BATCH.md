@@ -2,7 +2,8 @@
 
 - Batch ID: `triangle_agency_zafa/springs_eternal/session_01/batch/mission_setup_001`
 - Target branch: `main`
-- Base Git Commit: `ce37674dff120fd39e28508af4a89d5bcf7ab55d`
+- Base Git Commit (before PREPARE manifest): `ce37674dff120fd39e28508af4a89d5bcf7ab55d`
+- PREPARE manifest commit: `4b0aa6b6955fcfcd2c186e06b22ab3a18efa07d9`
 - Base Runtime blob: `edf87b76a35bc0573af88b7feb636386eab7a0ac`
 - Target Runtime revision: `SE01-R001`
 - Campaign / Module / Session: `triangle_agency_zafa / springs_eternal / SESSION_01`
@@ -10,6 +11,16 @@
 - Visibility: GM_ONLY
 - Recipient scope: NOT_APPLICABLE
 - Payload fingerprint: NOT_AVAILABLE (no aggregate fingerprinting tool used)
+
+## Change Set
+
+| Path | Base blob SHA | Purpose |
+|---|---|---|
+| `Campaigns/Triangle_Agency_Zafa/Modules/Springs_Eternal/03_RUNTIME_STATE.md` | `edf87b76a35bc0573af88b7feb636386eab7a0ac` | Preflight result and mission setup checkpoint; remains NOT ENTERED |
+| `Campaigns/Triangle_Agency_Zafa/Modules/Springs_Eternal/08_RESOURCE_LEDGER.md` | `953c2c5e40d95db8bb64c4bb29868b6bc0cf17ac` | Pool transitions and opening resource reconciliation |
+| `Campaigns/Triangle_Agency_Zafa/Modules/Springs_Eternal/07_SOURCE_AND_RULE_CROSSCHECK.md` | `96852ad11f7195a09d164317c9b35a52c955ce98` | Record Preflight completion and optional Prep QA skip/closure |
+| `Campaigns/Triangle_Agency_Zafa/Modules/Springs_Eternal/README.md` | `f4c62f84ad825b8ec75a1b37270ffbf0911daf7b` | Project current preflight lifecycle status |
+| `Campaigns/Triangle_Agency_Zafa/README.md` | `067045965cb15e6ba42ef942fed6f1dfda69cd0c` | Project current Campaign startup status |
 
 ## Event Set
 
@@ -36,6 +47,8 @@
 2. APPLY: publish Runtime revision `SE01-R001` and the three setup event projections to the two authoritative targets.
 3. RECONCILE: independently fetch both targets from `main`; verify event identity, pool creation/grant order, current balance, branch row, weather count, resource baseline references, and NOT ENTERED boundary.
 4. PUBLISH: only after all required targets read back correctly, mark the batch PUBLISHED below.
+
+The batch is published as one Git commit using a tree/commit/ref update with an expected main HEAD (compare-and-swap).
 
 ## Acceptance Gates
 
