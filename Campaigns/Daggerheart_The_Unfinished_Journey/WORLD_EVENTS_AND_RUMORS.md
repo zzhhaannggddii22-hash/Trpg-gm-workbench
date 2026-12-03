@@ -2,7 +2,7 @@
 
 > **Scope: Campaign-specific world state / GM PREP.** 本文件只记录《未竟之旅》中已经建立或计划建立的公共事件、地方动态和传闻，不承载跨系统主持原则，也不定义《匕首之心》的事件机制。
 >
-> 通用公共事件与世界生活设计原则见 [GM_Training/WORLD_LIFE_SIMULATION_GUIDE.md §13](../../../GM_Training/WORLD_LIFE_SIMULATION_GUIDE.md)。《匕首之心》的 Countdown、长期项目等机制见 [Systems/Daggerheart/COUNTDOWN_AND_PROJECT_RUNTIME.md](../../../Systems/Daggerheart/COUNTDOWN_AND_PROJECT_RUNTIME.md)。当前事件不自动建立 Countdown 或其他规则状态。
+> 通用公共事件与世界生活设计原则见 [GM_Training/WORLD_LIFE_SIMULATION_GUIDE.md §13](../../GM_Training/WORLD_LIFE_SIMULATION_GUIDE.md)。《匕首之心》的 Countdown、长期项目等机制见 [Systems/Daggerheart/COUNTDOWN_AND_PROJECT_RUNTIME.md](../../Systems/Daggerheart/COUNTDOWN_AND_PROJECT_RUNTIME.md)。当前事件不自动建立 Countdown 或其他规则状态。
 >
 > 时间锚点：以 Session 01 预定开场的傍晚为 **T0**；具体历法日期、季节日序与节庆日期尚未建立。下列“当前”状态均以 T0 为参照，但不表示它们在同一天开始，也不表示镇上所有人同时知道全部情况。传闻素材另行标注传播状态，不自动属于居民共同知识。
 
