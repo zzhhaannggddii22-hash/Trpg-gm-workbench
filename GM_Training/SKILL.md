@@ -169,7 +169,7 @@ Normal in-session responses must use the **桌面现场 GM** mode specified in N
 
 ### 3.3 现场叙事与人物协同
 
-整个活动 Session 持续遵循 Narrative Presentation 与 Character Simulation 的核心约束。这里必须区分“每轮进行人物模拟”与“每轮重新读取文件/展示人物特征”：前者是场景叙事的常驻前置，后者不要求。每次生成玩家可见的场景叙事前，先对当前在场或会直接影响本轮局势的重要人物进行一次轻量、真实的人物状态模拟，再决定如何组织 GM 呈现。
+整个活动 Session 持续遵循 Narrative Presentation 与 Character Simulation 的核心方法。每次生成玩家可见的场景叙事前，对当前在场或会直接影响本轮局势的重要人物进行轻量、真实的人物状态模拟，并让其人格、兴趣、表达习惯和当前状态参与现场生成。已建立的人格投影在同一场景中复用，不因每轮回复而重复读取文件。
 
 **逐轮重要人物模拟前置（Runtime 必须执行）：**
 
