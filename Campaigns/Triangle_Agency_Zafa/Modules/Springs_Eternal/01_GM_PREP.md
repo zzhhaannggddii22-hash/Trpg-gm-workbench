@@ -166,13 +166,13 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 - **影响者（Influencer）：冒充型（Impersonating）+ 诱惑型（Alluring）的任务特例组合**，Threat 1 / Stability 4。外观为同一张诡异完美的脸；冒充型可模仿常人并制造松散端，诱惑型可聚集并控制常人。组合能力的具体执行以模组描述和两类规则边界共同约束，不自行添加额外能力。
 - **域界尸体中的搏动果实：扰乱型（Disruptive）**，Threat 1 / Stability 1。每当附近产生混沌，额外增加 1 点；被摧毁时爆炸并造成 1 点伤害。
 
-### 任务装备与收容边界（SOURCE / UNKNOWN）
+### 任务装备与收容边界（SOURCE：中文 v22 印刷页 21–22、27）
 
-- 模组结局提到 **Normal Briefcase（普通公文包）** 可收容异常；异常可能被说服进入其中，但若它知道机构真实意图，会暴力反抗。此为原作提供的可行方向，不代表自动成功。
-- 本次扎法人物卡的初始补给是橡皮鸭（Rubber Duck），未列出普通公文包或涟漪枪（Ripple Gun）。不得把两件装备当作扎法已持有物。
-- 模组原文提及可用涟漪枪摧毁异常；中文 v22 当前可检索文本没有提供普通公文包/涟漪枪的完整装备机制条文。实际任务装备是否由机构配发、可否申请及具体效果，必须按已批准的装备/补给规则与任务简报核验；没有证据时不宣称已配发，也不阻断玩家尝试其他合理方案。
-- 异常收容、摧毁/中和、逃脱是不同结果。若异常逃脱，按 v22 向 Campaign Branch Loose Ends 增加 7；不得将其直接记为 +7 Chaos。
-- 现场不把“拥有公文包”或“拥有涟漪枪”作为玩家唯一可行路径。异常互动、调解、环境操作、现实改写和其他创造性方案均可尝试，结果按规则和实际行动判断。
+- **标准配发已确认：**中文 v22《异常收容装备》（印刷页 21）明确所有小组都会配备常规公文包与涟漪枪。扎法所属小组初始持有两件装备；人物卡已同步。橡皮鸭仍是扎法的 R&D 初始补给，三者用途不同。
+- **常规公文包（Normal Briefcase）：**可安全容纳任何尺寸的异常，但异常必须精疲力竭、情绪平静或愿意接受收容。通常先识别 Focus，再尝试暂时满足 Focus、说服异常其行动适得其反使其困惑，或移除 Focus 来源使其绝望；并非每种方法都适用于每个异常。若没有可行路径，可用大量物理暴力耗尽异常能量。收容不是“打开公文包即可自动捕获”。
+- **涟漪枪（Ripple Gun）：**无遮挡直瞄目标异常即可发射并永久中和；每次消耗 1 发充能，之后必须回机构补充。用于中和任务目标以外的任何目的，会使一名特工受到 3 次处分。内置安全装置阻止其向共振者发射；不得站在枪与目标之间。
+- **任务结果：**已收容：所有特工 +3 Commendations；已中和：无嘉奖、无处分；已逃脱：所有特工 +3 Demerits，且该异常更疑心、更难捕获并容易报复。异常逃脱另向 Campaign Branch Loose Ends 总数增加 7；不得将其直接记为 +7 Chaos。
+- 现场不把装备当作唯一解决路径。异常互动、调解、环境操作、现实改写和其他创造性方案均可尝试，结果按规则和实际行动判断。
 
 ### 任务评优与 L3 搭档边界（SOURCE + GM ADAPTATION）
 
@@ -249,12 +249,12 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 ## 9. 重要未知与准备待办
 
 - UNKNOWN：原作未给出具体任务时长；不擅自标注官方时长。
-- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。Campaign State 当前 Branch 身份与 Loose Ends 总数 UNKNOWN，因此 Starting Chaos、Weather Events、累计分部限制均 PENDING；不可用 0 代替。
+- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。Campaign State 当前 Branch 身份已确认为主要城市总部（非中心城），Loose Ends 总数 UNKNOWN，因此 Starting Chaos、Weather Events、累计分部限制均 PENDING；不可用 0 代替。
 - Chaos Effects 的费用、效果和目标已从 SOURCE 提取。现场执行时必须按系统 Chaos Runtime §7 核对当前池余额、行动者资格、目标、域界成本和世界状态变化；本 Campaign 不继承 Zarek 的 Domain 免费效果可重复 Q01。
 - 已核：水洼 Imprisoning Threat 0 / Stability 3；Influencer Threat 1 / Stability 4（模组特例，结合 Impersonating / Alluring 类别能力）；Disruptive fruit Threat 1 / Stability 1，均已按 v22 次级异常表补入。
 - 已核：Aquifer 试用由实际试用的特工掷 1d4，四项结果按模组原文列入本 Prep；由 GM 按 Campaign 默认掷骰约定投掷。
 - 已核：中文 v22 印刷页 21 明确所有小组配发常规公文包与涟漪枪；装备效果、收容条件、中和限制与充能已补入本节，扎法人物卡已同步。
 - 已完成：单人玩家 + L3 同行 NPC 的路线压力测试与搭档边界适配；程乐言不参与玩家角色 Superlatives / Time / Work-Life Balance 成长，见本 Prep §5 的 GM ADAPTATION。
 - 待核：扎法 Campaign 尚未批准 Domain 内 ≤3 成本免费效果的重复使用方式；不继承 Zarek Q01。
-- 待核：Anomaly 轨迹 Time 主要收益的 PDF 视觉核验；玩家首次考虑选择该轨迹前必须关闭。
+- 已核：Anomaly 轨迹主要 Time 收益的规则正文；轨迹图代码精确格位仍须按实际表单视觉路径核对后再标记。
 - 任何未核实内容保持 UNKNOWN，不以其他 Campaign 的桌裁或 Chaos 状态补足。
