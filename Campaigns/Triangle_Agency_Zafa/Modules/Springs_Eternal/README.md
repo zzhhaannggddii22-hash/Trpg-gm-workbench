@@ -3,7 +3,7 @@
 > Campaign: `triangle_agency_zafa`  
 > Module ID: `springs_eternal`  
 > System: Triangle Agency 中文 v22  
-> Status: DRAFT / BLOCKED FOR READY — 原文骨架、体验适配、路径压力测试与第二轮复审已完成；标准装备及收容/中和规则已核验；仍有 Branch Loose Ends 数值、Domain 免费效果重复性桌裁等前置未关闭；尚未 Preflight。  
+> Status: DRAFT / BLOCKED FOR READY — 原文骨架、体验适配、路径压力测试与第二轮复审已完成；标准装备及收容/中和规则已核验；仍有 Domain 免费效果重复性桌裁等前置未关闭；尚未 Preflight。  
 > Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
 
 ## 模组定位
@@ -29,7 +29,7 @@
 - 本模组属于扎法新 Campaign；不继承扎雷克旧 Campaign 的任何任务、状态、Chaos Runtime 或 NPC 共同经历。
 - 程乐言（Lauren Cheng）以本 Campaign 的正式同行搭档身份参与；其知识、能力、资源和行动受独立人物卡约束。
 - 凯瑟琳是普通职员，不是机构成员或任务搭档；不得无故卷入本任务。
-- 本 Campaign 的 Chaos Runtime 已获默认授权并处于 ENABLED；本任务 Chaos Pool 尚未建立。Campaign State 中的 Branch 身份已确认为主要城市总部（非中心城），但 Loose Ends 总数仍为 UNKNOWN；任务初始化前必须取得权威数值，再按 v22 确定 Starting Chaos、Weather Events 与分部限制。不得以 0 代替 UNKNOWN。
+- 本 Campaign 的 Chaos Runtime 已获默认授权并处于 ENABLED；本任务 Chaos Pool 尚未建立。Campaign State 中的 Branch 身份已确认为主要城市总部（非中心城），初始 Loose Ends = 0；按 v22 印刷页 165 的 0–10 行，本任务 Starting Chaos = 0、Weather Events = 0，累计限制仅为 Agency employment contract。未来任务仍须按当时累计值重新查表。
 - 当前未执行 Session Preflight，未开场；必须等待用户明确开始。
 
 ## 体验执行约束
