@@ -253,6 +253,8 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 - Chaos Effects 的费用、效果和目标已从 SOURCE 提取。现场执行时必须按系统 Chaos Runtime §7 核对当前池余额、行动者资格、目标、域界成本和世界状态变化；本 Campaign 不继承 Zarek 的 Domain 免费效果可重复 Q01。
 - 已核：水洼 Imprisoning Threat 0 / Stability 3；Influencer Threat 1 / Stability 4（模组特例，结合 Impersonating / Alluring 类别能力）；Disruptive fruit Threat 1 / Stability 1，均已按 v22 次级异常表补入。
 - 已核：Aquifer 试用由实际试用的特工掷 1d4，四项结果按模组原文列入本 Prep；由 GM 按 Campaign 默认掷骰约定投掷。
-- 待核：收容公文包、涟漪枪及任务结算/奖励/处分的本 Campaign 适用规则。
-- 待核：模组在单人桌与 PC-level L3 搭档参与下的关键行动风险是否存在需要明确处理的规则例外；不得擅自改数值。
+- 待核：普通公文包与涟漪枪是否由机构配发、扎法是否有资格申请，以及两件装备的完整规则效果；当前扎法卡未记录持有。
+- 已完成：单人玩家 + L3 同行 NPC 的路线压力测试与搭档边界适配；程乐言不参与玩家角色 Superlatives / Time / Work-Life Balance 成长，见本 Prep §5 的 GM ADAPTATION。
+- 待核：扎法 Campaign 尚未批准 Domain 内 ≤3 成本免费效果的重复使用方式；不继承 Zarek Q01。
+- 待核：Anomaly 轨迹 Time 主要收益的 PDF 视觉核验；玩家首次考虑选择该轨迹前必须关闭。
 - 任何未核实内容保持 UNKNOWN，不以其他 Campaign 的桌裁或 Chaos 状态补足。
