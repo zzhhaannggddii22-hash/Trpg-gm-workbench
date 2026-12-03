@@ -3,7 +3,7 @@
 > Campaign: `triangle_agency_zafa`  
 > Module ID: `springs_eternal`  
 > System: Triangle Agency 中文 v22  
-> Status: DRAFT / FINAL HANDOFF CHECK PENDING — 原文骨架、体验适配、路径压力测试与规则复审已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；尚未完成最终交接检查，也未执行 Preflight。  
+> Status: PREPARED / FINAL HANDOFF SYNCHRONIZATION IN PROGRESS — 原文骨架、体验适配、路径压力测试与 Prep Rule Validation 已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；Session Preflight 尚未执行。  
 > Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
 
 ## 模组定位
@@ -18,10 +18,12 @@
 
 - [GM Prep](./01_GM_PREP.md) — GM-only：原作事实、场景、人物、异常、玩法组织与单人桌适配。
 - [Name Index](./02_NAME_INDEX.md) — 名称与规范 ID。
-- [Runtime State](./03_RUNTIME_STATE.md) — 初始未开场快照。
+- [Runtime State](./03_RUNTIME_STATE.md) — 初始未开场快照与待启动事项。
+- [Resource Ledger](./08_RESOURCE_LEDGER.md) — 本模组独立资源流水；当前为空，任务资源与 Chaos Pool 尚未初始化。
 - [Session Log](./04_SESSION_LOG.md) — 实际发生事件的追加记录。
 - [Player Notes](./05_PLAYER_NOTES.md) — 玩家角色实际获知信息。
-- [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、路径压力测试、待核事项与第二轮复审记录。
+- [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、路径压力测试、Prep Rule Validation 与第二轮复审记录。
+- [Delivery Manifest](./09_DELIVERY_MANIFEST_FINAL_HANDOFF_SYNC_2026-12-03.md) — 本轮最终交接状态同步的变更集与验收记录。
 - [Campaign Playwall / Intermission Ledger](../../PLAYWALL_UNLOCK_LEDGER.md) — 任务结团后的 Time、轨迹标记、Playwall 授权与 Life / Work / Power 幕间事务。
 
 ## 运行边界
@@ -30,7 +32,8 @@
 - 程乐言（Lauren Cheng）以本 Campaign 的正式同行搭档身份参与；其知识、能力、资源和行动受独立人物卡约束。
 - 凯瑟琳是普通职员，不是机构成员或任务搭档；不得无故卷入本任务。
 - 本 Campaign 的 Chaos Runtime 已获默认授权并处于 ENABLED；本任务 Chaos Pool 尚未建立。Campaign State 中的 Branch 身份已确认为主要城市总部（非中心城），初始 Loose Ends = 0；按 v22 印刷页 165 的 0–10 行，本任务 Starting Chaos = 0、Weather Events = 0，累计限制仅为 Agency employment contract。未来任务仍须按当时累计值重新查表。
-- 当前未执行 Session Preflight，未开场；必须等待用户明确开始。
+- Prep Rule Validation 已完成；本模组 Resource Ledger 已建立但尚未初始化任何任务资源。
+- 当前未执行 Session Preflight，未开场；Chaos Pool 尚未创建。必须等待用户明确开始。
 
 ## 体验执行约束
 
