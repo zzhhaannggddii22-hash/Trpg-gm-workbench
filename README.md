@@ -8,14 +8,15 @@
 
 ## 核心架构
 
-- [2026-11-26 仓库结构变更通知](STRUCTURE_CHANGE_NOTICE_2026-11-26.md)：测试资料已集中迁移至 GM_Training/Testing；后续会话请先读取该通知与 Testing 总入口。
+- [2026-11-26 仓库结构变更通知](STRUCTURE_CHANGE_NOTICE_2026-11-26.md)：测试资料迁移记录。定位旧测试资料或审查迁移时查阅。
 
 - [测试资料中心](GM_Training/Testing/README.md)：夹具、执行提示、验收报告与长期基准的统一入口。
 
 - [项目目录与文件职责](PROJECT_STRUCTURE.md)：仓库结构、权威归属与迁移约定。
 - [GM 能力架构](GM_Training/00_GM_CAPABILITY_ARCHITECTURE.md)：定义通用 GM 能力如何在真实场景中有机联动，以及整体优秀的验收原则。
 - [GM Training](GM_Training/README.md)：通用主持原则、运行 Skill、人物模拟、叙事呈现、备团流程、训练与评价。
-- [多系统架构与上下文隔离协议](SYSTEM_CONTEXT_PROTOCOL.md)：系统选择、加载、锁定与切换规则。\n- [TRPG 仓库权威资料检索协议](REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md)：规定仓库优先、入口追踪、规范与模板读取，以及人物卡显示时的权威数据来源。
+- [多系统架构与上下文隔离协议](SYSTEM_CONTEXT_PROTOCOL.md)：系统选择、加载、锁定与切换规则。
+- [TRPG 仓库权威资料检索协议](REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md)：规定仓库优先、入口追踪、规范与模板读取，以及人物卡显示时的权威数据来源。
 - [规则系统目录](Systems/README.md)：各套 TRPG 系统的独立规则环境与专属资料。
 - [战役目录](Campaigns/README.md)：各战役的系统绑定与独立状态。
 - [通用研究与候选池](Research/README.md)：跨系统研究方法与尚未成熟的候选系统。
