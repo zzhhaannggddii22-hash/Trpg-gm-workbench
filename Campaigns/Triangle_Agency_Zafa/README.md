@@ -28,7 +28,7 @@
 - QA 上限：专业 3、共情 3、低调 3；总计 9
 - 初始补给：橡皮鸭（Rubber Duck）
 - 模组：[泉源永恒（Springs Eternal）](./Modules/Springs_Eternal/README.md) — DRAFT，尚未完成备团与 Preflight
-- Campaign Chaos Runtime：未启用；不得继承其他 Campaign 的启用状态。
+- Campaign Chaos Runtime：ENABLED（用户已默认授权本 Campaign 全部模组）；每个任务仍须独立初始化 Chaos Pool。
 
 ## 目录规则
 
