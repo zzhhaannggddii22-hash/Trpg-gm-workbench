@@ -1,6 +1,6 @@
 # GM Prep｜泉源永恒（GM-only）
 
-> Status: PREPARED / FINAL HANDOFF SYNCHRONIZATION IN PROGRESS  
+> Status: PREPARED / HANDOFF COMPLETE — SESSION PREFLIGHT PENDING  
 > Source baseline: The Vault 中文精翻全文，Springs Eternal，源 PDF 7–14，印刷页 8–23。  
 > 本文件包含模组真相、人物动机、触发与结局，禁止作为玩家资料发送。
 
