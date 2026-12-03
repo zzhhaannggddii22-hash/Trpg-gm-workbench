@@ -29,8 +29,8 @@
 | Aquifer 试用 1d4 | SOURCE 已核 | 实际试用的特工掷 1d4，四项结果已写入 GM Prep；GM 负责投掷，角色披露内容由玩家决定 |
 | 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 结局逻辑与逃脱 +7 Branch Loose Ends 已核；装备是否配发未确认，扎法当前卡未持有普通公文包/涟漪枪；具体收容/中和程序仍须规则核验 |
 | 任务奖励 / 处分 / 可选目标 | SOURCE 已核 | 花冠 +1、实验 +3、首个赢得诉讼 +6、每次回忆过去 +1 Demerit 已列入 Prep；任务 Superlatives 按 v22 核验，NPC 搭档成长采用明确 GM ADAPTATION |
-| 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 分配方式与每次任务数量尚待玩家/GM共同决定；首次结团前完成核验与事务准备 |
-| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | 任务初始化时按 v22 新建任务池，读取 Branch Loose Ends 并核定 Starting Chaos；不得跨任务继承池值 |
+| 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 配置已定为每次正式任务结团后 1 Time（GM ADAPTATION）；首次结团按账本逐笔执行 |
+| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | Campaign State 的 Branch 身份与 Loose Ends 总数 UNKNOWN；Starting Chaos、Weather Events、累计限制 PENDING；不得按 0 初始化 |
 
 ## 4. 体验方向核验
 
@@ -46,7 +46,7 @@
 - 次级异常与 Aquifer 试用已核；仍需完成普通公文包/涟漪枪装备资格、异常收容/中和流程与本任务伤害防护的规则入口核验。
 - Chaos Runtime 已获用户默认授权并写入 Campaign Binding。任务池仍须在任务初始化时依照 v22 流程新建；先定位权威 Branch Loose Ends 数值，再核定 Starting Chaos、Weather Events 与分部限制。
 - 单人玩家 + L3 同行 NPC 路径压力测试已完成；结果与未解决项见 §6–7。
-- 幕间：已建立 Campaign 专属 Playwall/Time 账本，并在 GM Prep 纳入 Life / Work / Power 场景与强制机械事务顺序；Time 分配方案待首次结团前共同确定。
+- 幕间：已建立 Campaign 专属 Playwall/Time 账本，并在 GM Prep 纳入 Life / Work / Power 场景与强制机械事务顺序；Time 配置为每次正式任务结团后 1 Time。
 - 已完成一轮实质修订与第二轮复审；审查结果 REVIEWED WITH BLOCKERS，见 §7。
 - 逐个文件读回，核对路径、权限、交叉引用与状态。
 - READY 前完成首次开场交接材料，但不执行 Session Preflight、不开始游戏。
