@@ -30,7 +30,7 @@
 | LOC-SEWER-ENTRY | Utility Door / Manhole | Location | SOURCE |
 | ANOM-SPRINGS-ETERNAL | Passiflora juviensis / Flora | Anomaly | SOURCE |
 | ANOM-PUDDLE | Puddle | Minor Anomaly | SOURCE |
-| ANOM-INFLUENCER | Influencer | Minor Anomaly | SOURCE |
+| ANOM-INFLUENCER | Influencer | Minor Anomaly | SOURCE |\n| ANOM-DISRUPTIVE-FRUIT | Pulsating Fruit | Minor Anomaly | SOURCE |
 | ITEM-AQUIFER | Aquifer | Product Line | SOURCE |
 
 首次向玩家呈现时使用原名。若用户指定中文译名，统一更新本索引及相关资料。
