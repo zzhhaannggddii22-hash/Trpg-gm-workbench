@@ -170,6 +170,7 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 - 中文 v22 印刷页 126：每次任务之间可用 Time 数量必须由小组共同决定；原书建议每次任务后 1–3 Time，并列出固定数量、按任务长度、按两次任务之间现实周数三种分配方式。
 - **扎法 Campaign 尚未决定采用哪一种 Time 分配方式及每次任务后的具体数量。** 不预设免费成长，不擅自给定 1–3 中的某个数；首次结团前需由玩家与 GM 确认。当前账本保持没有结团奖励、可用 Time 未建立。
 - Anomaly 轨迹的 Time 主要收益在 v22 Markdown 中被人物插图遮挡，不能从文本层可靠还原；在玩家首次考虑支出 Time 到 Anomaly 轨迹前，必须核对中文 v22 PDF 对应视觉页。未完成前不得猜测或向玩家展示该项收益。
+- **Domain 免费效果重复性：** v22 明确写明费用 ≤3 的效果在域界内免费；是否可重复使用存在文本措辞差异。系统协议明确将重复性留给 Campaign 裁定，扎雷克的 Q01 不适用于扎法。本 Campaign 尚无批准裁定，因此保留 UNKNOWN：首次在域界内考虑重复使用 ≤3 成本效果时，不把它当作已获准无限重复；依实际场景暂缓依赖“重复使用”这一前提，必要时向玩家说明并征求裁定。费用 >3 的效果按实际成本三倍处理。
 - 任务评优的免费标记（例如 Mission MVP 的 Competency 标记、Probation 的 Anomaly 标记）与 Time 支出分开处理；每个免费标记同样必须检查代码，但不执行 Time 支出的跨轨划除，除非规则明确要求。
 - 逐笔处理奖励、处分、资源重置、Time 奖励、Superlatives、轨迹标记、Playwall 文档与效果；不把所有内容压成一个“成长结算”数字。
 
@@ -202,7 +203,8 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 ## 10. 重要未知与准备待办
 
 - UNKNOWN：原作未给出具体任务时长；不擅自标注官方时长。
-- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。待核：任务特殊 Chaos Effects 的完整触发、目标、成本、Domain 处理及本任务 Branch Loose Ends 所决定的初始值。
+- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。Campaign State 当前 Branch 身份与 Loose Ends 总数 UNKNOWN，因此 Starting Chaos、Weather Events、累计分部限制均 PENDING；不可用 0 代替。
+- Chaos Effects 的费用、效果和目标已从 SOURCE 提取。现场执行时必须按系统 Chaos Runtime §7 核对当前池余额、行动者资格、目标、域界成本和世界状态变化；本 Campaign 不继承 Zarek 的 Domain 免费效果可重复 Q01。
 - 已核：水洼 Imprisoning Threat 0 / Stability 3；Influencer Threat 1 / Stability 4（模组特例，结合 Impersonating / Alluring 类别能力）；Disruptive fruit Threat 1 / Stability 1，均已按 v22 次级异常表补入。
 - 已核：Aquifer 试用由实际试用的特工掷 1d4，四项结果按模组原文列入本 Prep；由 GM 按 Campaign 默认掷骰约定投掷。
 - 待核：收容公文包、涟漪枪及任务结算/奖励/处分的本 Campaign 适用规则。
