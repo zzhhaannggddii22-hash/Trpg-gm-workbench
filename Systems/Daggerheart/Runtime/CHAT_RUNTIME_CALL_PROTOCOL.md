@@ -29,7 +29,7 @@
 
 仅在上述升级条件成立时，才执行完整复审。不能只抄录 Campaign Runtime State 中的资源栏；必须同时检查静态角色卡与绑定快照：
 
-1. 读取当前 Campaign 的 campaign.json，取得 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与当前值。
+1. 读取当前 Campaign 的 campaign.json，取得 campaign_id、revision、每名角色的 character_id、sheet_id、sheet_revision、资源上限与最近检查点值；当前对话已有 Quick Resource State 时，以其已核验的后续增量恢复当前值。
 2. 按绑定 manifest 中的 source_ref 读取唯一正式角色卡；核对文件路径、角色姓名、character_id、sheet_id、sheet_revision。角色名或来源不匹配时，不得因为属性和数值相似就认定是同一角色。
 3. 将正式角色卡与 binding.character_bindings[id].static_sheet 逐项比对，识别遗漏字段、过期快照、错误映射和派生值不一致。
 4. 执行完整性复审清单，尤其检查种族的两项特性、社群特性、职业物品、领域卡完整效果、武器/护甲、背景问题与关系字段。
@@ -66,7 +66,7 @@
 
 **E. 数值与 Runtime 所有权**
 - 复算 HP 上限、Hope 上限、Stress 上限（含种族加成）、Evasion、Armor Score/Slots、伤害阈值、Proficiency 与武器伤害公式。
-- 静态角色卡记录构建数据和资源上限；当前 Hope、Stress、HP 标记、护甲槽标记、GM Fear 等动态值只由其指定 Runtime 路径管理。
+- 静态角色卡记录构建数据和资源上限；活动对话中的 Hope、Stress、HP 标记、护甲槽标记、GM Fear 等动态值由 Quick Resource State 管理；Python Runtime 只在例外事务期间管理其执行快照。
 - 领域卡指示物等若未纳入 Runtime，必须标注其独立权威来源，不能假称已自动同步。
 - 初始资源值、当前资源值、资源上限三者分别核对，不可互相替代。
 
@@ -78,8 +78,8 @@
 
 1. 确认这是新 Campaign，或明确继续哪一场既有 Campaign；新 Campaign 使用独立目录和状态，不覆盖旧战役。
 2. 确认正式角色卡 canonical source、sheet_id、sheet_revision，并按本文件的人物卡完整性复审清单核验。
-3. 根据中文版 1.3 与正式人物卡建立初始 Runtime state：PC Hope / Stress、HP / Armor Slots / Thresholds、GM Fear，以及本场敌人与可伤害目标状态。初始值与旧战役当前值严格隔离。
-4. 在当前 Python 环境加载 `chat_runtime_cli.py` 与 `roll_runtime.py` 一次；保持初始 state / runtime_snapshot 作为本场活动快照。
+3. 根据中文版 1.3 与正式人物卡建立初始 Quick Resource State 和跨会话检查点基线：PC Hope / Stress、HP / Armor Slots / Thresholds、GM Fear，以及本场敌人与可伤害目标状态。初始值与旧战役当前值严格隔离。
+4. 不为普通快速路径初始化 Python。只有实际触发 Runtime 例外时，才按 `LOCAL_PYTHON_RUNTIME_EXECUTION.md` 装载模块，并从当前 Quick Resource State / 检查点构建该事务的 Runtime state。
 5. 建立 Campaign 入口、初始 Session State 与存档检查点；完成场景资料准备和玩家授权后进入第一幕。
 
 不存在需要调用的 `bind_campaign`、`read_status`、`migrate_character_binding` 或 `close_campaign` 接口。Campaign 初始化、归档与检查点维护属于 GM 的战役资料管理，不是骰子 Runtime 操作。
@@ -109,11 +109,11 @@
 
 ## 3. 自然语言与快捷入口路由
 
-快捷入口只是路由别名；自然语言与快捷入口必须最终走相同操作序列。先判断玩家是在询问、表达意图，还是已明确承诺执行。不要因玩家询问“能不能”就自动掷骰。
+快捷入口只是路由别名；自然语言与快捷入口必须最终走相同操作序列。先判断玩家是在询问、表达意图，还是已明确承诺执行。不要因玩家询问“能不能”就自动掷骰。以下表格只映射**已经按快速路径 §7 判定进入 Runtime 例外**后的 operation；普通检定、攻击与资源增量不走本表，直接使用 Quick Resource State 快速路径。
 
 | 玩家行动 | Runtime 流程 |
 |---|---|
-| 普通有风险行动（无预付 Hope 成本，玩家已明确决定行动且赌注已说明） | `quick_roll(flow=action)`；单次本地 Python Runtime 调用完成掷骰与自动结果结算 |
+| Runtime 例外中确需执行单次 Action Roll（无预付 Hope 成本，行动已明确且赌注已说明） | `quick_roll(flow=action)`；仅在该例外事务内调用本地 Python Runtime |
 | 需要支付 Experience / Help Hope 成本，或玩家需要先检查准备卡 | `prepare_roll(flow=action)` → 展示成本 → 玩家确认 → `confirm_roll` |
 | 玩家攻击（无预付 Hope 成本且已明确承诺行动） | 使用 `resolve_pc_attack`：一次请求完成攻击检定、命中后的伤害骰与敌方伤害应用；对 PC 目标则停在 Armor Slot 选择 |
 | 玩家攻击（使用 Experience / Help 或需先确认资源成本） | `prepare_roll(flow=attack, target_id=...)` → 玩家确认；随后在一次 Python 工具调用内执行 `confirm_roll`，并在成功时连续完成 `prepare_damage` → `roll_damage` → `apply_damage` |
@@ -145,7 +145,7 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - Adversary Stress、Conditions、Feature Action / Reaction / Passive 的卡面特定触发与效果；
 - Evolution、Phase Change、Minion / Horde 等依赖具体敌人数据的生命周期或特殊伤害处理。
 
-这不是把规则交给即兴叙事：GM 必须逐条遵守对应卡面与规则；但不要为这些差异巨大的机制建立一个臆测性的通用状态引擎。若 Feature 改变了 Runtime 管理的 Hope / Stress / HP / Armor / Fear，仍须通过对应本地 Runtime 操作提交，不能只改 Session State 的展示值。已注册目标的伤害应用会返回 `death_move_required` 或 `adversary_defeated` 信号，GM 据此继续处理对应规则流程。
+这不是把规则交给即兴叙事：GM 必须逐条遵守对应卡面与规则；但不要为这些差异巨大的机制建立一个臆测性的通用状态引擎。若 Feature 改变 Hope / Stress / HP / Armor / Fear，普通快速路径按已核验规则更新 Quick Resource State；只有该行动已进入 Runtime 例外且相关机制由 Runtime 管理时，才通过对应本地 Runtime 操作提交。已注册目标的伤害应用会返回 `death_move_required` 或 `adversary_defeated` 信号，GM 据此继续处理对应规则流程。
 
 ## 4. 关键事务边界
 
@@ -295,27 +295,27 @@ The reusable render source is the single layout/component reference. Character-s
 
 
 
-## 10. 本地 Python Runtime 执行方式（正式游戏路径）
+## 10. 本地 Python Runtime 执行方式（仅限 Runtime 例外）
 
-正式游戏中的 Daggerheart 检定由当前对话的 Python 内核执行本地 Runtime。不要调用 GitHub Actions Runtime、旧 Actions Bridge 或 workflow。
+本节只处理已经按快速路径 §7 选定的 Runtime 例外事务，不是正式游戏的默认检定路径。不要调用 GitHub Actions Runtime、旧 Actions Bridge 或 workflow。
 
 ### 10.1 装载与复用
 
-- 需要 Daggerheart 检定时，完整装载权威 chat_runtime_cli.py 与 roll_runtime.py，在当前 Python 内核导入一次并持续复用。
+- 只有进入 Runtime 例外时，才装载配套 `chat_runtime_cli.py` 与 `roll_runtime.py`；在当前 Python 内核导入一次并持续复用。
 - 不做源码 SHA/字节长度核验，不运行 healthcheck 或自动化测试；这些不属于正常 Preflight 或游戏行动。
 - 内核重置或 Runtime/规则版本确实变化时，才重新装载。
 
 ### 10.2 执行与保存
 
-- Preflight 恢复当前 Campaign 状态和 revision；活动对话中持续维护唯一运行快照。
-- 玩家行动需要检定时，在本地 Python 调用 process_request(request)；不需要检定时直接叙事，不调用 Runtime。
-- Runtime 状态发生变化时，先用返回的 state 与 runtime_snapshot 更新当前对话快照；不为单次行动提交 GitHub。
-- 到达明确存档点时，再将最新状态保存到 Campaign 检查点；不调用 Actions、Bridge 或 read_status。
+- Preflight 恢复 Campaign 检查点与 Quick Resource State；活动对话中持续维护唯一 Quick Resource State。
+- 仅当本次行动满足 Runtime 例外条件时，才在本地 Python 调用 `process_request(request)`；普通行动按快速路径处理。
+- Runtime 状态发生变化并经核验后，只将实际改变字段并回 Quick Resource State；不为单次行动提交 GitHub。
+- 到达明确存档点时，将当前 Quick Resource State 保存到 Campaign 检查点；Runtime 快照仅在仍有效且不存在快速路径造成的过期状态时一并保存。
 - 如果本地 Python 执行或保存失败，只暂停依赖该操作的机制结算，进行针对性恢复；不得改用 Actions 或手工编造骰面。
 
 ### 10.3 状态边界
 
-当前 Python Runtime 是活动对话中的规则执行器；Campaign Runtime State 是跨对话恢复的持久化状态。Session State 只保存未纳入 Runtime 的其他状态。不得建立第二份 Hope / Fear / HP / Stress / Armor 资源账本。
+Quick Resource State 是活动对话的动态资源权威；Campaign Runtime State 是跨对话恢复检查点。Python Runtime 仅在例外事务期间作为执行器，不与 Quick Resource State 并列成为第二份活动账本。Session State 管理未纳入资源记录的其他状态。
 
 
 ## 11. 当前默认调用策略覆盖（2026-12-03）

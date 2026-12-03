@@ -44,8 +44,8 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 确认正式角色卡的唯一 canonical 来源、sheet_id、sheet_revision；不能用聊天摘要、临时草稿或合成测试卡代替。
 - [ ] 逐项核对角色卡：身份、Ancestry、Community、Class / Subclass、六项 Traits、Experiences、Evasion、HP、Stress、Hope、Proficiency、Level / Tier、武器、护甲、Thresholds、Domain Loadout、Vault、装备与携带物。
 - [ ] 明确所有会影响机制的数值从角色卡和中文版 1.3 规则计算；不得沿用旧系统技能值或从旧聊天猜测。
-- [ ] 将静态角色资料与实时资源分开。静态人物卡只保存构建数据与资源上限；当前 Hope / Stress / HP / Armor Slots / GM Fear 属于活动 Runtime state。
-- [ ] 根据正式人物卡与中文版 1.3 建立本场初始 Runtime state：每名 PC 的 Hope / Stress；PC HP / Armor Slots / Thresholds；GM Fear；所有初始敌人/可伤害目标的 HP / Thresholds。新战役不得继承其他战役的动态资源。
+- [ ] 将静态角色资料与实时资源分开。静态人物卡只保存构建数据与资源上限；当前 Hope / Stress / HP / Armor Slots / GM Fear 属于活动 Quick Resource State。
+- [ ] 根据正式人物卡与中文版 1.3 建立本场初始 Quick Resource State 与跨会话检查点基线：每名 PC 的 Hope / Stress；PC HP / Armor Slots / Thresholds；GM Fear；所有初始敌人/可伤害目标的 HP / Thresholds。新战役不得继承其他战役的动态资源；Python Runtime state 仅在进入例外事务时从该基线构建。
 - [ ] 建立本场初始资源基线与跨会话检查点字段；不为普通快速检定初始化 Python。只有本场确实触发 Runtime 例外时，才按例外执行规范装载/恢复 `chat_runtime_cli.py` 与 `roll_runtime.py`。
 - [ ] 向玩家展示非剧透摘要：战役名称、规则版本、角色卡版本、角色基础属性、初始 Hope / Stress / HP / Armor Slots。
 - [ ] 初始化 Campaign 入口、Session State 与存档检查点；不调用 bind_campaign、close_campaign、read_status 或任何 Host / Bridge 生命周期接口。

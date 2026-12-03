@@ -127,7 +127,7 @@ Campaign Binding 锁定本系统与精确版本后，按以下入口分派；普
 ```yaml
 runtime_dispatch:
   rule_entry: Systems/Daggerheart/Rule_Reference/CORE_RULE_INDEX.md
-  progression_entry: Systems/Daggerheart/Rule_Reference/CORE_RULES_RUNTIME.md
+  progression_entry: Systems/Daggerheart/Rule_Reference/CORE_RULES_RUNTIME.md#24-dh-level-up
   readiness: ACTIVE_WITH_LIMITS
   mechanisms:
     quick_resolution:

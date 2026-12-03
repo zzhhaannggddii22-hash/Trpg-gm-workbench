@@ -58,7 +58,7 @@
 - `campaign.json` 是跨会话恢复用的存档检查点，不是每次检定都必须读写的远程账本。
 - 不为每次普通检定提交 GitHub，不等待 GitHub 写入后才叙事。
 - 在明确的存档点更新 Campaign：Session 结束、用户要求保存、准备交接/切换对话，或发生需要立即长期保留的重大状态变化时。
-- 存档时将最新 Runtime state / runtime_snapshot 与对应 Session State、Log 一并保存；不需要为每个行动单独创建 receipt 或 commit。
+- 存档时将 Quick Resource State 中的当前动态资源写入 Campaign 检查点，并与对应 Session State、Log 一并保存。只有存在仍有效的 Runtime 例外事务快照时才保存该快照；若 Python 缓存已落后于快速路径增量，不得把旧 state / runtime_snapshot 当作当前值写入。
 - 新对话恢复时，从最近一次有效存档检查点及有证据的后续增量建立 Quick Resource State；只有实际触发 Runtime 例外时，才据此初始化或安全刷新 Python 实例。不得把旧缓存或无证据的聊天记忆当作更新值。
 - 未存档的会话内变化不能被声称已经写入 GitHub。若会话意外中断且没有交接/存档，只能恢复最后一次存档，不得猜测丢失的骰面或资源变化。
 
