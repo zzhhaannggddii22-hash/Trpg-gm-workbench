@@ -134,6 +134,14 @@ GitHub 是长期权威存储，不是每轮游戏的实时操作界面。
 
 人物投影已在当前活动对话中建立时，直接复用并根据新事件动态更新；只有投影缺失、相关事实冲突或确有知识缺口时，才定向补查对应档案。**强制的是模拟本身，不是每轮重新读取人物卡或增加无关工程检查。**
 
+实现约束：
+
+- SCENE、ACTION、RULE、PREFLIGHT、SAVE 必须提交 `npc_scope`，明确本轮是否涉及 NPC、涉及哪些 NPC，以及判断依据。没有 NPC 时使用 `involved=false` 与空 `npc_ids`；不得省略该声明，也不得把它标记为 NOT_APPLICABLE。
+- 当 `involved=true` 时，Runtime 自动将 `npc_projection` 与 `npc_simulation` 插入当前主路由；NPC 投影必须先于模拟，模拟必须先于后续裁定/状态写入。缺少任一步骤时 Gate 必须 BLOCKED。
+- 已验证的人物投影由当前 Runtime 实例缓存并跨轮复用；每个涉及该 NPC 的新回复仍须提交本轮新的 `npc_simulation`。缓存投影不等于缓存行为判断。
+- `submit_scene()` 必须接收明确的 `npc_ids` 声明；未提供时应 BLOCKED，不能默认解释为“场景里没有 NPC”。
+
+
 ### 7.2 默认禁止的无关操作
 
 除非存在明确触发条件，否则不得把以下操作加入每轮 TWR 执行：
