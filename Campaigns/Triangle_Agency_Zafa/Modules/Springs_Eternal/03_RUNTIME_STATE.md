@@ -15,8 +15,8 @@
 - Chaos Runtime：ENABLED（Campaign 默认授权）
 - Chaos Pool：NOT CREATED — 必须在任务初始化时依照 v22 流程新建
 - Branch identity：已确认 — 主要城市总部（Main City Headquarters；非中心城），见 Campaigns/Triangle_Agency_Zafa/CAMPAIGN_STATE.md
-- Branch Loose Ends：PENDING — Campaign State 当前为 UNKNOWN，不能按 0 初始化
-- Starting Chaos / Weather Events / Branch restrictions：PENDING — 等待读取 Branch Loose Ends 并查 v22 对应表格
+- Branch Loose Ends：0 — Campaign 初始值由玩家确认，见 Campaign State
+- v22 Branch table result（0–10 row）：Starting Chaos 0；Weather Events 0；累计限制仅 Agency employment contract
 - Pending player action：NONE
 - Advance authorization：NOT GRANTED
 
@@ -24,8 +24,7 @@
 尚未开场。不得将晨会、任务简报或任何模组场景视为已经发生。
 
 ## 待核事项
-- 任务初始化时定位并核验当前 Branch Loose Ends 权威数值。
-- 按 v22 表格确定 Starting Chaos、Weather Events 与累计分部限制；逐项记录实际结算。
+- 新任务初始化时重新读取 Campaign State 的 Branch Loose Ends，并按 v22 表格重新确定 Starting Chaos、Weather Events 与累计分部限制。当前初始值 0，对应 0–10 行。
 - 模组专属规则与次级异常数据核验。
 - 首次 Session Preflight。
 - 用户明确发出开始指令。
