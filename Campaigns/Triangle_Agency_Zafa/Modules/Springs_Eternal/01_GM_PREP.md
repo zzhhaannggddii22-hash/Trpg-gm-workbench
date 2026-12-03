@@ -249,7 +249,7 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 ## 9. 重要未知与准备待办
 
 - UNKNOWN：原作未给出具体任务时长；不擅自标注官方时长。
-- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。Campaign State 当前 Branch 身份已确认为主要城市总部（非中心城），Loose Ends 总数 UNKNOWN，因此 Starting Chaos、Weather Events、累计分部限制均 PENDING；不可用 0 代替。
+- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。Campaign State 当前 Branch 身份为主要城市总部（非中心城），初始 Loose Ends = 0；按 v22 印刷页 165 的 0–10 行，本任务 Starting Chaos = 0、Weather Events = 0，累计限制仅为 Agency employment contract。未来任务须按当时累计值重新查表。
 - Chaos Effects 的费用、效果和目标已从 SOURCE 提取。现场执行时必须按系统 Chaos Runtime §7 核对当前池余额、行动者资格、目标、域界成本和世界状态变化；本 Campaign 不继承 Zarek 的 Domain 免费效果可重复 Q01。
 - 已核：水洼 Imprisoning Threat 0 / Stability 3；Influencer Threat 1 / Stability 4（模组特例，结合 Impersonating / Alluring 类别能力）；Disruptive fruit Threat 1 / Stability 1，均已按 v22 次级异常表补入。
 - 已核：Aquifer 试用由实际试用的特工掷 1d4，四项结果按模组原文列入本 Prep；由 GM 按 Campaign 默认掷骰约定投掷。
