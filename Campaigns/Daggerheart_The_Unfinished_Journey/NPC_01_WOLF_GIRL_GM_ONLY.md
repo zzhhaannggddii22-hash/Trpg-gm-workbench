@@ -1,6 +1,6 @@
 # 首位 L3 伙伴｜GM 私有档案
 
-状态：INTRODUCED / COMPANION RELATIONSHIP NOT YET FORMALIZED
+状态：NOT INTRODUCED（重置后）；Session 01 为计划中的初次相遇
 战役：未竟之旅
 规则：Daggerheart Core Set；《匕首之心》中文版 1.3
 等级定位：L3（本项目的重要 NPC 模拟优先级）；不等同于 Daggerheart Adversary Tier 或 PC 等级。
