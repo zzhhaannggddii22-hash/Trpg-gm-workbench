@@ -8,6 +8,7 @@
 
 - [系统绑定](./SYSTEM_BINDING.md)
 - [人物档案](./人物档案/README.md)
+- [Playwall 解锁与幕间成长账本](./PLAYWALL_UNLOCK_LEDGER.md) — Campaign 级轨迹标记、Time、Playwall 授权与幕间事务
 
 ## 本战役边界
 
