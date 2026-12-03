@@ -52,15 +52,16 @@ The batch is published as one Git commit using a tree/commit/ref update with an 
 
 ## Acceptance Gates
 
-- [ ] Pool creation at 0 and +0 grant are separate ledger transitions.
-- [ ] Weather Event count 0 is recorded; no weather dice were rolled.
-- [ ] Runtime remains NOT ENTERED; no scene or game time has been created.
-- [ ] Zafa and Lauren opening resource baselines are reconciled to their character cards.
-- [ ] Both authoritative targets are independently read back from main.
+- [x] Pool creation at 0 and +0 grant are separate ledger transitions.
+- [x] Weather Event count 0 is recorded; no weather dice were rolled.
+- [x] Runtime remains NOT ENTERED; no scene or game time has been created.
+- [x] Zafa and Lauren opening resource baselines are reconciled to their character cards.
+- [x] Runtime State and Resource Ledger independently read back from main; Campaign State, Crosscheck and both README projections also reconciled and read back.
 
 ## Result
 
-- Artifact Commit: PENDING
-- Readback: PENDING
-- Gate Results: PENDING
-- Batch State: PREPARED
+- Artifact Commit: `d86c2f7cb78f8ed17c9e0ecea1bb017a3b7bced6` (atomic five-file initial checkpoint)
+- Projection Reconciliation Commit: `140f5cd9a491d70d37cd4f7adc1b8e2fa066aa96` (Campaign State, Crosscheck, Module README, Campaign README)
+- Readback: PASS — Runtime State, Resource Ledger, Source & Rule Crosscheck, Campaign State, Module README and Campaign README fetched independently from main and checked against the setup events and NOT ENTERED boundary.
+- Gate Results: PASS — all five acceptance gates satisfied.
+- Batch State: PUBLISHED
