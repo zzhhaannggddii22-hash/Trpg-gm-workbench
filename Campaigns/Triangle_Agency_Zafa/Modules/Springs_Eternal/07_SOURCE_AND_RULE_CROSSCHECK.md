@@ -93,7 +93,7 @@
 - 将 Time、Playwall 和 Life / Work / Power 幕间流程提升为 Campaign 正式循环，并建立专属账本与运行入口。
 - 明确扎法 Campaign 的 Time 分配配置：每次正式任务结团后 1 Time；初始余额 0；两次任务后复盘节奏。该配置只改变开放给 Campaign 决定的奖励数量，不改变轨迹标记与 Playwall 规则。
 - （历史记录，已被后续玩家确认覆盖）当时将 Branch Loose Ends 与任务 Chaos Pool 分离并建立 Campaign State；初始值曾暂记 UNKNOWN。2026-12-03 玩家确认初始 Loose Ends = 0，现已按 v22 表格关闭该阻塞。
-- 明确 Zarek 的 Domain 免费效果重复裁定不继承到 Zafa；扎法 Campaign 对重复性尚未批准，仍保留 UNKNOWN。
+- 明确 Zarek 的旧桌裁不自动继承；本轮随后依据 v22 域界收益原文，为 Zafa 独立确立逐次触发免费裁定。
 - 补入水洼、Influencer、Disruptive fruit 数值和 Aquifer 试用 1d4 的主体、时点。
 - 增加 Runtime Quick Reference，减少现场重复读取整个 GM Prep。
 - 将 Disruptive fruit 纳入 Name Index，确保实体引用一致。
@@ -107,7 +107,7 @@
 - 任务有收容/中和/逃脱多种结局；不将结局锁定为单一路线。
 - GM-only Prep 与玩家侧 Notes 分离；本轮未将隐藏真相写入玩家便笺。
 
-### 尚未关闭的缺口
+### 已核验规则与条件性检查
 
 - Campaign Branch 身份：主要城市总部（非中心城）；初始 Branch Loose Ends = 0。v22 印刷页 165 的 0–10 行已解析：Starting Chaos 0、Weather Events 0、累计限制仅 Agency employment contract。
 - 收容公文包与涟漪枪已确认是所有小组标准配发；收容、中和与任务结果规则已核验。伤害防护按系统基础规则速查处理。
@@ -122,5 +122,5 @@
 - 玩家对幕间三类场景的实际兴趣与演出深度；不预设每次必须全部出现。
 - 模组调查信息量与现场行动密度是否达到体验目标。
 
-**Review result: REVIEWED — remaining readiness checks are operational, not unresolved rule rulings.** Domain 重复性已裁定；Playwall 代码只在实际标记时检查。模组仍须完成剩余备团就绪检查后才能标记 READY。
+**Review result: REVIEWED — no outstanding rule-ruling blocker identified in this pass.** Domain 重复性已裁定；当前无轨迹标记与 Playwall 授权，Anomaly 格位代码仅在未来实际标记时检查。READY 仍取决于最终备团交接检查，而非这两项规则疑问。
 
