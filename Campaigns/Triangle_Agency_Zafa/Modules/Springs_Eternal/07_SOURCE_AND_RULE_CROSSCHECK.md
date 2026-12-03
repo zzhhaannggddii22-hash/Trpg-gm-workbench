@@ -92,8 +92,8 @@
 
 - 将 Time、Playwall 和 Life / Work / Power 幕间流程提升为 Campaign 正式循环，并建立专属账本与运行入口。
 - 明确扎法 Campaign 的 Time 分配配置：每次正式任务结团后 1 Time；初始余额 0；两次任务后复盘节奏。该配置只改变开放给 Campaign 决定的奖励数量，不改变轨迹标记与 Playwall 规则。
-- 将 Branch Loose Ends 与任务 Chaos Pool 分离；建立 Campaign State 权威记录。当前数值 UNKNOWN，保留初始化阻塞。
-- 明确 Zarek 的 Domain 免费效果重复裁定不继承到 Zafa；扎法 Campaign 对重复性尚未批准，保留 UNKNOWN。
+- （历史记录，已被后续玩家确认覆盖）当时将 Branch Loose Ends 与任务 Chaos Pool 分离并建立 Campaign State；初始值曾暂记 UNKNOWN。2026-12-03 玩家确认初始 Loose Ends = 0，现已按 v22 表格关闭该阻塞。
+- 明确 Zarek 的 Domain 免费效果重复裁定不继承到 Zafa；扎法 Campaign 对重复性尚未批准，仍保留 UNKNOWN。
 - 补入水洼、Influencer、Disruptive fruit 数值和 Aquifer 试用 1d4 的主体、时点。
 - 增加 Runtime Quick Reference，减少现场重复读取整个 GM Prep。
 - 将 Disruptive fruit 纳入 Name Index，确保实体引用一致。
