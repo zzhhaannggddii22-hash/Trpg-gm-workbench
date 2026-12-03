@@ -33,6 +33,7 @@
 ## GM_Training 内部组织
 
 - 根目录：当前通用权威规范、主 Skill、训练计划与主要入口。
+- `Runtime/`：跨系统轻量工作流 Runtime 的可复用实现；不承载具体系统规则。
 - `Testing/Reports/`：验收结论、缺陷复核和交接报告。
 - `Testing/`：测试资料中心，按 Fixtures、Execution_Prompts、Reports、Baselines 分类。
 - `Optimization_Reports/`：性能计划、工程优化方案与实施记录。
