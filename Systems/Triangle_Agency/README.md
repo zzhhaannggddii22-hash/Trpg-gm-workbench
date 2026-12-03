@@ -39,11 +39,11 @@ status: active
 
 ## 系统专属运行分派（runtime_dispatch）
 
-以下入口只在 Campaign Binding 锁定 `system_id: triangle_agency` / 中文 v22 后使用；其他系统不得加载本节内容。
+以下入口只在 Campaign Binding 锁定 `system_id: triangle_agency` / 中文 v22 后使用；其他系统不得加载本节内容。`experience_entry` 提供三角机构专属风格、模组玩法识别、异常互动和幕间主持方法；它是主持适配，不是规则权威。
 
 ```yaml
 runtime_dispatch:
-  rule_entry: Systems/Triangle_Agency/Rule_Reference/05_常规规则调用路由.md
+  rule_entry: Systems/Triangle_Agency/Rule_Reference/05_常规规则调用路由.md\n  experience_entry: Systems/Triangle_Agency/Research/triangle-agency-gm-reference.md
   progression_entry: Systems/Triangle_Agency/Rule_Reference/02_PLAYWALL_UNLOCK_AND_INTERMISSION_PROTOCOL.md
   mechanisms:
     chaos_runtime:
