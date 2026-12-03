@@ -27,7 +27,7 @@
 | Influencer minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 4；任务特例组合 Impersonating / Alluring，按两类规则边界执行 |
 | Disruptive minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 1；附近每次产生混沌额外 +1；摧毁时爆炸造成 1 Harm |
 | Aquifer 试用 1d4 | SOURCE 已核 | 实际试用的特工掷 1d4，四项结果已写入 GM Prep；GM 负责投掷，角色披露内容由玩家决定 |
-| 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 结局逻辑与逃脱 +7 Branch Loose Ends 已核；装备是否配发未确认，扎法当前卡未持有普通公文包/涟漪枪；具体收容/中和程序仍须规则核验 |
+| 收容 / 中和 / 逃脱 | SOURCE + 中文 v22 印刷页 21–22、27 已核 | 所有小组配发常规公文包与涟漪枪；收容条件、Focus 处理路径、物理耗竭替代方案、涟漪枪直瞄/充能/误用处分限制、三类任务结果奖励处分均已核并同步人物卡与 Prep |
 | 任务奖励 / 处分 / 可选目标 | SOURCE 已核 | 花冠 +1、实验 +3、首个赢得诉讼 +6、每次回忆过去 +1 Demerit 已列入 Prep；任务 Superlatives 按 v22 核验，NPC 搭档成长采用明确 GM ADAPTATION |
 | 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 配置已定为每次正式任务结团后 1 Time（GM ADAPTATION）；首次结团按账本逐笔执行 |
 | Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | Branch 身份已由玩家确认为主要城市总部（非中心城）；当前 Branch Loose Ends 数值仍 UNKNOWN，因此 Starting Chaos、Weather Events、累计限制 PENDING；不得按 0 初始化 |
@@ -43,7 +43,7 @@
 本模组的主导体验适配为：异常探索、危机处置、行动与潜入、异常互动、解决难题。调查为辅助方式，不作为默认主循环。此为 GM ADAPTATION，不是对原作的改写。
 
 ## 5. 待完成核验
-- 次级异常与 Aquifer 试用已核；仍需完成普通公文包/涟漪枪装备资格、异常收容/中和流程与本任务伤害防护的规则入口核验。
+- 次级异常、Aquifer 试用、标准配发装备、异常收容/中和流程与三类任务结果已按中文 v22 核验并写入 Prep。
 - Chaos Runtime 已获用户默认授权并写入 Campaign Binding。任务池仍须在任务初始化时依照 v22 流程新建；先定位权威 Branch Loose Ends 数值，再核定 Starting Chaos、Weather Events 与分部限制。
 - 单人玩家 + L3 同行 NPC 路径压力测试已完成；结果与未解决项见 §6–7。
 - 幕间：已建立 Campaign 专属 Playwall/Time 账本，并在 GM Prep 纳入 Life / Work / Power 场景与强制机械事务顺序；Time 配置为每次正式任务结团后 1 Time。
@@ -110,9 +110,9 @@
 ### 尚未关闭的缺口
 
 - Campaign Branch 身份：已确认是主要城市总部（非中心城）。当前 Branch Loose Ends 总数仍 UNKNOWN；因此 Starting Chaos、Weather Event 数量与累计分部限制 PENDING。
-- 收容公文包、涟漪枪、任务装备资格与异常收容/中和的完整规则依赖待完成核验。
+- 收容公文包与涟漪枪已确认是所有小组标准配发；收容、中和与任务结果规则已核验。
 - Domain 免费效果是否可重复：Zafa Campaign 未裁定。
-- Anomaly 轨迹主要 Time 收益受视觉遮挡；需核对 v22 PDF 对应表单页面后才可提供该选项的准确收益。
+- Anomaly 轨迹主要 Time 收益已从 v22 Markdown 可读条文核实；轨迹图代码的精确格位仍需在首次实际标记前核对表单视觉路径。
 - 模组奖励、处分、Mission Superlatives 与 Mission Closeout 仍需完成逐项核验。
 
 ### 复审后仍需在游戏中观察
