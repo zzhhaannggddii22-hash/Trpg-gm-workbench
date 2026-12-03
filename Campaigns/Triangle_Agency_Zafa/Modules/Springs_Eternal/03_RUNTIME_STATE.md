@@ -14,7 +14,7 @@
 - Harm / QA / other character resources：以 Campaign 正式人物卡为开场基线；未开始任务，未发生变化。
 - Chaos Runtime：ENABLED（Campaign 默认授权）
 - Chaos Pool：NOT CREATED — 必须在任务初始化时依照 v22 流程新建
-- Branch identity：UNKNOWN — 见 Campaigns/Triangle_Agency_Zafa/CAMPAIGN_STATE.md
+- Branch identity：已确认 — 主要城市总部（Main City Headquarters；非中心城），见 Campaigns/Triangle_Agency_Zafa/CAMPAIGN_STATE.md
 - Branch Loose Ends：PENDING — Campaign State 当前为 UNKNOWN，不能按 0 初始化
 - Starting Chaos / Weather Events / Branch restrictions：PENDING — 等待读取 Branch Loose Ends 并查 v22 对应表格
 - Pending player action：NONE
