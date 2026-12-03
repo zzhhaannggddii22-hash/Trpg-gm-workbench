@@ -29,7 +29,7 @@
 | Aquifer 试用 1d4 | SOURCE | 掷骰主体、时点和规则边界待核 |
 | 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 当前 Campaign 规则资格、装备与后果待核 |
 | 任务奖励 / 处分 / 可选目标 | SOURCE 已提取部分目标 | 规则与任务结算核验待完成 |
-| Chaos Runtime / Chaos Pool | Campaign 明确 DISABLED / NOT ESTABLISHED | 未获授权前不启用、不假定池值 |
+| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | 任务初始化时按 v22 新建任务池，读取 Branch Loose Ends 并核定 Starting Chaos；不得跨任务继承池值 |
 
 ## 4. 体验方向核验
 
