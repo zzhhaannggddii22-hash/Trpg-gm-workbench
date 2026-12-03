@@ -161,7 +161,7 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 ## 8. 重要未知与准备待办
 
 - UNKNOWN：原作未给出具体任务时长；不擅自标注官方时长。
-- 待核：本 Campaign Chaos Runtime DISABLED 状态下，任务混沌效果与 Chaos Pool 的具体运行授权/初始值处理。
+- 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。待核：任务特殊 Chaos Effects 的完整触发、目标、成本、Domain 处理及本任务 Branch Loose Ends 所决定的初始值。
 - 待核：水洼、影响者、果实次级异常的完整数值与能力，以及任务特殊效果的规则触发细节。
 - 待核：Aquifer 试用的 1d4 情绪/记忆结果是否按原文直接使用，具体掷骰主体与时点。
 - 待核：收容公文包、涟漪枪及任务结算/奖励/处分的本 Campaign 适用规则。
