@@ -3,7 +3,7 @@
 > Campaign: `triangle_agency_zafa`  
 > Module ID: `springs_eternal`  
 > System: Triangle Agency 中文 v22  
-> Status: DRAFT — 已建立原文骨架与体验适配方向；规则核验、二轮复审、玩家路径压力测试及 Preflight 尚未完成。  
+> Status: DRAFT / BLOCKED FOR READY — 原文骨架、体验适配、路径压力测试与第二轮复审已完成；Prep Rule Validation 仍有 Branch/Chaos 初始化、装备/收容规则依赖待关闭；尚未 Preflight。  
 > Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
 
 ## 模组定位
@@ -21,7 +21,8 @@
 - [Runtime State](./03_RUNTIME_STATE.md) — 初始未开场快照。
 - [Session Log](./04_SESSION_LOG.md) — 实际发生事件的追加记录。
 - [Player Notes](./05_PLAYER_NOTES.md) — 玩家角色实际获知信息。
-- [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、待核事项与复审记录。
+- [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、路径压力测试、待核事项与第二轮复审记录。
+- [Campaign Playwall / Intermission Ledger](../../PLAYWALL_UNLOCK_LEDGER.md) — 任务结团后的 Time、轨迹标记、Playwall 授权与 Life / Work / Power 幕间事务。
 
 ## 运行边界
 
