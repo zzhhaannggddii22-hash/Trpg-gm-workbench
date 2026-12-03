@@ -1,6 +1,6 @@
 # Lauren Cheng｜正式人物卡
 
-> 版本：v0.1｜初始构建快照  
+> 版本：v0.2｜PC 级构建与实习生职能完成  
 > 层级：L3 同行特工｜PC 级角色资源  
 > Campaign：`triangle_agency_lauren_cheng`  
 > 状态：角色构建已建立；Campaign 尚未启动。
