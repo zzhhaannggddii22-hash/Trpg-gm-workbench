@@ -1,56 +1,33 @@
-# 未竟之旅｜藏法的长期战役
+# 未竟之旅｜藏法的有限长度长期战役
 
-> Campaign Status: READY_NOT_STARTED  
-> Canon: FORMAL_CAMPAIGN  
-> system_id: daggerheart  
-> Ruleset: 《匕首之心》中文版 1.3 / Daggerheart Core Set  
-> Expansion: CORE_ONLY（Hope & Fear 扩展关闭；Core 基础 Hope / Fear 规则正常使用）  
+> Campaign Status: READY_NOT_STARTED
+> Ruleset: 《匕首之心》中文版 1.3 / Daggerheart Core Set
+> Expansion: CORE_ONLY
 > Execution: QUICK_RESOURCE_STATE · PYTHON_RUNTIME_EXCEPTION_ONLY
+> Target Length: 约 10–12 场 Session
 
 ## 战役定位
-《未竟之旅》是一场长期单人冒险战役。体验方向参考《诡秘之主》所呈现的长期世界沉浸感：世界有自身历史、社会结构、组织、传闻、隐秘和日常生活；角色从具体的人与事出发，逐渐认识世界更深处的层次。采用传统冒险、探索、奇遇的基调。
+有限长度的单人奇幻冒险战役，目标约 10–12 场 Session，具有明确最终收束，不发展为无限期沙盒。体验以探索、冒险、行动、解决问题、人物互动和生活沉浸为主；调查只是达成目标的一种方式。
 
-这不是围绕灵魂转移谜团展开的单线解谜。藏法有自己的生活、欲望、选择和冒险理由；灵魂转移只是人物背景的一部分。
+这不是围绕藏法灵魂转移谜团展开的单线解谜。藏法、艾妮娅与莉赛特都有独立生活、欲望、关系和选择。不是所有异常、人物和支线都与主线有关。
 
-## 世界与起点
-- 世界：埃尔维恩（暂名）
-- 起点：边境贸易城镇「灰帆镇」（暂名）
-- 据点：灰帆镇外围的一处旧宅，属于藏法当前的独立落脚点
-- 初始状态：离开家族庇护、没有稳定收入，靠委托与个人能力维持生活
+## 世界与主线
+- 世界：埃尔维恩（暂名）；起点：灰帆镇；据点：外围旧宅。
+- 世界资料：WORLD_CANON.md、WORLD_ATLAS.md、FACTIONS_AND_POWER.md、WORLD_EVENTS_AND_RUMORS.md。
+- 主线暂名「失路之网」：逐渐发现古代道路稳定系统「归途网」的局部节点失序，找到中央「归途枢纽」，阻止失路现象扩张，并决定如何校准、改道或停机。开局不向玩家讲解真相。详见 MAIN_STORY_ARC_GM_ONLY.md。
 
-## Session 结构
-- Session 01：以一个快速入场的短遭遇开场，让玩家迅速进入行动状态并熟悉核心机制。
-- 短遭遇是正式长战役的第一段内容，不是测试桌、独立模组或非正史事件。
-- 开场之后自然进入更广阔的灰帆镇生活、委托、探索与人际网络。
-- 尽快引入第一位 PC 级 L3 NPC 伙伴；该 NPC 有自己的目标、判断、行动和成长，不是玩家的附属工具人。
+## Session 01
+- 正式开场：《旧钟塔下的回声》。
+- 目标：藏法、艾妮娅、莉赛特在共同危机中初识并合作，留下后续同行的自然理由。
+- 开场 GM-only 资料：Sessions/SESSION_01_OPENING_GM_ONLY.md。
+- 旧方案「涨水前的旧渡桥」已撤销，不属于当前 CANON；旧文件仅保留为退役标记。
 
-## 当前冒险模组
-
-- **《檀木林信使》**：作为《未竟之旅》Campaign 下的新 Module 运行，沿用藏法的角色与战役连续性，不建立独立 Campaign。模组资料位于 [Modules/Thornwood_Messenger](./Modules/Thornwood_Messenger/README.md)；两位既有 L3 伙伴的组队与互动准备见 [GM-only 伙伴整合计划](./Modules/Thornwood_Messenger/03_COMPANION_INTEGRATION_GM_ONLY.md)。
-
-## 目录
-- SYSTEM_BINDING.md：规则系统与版本绑定
-- CAMPAIGN_STATE.md：当前战役状态
-- WORLD_CANON.md：世界与起点 CANON
-- PC_CANGFA.md：玩家人物卡
-- NPC_ROSTER.md：NPC 总表与角色独立性要求
-- NPC_01_WOLF_GIRL_CHARACTER_CARD.md：首位 PC 级 L3 NPC 正式人物卡（静态 canonical sheet，当前未绑定 Runtime）
-- NPC_01_WOLF_GIRL_GM_ONLY.md：首位 L3 伙伴私有档案
-- NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md：第二位 PC 级 L3 NPC 正式静态人物卡（尚未引入、未绑定 Runtime）
-- NPC_02_LISETTE_VEYLAN_GM_ONLY.md：莉赛特的 GM 私有档案
-- ROLL_INTEGRATION.md：藏法人物卡与 Daggerheart 检定器绑定契约
-- Sessions/SESSION_01_PREP_GM_ONLY.md：Session 01 幕后准备
-- Sessions/SESSION_01_QUICK_ENCOUNTER_GM_ONLY.md：正式开场短遭遇
-- Sessions/SESSION_01_STATE.md：Session 01 状态
-- Sessions/SESSION_01_LOG.md：Session 01 实际记录
-- PREFLIGHT.md：开团前检查
-- 人物卡展示入口：先读取 `../../GM_Training/CHARACTER_CARD_DISPLAY_STANDARD.md`，再读取 `../../Systems/Daggerheart/Templates/CHARACTER_CARD_DISPLAY_STANDARD.md` 与 `../../Systems/Daggerheart/Templates/DAGGERHEART_PC_L3NPC_CARD_TEMPLATE.md`，最后读取本战役正式人物卡与 Runtime / Session State。
+## 既有模组
+《檀木林信使》仍是可调用的早期冒险素材，不再承担三人初识/组队功能。是否运行取决于玩家路线，不是强制主线门槛。
 
 ## 运行原则
 - 只使用 main，直接维护主线。
-- 过去发生的事实不被随意改写；可以补充此前未知但合理的细节。
-- 当下与未来的行动会改变人物、关系、组织与世界状态。
-- 规则服务于沉浸和叙事；但规则触发、数值与资源结算必须准确。
-- 普通检定、攻击与资源增量默认按 `ROLL_INTEGRATION.md` 的快速路径执行；Python Runtime 仅用于明确的复杂联动、状态冲突/恢复/对账、必须依赖其事务状态机的机制，或用户明确要求 Runtime。
-- 当前活动对话以单一 Quick Resource State 维护动态资源；`Runtime/state/campaign.json` 是跨会话检查点。Python Runtime 的常驻实例只服务于例外事务，不与 Quick Resource State 并列成为第二份活动账本。
+- 用户明确重置的战役进度不继承旧场景、旧检定、旧关系或旧资源变化；保留静态人物卡和未发生的 GM PREP。
+- 普通检定、攻击与资源增量默认走 ROLL_INTEGRATION.md 快速路径；Python Runtime 仅在复杂联动、状态冲突/恢复、必须依赖其事务状态机或用户明确要求时调用。
+- 当前活动对话以单一 Quick Resource State 维护动态资源；Runtime/state/campaign.json 是跨会话检查点。
 - 玩家说「开始」之前只做准备，不进入场景。
