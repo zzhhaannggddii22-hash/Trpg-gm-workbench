@@ -52,7 +52,7 @@
 - 幕间：Campaign 专属 Playwall/Time 账本已建立；每次正式任务结团后发放 1 Time（GM ADAPTATION）。首次结团按账本逐笔执行。
 - 第二轮复审结论：REVIEWED — no outstanding rule-ruling blocker identified in this pass（详见 §7）。当前无轨迹标记或 Playwall 授权；Anomaly 格位代码仅在未来实际标记时按角色实际表单核验，不构成当前阻塞。
 - Prep Rule Validation 已关闭。Prep QA 是否执行与 Preflight 是独立事项；本模组未将 Prep QA 设为 Preflight 阻塞项。
-- 最终交接同步正在进行：Resource Ledger、Runtime State、GM Prep、README 与 Campaign 导航状态按交接规范同步；完成后逐项从 main 回读验收。
+- 最终交接同步已完成：独立 Resource Ledger 已建立；Runtime State、GM Prep、模组 README 与 Campaign README 已同步，并已从 main 回读核对。交接完成不等于 Session Preflight；本模组仍处于 NOT ENTERED。
 - Session Preflight 尚未执行；本文件不授权任务初始化或开始游戏。
 
 ## 6. 玩家路径压力测试（第二轮前置审查）
