@@ -68,7 +68,7 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 
 ### C. FOUNT 内部
 - 空间：店铺与接待区；之后走廊分向诊所和水疗区；两区尽头各有楼梯通往管理办公室或地下产品开发部。
-- Aquifer 试用：特工试用后掷 1d4 并遭受原文规定的情绪/记忆效果。具体规则执行前需在 Source Crosscheck 核验。
+- Aquifer 试用：每名实际试用产品的特工掷 1d4，并立即承受对应的情绪/记忆要求：1 分享一段曾试图压抑的记忆；2 向某段关系坦白一件事；3 看见火焰、烟雾、黑暗与 Serena 的脸，并感到不耐烦和背叛；4 告诉另一名特工自己对对方的真实感受。掷骰主体是试用的特工；按本 Campaign 默认 GM 掷骰约定由 GM 投掷。此为模组 SOURCE，属于明确的情绪/角色互动要求，不替玩家决定具体披露内容。
 - Serena Evermore：FOUNT 水疗协调员，实际掌控日常事务；正在查看家谱网站并回避产品开发部医生的信息。她关注前门和顾客动向，不会无条件放行。
 - 诊所：Archer Hadley 医生；Poppy Ingler 正等待 Gregory 并计划进入地下公用走廊。样品分析显示异常化学成分。Poppy 与 Gregory 若独自行动且未被阻止，会进入地下走廊并被异常捕获。
 - 水疗区：Aubrey 与 Julianna Broughton 因遗产问题争论；异常可能用焕新、再平衡或更新效果干预。Jay Hsieh 受到影响者操纵，闭眼会看到火焰与烟雾，并产生寻找地下地点的冲动。处理影响者可解除该感受。
@@ -132,11 +132,10 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 | 8 | 移位 Displace | 特工被带入丛林与个人“家”的记忆场景 |
 | 12 | 回归 Return | 常人完全受异常影响并保护域界，最终可能爆裂死亡 |
 
-其他次级异常：
-- 街道水洼：囚禁型（Imprisoning），吞没 Maya 并朝人群移动。
-- 影响者（Influencer）：冒充型/诱惑型，外观为同一张诡异完美的脸；由任务混沌效果生成。
-- 域界尸体中的搏动果实：扰乱型（Disruptive）次级异常。
-- 具体威胁数值、特殊规则和次级异常完整能力需在规则与模组原文中逐项核验。
+其他次级异常（SOURCE + 中文 v22 次级异常创建表，印刷页 159）：
+- **街道水洼：囚禁型（Imprisoning）**，Threat 0 / Stability 3。触碰时触发并把目标拖入倒影；囚禁型异常可不等待目标掷骰失败就捕获常人或特工。逃脱/救援需要创造性使用特工能力。此处具体表现以模组 SOURCE 为准。
+- **影响者（Influencer）：冒充型（Impersonating）+ 诱惑型（Alluring）的任务特例组合**，Threat 1 / Stability 4。外观为同一张诡异完美的脸；冒充型可模仿常人并制造松散端，诱惑型可聚集并控制常人。组合能力的具体执行以模组描述和两类规则边界共同约束，不自行添加额外能力。
+- **域界尸体中的搏动果实：扰乱型（Disruptive）**，Threat 1 / Stability 1。每当附近产生混沌，额外增加 1 点；被摧毁时爆炸并造成 1 点伤害。
 
 ## 6. 玩家路径与开放解决方式
 
@@ -203,8 +202,8 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 
 - UNKNOWN：原作未给出具体任务时长；不擅自标注官方时长。
 - 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。待核：任务特殊 Chaos Effects 的完整触发、目标、成本、Domain 处理及本任务 Branch Loose Ends 所决定的初始值。
-- 待核：水洼、影响者、果实次级异常的完整数值与能力，以及任务特殊效果的规则触发细节。
-- 待核：Aquifer 试用的 1d4 情绪/记忆结果是否按原文直接使用，具体掷骰主体与时点。
+- 已核：水洼 Imprisoning Threat 0 / Stability 3；Influencer Threat 1 / Stability 4（模组特例，结合 Impersonating / Alluring 类别能力）；Disruptive fruit Threat 1 / Stability 1，均已按 v22 次级异常表补入。
+- 已核：Aquifer 试用由实际试用的特工掷 1d4，四项结果按模组原文列入本 Prep；由 GM 按 Campaign 默认掷骰约定投掷。
 - 待核：收容公文包、涟漪枪及任务结算/奖励/处分的本 Campaign 适用规则。
 - 待核：模组在单人桌与 PC-level L3 搭档参与下的关键行动风险是否存在需要明确处理的规则例外；不得擅自改数值。
 - 任何未核实内容保持 UNKNOWN，不以其他 Campaign 的桌裁或 Chaos 状态补足。
