@@ -23,10 +23,10 @@
 |---|---|---|
 | 异常 Focus / Impulse / Domain / History / Appearance | SOURCE 已提取 | 现场仍须按系统原文及本模组事实运行 |
 | 本任务 Chaos Effects | SOURCE 已提取 | 完整触发、成本与池状态待规则核验 |
-| Puddle minor anomaly | UNKNOWN（完整数据未核） | 不在 Prep 摘要中编造数值/能力 |
-| Influencer minor anomaly | 部分 SOURCE | Threat 1 / Stability 4 来自模组原文；完整能力待核 |
-| Disruptive minor anomaly | UNKNOWN（完整数据未核） | 不编造数值/能力 |
-| Aquifer 试用 1d4 | SOURCE | 掷骰主体、时点和规则边界待核 |
+| Puddle minor anomaly | SOURCE + v22 已核 | Imprisoning；Threat 0 / Stability 3；触碰时捕获，按囚禁型规则处理逃脱/救援 |
+| Influencer minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 4；任务特例组合 Impersonating / Alluring，按两类规则边界执行 |
+| Disruptive minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 1；附近每次产生混沌额外 +1；摧毁时爆炸造成 1 Harm |
+| Aquifer 试用 1d4 | SOURCE 已核 | 实际试用的特工掷 1d4，四项结果已写入 GM Prep；GM 负责投掷，角色披露内容由玩家决定 |
 | 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 当前 Campaign 规则资格、装备与后果待核 |
 | 任务奖励 / 处分 / 可选目标 | SOURCE 已提取部分目标 | 规则与任务结算核验待完成 |
 | 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 分配方式与每次任务数量尚待玩家/GM共同决定；首次结团前完成核验与事务准备 |
