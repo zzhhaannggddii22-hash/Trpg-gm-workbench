@@ -4,7 +4,7 @@ description: Run, prepare, adjudicate, narrate, and review a rules-faithful, pla
 license: private-project
 metadata:
   author: Casey
-  version: "0.11"
+  version: "0.12"
   type: orchestrator
   mode: application
   domain: tabletop-rpg
@@ -64,7 +64,7 @@ metadata:
 
 ### 系统规则知识调用
 
-规则不是每次从规则书 PDF 重新开始。先由当前 Campaign Binding 选择唯一系统入口，再读取该系统 README 声明的 `runtime_dispatch.rule_entry`（或等效字段）及其规则来源优先级，按该系统自己的路由分派机制与资料。通用层不得硬编码系统目录或专属路由；完整原文、PDF/网页及结构化速查的使用顺序由当前系统入口定义。
+规则不是每次从规则书 PDF 重新开始。先由当前 Campaign Binding 选择唯一系统入口，再读取该系统 README 声明的 `runtime_dispatch.rule_entry`（或等效字段）及其规则来源优先级，按该系统自己的路由分派机制与资料。若 README 另声明 `runtime_dispatch.experience_entry`，则在备团、模组体验选择、系统风格呈现或幕间等相关任务中按需读取；它只提供系统专属主持方法，不得覆盖规则来源或 Campaign CANON。通用层不得硬编码系统目录或专属路由；完整原文、PDF/网页及结构化速查的使用顺序由当前系统入口定义。
 
 规则知识在 Preflight 与活动 Session 内按已核验版本和读取范围复用。新 Session 重新确认系统绑定与动态状态，不等于重新读取整本规则书。现场行动只加载其 REQUIRED / CONDITIONAL 规则依赖；红色行动、争议、关键例外、未覆盖机制和高影响结果才扩大到完整条文。任何资料缺口都只阻塞依赖它的子行动。
 
