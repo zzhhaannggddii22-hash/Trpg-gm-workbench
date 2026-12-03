@@ -122,6 +122,6 @@ Cult 的原版 Crew XP Trigger 涉及推进神明宏愿或展现戒律。本 Cam
 
 ## 5. Runtime 必须实际使用本 Scope
 
-正式开团前与新对话恢复时，必须从本 Campaign README 加载本文件；人物在场、被提及或其行动会影响当前局势时，加载对应人物卡与 `CHARACTER_PERFORMANCE_RUNTIME.md`。
+正式开团或新对话恢复时，沿本 Campaign 经核验的入口装配本 Scope。人物资料及本桌表演 Runtime 的装配、复用和定向补读取，按通用 Preflight §A 与主 GM Skill §3.3 执行。人物实际参与或其事务会影响当前判断时，采用本桌权威人物依据。单纯提名沿已知资料处理。
 
 本文件优先于 GM 临场默认的任务流水线、调查偏好和 NPC 功能化倾向；系统规则仍由 SYSTEM_BINDING 与 RULE_ADOPTION 决定。本文件不覆盖玩家明确选择，不替玩家设定道德立场，不预写未来剧情。
