@@ -1,0 +1,42 @@
+# 泉源永恒（Springs Eternal）
+
+> Campaign: `triangle_agency_zafa`  
+> Module ID: `springs_eternal`  
+> System: Triangle Agency 中文 v22  
+> Status: DRAFT — 已建立原文骨架与体验适配方向；规则核验、二轮复审、玩家路径压力测试及 Preflight 尚未完成。  
+> Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
+
+## 模组定位
+
+- 原作：The Vault: Missions for Triangle Agency，Springs Eternal。
+- 原文：用户私人仓库《The Vault》中文精翻全文，源 PDF 7–14，印刷页 8–23。
+- 主导体验（GM 适配判断）：异常探索、危机处置、行动与潜入、异常互动。
+- 次要体验：社会互动、实验与解决难题、艰难抉择。
+- 调查是进入局势与理解异常的工具之一，不是默认循环或主要游玩时长来源。
+
+## 文件索引
+
+- [GM Prep](./01_GM_PREP.md) — GM-only：原作事实、场景、人物、异常、玩法组织与单人桌适配。
+- [Name Index](./02_NAME_INDEX.md) — 名称与规范 ID。
+- [Runtime State](./03_RUNTIME_STATE.md) — 初始未开场快照。
+- [Session Log](./04_SESSION_LOG.md) — 实际发生事件的追加记录。
+- [Player Notes](./05_PLAYER_NOTES.md) — 玩家角色实际获知信息。
+- [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、待核事项与复审记录。
+
+## 运行边界
+
+- 本模组属于扎法新 Campaign；不继承扎雷克旧 Campaign 的任何任务、状态、Chaos Runtime 或 NPC 共同经历。
+- 程乐言（Lauren Cheng）以本 Campaign 的正式同行搭档身份参与；其知识、能力、资源和行动受独立人物卡约束。
+- 凯瑟琳是普通职员，不是机构成员或任务搭档；不得无故卷入本任务。
+- 本 Campaign 的 Chaos Runtime 当前 DISABLED，Chaos Pool 尚未建立。不得静默启用 Runtime 或假定已有池值；开团前须按系统规则与 Campaign 授权确认本任务的混沌处理方式。
+- 当前未执行 Session Preflight，未开场；必须等待用户明确开始。
+
+## 体验执行约束
+
+每个场景先判断玩家此刻在做什么：探索空间、处理危机、尝试操作、潜入/绕行、救援、交涉、实验、面对异常，或主动调查。不要把所有行动都翻译成“寻找线索”。
+
+- 环境必须可行动：呈现空间、通道、设备、异常现象及其变化，让玩家能直接采取行动。
+- 行动产生可见后果：救援、修理、封锁、误入、暴露、谈判、破坏或撤退都应改变现场。
+- 调查只在有新信息、验证价值、人物互动或局势变化时展开；重复询问、重复文件与行政流程快速处理。
+- 不为达到某种行动比例而强行插入战斗、障碍或倒计时；行动密度来自原作危机与玩家选择。
+- 程乐言是独立同行者，会按自身判断主动参与，但不替扎法做关键决定或自动解决难题。
