@@ -166,6 +166,23 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 - **影响者（Influencer）：冒充型（Impersonating）+ 诱惑型（Alluring）的任务特例组合**，Threat 1 / Stability 4。外观为同一张诡异完美的脸；冒充型可模仿常人并制造松散端，诱惑型可聚集并控制常人。组合能力的具体执行以模组描述和两类规则边界共同约束，不自行添加额外能力。
 - **域界尸体中的搏动果实：扰乱型（Disruptive）**，Threat 1 / Stability 1。每当附近产生混沌，额外增加 1 点；被摧毁时爆炸并造成 1 点伤害。
 
+### 任务装备与收容边界（SOURCE / UNKNOWN）
+
+- 模组结局提到 **Normal Briefcase（普通公文包）** 可收容异常；异常可能被说服进入其中，但若它知道机构真实意图，会暴力反抗。此为原作提供的可行方向，不代表自动成功。
+- 本次扎法人物卡的初始补给是橡皮鸭（Rubber Duck），未列出普通公文包或涟漪枪（Ripple Gun）。不得把两件装备当作扎法已持有物。
+- 模组原文提及可用涟漪枪摧毁异常；中文 v22 当前可检索文本没有提供普通公文包/涟漪枪的完整装备机制条文。实际任务装备是否由机构配发、可否申请及具体效果，必须按已批准的装备/补给规则与任务简报核验；没有证据时不宣称已配发，也不阻断玩家尝试其他合理方案。
+- 异常收容、摧毁/中和、逃脱是不同结果。若异常逃脱，按 v22 向 Campaign Branch Loose Ends 增加 7；不得将其直接记为 +7 Chaos。
+- 现场不把“拥有公文包”或“拥有涟漪枪”作为玩家唯一可行路径。异常互动、调解、环境操作、现实改写和其他创造性方案均可尝试，结果按规则和实际行动判断。
+
+### 任务评优与 L3 搭档边界（SOURCE + GM ADAPTATION）
+
+- v22 印刷页 134：每名特工每次任务最多获得一项 Superlative，顺序为 Probation → Mission MVP → Participant。
+- Probation：累计处分最多者（并列时嘉奖最少；再次并列则全体并列者）佩戴 Red Flag of Disrepute，并可免费标记一格 Anomaly 轨迹。
+- Mission MVP：累计嘉奖最多者（并列时处分最少；再次并列则全体并列者）获得 Socks of Success，并可免费标记一格 Competency 轨迹。
+- Participant：其余特工获得 Ribbon of Participation，并可令任意一段关系 Connection +1。
+- 免费标记不花费 Time、不执行跨轨迹末端划除，但必须检查实际标记格是否含 Playwall 代码。
+- **单人桌 L3 同行者处理（GM ADAPTATION）：**程乐言是正式机构特工，但作为长期 NPC 搭档，不参与玩家角色的 Mission Superlatives 竞争、Time 分配或 Work/Life Balance 轨迹成长；她仍按自己的人物卡独立记录 Prime Directive 触发的嘉奖/处分、关系、QA 与动态资源。Superlatives 的玩家角色评定仅针对扎法。此适配避免为 NPC 额外建立一套玩家角色成长轨迹，不改变她在任务中的行动能力与人格独立性。
+
 ## 6. 玩家路径与开放解决方式
 
 下列为原作允许的方向或基于原作事实的 GM 推演，不构成强制选项菜单。
