@@ -1,0 +1,2 @@
+Temporary GitHub I/O benchmark.
+Created and removed in the same test session.
