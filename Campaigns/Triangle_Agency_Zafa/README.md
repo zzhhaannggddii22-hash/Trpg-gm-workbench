@@ -7,6 +7,7 @@
 ## 权威入口
 
 - [系统绑定](./SYSTEM_BINDING.md)
+- [Campaign State](./CAMPAIGN_STATE.md) — 分部身份、累计 Loose Ends 与天气事件的权威状态
 - [人物档案](./人物档案/README.md)
 - [Playwall 解锁与幕间成长账本](./PLAYWALL_UNLOCK_LEDGER.md) — Campaign 级轨迹标记、Time、Playwall 授权与幕间事务
 
