@@ -4,7 +4,7 @@
 
 ## 当前正式战役
 - [未竟之旅｜阿寇洛斯的长期战役](./Daggerheart_The_Unfinished_Journey/README.md) — Daggerheart Core Set，中文版 1.3；Session 01 准备中。
-- [灰烬与欠账｜奥兰单人战役](./Blades_Orlan_Ashes_and_Debts/README.md) — Blades in the Dark，中文版 V1.3；活动战役，当前进入 Downtime 01。
+- [灰烬与欠账｜奥兰单人战役](./Blades_Orlan_Ashes_and_Debts/README.md) — Blades in the Dark，中文版 V1.3；活动战役，当前阶段以权威战役状态为准。
 - [Zarek / 扎雷克](./Zarek/README.md) — Triangle Agency，中文 v22。
 
 ## 待激活 Campaign
