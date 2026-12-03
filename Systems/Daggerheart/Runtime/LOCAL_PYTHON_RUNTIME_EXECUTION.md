@@ -1,7 +1,7 @@
 # Daggerheart｜本地 Python Runtime 执行规范
 
 > 适用：Daggerheart Core Set /《匕首之心》中文版 1.3。
-> 唯一正式骰子执行方式：当前 ChatGPT Python 环境直接加载用户提供的 `chat_runtime_cli.py` 与 `roll_runtime.py`，调用 `process_request()`。
+> 用途：仅在快速路径明确触发 Runtime 例外时，当前 ChatGPT Python 环境加载配套的 `chat_runtime_cli.py` 与 `roll_runtime.py` 并调用 `process_request()`；不是普通检定的默认路径。
 > 本规范彻底取代旧 Host / Bridge / Actions / Vercel Queue 架构。
 
 ## 1. 明确废弃的方案
@@ -16,10 +16,10 @@
 
 旧实现和测试记录不再构成运行依赖。游戏中不得尝试调用或等待这些接口。
 
-## 2. 每个 Python 环境只装载一次
+## 2. 每个 Python 环境只装载一次（仅限 Runtime 例外）
 
-1. 在新的 ChatGPT Python 环境中，加载本次提供的完整 `chat_runtime_cli.py` 与 `roll_runtime.py`。
-2. 先将 `roll_runtime` 注册到 `sys.modules`，再导入 `chat_runtime_cli`，确保 CLI 能找到依赖模块。
+1. 只有本次行动已满足快速路径 §7 的 Runtime 例外条件，才在当前 ChatGPT Python 环境加载配套的 `chat_runtime_cli.py` 与 `roll_runtime.py`；普通检定、普通攻击和普通资源增量不启动 Python。
+2. 首次装载时先将 `roll_runtime` 注册到 `sys.modules`，再导入 `chat_runtime_cli`，确保 CLI 能找到依赖模块。
 3. 当前环境存续期间复用已导入模块；不因新一轮行动重新加载。
 4. 只有 Python 环境重置，或 Runtime 源码/规则版本确实变化时，才重新加载。
 5. 正常 Preflight 和普通游戏中不运行 healthcheck、源码哈希/字节长度核验或自动化测试。
@@ -28,9 +28,9 @@
 
 > **执行文件版本边界：** 本次优化交付的是一组配套文件 `chat_runtime_cli.py` + `roll_runtime.py`。其中 `roll_runtime.py` 保持用户本次上传版本原样；`chat_runtime_cli.py` 增加了常驻 Session 与复合行动入口。正式运行必须使用这组配套文件，不得将优化版 adapter 与其他版本的 roll_runtime.py 混搭。仓库中的同名文件若尚未包含 `runtime_session_id`、`resolve_pc_attack` 与 `resolve_adversary_attack`，只能作为历史维护参考，不得替代本次交付的执行文件。
 
-## 3. 每次行动的调用方式
+## 3. Runtime 例外行动的调用方式
 
-每个活动 Campaign 使用一个稳定的 `runtime_session_id`。在当前 Python 环境中，adapter 会保留该 Session 的活动 Runtime 实例；正常行动不再从 `runtime_snapshot` 重建。
+仅对已选定的 Runtime 例外行动使用本节。每个活动 Campaign 使用一个稳定的 `runtime_session_id`。在当前 Python 环境中，adapter 会保留该 Session 的活动 Runtime 实例；例外行动之间只有在缓存与当前 Quick Resource State 一致时才直接复用。
 
 ### 首次请求
 - 提供 `runtime_session_id`、完整初始 `state`（characters、gm、damage_targets 与必要的 runtime_snapshot）及 operation/input。
@@ -53,12 +53,13 @@
 
 ## 4. 状态与存档
 
-- 当前对话中的最新 Runtime 返回状态，是本场游戏的实时状态权威；在当前会话持续复用。
+- 普通快速路径以当前对话中的 Quick Resource State 作为动态资源活动权威；每次只应用已核验的字段增量。
+- Runtime 例外期间，Python 实例只管理该事务的执行状态。成功返回后，将核验过的变化并回同一 Quick Resource State；如果快速行动期间相关字段已变化，旧实例不得直接复用。
 - `campaign.json` 是跨会话恢复用的存档检查点，不是每次检定都必须读写的远程账本。
 - 不为每次普通检定提交 GitHub，不等待 GitHub 写入后才叙事。
 - 在明确的存档点更新 Campaign：Session 结束、用户要求保存、准备交接/切换对话，或发生需要立即长期保留的重大状态变化时。
 - 存档时将最新 Runtime state / runtime_snapshot 与对应 Session State、Log 一并保存；不需要为每个行动单独创建 receipt 或 commit。
-- 新对话或新 Python 环境恢复时，读取最近一次存档与最近交接记录；若当前对话中已有更新的 Runtime 返回状态，应优先使用该状态，不回退到旧检查点。
+- 新对话恢复时，从最近一次有效存档检查点及有证据的后续增量建立 Quick Resource State；只有实际触发 Runtime 例外时，才据此初始化或安全刷新 Python 实例。不得把旧缓存或无证据的聊天记忆当作更新值。
 - 未存档的会话内变化不能被声称已经写入 GitHub。若会话意外中断且没有交接/存档，只能恢复最后一次存档，不得猜测丢失的骰面或资源变化。
 
 不建立第二套 Hope / Fear / HP / Stress / Armor 账本。Session State 只管理 Runtime 未覆盖的状态，例如领域卡指示物、场景位置、NPC 状态、Countdown 与剧情事实。

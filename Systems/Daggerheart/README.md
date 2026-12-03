@@ -4,7 +4,7 @@
 > 标识：Daggerheart™ Compatible（非官方个人研究工作台）  
 > 运行规则基准：用户指定的《匕首之心》中文版 1.3（以分散的中文版 HTML SRD 页面为当前主源）  
 > 公开参考：Official Daggerheart SRD v2.0（2026-08-25；混合收录 Core Set 与 Hope & Fear 内容）  
-> 状态：active（ACTIVE_WITH_LIMITS；允许在已核实的规则与 Runtime 能力范围内运行中文版 1.3 / Core Set；完整 Core Rulebook 未归档、中文 HTML SRD 未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项历史专项测试通过；正式骰子执行路径为每个新 ChatGPT Python 环境加载 chat_runtime_cli.py 与 roll_runtime.py 一次，直接调用 process_request；Host / Bridge / GitHub Actions / Vercel Queue 架构已废弃；当前对话维护活动 Runtime state，Campaign 文件只作存档检查点；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未由 Runtime 自动实现；真实短场景仍需继续验证）
+> 状态：active（ACTIVE_WITH_LIMITS；允许在已核实的规则与 Runtime 能力范围内运行中文版 1.3 / Core Set；完整 Core Rulebook 未归档、中文 HTML SRD 未覆盖内容仍待核验；Core 参考执行器 109 项、Roll Adapter 83 项、Chat Runtime CLI 9 项历史专项测试通过；普通检定默认走 GM 快速路径，Python Runtime 仅用于明确的例外结算；当前对话维护 Quick Resource State，Campaign 文件保存跨会话检查点；Short / Long Rest、Stress / Vulnerable、Death Move 与中断休息裁定入口已实现；一般 Conditions、Countdown 与敌人特性调度仍未由 Runtime 自动实现；真实短场景仍需继续验证）
 
 本目录是《匕首心》系统级规则资料的唯一入口。与 Triangle Agency、Cairn、Blades in the Dark 完全隔离。当前已开放正式 Campaign 运行，默认规则集为基础版 Core Set，正式运行版本以各 Campaign 明确绑定的中文版 1.3 为准。`active` 仅表示可在已核实的规则与 Runtime 能力范围内正式运行，不代表完整 Core Rulebook 已归档或所有机制均已实现。遇到来源未覆盖、版本无法确认或 Runtime 未实现的机制，必须按本目录规则缺口处理：只暂停受影响的裁定，继续不依赖该缺口的互动；不得以其他系统规则或即兴机制填补。Core Set 自带 Hope / Fear 基础资源机制；默认关闭的是名为 Hope & Fear 的扩展内容，不关闭基础 Hope / Fear。
 
@@ -120,10 +120,32 @@
 
 Daggerheart 保留自己的 Python Runtime、执行入口和状态处理方式。本系统可以参考 GM_Training 中沉淀的通用 Python 使用经验与小型工具，但不依赖强制统一的跨系统 Host 或事务框架。本目录的 Duality Dice、Hope/Fear、Stress、HP、Armor Slot、Proficiency、Experience、Help、Action/Reaction/Attack/Spellcast、Adversary d20、伤害阈值、领域卡、Spotlight、Fear Feature 与 Countdown 等均属于 Daggerheart 专属规则。其他系统可按需借鉴工程做法，不需要复制本系统代码或结构。
 
+## 系统专属运行分派（runtime_dispatch）
+
+Campaign Binding 锁定本系统与精确版本后，按以下入口分派；普通行动不因本节而启动 Python。
+
+```yaml
+runtime_dispatch:
+  rule_entry: Systems/Daggerheart/Rule_Reference/CORE_RULE_INDEX.md
+  progression_entry: Systems/Daggerheart/Rule_Reference/CORE_RULES_RUNTIME.md
+  readiness: ACTIVE_WITH_LIMITS
+  mechanisms:
+    quick_resolution:
+      status: ENABLED
+      scope: CORE_SET_DEFAULT
+      entry: Systems/Daggerheart/Runtime/RUNTIME_PERFORMANCE_FAST_PATH.md
+    python_runtime:
+      status: ENABLED
+      scope: EXPLICIT_EXCEPTION_ONLY
+      entry: Systems/Daggerheart/Runtime/LOCAL_PYTHON_RUNTIME_EXECUTION.md
+```
+
+`rule_entry` 用于定位常规规则与 Rule ID；具体裁定按中文版 1.3 核验适用原文。`progression_entry` 指向包含 §24 `DH-LEVEL-UP` 的系统成长规则。普通检定、攻击和资源增量按快速路径；只有复杂联动、状态冲突/恢复/对账、必须依赖 Runtime 事务状态机的机制或用户明确要求时，才进入 Python Runtime 例外路径。`ENABLED` 表示该路径在声明范围内可用，不表示逐轮调用。
+
 ## 运行边界
 
-- 当前状态为 `candidate`。允许研究、检索、规则核对和隔离测试；不代表已完成正式 Campaign 接入。
-- 正式 Campaign 必须建立独立 `SYSTEM_BINDING.md`，绑定精确规则版本、官方勘误、扩展范围和桌面适配。
+- 当前状态为 `active`，就绪级别 `ACTIVE_WITH_LIMITS`；仅在已核实的 Core Set / 中文版 1.3 范围内正式运行。
+- 正式 Campaign 必须建立独立 `SYSTEM_BINDING.md`，绑定精确规则版本、官方勘误、扩展范围和桌面适配，并填写本系统 `system_entry`。
 - 不借用 Triangle Agency 的 Chaos / QA / Burnout、Cairn 的豁免 / Fatigue / 库存程序或 Blades in the Dark 的 Position / Effect / Score 流程。
 - 已核验规则从本地调用；未知规则标记并定向回查，不冻结无关互动。
 - 叙事节奏优先：将复杂动作合并处理，减少无意义确认；规则步骤仍须正确结算。

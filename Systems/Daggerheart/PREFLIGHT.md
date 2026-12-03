@@ -46,12 +46,12 @@ Preflight 用于在任何正式 Session 开始前确认规则、资料、角色�
 - [ ] 明确所有会影响机制的数值从角色卡和中文版 1.3 规则计算；不得沿用旧系统技能值或从旧聊天猜测。
 - [ ] 将静态角色资料与实时资源分开。静态人物卡只保存构建数据与资源上限；当前 Hope / Stress / HP / Armor Slots / GM Fear 属于活动 Runtime state。
 - [ ] 根据正式人物卡与中文版 1.3 建立本场初始 Runtime state：每名 PC 的 Hope / Stress；PC HP / Armor Slots / Thresholds；GM Fear；所有初始敌人/可伤害目标的 HP / Thresholds。新战役不得继承其他战役的动态资源。
-- [ ] 在当前 Python 环境加载完整 chat_runtime_cli.py 与 roll_runtime.py 一次；保留初始 state / runtime_snapshot，后续直接传给 process_request。
+- [ ] 建立本场初始资源基线与跨会话检查点字段；不为普通快速检定初始化 Python。只有本场确实触发 Runtime 例外时，才按例外执行规范装载/恢复 `chat_runtime_cli.py` 与 `roll_runtime.py`。
 - [ ] 向玩家展示非剧透摘要：战役名称、规则版本、角色卡版本、角色基础属性、初始 Hope / Stress / HP / Armor Slots。
 - [ ] 初始化 Campaign 入口、Session State 与存档检查点；不调用 bind_campaign、close_campaign、read_status 或任何 Host / Bridge 生命周期接口。
 - [ ] 若人物卡身份、资源上限或初始状态存在冲突，先定向核对；不得通过覆盖旧战役或猜测状态绕过问题。
 
-当前活动对话中的最新 Runtime 返回状态是实时资源权威；Campaign 的 campaign.json 是跨会话检查点。普通行动不要求每次提交 GitHub。
+当前活动对话中的 Quick Resource State 是普通快速路径的动态资源权威；Campaign 的 campaign.json 是跨会话检查点。Python Runtime 状态仅在例外执行期间作为该事务的执行状态，成功结果须回写同一 Quick Resource State。普通行动不要求每次提交 GitHub。
 
 ## 5. 场景与模组
 

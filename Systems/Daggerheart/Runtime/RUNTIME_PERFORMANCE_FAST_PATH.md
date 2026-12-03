@@ -1,6 +1,6 @@
 # Daggerheart Runtime｜单人跑团快速路径
 
-> 目标：让主持人在玩家行动到来时已经掌握本场资料；普通行动直接推进，检定只调用本地 Python Runtime 一次。
+> 目标：让主持人在玩家行动到来时已经掌握本场资料；普通行动直接推进，普通检定走 GM 快速路径，只有明确例外才调用本地 Python Runtime。
 > 适用：Core Set / 中文版 1.3；Hope & Fear 扩展默认关闭。
 > 核心原则：Preflight 做准备，游戏中做判断；不重复查找已准备的数据，不把每个行动变成工程流程。
 
@@ -31,18 +31,18 @@ Preflight 必须把本场可能使用的敌人数据装入当前上下文，至�
 2. 先使用当前场景快照、已预载敌人/NPC 数据和规则速查；普通行动不重新读取 GM Prep、人物卡、Runtime 协议或规则书。
 3. 无风险或结果确定的行动直接叙事，不为展示机制强行掷骰。
 4. 只有规则确实要求检定时，才一次性确定 Trait、Difficulty、目标、Experience、Help、修正、Range、成本和可见风险。
-5. 每个玩家声明的行动默认只发起一次 Python 工具调用；优先使用复合 operation（PC 攻击用 resolve_pc_attack，敌人攻击用 resolve_adversary_attack），避免把自动阶段拆成多轮请求。
-6. 需要玩家确认的预付成本、Armor Slot、Death Move 等真实选择处才暂停；其余自动后续在同一次 Python 调用内完成。攻击失败不掷普通伤害。
+5. 普通检定、攻击与资源增量按 §7 快速路径直接处理，不发起 Python 工具调用。只有明确触发 Runtime 例外时，才使用一次 Python 调用；优先采用复合 operation（PC 攻击用 resolve_pc_attack，敌人攻击用 resolve_adversary_attack），减少自动阶段的工具往返。
+6. Runtime 例外中，需要玩家确认的预付成本、Armor Slot、Death Move 等真实选择处才暂停；其余自动后续在同一次 Python 调用内完成。攻击失败不掷普通伤害。
 7. 敌人行动直接按已预载 Stat Block 和当前虚构位置裁定；不把敌人当成战棋棋子，也不临时编造额外特性。
 
 ## 3. 状态与存档：当前对话维护，检查点保存
 
-- 活动对话内维护唯一的当前运行快照；每次 Runtime 成功后，立即用返回状态更新该快照。
+- 活动对话内维护唯一 Quick Resource State；普通行动按已核验结果更新增量。Runtime 例外成功后，将实际变化并回同一记录。
 - 不为每个行动重新读取 GitHub HEAD、campaign.json、人物卡或 Session State。
 - 没有状态变化的叙事行动不调用 Runtime。
 - 普通骰子检定及其自动伤害阶段不提交 GitHub，不等待远程写入后才呈现结果。
 - 在 Session 结束、用户明确要求保存、对话交接/切换，或重大状态变化需要长期保留时，将最新 campaign state、runtime_snapshot 与 Session State / Log 保存为检查点。
-- 新环境重置但对话未切换时，使用当前对话最近一次成功 Runtime 返回值恢复；新对话则从最近检查点和交接记录恢复。
+- 新环境重置但对话未切换时，继续使用当前 Quick Resource State；只有再次触发 Runtime 例外时才据此重建 Python 实例。新对话则从最近检查点和有证据的交接增量恢复。
 - 若 Python 返回失败，不修改活动快照、不编造结果、不盲目重掷；只恢复受影响的机制。
 
 ## 4. 绝不进入实时行动的工作

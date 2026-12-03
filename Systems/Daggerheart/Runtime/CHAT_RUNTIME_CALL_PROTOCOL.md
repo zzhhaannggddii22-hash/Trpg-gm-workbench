@@ -1,6 +1,6 @@
 # Daggerheart Chat Runtime 调用协议
 
-> 玩家界面：当前 ChatGPT 对话。当前对话直接在本地 Python 环境调用 Daggerheart Runtime；不使用 Host / Bridge 服务。
+> 玩家界面：当前 ChatGPT 对话。普通检定与资源增量按快速路径处理；只有明确触发 Runtime 例外时，才在本地 Python 环境调用 Daggerheart Runtime。不使用 Host / Bridge 服务。
 > 权威实现：`Systems/Daggerheart/Runtime/chat_runtime_cli.py` 与 `roll_runtime.py`。
 > 战役状态：`Campaigns/<Campaign>/Runtime/state/campaign.json`；未竟之旅的实际路径为 `Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/campaign.json`。
 > 本协议规定 GM 如何稳定调用，不改变 Daggerheart 规则。
@@ -14,14 +14,14 @@
 1. 批量读取当前 Campaign Runtime State、当前 SESSION_STATE、最近有效交接/Session Log，以及当前场景 GM Prep / Quick Encounter。
 2. 载入本场直接相关的敌人数据、重要 NPC 私有档案和规则快速索引。已准备的敌人 Stat Block 必须直接进入当前上下文；游戏中不得因为玩家开始攻击才重新查找。
 3. 核对 Campaign ID、角色身份、绑定版本标识和当前动态资源。正式人物卡沿用已确认的静态绑定；只有 sheet_revision/source_ref 变化、身份或资源上限不一致、关键字段缺失、或用户明确要求时，才执行完整人物卡复审。
-4. 需要 Daggerheart 检定时，在当前 Python 内核装载本地 Runtime 一次并复用；不调用 GitHub Actions Runtime，不执行 healthcheck、测试、源码 SHA/字节长度核验。
+4. 普通检定不装载 Python。只有本次行动满足 `RUNTIME_PERFORMANCE_FAST_PATH.md` §7 的 Runtime 例外条件时，才在当前 Python 内核装载本地 Runtime 一次并复用；不调用 GitHub Actions Runtime，不执行 healthcheck、测试、源码 SHA/字节长度核验。
 5. 恢复当前场景、时间、位置、领域卡指示物、待处理行动和 NPC 独立状态；不重新开场、不重掷、不重结算。
 
 快速恢复边界：
 - 不执行规则回归测试、自动化测试、全仓库审计或 Actions 日志检查；只有用户明确提出专门测试/工程验收时才执行。
 - 不重新读取整本规则书；常用行动使用快速规则索引，只有真实例外或高影响裁定才定向回查。
 - 同一活动对话持续维护已恢复的静态资料和当前动态状态；不按消息数重复读取协议、人物卡、遭遇资料或 NPC 档案。
-- 活动对话中以最新 Runtime 返回值维护当前状态；普通行动不提交 GitHub，也不等待远程保存。
+- 活动对话中以 Quick Resource State 维护普通行动后的当前资源；Runtime 例外成功结果并回同一记录。普通行动不提交 GitHub，也不等待远程保存。
 - 在 Session 结束、用户要求保存、对话交接/切换或重大状态变化时，才将最新状态写入 Campaign 检查点。
 - 不调用 read_status、workflow、Actions 或任何远程 Host / Bridge 接口。
 
@@ -86,9 +86,9 @@
 
 既有 Campaign 的人物卡静态数据发生变化时，先核对 canonical sheet 与当前状态；只更新确实变化的静态字段，不重置动态资源。
 
-## 2. 每次请求的固定协议
+## 2. Runtime 例外请求的固定协议
 
-每个活动 Campaign 使用稳定的 `runtime_session_id`。首次请求在当前 Python 环境中初始化 Runtime，并提供完整初始 `state`；后续请求只传同一 Session ID 与本次 operation/input，由活动 Python 环境复用已存在的 Runtime 实例，不再每轮重建 state / runtime_snapshot。
+本节只适用于 GM 已按快速路径判定必须使用 Python Runtime 的例外行动，不覆盖普通检定、普通攻击或普通资源增量。每个活动 Campaign 使用稳定的 `runtime_session_id`。首次例外请求在当前 Python 环境中初始化 Runtime，并提供由最新 Quick Resource State 与权威检查点重建的完整初始 `state`；后续请求只有在缓存仍与活动资源记录一致时才复用该实例。
 
 - 默认 `response_mode="compact"`，仅返回玩家卡片、事件和复合行动结果，不返回完整 state / runtime_snapshot。
 - 在 Session 结束、用户要求保存、对话交接/切换或重大状态变化时，使用 `response_mode="checkpoint"` 导出完整 state 与 runtime_snapshot。
@@ -99,7 +99,7 @@
 
 ### Runtime 结果与存档
 
-1. Runtime 返回成功后，立即用返回的 `state`、`runtime_snapshot` 更新当前活动快照。
+1. Runtime 返回成功并核验后，将该逻辑动作实际改变的字段并回同一 Quick Resource State；仅当没有被快速路径更新的字段被覆盖风险时，才同步使用返回的 `state`、`runtime_snapshot` 更新例外执行快照。
 2. 玩家只看到 `player_card` / `player_cards` 和允许公开的资源投影；不展示 `host_events`、内部快照、绑定元数据或 GM-only 数据。
 3. 不为每次检定写 GitHub，不要求 commit、receipt、revision 更新或远程 read-back 才承认掷骰结果。
 4. 在 Session 结束、用户明确要求保存、对话交接/切换或重大状态变化时，将最新状态保存为 Campaign 检查点。
@@ -153,7 +153,7 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 - **Roll 不等于 Damage**：攻击失败不掷普通伤害；成功后沿用同一攻击结果，不重复攻击检定。
 - **Damage 不等于 Apply**：伤害骰完成后，先按规则处理 Resistance / Immunity、Threshold、Armor Slot 选择，再应用。
 - **Adversary 使用 d20**：不得套用 PC Duality Dice。Fear 仅在明确选择支付敌人 Experience 时扣除。
-- **资源边界**：Hope / Fear 变化来自 Runtime 结果；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。Hope / Stress / HP / Armor Slots / Fear 均只从 Campaign Runtime State 读取和写入，不向第二份角色卡账本重复应用差分。
+- **资源边界**：普通快速行动的 Hope / Stress / HP / Armor Slots / GM Fear 变化，按规则结果增量更新 Quick Resource State；Fear 是公开资源，但 GM 的选择与隐藏后果仍按权限处理。Runtime 例外结果核验后并回同一记录。不得同时维护第二份活动账本，也不得从旧 Runtime 缓存覆盖 Quick Resource State。
 - **目标状态**：当前 Runtime 的 damage_targets 保存 PC / Adversary HP 标记与 PC Armor Slot 标记；这些字段与角色卡 / 通用 Resource Ledger 的外部自动同步尚未实现。绑定战役时必须把此事实纳入状态所有权约定，不能同时从另一份表格读写相同字段。
 - **Runtime events**：`host_events` 是 CLI 返回的内部事件数据；当前流程不依赖外部 Resource Ledger，也不要求单独保存或应用事件 envelope。
 
@@ -190,31 +190,31 @@ Runtime 自动提交的是有明确规则输入与状态所有权的机械结果
 
 ## 6. 恢复与连续性
 
-- 新对话恢复：按本协议的轻量 Preflight 恢复 Campaign State、Session State、当前场景资料和未完成的 Roll/Damage 阶段；人物卡完整审计只在版本或字段异常时执行。
-- 当前对话继续：复用最新 Runtime 返回状态，不重复读取 GitHub 状态文件。
-- Python 内核重置：重新加载两个 Runtime 文件一次，并将当前对话中最近一次成功返回的 state / runtime_snapshot 传入；若对话也已切换，则从最近存档检查点和交接记录恢复。
+- 新对话恢复：按本协议的轻量 Preflight 恢复 Campaign State、Session State、当前场景资料和未完成的玩家选择；人物卡完整审计只在版本或字段异常时执行。
+- 当前对话继续：复用 Quick Resource State，不重复读取 GitHub 状态文件。
+- Python 内核重置：只有当前行动确实进入 Runtime 例外时，才重新加载两个 Runtime 文件一次，并以当前 Quick Resource State / 权威检查点建立最新完整输入；若对话也已切换，则从最近存档检查点和有证据的交接增量恢复。
 - 对话中断：优先使用已返回的操作结果；只有调用结果确实未知时才定向恢复，不重掷。
 - 已有结果等待玩家选择：继续该选择，不创建新 Roll。
-- 角色卡静态数据来自已绑定的 `static_sheet` 快照；实时资源必须来自 Campaign Runtime State。装备、卡牌、Countdown 或其他尚未纳入 Runtime 的系统状态继续使用其既有权威来源，不得将其伪装成已自动同步。
+- 角色卡静态数据来自已绑定的 `static_sheet` 快照；活动对话中的实时资源来自 Quick Resource State，跨会话起点来自 Campaign 检查点。装备、卡牌、Countdown 或其他尚未纳入 Runtime 的系统状态继续使用其既有权威来源，不得将其伪装成已自动同步。
 
 ## 7. 当前执行边界
 
-Daggerheart 规则由当前 ChatGPT Python 内核中的本地 Runtime 执行。Host / Bridge / Actions 均已废弃，不属于游戏流程，也不作为故障回退。活动对话中的最新 Runtime 返回状态是动态资源实时权威；Campaign Runtime State 只作为存档检查点。Session State 管理尚未纳入 Runtime 的独立状态（例如领域卡指示物）。
+普通检定、攻击和资源增量按 `RUNTIME_PERFORMANCE_FAST_PATH.md` §7 执行，由 GM 使用已核验规则和 Quick Resource State 完成；Python Runtime 仅用于明确的例外事务。Host / Bridge / Actions 均已废弃，不属于游戏流程，也不作为故障回退。Campaign Runtime State 只作为跨会话存档检查点；Python Runtime 返回的状态仅在例外事务中使用，并在核验后并回 Quick Resource State。Session State 管理尚未纳入活动资源记录或 Runtime 的独立状态（例如领域卡指示物）。
 
 本文件不宣称当前活动 Campaign 已完成新的端到端性能验收。当前活动状态、角色绑定和资源值，以本次 Preflight 读取的权威 Campaign/Session 状态为准；不得沿用旧文档中 revision 9、revision 13 或旧测试历史作为当前值。
 
 ## 8. 低延迟检定路径
 
-每次行动按 RUNTIME_PERFORMANCE_FAST_PATH.md 执行；不得将 Bootstrap / Preflight 重复搬入实时行动。
+每次行动按 `RUNTIME_PERFORMANCE_FAST_PATH.md` 执行；不得将 Bootstrap / Preflight 重复搬入实时行动。
 
 - 常用规则先查 ACTION_QUICK_INDEX.md；索引覆盖的普通行动不重读整份 CORE_RULES_RUNTIME.md。
-- 已明确行动、赌注与全部机械输入，且没有预付 Hope 成本时，使用一次 quick_roll。
-- 需要 Experience / Help 等投掷前成本时，使用 prepare_roll → 展示成本 → 玩家确认 → confirm_roll。
+- 普通检定默认不调用 Python：由 GM 按快速路径生成/接收 Hope 与 Fear 骰面，并使用 Quick Resource State 处理增量；骰面来源如实标注。
+- 只有快速路径 §7 明确列出的 Runtime 例外才调用 `process_request()`；进入例外后，才使用本协议中的 operation、prepare/confirm、复合攻击和玩家选择暂停流程。
 - Attack 成功才进入伤害流程；失败不掷普通伤害。Armor Slot 等玩家选择必须保留。
-- 本地 Python 模块在当前内核只装载一次；不执行源码 SHA、字节长度、healthcheck 或每轮重新导入。
-- 活动对话中复用当前运行快照，不为每个行动重新读取 GitHub HEAD、campaign.json、人物卡或 Session State。
-- Runtime 返回状态变化后更新当前对话快照；GitHub 存档留到明确检查点，不进入普通行动。
-- 每个逻辑状态变更使用一个 request_id；不额外计算请求哈希。
+- 例外 Runtime 在当前内核只装载一次；不执行源码 SHA、字节长度、healthcheck 或每轮重新导入。
+- 活动对话中复用 Quick Resource State，不为每个行动重新读取 GitHub HEAD、campaign.json、人物卡或 Session State。
+- Runtime 例外返回状态变化后，核验并将受影响字段并回 Quick Resource State；GitHub 存档留到明确检查点，不进入普通行动。
+- 每个 Runtime 逻辑状态变更使用一个稳定 request_id；不额外计算请求哈希。
 
 ## 人物卡显示固定入口（强制）
 

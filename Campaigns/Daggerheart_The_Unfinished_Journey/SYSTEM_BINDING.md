@@ -1,6 +1,7 @@
 # System Binding
 
 - system_id: daggerheart
+- system_entry: Systems/Daggerheart/README.md
 - system_status: active
 - readiness: ACTIVE_WITH_LIMITS
 - operational_scope: Daggerheart Core Set / 用户指定中文版 1.3；Hope & Fear 扩展关闭

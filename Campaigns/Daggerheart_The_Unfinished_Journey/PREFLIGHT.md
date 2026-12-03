@@ -16,9 +16,9 @@
 - [x] 护甲法师布衣（法师长袍）保留原选择；Armor Score、附魔阈值加值与最终阈值已核对
 - [x] 家族戒指、小型治疗药剂及携行物保留
 - [x] HP、Evasion、Armor Slots、伤害阈值、Stress 上限 7（人类「精力充沛」加成已计入）、Hope 初始值、Proficiency 已核对
-- [x] 正式骰子执行路径确定：每个新 Python 环境加载 chat_runtime_cli.py 与 roll_runtime.py 一次，直接调用 process_request；Host / Bridge / Actions 已废弃
+- [x] 普通检定与攻击默认走快速路径；Python Runtime 仅在明确的 Runtime 例外条件成立时装载并调用。Host / Bridge / Actions 已废弃
 - [x] 藏法正式人物卡绑定已保留；迁移后 Runtime Revision 13
-- [x] 人物卡静态数据已核对；活动对话中的最新 Runtime state 为实时资源权威，`Runtime/state/campaign.json` 仅作为跨会话存档检查点
+- [x] 人物卡静态数据已核对；活动对话中的 Quick Resource State 是普通快速路径的动态资源权威，`Runtime/state/campaign.json` 是跨会话存档检查点；Python Runtime state 仅在例外事务期间使用并回写同一活动记录
 - [x] GM 根据正式人物卡提供 Trait、Experience、Spellcast Trait、主武器伤害、Evasion 与 HP/Armor 结算所需输入
 - [x] 已废弃 Bridge 专项接口；正常 Preflight 与游戏中不运行测试或 healthcheck
 
@@ -36,7 +36,7 @@
 - [x] 运行时资源唯一权威与 Session State 投影边界已明确
 
 ## 当前状态
-- [x] Session 01 State 已初始化；当前活动状态以本对话最新 Runtime 返回值为准
+- [x] Session 01 State 已初始化；当前活动状态以本对话 Quick Resource State 为准，Runtime 例外返回的成功变化并回同一活动记录
 - [x] GM Fear 初始值按中文版 1.3 与 PC 数量核对；之后按核心规则获取并跨场次保留
 - [x] Session Log 保持空白；没有发生任何投掷、伤害、资源消耗或剧情事件
 - [x] 已完成 Preflight；等待玩家明确输入「开始」

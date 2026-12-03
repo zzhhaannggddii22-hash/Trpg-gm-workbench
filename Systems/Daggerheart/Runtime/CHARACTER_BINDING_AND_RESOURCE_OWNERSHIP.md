@@ -12,14 +12,13 @@
 
 ## 2. 动态资源的实时权威
 
-当前活动对话中，最新一次成功的本地 Python Runtime 返回值是实时资源权威：
+当前活动对话中的单一 **Quick Resource State** 是动态资源的活动权威，覆盖普通快速检定及其资源增量：
 
-- Hope / Stress：`state.characters.<id>`
-- HP / Armor Slots：`state.damage_targets.<id>`
-- GM Fear：`state.gm.fear`
-- 投掷/伤害流程快照：`state.runtime_snapshot`
+- Hope / Stress：对应角色的当前活动字段。
+- HP / Armor Slots：对应伤害目标的当前活动字段。
+- GM Fear：当前活动字段。
 
-每次 Runtime 操作都必须接收最新完整状态，并以返回状态替换当前活动快照。不得从旧人物卡、过期 Session State 或聊天历史中的旧数值覆盖新状态。
+Python Runtime 仅在已选定的例外事务期间接管该事务所需字段；它的 `state` / `runtime_snapshot` 是例外执行器状态，不是与 Quick Resource State 并列的第二份活动账本。进入例外前必须确认实例与当前活动记录一致；若不一致，按战役 Roll Integration 的恢复条件安全刷新。成功返回后核验并将实际变化字段并回同一 Quick Resource State。不得从旧人物卡、过期 Session State、旧 Runtime 缓存或聊天历史中的旧数值覆盖当前活动值。
 
 ## 3. 跨会话存档
 
@@ -27,7 +26,7 @@
 - 检查点是跨会话恢复材料；活动对话内可能存在尚未存档的更新状态。
 - Session 结束、用户明确要求保存、对话交接/切换，或重大状态变化需要长期保留时，更新检查点及相关 Session State / Log。
 - 不在每次普通骰子检定后提交 GitHub，不将 GitHub API、commit 或 receipt 作为 Runtime 成功条件。
-- 恢复时优先采用当前对话中最新的成功 Runtime 返回状态；新对话则从最近检查点和交接记录恢复。
+- 当前对话继续时以 Quick Resource State 为准；新对话从最近有效检查点及其后可证明、尚未持久化的增量恢复。缺少可靠事件证据时保留 UNKNOWN / PENDING，不猜测余额。
 
 ## 4. 非 Runtime 状态
 
