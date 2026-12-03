@@ -43,7 +43,7 @@
 
 ## 5. 待完成核验
 - 读取相关次级异常、异常收容、伤害、Chaos、QA/Burnout、装备、奖励/处分的专题规则与必要完整条文。
-- 核对本 Campaign Chaos Runtime 禁用状态与任务混沌效果的可运行方案；必要时向用户询问唯一授权问题，不擅自更改 Binding。
+- Chaos Runtime 已获用户默认授权并写入 Campaign Binding。任务池仍须在任务初始化时依照 v22 流程新建；先定位权威 Branch Loose Ends 数值，再核定 Starting Chaos、Weather Events 与分部限制。
 - 完成单人玩家 + L3 同行 NPC 路径压力测试。
 - 完成至少一轮实质修订与第二轮复审。
 - 逐个文件读回，核对路径、权限、交叉引用与状态。
