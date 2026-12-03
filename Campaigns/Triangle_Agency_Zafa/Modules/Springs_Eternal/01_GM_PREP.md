@@ -4,6 +4,24 @@
 > Source baseline: The Vault 中文精翻全文，Springs Eternal，源 PDF 7–14，印刷页 8–23。  
 > 本文件包含模组真相、人物动机、触发与结局，禁止作为玩家资料发送。
 
+## 0. Runtime Quick Reference｜现场入口
+
+> 只作导航与短提示；详细事实以本文件对应章节、Runtime State、Name Index、角色卡和 v22 专题协议为准。
+
+| 当前触发 / 场景 | 先看这里 | 现场不可遗漏 |
+|---|---|---|
+| 任务开场 | §3A、扎法卡、程乐言卡 | 本次任务 Branch/Chaos 初始化必须先完成；用户未开始前不执行 |
+| Mercantile Avenue 街区 | §3B、Name Index | Maya 与水洼危机；FOUNT 门口争执；咖啡馆情绪异常 |
+| FOUNT 内部 | §3C、§4 | Serena 控制接待与门禁；诊所、冷冻样品、产品开发、温室各有独立事务 |
+| 地下走廊 / 雨林域界 | §3D–F | 异常是否邀请特工、Serena 是否跟随、Gregory/Poppy 是否独自行动均取决于实际事件 |
+| 异常现场行动 | §5 + Chaos Runtime Protocol §6–8 | 按 Focus/Impulse/目标和有效机会使用 Chaos；核对池余额、Domain、成本与世界状态 |
+| 试用 Aquifer | §3C「试用 Aquifer」 | 实际试用者掷 1d4；具体披露内容由玩家决定 |
+| 水洼 / Influencer / Disruptive fruit | §5 | Puddle 触碰捕获；Influencer 同脸；果实附近混沌 +1、摧毁爆炸 1 Harm |
+| Serena 忏悔与结局 | §3F | 由玩家行动处理冲突；收容、中和、逃脱均保留可能 |
+| 任务结束 | Closeout Adapter、Playwall Ledger | 逐项结算奖励/处分、Superlatives、资源重置、Loose Ends；然后进行正式幕间 |
+
+**固定约束：**扎法是唯一 PC；程乐言是独立 L3 搭档，不增加 PC 行动经济、不替扎法做关键决定。调查不是主循环；场景按探索、危机、行动、互动和解决难题运行。未核实事实保留 UNKNOWN。
+
 ## 1. 体验画像与运行主轴
 
 ### 主导体验
