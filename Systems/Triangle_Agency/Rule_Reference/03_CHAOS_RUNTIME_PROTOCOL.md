@@ -67,6 +67,10 @@ The verified roll ruling owns the base Chaos after roll-level adjustments and ex
 
 ## 5. Starting Chaos and Branch pressure
 
+**Input / output boundary (operational rule):** Branch identity and the current Campaign-owned Branch Loose Ends total are inputs. Starting Chaos, Weather Event count, and cumulative Branch restrictions are outputs derived by looking up the applicable v22 threshold row. Do not ask the user to supply table-derived outputs when the inputs and source table are available; calculate and record them. Ask only for a genuinely missing Campaign input or an explicit table ruling that the source does not determine.
+
+**Initial-state rule:** A Campaign's starting Loose Ends value is a Campaign setup value, not something inferred from the absence of mission history. Use an explicit user-confirmed initial value when supplied. If none is supplied, preserve UNKNOWN and ask only for that missing initial input; do not silently assume zero. Once an initial value is confirmed, absence of later mutations means that value remains current until an actual rule event changes it.
+
 The v22 source (General Manager Toolkit, printed page 165 / PDF physical page 169) requires the GM to check the **current Branch Loose Ends total before every mission**. The table determines three distinct outputs: starting environmental Chaos, Weather Event count, and cumulative Branch restrictions. This is a mission-setup procedure, not a permanent Campaign starting-pool override.
 
 ### Mission-start procedure
