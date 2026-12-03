@@ -7,9 +7,11 @@
 
 ## 1. Branch identity and persistent pressure
 
+**Branch identity ruling:** In this Campaign, “Branch” refers to the Agency headquarters in the major city. It does not refer to Central City. This identity is confirmed; it must not be conflated with the separate numerical Branch Loose Ends total.
+
 | Field | Current value | Evidence |
 |---|---|---|
-| Agency Branch | UNKNOWN — not yet established in this Campaign's authoritative records | No Branch identity in current Campaign setup |
+| Agency Branch | **Main City Headquarters（主要城市总部；非 Central City／中心城）** | Player-confirmed Campaign setting, 2026-12-03 |
 | Branch Loose Ends total | UNKNOWN — not yet established | No Campaign-owned starting value or ledger found |
 | Last verified event / time anchor | NONE | No mission or prior Campaign event |
 | Weather Event history | NONE RECORDED | No mission initialization has occurred |
