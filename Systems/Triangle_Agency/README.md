@@ -43,7 +43,8 @@ status: active
 
 ```yaml
 runtime_dispatch:
-  rule_entry: Systems/Triangle_Agency/Rule_Reference/05_常规规则调用路由.md\n  experience_entry: Systems/Triangle_Agency/Research/triangle-agency-gm-reference.md
+  rule_entry: Systems/Triangle_Agency/Rule_Reference/05_常规规则调用路由.md
+  experience_entry: Systems/Triangle_Agency/Research/triangle-agency-gm-reference.md
   progression_entry: Systems/Triangle_Agency/Rule_Reference/02_PLAYWALL_UNLOCK_AND_INTERMISSION_PROTOCOL.md
   mechanisms:
     chaos_runtime:
