@@ -22,7 +22,7 @@
 | 项目 | 当前状态 | 处理 |
 |---|---|---|
 | 异常 Focus / Impulse / Domain / History / Appearance | SOURCE 已提取 | 现场仍须按系统原文及本模组事实运行 |
-| 本任务 Chaos Effects | SOURCE 已提取 | 完整触发、成本与池状态待规则核验 |
+| 本任务 Chaos Effects | SOURCE + 中文 v22 已核 | 触发、成本、Domain 免费效果重复使用裁定已完成；任务 Chaos Pool 仍须在获准开始后的任务初始化时创建 |
 | Puddle minor anomaly | SOURCE + v22 已核 | Imprisoning；Threat 0 / Stability 3；触碰时捕获，按囚禁型规则处理逃脱/救援 |
 | Influencer minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 4；任务特例组合 Impersonating / Alluring，按两类规则边界执行 |
 | Disruptive minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 1；附近每次产生混沌额外 +1；摧毁时爆炸造成 1 Harm |
@@ -42,15 +42,18 @@
 
 本模组的主导体验适配为：异常探索、危机处置、行动与潜入、异常互动、解决难题。调查为辅助方式，不作为默认主循环。此为 GM ADAPTATION，不是对原作的改写。
 
-## 5. 待完成核验
-- 次级异常、Aquifer 试用、标准配发装备、异常收容/中和流程与三类任务结果已按中文 v22 核验并写入 Prep。
-- Chaos Runtime 已获用户默认授权并写入 Campaign Binding。任务池仍须在任务初始化时依照 v22 流程新建；当前初始 Branch Loose Ends = 0，对应 0–10 行（Starting Chaos 0、Weather Events 0、仅 Agency employment contract 限制）。未来任务按届时累计值重新查表。
-- 单人玩家 + L3 同行 NPC 路径压力测试已完成；结果与未解决项见 §6–7。
-- 幕间：已建立 Campaign 专属 Playwall/Time 账本，并在 GM Prep 纳入 Life / Work / Power 场景与强制机械事务顺序；Time 配置为每次正式任务结团后 1 Time。
-- 已完成一轮实质修订与第二轮复审；审查结果 REVIEWED WITH BLOCKERS，见 §7。
-- 逐个文件读回，核对路径、权限、交叉引用与状态。
-- READY 前完成首次开场交接材料，但不执行 Session Preflight、不开始游戏。
+## 5. Prep Rule Validation 与交接状态
 
+- 次级异常、Aquifer 试用、标准配发装备、异常收容/中和流程、三类任务结果及本任务 Chaos Effects 已按中文 v22 与模组原文完成核验，并整理入 GM Prep。
+- Domain 免费效果重复使用已裁定：费用不超过 3 的效果在对应 Domain 内每次合法显现均免费，不设重复次数上限；费用超过 3 的效果按三倍成本计算。
+- Campaign Chaos Runtime 已获默认授权并处于 ENABLED；这不代表本任务 Chaos Pool 已创建。任务池必须在用户明确授权开始后，依照 v22 流程于任务初始化时创建。
+- 当前 Campaign Branch 为主要城市总部（非中心城），Branch Loose Ends 初始值为 0。当前对应 v22 印刷页 165 的 0–10 行：Starting Chaos 0、Weather Events 0、累计限制仅 Agency employment contract。每次任务初始化仍须重读 Campaign State 并重新查表。
+- 单人玩家 + L3 同行 NPC 路径压力测试已完成；结果与游戏中观察项见 §6–7。
+- 幕间：Campaign 专属 Playwall/Time 账本已建立；每次正式任务结团后发放 1 Time（GM ADAPTATION）。首次结团按账本逐笔执行。
+- 第二轮复审结论：REVIEWED — no outstanding rule-ruling blocker identified in this pass（详见 §7）。当前无轨迹标记或 Playwall 授权；Anomaly 格位代码仅在未来实际标记时按角色实际表单核验，不构成当前阻塞。
+- Prep Rule Validation 已关闭。Prep QA 是否执行与 Preflight 是独立事项；本模组未将 Prep QA 设为 Preflight 阻塞项。
+- 最终交接同步正在进行：Resource Ledger、Runtime State、GM Prep、README 与 Campaign 导航状态按交接规范同步；完成后逐项从 main 回读验收。
+- Session Preflight 尚未执行；本文件不授权任务初始化或开始游戏。
 
 ## 6. 玩家路径压力测试（第二轮前置审查）
 
