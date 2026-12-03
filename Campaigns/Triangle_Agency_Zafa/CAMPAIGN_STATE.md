@@ -12,29 +12,29 @@
 | Field | Current value | Evidence |
 |---|---|---|
 | Agency Branch | **Main City Headquarters（主要城市总部；非 Central City／中心城）** | Player-confirmed Campaign setting, 2026-12-03 |
-| Branch Loose Ends total | UNKNOWN — not yet established | No Campaign-owned starting value or ledger found |
+| Branch Loose Ends total | **0** | Player-confirmed initial Campaign value, 2026-12-03; no missions or mutations have occurred |
 | Last verified event / time anchor | NONE | No mission or prior Campaign event |
 | Weather Event history | NONE RECORDED | No mission initialization has occurred |
-| Cumulative Branch restrictions | UNKNOWN / NOT INITIALIZED | Depends on verified Branch Loose Ends threshold |
+| Cumulative Branch restrictions | **Only restrictions in the Agency employment contract** | v22 printed-page-165 table, 0–10 row |
 
-**Important:** UNKNOWN is not 0. The system's printed-page-165 table requires the current Branch Loose Ends total before each mission. No mission Pool may be initialized with assumed zero while this field remains unknown.
+**Mission-start table result (v22 printed page 165):** Current Branch Loose Ends = 0, so the 0–10 row applies: Starting Chaos 0; Weather Events 0; cumulative restriction is only the Agency employment contract. Re-check the current total at every future mission boundary.
 
 ## 2. Mission setup dependency
 
 For each new mission, use Systems/Triangle_Agency/Rule_Reference/03_CHAOS_RUNTIME_PROTOCOL.md §5:
 
-1. Verify the current Branch identity and Branch Loose Ends total from an authoritative Campaign source.
+1. Verify the current Branch identity and Branch Loose Ends total from this Campaign's authoritative state.
 2. Resolve the exact threshold row.
-3. Record Starting Chaos, Weather Event count, and cumulative Branch restrictions as separate outputs.
+3. Record Starting Chaos, Weather Event count, and cumulative Branch restrictions as separate outputs. Current verified result: 0–10 row → Starting Chaos 0; Weather Events 0; only Agency employment contract restrictions.
 4. Create that mission's Chaos Pool at 0, then apply Starting Chaos as a separate grant.
 5. Run Weather Events according to v22 and the active Campaign Binding.
 6. Preserve persistent Branch state separately from the mission Pool.
 
-If the Branch value remains unavailable, only dependent outputs stay PENDING. Do not invent a value, interpolate a threshold, or substitute a prior Campaign's value.
+If the Branch value becomes unavailable or disputed, only dependent outputs return to PENDING. Do not interpolate a threshold or substitute a prior Campaign's value.
 
 ## 3. Campaign history
 
-No missions completed. No Branch Loose Ends have been added or removed in this Campaign. No Weather Events have been resolved. No historical value is implied by the absence of events.
+No missions completed. Initial Branch Loose Ends was explicitly set to 0 by the player. No Branch Loose Ends have been added or removed in this Campaign. No Weather Events have been resolved.
 
 ## 4. Source and update rules
 
