@@ -2,7 +2,7 @@
 
 > Campaign ID: `triangle_agency_zafa`
 > 系统：Triangle Agency /《三角机构》中文 v22
-> 状态：人物构建已建立；尚未选择模组，尚未开始任务。
+> 状态：已选择《泉源永恒》（Springs Eternal）；模组备团进行中（DRAFT），尚未开始任务。
 
 ## 权威入口
 
@@ -27,7 +27,7 @@
 - 关系：凯瑟琳 6；伊莱亚斯·温特 3；马库斯·维尔 3
 - QA 上限：专业 3、共情 3、低调 3；总计 9
 - 初始补给：橡皮鸭（Rubber Duck）
-- 模组：未选择
+- 模组：[泉源永恒（Springs Eternal）](./Modules/Springs_Eternal/README.md) — DRAFT，尚未完成备团与 Preflight
 - Campaign Chaos Runtime：未启用；不得继承其他 Campaign 的启用状态。
 
 ## 目录规则
@@ -35,4 +35,4 @@
 - 玩家正式人物卡只记录扎法自身的静态身份、ARC、规则资源和当前正式快照。
 - 凯瑟琳及其他重要 NPC 各自维护独立人物卡。
 - 本 Campaign 的动态状态与后续模组记录只在本 Campaign 内建立；不得写回或覆盖旧扎雷克 Campaign。
-- 仅建立当前任务真正需要的文件；本次不预建 Runtime、Session State 或模组记录。
+- 当前模组专属 Runtime State 仅作为未开场基线；未执行 Session Preflight，未开始游戏。
