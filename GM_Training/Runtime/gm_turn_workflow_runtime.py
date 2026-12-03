@@ -182,7 +182,7 @@ class TurnRuntime:
         if status == "NOT_APPLICABLE" and step in {"npc_scope", "npc_projection", "npc_simulation"}:
             raise WorkflowError(f"{step} cannot be marked NOT_APPLICABLE.")
         if status == "NOT_APPLICABLE":
-            if not present(evidence.get("reason)):
+            if not present(evidence.get("reason")):
                 raise WorkflowError(f"{step}: NOT_APPLICABLE needs a reason.")
         elif status != "DONE":
             raise WorkflowError(f"{step}: invalid status.")
