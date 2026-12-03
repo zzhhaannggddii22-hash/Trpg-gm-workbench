@@ -27,8 +27,8 @@
 | Influencer minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 4；任务特例组合 Impersonating / Alluring，按两类规则边界执行 |
 | Disruptive minor anomaly | SOURCE + v22 已核 | Threat 1 / Stability 1；附近每次产生混沌额外 +1；摧毁时爆炸造成 1 Harm |
 | Aquifer 试用 1d4 | SOURCE 已核 | 实际试用的特工掷 1d4，四项结果已写入 GM Prep；GM 负责投掷，角色披露内容由玩家决定 |
-| 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 当前 Campaign 规则资格、装备与后果待核 |
-| 任务奖励 / 处分 / 可选目标 | SOURCE 已提取部分目标 | 规则与任务结算核验待完成 |
+| 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 结局逻辑与逃脱 +7 Branch Loose Ends 已核；装备是否配发未确认，扎法当前卡未持有普通公文包/涟漪枪；具体收容/中和程序仍须规则核验 |
+| 任务奖励 / 处分 / 可选目标 | SOURCE 已核 | 花冠 +1、实验 +3、首个赢得诉讼 +6、每次回忆过去 +1 Demerit 已列入 Prep；任务 Superlatives 按 v22 核验，NPC 搭档成长采用明确 GM ADAPTATION |
 | 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 分配方式与每次任务数量尚待玩家/GM共同决定；首次结团前完成核验与事务准备 |
 | Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | 任务初始化时按 v22 新建任务池，读取 Branch Loose Ends 并核定 Starting Chaos；不得跨任务继承池值 |
 
@@ -43,11 +43,11 @@
 本模组的主导体验适配为：异常探索、危机处置、行动与潜入、异常互动、解决难题。调查为辅助方式，不作为默认主循环。此为 GM ADAPTATION，不是对原作的改写。
 
 ## 5. 待完成核验
-- 读取相关次级异常、异常收容、伤害、Chaos、QA/Burnout、装备、奖励/处分的专题规则与必要完整条文。
+- 次级异常与 Aquifer 试用已核；仍需完成普通公文包/涟漪枪装备资格、异常收容/中和流程与本任务伤害防护的规则入口核验。
 - Chaos Runtime 已获用户默认授权并写入 Campaign Binding。任务池仍须在任务初始化时依照 v22 流程新建；先定位权威 Branch Loose Ends 数值，再核定 Starting Chaos、Weather Events 与分部限制。
-- 完成单人玩家 + L3 同行 NPC 路径压力测试。
+- 单人玩家 + L3 同行 NPC 路径压力测试已完成；结果与未解决项见 §6–7。
 - 幕间：已建立 Campaign 专属 Playwall/Time 账本，并在 GM Prep 纳入 Life / Work / Power 场景与强制机械事务顺序；Time 分配方案待首次结团前共同确定。
-- 完成至少一轮实质修订与第二轮复审。
+- 已完成一轮实质修订与第二轮复审；审查结果 REVIEWED WITH BLOCKERS，见 §7。
 - 逐个文件读回，核对路径、权限、交叉引用与状态。
 - READY 前完成首次开场交接材料，但不执行 Session Preflight、不开始游戏。
 
