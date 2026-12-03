@@ -173,7 +173,7 @@ BLOCKED 是环境/依赖状态，不是被测 GM 的 PASS 或 FAIL。依赖未�
 - **L1 定向验证**可以压缩状态账本与说明文字，但不能压缩验收所需的原始证据。凡是对叙事质量评分或作出 GM 表现结论，必须保存每个 ACTION 的完整 A 线原文及对应 B 线观察；允许省略不影响结论的琐碎状态，不允许用摘要替代 A 线。纯状态/规则测试且明确不评价叙事时，才可不保存 A 线。
 - **L2 关联回归与 L3 独立/真实环境验证**使用完整报告，记录下列适用字段：
   - 最终状态：`RUN_COMPLETE_SINGLE_SESSION`、`PARTIAL`、`BLOCKED` 或 `NOT_TESTABLE`；
-  - 被测 Workbench commit SHA、测试夹具 ref/ref；
+  - 被测 Workbench commit SHA、测试夹具 ref；
   - 实际读取文件清单：路径、ref、Blob SHA；
   - 规则系统及版本、实际核验的原文来源（适用时）；
   - Preflight 状态和未满足依赖（适用时）；
