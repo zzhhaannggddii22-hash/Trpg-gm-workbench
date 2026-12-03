@@ -3,7 +3,7 @@
 > Campaign: `triangle_agency_zafa`  
 > Module ID: `springs_eternal`  
 > System: Triangle Agency 中文 v22  
-> Status: DRAFT / BLOCKED FOR READY — 原文骨架、体验适配、路径压力测试与第二轮复审已完成；标准装备及收容/中和规则已核验；仍有 Domain 免费效果重复性桌裁等前置未关闭；尚未 Preflight。  
+> Status: DRAFT / FINAL HANDOFF CHECK PENDING — 原文骨架、体验适配、路径压力测试与规则复审已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；尚未完成最终交接检查，也未执行 Preflight。  
 > Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
 
 ## 模组定位
