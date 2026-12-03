@@ -7,7 +7,7 @@
 - [外部 Skill 研究历史](./skill-research-and-adaptation-2026-11-22.md)
 - [AI GM 架构研究](./triangle-agency-ai-gm-architecture.md)
 - [AI GM 比较研究](./triangle-agency-ai-gm-research.md)
-- [GM 参考资料](./triangle-agency-gm-reference.md)
+- [GM 参考资料与运行适配](./triangle-agency-gm-reference.md)：除规则速查外，包含系统风格、模组差异化、异常互动/遭遇与幕间场景方法；运行入口由系统 README 的 `runtime_dispatch.experience_entry` 声明。
 - [规则索引研究](./triangle-agency-rules-index.md)
 - [单特工适配研究](./triangle-agency-solo-adaptation.md)
 
