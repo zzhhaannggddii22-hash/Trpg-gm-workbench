@@ -79,7 +79,7 @@
 ### 压力测试发现与修订
 
 1. **Branch 初始化表项已解决。** 初始 Loose Ends = 0，对应 0–10 行：Starting Chaos 0、Weather Events 0、累计限制仅 Agency employment contract。
-2. **Domain 免费效果重复性是扎法 Campaign 未裁定项。** 不继承 Zarek Q01；费用 ≤3 的免费效果是否可重复保持 UNKNOWN。
+2. **Domain 免费效果重复性已裁定。** 费用 ≤3 的效果每次合法显现均免费，不设重复次数上限；费用 >3 按三倍成本。
 3. **伤害防护按现有基础规则速查执行。** 人寿保单允许每承受 1 Harm 消耗任意素质的 1 QA 忽略其后果；这项跨素质例外仅用于普通 Harm 防护，不可泛化到检定。
 4. **NPC 独立行动需要 Runtime 时间锚点。** 尤其 Gregory、Poppy、Serena；不能在玩家跳过地点后将其重置到等待玩家的状态。
 5. **单人桌不需要额外补怪或削弱异常。** 程乐言提供有边界的同行支持；危险来自模组既有异常与选择后果。
@@ -111,8 +111,8 @@
 
 - Campaign Branch 身份：主要城市总部（非中心城）；初始 Branch Loose Ends = 0。v22 印刷页 165 的 0–10 行已解析：Starting Chaos 0、Weather Events 0、累计限制仅 Agency employment contract。
 - 收容公文包与涟漪枪已确认是所有小组标准配发；收容、中和与任务结果规则已核验。伤害防护按系统基础规则速查处理。
-- Domain 免费效果是否可重复：Zafa Campaign 未裁定。
-- Anomaly 轨迹主要 Time 收益已从 v22 Markdown 可读条文核实；轨迹图代码的精确格位仍需在首次实际标记前核对表单视觉路径。
+- Domain 免费效果重复性：已按 v22 一般表述作出 Campaign 裁定，每次合法显现均免费。
+- Anomaly 轨迹主要 Time 收益已从 v22 Markdown 可读条文核实。当前无轨迹标记、无 Playwall 授权；精确格位与代码仅在实际标记时核验，不构成当前阻塞。
 - 模组奖励、处分与 Mission Superlatives 已按模组原文、中文 v22 印刷页 134 及 Closeout Adapter 建立逐项结算入口；实际奖励仅在触发证据成立后结算。
 
 ### 复审后仍需在游戏中观察
@@ -122,5 +122,5 @@
 - 玩家对幕间三类场景的实际兴趣与演出深度；不预设每次必须全部出现。
 - 模组调查信息量与现场行动密度是否达到体验目标。
 
-**Review result: REVIEWED WITH BLOCKERS — not READY.** 第二轮复审已完成；上述阻塞项需在首次 Preflight 前关闭，不能用 Prep QA 可选状态掩盖必需的 Prep Rule Validation 缺口。
+**Review result: REVIEWED — remaining readiness checks are operational, not unresolved rule rulings.** Domain 重复性已裁定；Playwall 代码只在实际标记时检查。模组仍须完成剩余备团就绪检查后才能标记 READY。
 
