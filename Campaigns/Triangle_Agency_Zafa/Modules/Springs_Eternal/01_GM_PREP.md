@@ -215,7 +215,7 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 - 中文 v22 印刷页 123：特工职业生涯共有 30 个抽象 Time 单位；每次支出，在所选轨迹标记最早未标记格，并划去另外两条轨迹各自最后一个未标记格。每次标记取得轨迹主要收益；精确格位印有 Playwall 代码时才授权读取对应文档。
 - 中文 v22 印刷页 126：每次任务之间可用 Time 数量必须由小组共同决定；原书建议每次任务后 1–3 Time，并列出固定数量、按任务长度、按两次任务之间现实周数三种分配方式。
 - **Campaign Time 配置（GM ADAPTATION）：** 用户已授权由 GM 处理分配方案，采用每次正式任务结团后发放 1 Time。初始可用余额为 0，首次结团后发放 1；未使用余额保留。完成两次任务后复盘节奏，调整只影响未来任务。账本记录奖励与可用余额，不提前发放。
-- Anomaly 轨迹的 Time 主要收益在 v22 Markdown 中被人物插图遮挡，不能从文本层可靠还原；在玩家首次考虑支出 Time 到 Anomaly 轨迹前，必须核对中文 v22 PDF 对应视觉页。未完成前不得猜测或向玩家展示该项收益。
+- Anomaly 轨迹的主要收益已从 v22 Markdown 可读规则段核实：每次标记 Anomaly 轨迹格，选择 **Practice**（在一项异常能力上标记 Practiced）或 **Be Known**（擦除该能力的 Practiced 标记，向全队提出能力问题并按投票结果标记对应轨迹）；当专门把 Time 花在异常上时，也可为一项异常能力标记 Practiced。轨迹图中的代码位置仍属于视觉信息，需按实际表单路径核对，不能由代码列表推断格位。
 - **Domain 免费效果重复性：** v22 明确写明费用 ≤3 的效果在域界内免费；是否可重复使用存在文本措辞差异。系统协议明确将重复性留给 Campaign 裁定，扎雷克的 Q01 不适用于扎法。本 Campaign 尚无批准裁定，因此保留 UNKNOWN：首次在域界内考虑重复使用 ≤3 成本效果时，不把它当作已获准无限重复；依实际场景暂缓依赖“重复使用”这一前提，必要时向玩家说明并征求裁定。费用 >3 的效果按实际成本三倍处理。
 - 任务评优的免费标记（例如 Mission MVP 的 Competency 标记、Probation 的 Anomaly 标记）与 Time 支出分开处理；每个免费标记同样必须检查代码，但不执行 Time 支出的跨轨划除，除非规则明确要求。
 - 逐笔处理奖励、处分、资源重置、Time 奖励、Superlatives、轨迹标记、Playwall 文档与效果；不把所有内容压成一个“成长结算”数字。
@@ -253,7 +253,7 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 - Chaos Effects 的费用、效果和目标已从 SOURCE 提取。现场执行时必须按系统 Chaos Runtime §7 核对当前池余额、行动者资格、目标、域界成本和世界状态变化；本 Campaign 不继承 Zarek 的 Domain 免费效果可重复 Q01。
 - 已核：水洼 Imprisoning Threat 0 / Stability 3；Influencer Threat 1 / Stability 4（模组特例，结合 Impersonating / Alluring 类别能力）；Disruptive fruit Threat 1 / Stability 1，均已按 v22 次级异常表补入。
 - 已核：Aquifer 试用由实际试用的特工掷 1d4，四项结果按模组原文列入本 Prep；由 GM 按 Campaign 默认掷骰约定投掷。
-- 待核：普通公文包与涟漪枪是否由机构配发、扎法是否有资格申请，以及两件装备的完整规则效果；当前扎法卡未记录持有。
+- 已核：中文 v22 印刷页 21 明确所有小组配发常规公文包与涟漪枪；装备效果、收容条件、中和限制与充能已补入本节，扎法人物卡已同步。
 - 已完成：单人玩家 + L3 同行 NPC 的路线压力测试与搭档边界适配；程乐言不参与玩家角色 Superlatives / Time / Work-Life Balance 成长，见本 Prep §5 的 GM ADAPTATION。
 - 待核：扎法 Campaign 尚未批准 Domain 内 ≤3 成本免费效果的重复使用方式；不继承 Zarek Q01。
 - 待核：Anomaly 轨迹 Time 主要收益的 PDF 视觉核验；玩家首次考虑选择该轨迹前必须关闭。
