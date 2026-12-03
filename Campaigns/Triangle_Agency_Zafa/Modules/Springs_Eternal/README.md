@@ -3,7 +3,7 @@
 > Campaign: `triangle_agency_zafa`  
 > Module ID: `springs_eternal`  
 > System: Triangle Agency 中文 v22  
-> Status: PREPARED / FINAL HANDOFF SYNCHRONIZATION IN PROGRESS — 原文骨架、体验适配、路径压力测试与 Prep Rule Validation 已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；Session Preflight 尚未执行。  
+> Status: PREPARED / HANDOFF COMPLETE — SESSION PREFLIGHT PENDING — 原文骨架、体验适配、路径压力测试与 Prep Rule Validation 已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；Session Preflight 尚未执行。  
 > Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
 
 ## 模组定位
