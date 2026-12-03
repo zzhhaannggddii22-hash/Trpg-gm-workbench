@@ -2,7 +2,7 @@
 
 > Campaign ID: `triangle_agency_zafa`
 > 系统：Triangle Agency /《三角机构》中文 v22
-> 状态：已选择《泉源永恒》（Springs Eternal）；模组备团、Prep Rule Validation 与最终交接检查已完成；尚未执行 Session Preflight，尚未开始任务。
+> 状态：已选择《泉源永恒》（Springs Eternal）；模组备团、Prep Rule Validation、最终交接检查与 SESSION_01 Preflight 已完成；任务已初始化，首次开场尚待呈现。
 
 ## 权威入口
 
@@ -34,7 +34,7 @@
 - 关系：凯瑟琳 6；伊莱亚斯·温特 3；马库斯·维尔 3
 - QA 上限：专业 3、共情 3、低调 3；总计 9
 - 初始补给：橡皮鸭（Rubber Duck）、常规公文包（Normal Briefcase）、涟漪枪（Ripple Gun）
-- 当前模组：[泉源永恒（Springs Eternal）](./Modules/Springs_Eternal/README.md) — PREPARED / HANDOFF COMPLETE — SESSION PREFLIGHT PENDING；规则核验已完成，Session Preflight 尚未执行
+- 当前模组：[泉源永恒（Springs Eternal）](./Modules/Springs_Eternal/README.md) — PREPARED / PREFLIGHT COMPLETE — OPENING PENDING；规则核验已完成，Session Preflight 已完成
 - Campaign Chaos Runtime：ENABLED（用户已默认授权本 Campaign 全部模组）；每个任务仍须独立初始化 Chaos Pool。
 
 ## 目录规则

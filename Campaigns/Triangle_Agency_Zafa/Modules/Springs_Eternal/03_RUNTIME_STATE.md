@@ -2,8 +2,11 @@
 
 - Campaign：triangle_agency_zafa
 - Module：springs_eternal
+- Session：SESSION_01
+- Mission：springs_eternal/mission_01
 - Ruleset：Triangle Agency 中文 v22
-- State：PREP / NOT ENTERED
+- Runtime Revision：SE01-R001
+- State：MISSION INITIALIZED / NOT ENTERED
 - Resume Mode：NEW START
 - Current Scene ID：NONE
 - Entry presented：false
@@ -11,24 +14,33 @@
 - Current location：NONE
 - Player character：扎法（Zafa）
 - Companion：程乐言（Lauren Cheng）
-- Harm / QA / other character resources：以 Campaign 正式人物卡为开场基线；未开始任务，未发生变化。
+- Character resources：已按当前正式人物卡完成开场基线核对；本任务尚无资源变化。人物卡仍为角色资源权威。
 - Chaos Runtime：ENABLED（Campaign 默认授权）
-- Chaos Pool：NOT CREATED — 必须在用户明确授权开始后，依照 v22 流程于任务初始化时新建
-- Branch identity：已确认 — 主要城市总部（Main City Headquarters；非中心城），见 Campaigns/Triangle_Agency_Zafa/CAMPAIGN_STATE.md
-- Branch Loose Ends：0 — Campaign 初始值由玩家确认，见 Campaign State
-- v22 Branch table result（当前 0–10 row）：Starting Chaos 0；Weather Events 0；累计限制仅 Agency employment contract。任务初始化时仍须重读 Campaign State 并重新查表。
-- Pending player action：NONE
-- Advance authorization：NOT GRANTED
+- Chaos Pool：CREATED — current balance 0
+- Mission-start grant：Starting Chaos 0，已按独立 +0 transition 应用
+- Branch identity：主要城市总部（Main City Headquarters；非中心城）
+- Branch Loose Ends：0（唯一权威见 Campaign State）
+- v22 Branch table row：0–10 → Starting Chaos 0；Weather Events 0；累计限制仅 Agency employment contract
+- Weather Events：count 0；无需投掷天气骰；本任务尚无 Weather Event
+- Session Preflight：COMPLETE — Gate READY
+- Pending player action：NONE（等待开场场景呈现）
+- Advance authorization：GRANTED — 用户已在本对话明确要求启动；普通推进在开场实际呈现后生效
+- Last applied setup event：triangle_agency_zafa/springs_eternal/mission_01/weather_setup_001
+- Applied setup events：
+  - triangle_agency_zafa/springs_eternal/mission_01/chaos_pool_created_001
+  - triangle_agency_zafa/springs_eternal/mission_01/branch_starting_chaos_granted_001
+  - triangle_agency_zafa/springs_eternal/mission_01/weather_setup_001
+- Setup batch：triangle_agency_zafa/springs_eternal/session_01/batch/mission_setup_001
 
 ## 场景状态
-尚未开场。不得将晨会、任务简报或任何模组场景视为已经发生。
+任务初始化已完成，但开场尚未呈现。晨会、任务简报及任何模组场景均尚未发生；不得将计划内容写成 Session CANON。
 
 ## 待办与启动边界
-- Session Preflight：尚未执行；必须在新游戏对话中按《02_WORKFLOW_AND_PREFLIGHT.md》执行。
-- 任务初始化：仅在用户明确授权开始后执行，包括重新核对 Branch 状态、按 v22 创建 Chaos Pool、应用 Starting Chaos 并处理 Weather Events。
-- 开始游戏：等待用户明确开始指令。
+- 首次开场：待本对话向玩家实际呈现；呈现后沿独立 opening event 更新 Runtime 与 Session Log。
+- 当前场景人物：程乐言的人物投影与正式 L3 机械边界已载入；其他命名 NPC 尚未进入本场，首次接触前按原文事实闸门核验。
+- Python Runtime：当前无检定/骰子需要，不初始化；首次实际需要掷骰时按 Workflow 按需装载一次并复用。
 - 规则与模组专属核验：Prep Rule Validation 已完成，见 `07_SOURCE_AND_RULE_CROSSCHECK.md`；现场遇到未覆盖例外或高影响裁定时，仍按规则调用路由回查权威原文。
-- 资源开场余额：尚未对账；见 `08_RESOURCE_LEDGER.md`，在 Preflight / 任务初始化的正确阶段读取人物卡并建立记录。
+- 资源流水：见 `08_RESOURCE_LEDGER.md`；人物卡为角色资源唯一权威，账本记录任务交易与引用。
 
 ## 来源
 - Campaign Binding：Campaigns/Triangle_Agency_Zafa/SYSTEM_BINDING.md

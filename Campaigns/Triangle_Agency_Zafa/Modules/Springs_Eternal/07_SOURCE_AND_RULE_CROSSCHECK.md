@@ -51,9 +51,10 @@
 - 单人玩家 + L3 同行 NPC 路径压力测试已完成；结果与游戏中观察项见 §6–7。
 - 幕间：Campaign 专属 Playwall/Time 账本已建立；每次正式任务结团后发放 1 Time（GM ADAPTATION）。首次结团按账本逐笔执行。
 - 第二轮复审结论：REVIEWED — no outstanding rule-ruling blocker identified in this pass（详见 §7）。当前无轨迹标记或 Playwall 授权；Anomaly 格位代码仅在未来实际标记时按角色实际表单核验，不构成当前阻塞。
-- Prep Rule Validation 已关闭。Prep QA 是否执行与 Preflight 是独立事项；本模组未将 Prep QA 设为 Preflight 阻塞项。
+- Prep Rule Validation 已关闭。
+- Prep QA：未单独执行正式 Prep QA；本轮已记录的第二轮复审为同模型复审，不宣称独立 QA。Prep QA 属可选流程；随本次首次 Session Preflight 执行，其窗口关闭，不再补做或重开。
 - 最终交接同步已完成：独立 Resource Ledger 已建立；Runtime State、GM Prep、模组 README 与 Campaign README 已同步，并已从 main 回读核对。交接完成不等于 Session Preflight；本模组仍处于 NOT ENTERED。
-- Session Preflight 尚未执行；本文件不授权任务初始化或开始游戏。
+- SESSION_01 的首次 Session Preflight 已完成，Runtime Entry Gate = READY。用户已在当前对话明确授权启动；本批次完成任务初始化，但在实际呈现开场前仍保持 NOT ENTERED。
 
 ## 6. 玩家路径压力测试（第二轮前置审查）
 

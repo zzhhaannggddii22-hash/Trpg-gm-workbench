@@ -3,7 +3,7 @@
 > Campaign: `triangle_agency_zafa`  
 > Module ID: `springs_eternal`  
 > System: Triangle Agency 中文 v22  
-> Status: PREPARED / HANDOFF COMPLETE — SESSION PREFLIGHT PENDING — 原文骨架、体验适配、路径压力测试与 Prep Rule Validation 已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；Session Preflight 尚未执行。  
+> Status: PREPARED / PREFLIGHT COMPLETE — OPENING PENDING — 原文骨架、体验适配、路径压力测试与 Prep Rule Validation 已完成；Domain 免费效果重复性已裁定；当前无 Playwall 标记或授权，Anomaly 格位核验仅在未来实际标记时执行；Session Preflight 已完成；任务初始化已完成，首次开场尚待呈现。  
 > Visibility: GM-only preparation; player-facing information is limited to the approved briefing and Player Notes.
 
 ## 模组定位
@@ -33,7 +33,7 @@
 - 凯瑟琳是普通职员，不是机构成员或任务搭档；不得无故卷入本任务。
 - 本 Campaign 的 Chaos Runtime 已获默认授权并处于 ENABLED；本任务 Chaos Pool 尚未建立。Campaign State 中的 Branch 身份已确认为主要城市总部（非中心城），初始 Loose Ends = 0；按 v22 印刷页 165 的 0–10 行，本任务 Starting Chaos = 0、Weather Events = 0，累计限制仅为 Agency employment contract。未来任务仍须按当时累计值重新查表。
 - Prep Rule Validation 已完成；本模组 Resource Ledger 已建立但尚未初始化任何任务资源。
-- 当前未执行 Session Preflight，未开场；Chaos Pool 尚未创建。必须等待用户明确开始。
+- SESSION_01 的 Session Preflight 已完成；任务 Chaos Pool 已初始化，当前余额 0；开场尚未呈现。
 
 ## 体验执行约束
 
