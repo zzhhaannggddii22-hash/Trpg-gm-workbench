@@ -24,6 +24,7 @@
 - [Player Notes](./05_PLAYER_NOTES.md) — 玩家角色实际获知信息。
 - [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、路径压力测试、Prep Rule Validation 与第二轮复审记录。
 - [Delivery Manifest](./09_DELIVERY_MANIFEST_FINAL_HANDOFF_SYNC_2026-12-03.md) — 本轮最终交接状态同步的变更集与验收记录。
+- [SESSION_01 Mission Setup Batch](./10_SESSION_01_MISSION_SETUP_BATCH.md) — 首次 Preflight 与任务初始化的保存批次及回读证据。
 - [Campaign Playwall / Intermission Ledger](../../PLAYWALL_UNLOCK_LEDGER.md) — 任务结团后的 Time、轨迹标记、Playwall 授权与 Life / Work / Power 幕间事务。
 
 ## 运行边界

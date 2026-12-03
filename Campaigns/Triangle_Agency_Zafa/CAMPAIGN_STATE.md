@@ -2,7 +2,7 @@
 
 > Authority: Campaign-level persistent state. This file is the sole source for Branch identity and cumulative Branch Loose Ends in this Campaign.
 > System: Triangle Agency / 中文 v22
-> Current phase: PREP — no mission has started.
+> Current phase: MISSION INITIALIZED / NOT ENTERED — SESSION_01 opening pending.
 > Do not inherit any values from Campaigns/Zarek.
 
 ## 1. Branch identity and persistent pressure
@@ -33,6 +33,8 @@ For each new mission, use Systems/Triangle_Agency/Rule_Reference/03_CHAOS_RUNTIM
 If the Branch value becomes unavailable or disputed, only dependent outputs return to PENDING. Do not interpolate a threshold or substitute a prior Campaign's value.
 
 ## 3. Campaign history
+
+- SESSION_01 / Springs Eternal mission_01：已完成任务初始化（Chaos Pool created at 0; Starting Chaos +0 applied; Weather Event count 0），但开场尚未呈现，尚无游戏内事件或时间推进。
 
 No missions completed. Initial Branch Loose Ends was explicitly set to 0 by the player. No Branch Loose Ends have been added or removed in this Campaign. No Weather Events have been resolved.
 

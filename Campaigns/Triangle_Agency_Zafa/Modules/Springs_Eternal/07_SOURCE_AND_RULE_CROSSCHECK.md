@@ -30,7 +30,7 @@
 | 收容 / 中和 / 逃脱 | SOURCE + 中文 v22 印刷页 21–22、27 已核 | 所有小组配发常规公文包与涟漪枪；收容条件、Focus 处理路径、物理耗竭替代方案、涟漪枪直瞄/充能/误用处分限制、三类任务结果奖励处分均已核并同步人物卡与 Prep |
 | 任务奖励 / 处分 / 可选目标 | SOURCE 已核 | 花冠 +1、实验 +3、首个赢得诉讼 +6、每次回忆过去 +1 Demerit 已列入 Prep；任务 Superlatives 按 v22 核验，NPC 搭档成长采用明确 GM ADAPTATION |
 | 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 配置已定为每次正式任务结团后 1 Time（GM ADAPTATION）；首次结团按账本逐笔执行 |
-| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | Branch 身份为主要城市总部（非中心城）；初始 Branch Loose Ends = 0；按 v22 印刷页 165 的 0–10 行，Starting Chaos = 0、Weather Events = 0、累计限制仅为 Agency employment contract |
+| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；SESSION_01 任务池已创建，当前余额 0；Starting Chaos +0 已独立应用 | Branch 身份为主要城市总部（非中心城）；Branch Loose Ends = 0；v22 印刷页 165 的 0–10 行：Starting Chaos 0、Weather Events 0（无天气骰/事件）、累计限制仅 Agency employment contract |
 
 ## 4. 体验方向核验
 

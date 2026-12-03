@@ -42,4 +42,4 @@
 - 玩家正式人物卡只记录扎法自身的静态身份、ARC、规则资源和当前正式快照。
 - 凯瑟琳及其他重要 NPC 各自维护独立人物卡。
 - 本 Campaign 的动态状态与后续模组记录只在本 Campaign 内建立；不得写回或覆盖旧扎雷克 Campaign。
-- 当前模组专属 Runtime State 仅作为未开场基线；未执行 Session Preflight，未开始游戏。
+- 当前模组 Runtime State：SESSION_01 已完成 Preflight 与任务初始化，但首次开场尚未呈现；游戏场景尚未开始。
