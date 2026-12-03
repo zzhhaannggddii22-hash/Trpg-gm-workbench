@@ -88,6 +88,35 @@ Run this sequence whenever the Campaign reaches its authorized growth point:
 
 A module may be narratively closed while its intermission remains OPEN. Do not begin the next module's Preflight as though growth were complete if a mandatory Playwall item remains unresolved.
 
+### 5.1 Intermission as playable experience
+
+The transaction sequence in §5 is mandatory for mechanical integrity. It does not require the intermission to be presented as a dry checklist or a single reward screen. Use the system's Life Scene, Work Scene, and Power Scene concepts as playable scene forms, guided by the character, campaign state, relationships, and the actual aftermath of the closed module.
+
+**Scene selection**
+- A **Life Scene** may follow the Agent into home, relationships, community, food, rest, errands, or personal obligations.
+- A **Work Scene** may show colleagues, department culture, management, reports, evaluations, internal requests, institutional routines, or friction between departments.
+- A **Power Scene** may explore the Agent's relationship with Reality, their Anomaly, abilities, identity, or the consequences of power.
+- A single scene may combine these concerns. A break may also be handled briefly when there is no meaningful scene to play. Do not force all three scene types into every intermission or assign a fixed scene quota.
+
+**Make scenes responsive and alive**
+- Let established NPCs act from their own goals, relationships, knowledge, schedules, and current circumstances. They may contact the Agent, invite them somewhere, ask for help, disagree, share ordinary life, or remain occupied with their own affairs.
+- Give the player room to initiate, decline, negotiate, investigate, experiment, socialize, or simply spend time. NPC initiative creates an opportunity, not an obligation or a decision on the player's behalf.
+- Let institutional absurdity emerge from specific policies, procedures, workplace habits, and people taking their jobs seriously. Do not make every interaction a joke or invent arbitrary bureaucracy to obstruct the player.
+- A scene does not need to hide a clue, foreshadow the next mission, or change a relationship score. Ordinary life and quiet recovery are valid outcomes.
+- Preserve the distinction between a character's lived experience, what the player has been shown, NPC private knowledge, and GM-only information.
+
+**Mechanical boundary**
+- A scene is not itself a Time expenditure, track mark, reward, purchase, recovery, or automatic passage of in-game time.
+- Resolve every actual Time spend, track mark, cross-out, Playwall authorization, benefit, purchase, and resource change through the relevant rule and ledger procedure. A scene may frame a choice, but it cannot silently commit it.
+- Do not narrate a proposed purchase, planned conversation, intended training, or possible ability use as completed. Wait for the player's choice and verify prerequisites before applying the state change.
+- Required official procedures remain required even when the scene is fast-forwarded. Optional narrative scenes remain optional even when they would be entertaining.
+- The player may request either a concise mechanical summary or a fully played scene. Respect the requested level of detail.
+
+**Closeout and handoff**
+- Before closing the intermission, confirm all mandatory marks and exact-code Playwall documents have been resolved or explicitly marked BLOCKED/DEFERRED with reasons.
+- Record only decisions and events that actually occurred. Keep unresolved offers, plans, and player choices open.
+- Preserve the character's current resources, track state, relationships, NPC commitments, time anchor, and next-module readiness in the existing authoritative records; do not create a parallel intermission ledger.
+
 ## 6. Required ledger fields
 
 Each mark event must preserve:
