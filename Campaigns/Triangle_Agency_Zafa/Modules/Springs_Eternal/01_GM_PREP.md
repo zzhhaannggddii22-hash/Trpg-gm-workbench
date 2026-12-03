@@ -204,11 +204,11 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 - 本模组的核心压力和危机对一名特工与一名 L3 同行者仍有意义；不得为“平衡人数”自动增加敌人或削弱威胁。遇到单人桌实际规则边界时按系统原文核验。
 
 
-## 9. Campaign 幕间：Life / Work / Power
+## 8. Campaign 幕间：Life / Work / Power
 
 **这是本 Campaign 的正式战役循环，不是可有可无的结团附注。** 本次任务结束后，先按系统与模组规则完成结团，再进入幕间成长与生活场景；幕间完成后才交接下一模组。
 
-### 9.1 规则事务
+### 8.1 规则事务
 
 - 权威流程：`Systems/Triangle_Agency/Rule_Reference/02_PLAYWALL_UNLOCK_AND_INTERMISSION_PROTOCOL.md`。
 - Campaign 账本：`Campaigns/Triangle_Agency_Zafa/PLAYWALL_UNLOCK_LEDGER.md`。
@@ -220,7 +220,7 @@ FOUNT 是 Ternion City 市中心 Mercantile Avenue 的奢华医疗水疗中心�
 - 任务评优的免费标记（例如 Mission MVP 的 Competency 标记、Probation 的 Anomaly 标记）与 Time 支出分开处理；每个免费标记同样必须检查代码，但不执行 Time 支出的跨轨划除，除非规则明确要求。
 - 逐笔处理奖励、处分、资源重置、Time 奖励、Superlatives、轨迹标记、Playwall 文档与效果；不把所有内容压成一个“成长结算”数字。
 
-### 9.2 场景演出
+### 8.2 场景演出
 
 v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演绎成场景。与关系连接提升有关的 Time 支出尤其应形成场景；若想不到有趣内容或玩家不想演出，可以简短描述后继续，但优先保留有意义的互动。
 
@@ -232,13 +232,13 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 - 日常场景不必藏线索、强行预告下一任务或制造危机。安静的生活、休息和普通互动本身就是有效内容。
 - 玩家可以要求完整演出，也可以要求摘要快进；规则事务必须完成，场景演出深度由玩家选择。
 
-### 9.3 与晨会的区别
+### 8.3 与晨会的区别
 
 - **幕间**发生在任务结团之后，处理 Time、轨迹、Playwall、成长及任务间生活。
 - **Morning Meeting（晨会）**是任务流程中的任务前环节，可借用 Life / Work / Power 场景形式引入人物、日常和机构氛围；它不替代幕间，也不自动产生 Time 或轨迹标记。
 - 不把每次任务前晨会都做成强制的三段场景；按人物、关系和本次任务需要选择。
 
-### 9.4 本次模组可能带来的幕间素材（不预设结果）
+### 8.4 本次模组可能带来的幕间素材（不预设结果）
 
 - 若 Maya 获救且与扎法/程乐言建立接触，她可能在任务后有自己的生活反应；是否保持联系取决于实际互动。
 - 若 Serena 存活，尤其若与异常成为共振者，她的去向与关系变化可成为后续 Life / Power 场景素材；不得提前认定她会成为扎法的关系人物。
@@ -246,7 +246,7 @@ v22 印刷页 124–125 鼓励把花在 Work/Life Balance 轨迹上的 Time 演�
 - 研发部门对任务报告、异常样品、阻断剂研究及产品事件的回应，可成为 Work Scene 素材；不提前承诺资源、晋升或补给。
 - 扎法与程乐言的搭档关系可以在任务经历后自然变化，但不能自动增加 Connection；关系变化按规则和实际场景处理。
 
-## 10. 重要未知与准备待办
+## 9. 重要未知与准备待办
 
 - UNKNOWN：原作未给出具体任务时长；不擅自标注官方时长。
 - 已确认：本 Campaign Chaos Runtime 已默认授权 ENABLED；本任务 Chaos Pool 仍待任务初始化时创建。Campaign State 当前 Branch 身份与 Loose Ends 总数 UNKNOWN，因此 Starting Chaos、Weather Events、累计分部限制均 PENDING；不可用 0 代替。
