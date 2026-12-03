@@ -8,6 +8,7 @@
 - [Zarek / 扎雷克](./Zarek/README.md) — Triangle Agency，中文 v22。
 
 ## 待激活 Campaign
+- [扎法｜三角机构新战役](./Triangle_Agency_Zafa/README.md) — Triangle Agency 中文 v22；已选择《泉源永恒》，模组备团 DRAFT，尚未开场。
 - [Twin Lakes｜双湖区冒险（CA01_Zaf）](./CA01_Zaf/README.md) — Cairn 2e；人物卡与 EBB 模组资料已恢复；Campaign 为 candidate_setup，activation pending，尚未开始。
 - [Lauren Cheng｜L3 同行特工](./Triangle_Agency_Lauren_Cheng/README.md) — Triangle Agency 中文 v22；角色基础档案已建立，Campaign 为 candidate_setup，尚未开始。
 
