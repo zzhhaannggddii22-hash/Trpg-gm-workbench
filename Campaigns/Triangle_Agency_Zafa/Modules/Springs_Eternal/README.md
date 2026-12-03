@@ -28,7 +28,7 @@
 - 本模组属于扎法新 Campaign；不继承扎雷克旧 Campaign 的任何任务、状态、Chaos Runtime 或 NPC 共同经历。
 - 程乐言（Lauren Cheng）以本 Campaign 的正式同行搭档身份参与；其知识、能力、资源和行动受独立人物卡约束。
 - 凯瑟琳是普通职员，不是机构成员或任务搭档；不得无故卷入本任务。
-- 本 Campaign 的 Chaos Runtime 当前 DISABLED，Chaos Pool 尚未建立。不得静默启用 Runtime 或假定已有池值；开团前须按系统规则与 Campaign 授权确认本任务的混沌处理方式。
+- 本 Campaign 的 Chaos Runtime 已获默认授权并处于 ENABLED；本任务 Chaos Pool 尚未建立。任务初始化时须按 v22 独立创建池，并读取权威 Branch Loose Ends 后确定 Starting Chaos、Weather Events 与分部限制。
 - 当前未执行 Session Preflight，未开场；必须等待用户明确开始。
 
 ## 体验执行约束
