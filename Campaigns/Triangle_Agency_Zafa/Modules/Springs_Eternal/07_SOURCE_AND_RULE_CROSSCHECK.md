@@ -30,7 +30,7 @@
 | 收容 / 中和 / 逃脱 | SOURCE 提供结局逻辑 | 结局逻辑与逃脱 +7 Branch Loose Ends 已核；装备是否配发未确认，扎法当前卡未持有普通公文包/涟漪枪；具体收容/中和程序仍须规则核验 |
 | 任务奖励 / 处分 / 可选目标 | SOURCE 已核 | 花冠 +1、实验 +3、首个赢得诉讼 +6、每次回忆过去 +1 Demerit 已列入 Prep；任务 Superlatives 按 v22 核验，NPC 搭档成长采用明确 GM ADAPTATION |
 | 任务间幕间 / Time / Work-Life Balance / Playwall | 系统专题协议与 v22 印刷页 123–126 已定位 | 已纳入 Campaign 运行；Time 配置已定为每次正式任务结团后 1 Time（GM ADAPTATION）；首次结团按账本逐笔执行 |
-| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | Campaign State 的 Branch 身份与 Loose Ends 总数 UNKNOWN；Starting Chaos、Weather Events、累计限制 PENDING；不得按 0 初始化 |
+| Chaos Runtime / Chaos Pool | Campaign 已授权 ENABLED；本任务池尚未创建 | Branch 身份已由玩家确认为主要城市总部（非中心城）；当前 Branch Loose Ends 数值仍 UNKNOWN，因此 Starting Chaos、Weather Events、累计限制 PENDING；不得按 0 初始化 |
 
 ## 4. 体验方向核验
 
@@ -109,7 +109,7 @@
 
 ### 尚未关闭的缺口
 
-- Campaign Branch 身份与当前 Loose Ends 总数：UNKNOWN；因此 Starting Chaos、Weather Event 数量与累计分部限制 PENDING。
+- Campaign Branch 身份：已确认是主要城市总部（非中心城）。当前 Branch Loose Ends 总数仍 UNKNOWN；因此 Starting Chaos、Weather Event 数量与累计分部限制 PENDING。
 - 收容公文包、涟漪枪、任务装备资格与异常收容/中和的完整规则依赖待完成核验。
 - Domain 免费效果是否可重复：Zafa Campaign 未裁定。
 - Anomaly 轨迹主要 Time 收益受视觉遮挡；需核对 v22 PDF 对应表单页面后才可提供该选项的准确收益。
