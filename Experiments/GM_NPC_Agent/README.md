@@ -1,6 +1,6 @@
 # GM / NPC Agent 实验
 
-> 状态：实验准备 / 前端 P0 验证
+> 状态：GM 轻量客户端与单 GM Runtime P0 原型已实现；待用户 Windows 环境实测
 > 性质：独立实验，不属于正式 GM Runtime，不改变任何 Campaign CANON。
 > 运行目标：Android 手机本地运行前端与后续编排服务；模型推理通过用户配置的 API 完成。
 
@@ -27,15 +27,13 @@
 
 ## 最小验证路线
 
-### P0 — 先跑通 SillyTavern 前端
+### P0 — 自建轻量客户端 + GM Sandbox
 
-只安装官方 SillyTavern，不开发自定义前端、不写 Agent 后端。先验证 Android Termux 安装、手机浏览器访问、OpenAI API 连接、角色卡/聊天基本操作和重启后的数据持久性。
+当前采用电脑运行 FastAPI 后端、手机浏览器访问同源 Web 客户端的路线。客户端借鉴 SillyTavern 的会话管理、流式聊天、模型设置和导出等交互功能，不复制其源码；不再要求 Android Termux 承载后端。
 
-具体步骤与通过标准见 [FRONTEND_P0.md](FRONTEND_P0.md)。
+已实现：移动端响应式聊天界面、PWA 安装入口、会话列表/重命名/删除/导出、流式输出与停止生成、浏览器本地 API Key、GM 模式开关、GM 规范连接状态和本地 SQLite 持久化。GM Sandbox 会读取本仓库的通用 GM 权威文件，但明确不绑定正式 Campaign / System / Module。
 
-### P1 — 最小 GM 单 Agent 基线
-
-前端稳定后，再用最少的配置验证一次 GM 请求是否能通过本地 API 服务转发到模型并返回。暂不导入正式战役，不实现复杂记忆、自动化和后台任务。
+具体范围与验收见 [GM_CLIENT_RUNTIME_P0.md](GM_CLIENT_RUNTIME_P0.md)。
 
 ### P2 — 单 NPC 独立调用
 
@@ -58,7 +56,7 @@
 ## 当前不做
 
 - 不重写 GM 准则、NPC 模拟准则或现有 Runtime。
-- 不迁移正式 Campaign 状态。
-- 不开发新的 React 前端。
+- 不迁移正式 Campaign 状态，也不宣称 Sandbox 已完成正式 Preflight。
+- 不复制 SillyTavern 源码；只实现个人实际需要的轻量交互功能。
 - 不先搭建复杂数据库、队列、向量库、后台常驻 Agent 或多服务部署。
 - 不预设一定采用 Agents SDK；先从 LoreKit / TaleMate 的真实实现与最小测试结果决定。
