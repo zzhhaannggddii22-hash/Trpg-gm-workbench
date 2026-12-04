@@ -30,14 +30,13 @@
 
 保留现有网页端和 API 网关，后端重点见 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md)。
 
-本地 v0.7 已实现 Session、事件溯源、Context Inspector、只读工具循环、历史摘录和 Responses / Chat Completions 协议适配。当前自动化测试通过情况及尚未开放的能力，以架构文档中的实施状态为准。
+本地 v0.7 已实现 Session、事件溯源、Context Inspector、只读工具循环、历史摘录和 Responses / Chat Completions 协议适配。当前本地自动化回归为 **19 项通过**；模拟网关不等于真实中转站工具调用验收。
 
 ## 后续执行
 
-1. 完成完整自动化回归与故障注入测试。
-2. 验证上下文预算、检索来源可追溯性、Session 重启恢复和普通聊天兼容。
-3. 完成 Windows 部署包安全检查。
-4. 最后才进行真实中转站工具调用验证和一次统一人工体验验收。
+1. 完成数据库迁移、重启恢复、异常恢复和上下文预算的补充回归。
+2. 完成 Windows 部署包安全检查。
+3. 最后才进行真实中转站工具调用验证和一次统一人工体验验收。
 
 ## 性能原则
 
