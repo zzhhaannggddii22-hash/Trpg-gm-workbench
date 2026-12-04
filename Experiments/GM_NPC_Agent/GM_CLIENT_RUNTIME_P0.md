@@ -1,0 +1,80 @@
+# GM Client / Runtime P0 实施说明
+
+> 日期：2026-12-04
+> 状态：本地原型已实现，待用户 Windows / Android 环境实测
+> 范围：独立实验，不改变正式 GM Runtime、Campaign CANON 或系统规则。
+
+## 1. 目标形态
+
+- Windows 电脑运行 FastAPI、SQLite、GM 规范只读副本与上游 API 代理。
+- Android 手机使用同一 Wi-Fi 下的浏览器访问电脑服务；可将 Web 客户端添加到主屏幕。
+- 前端为自建轻量客户端，参考 SillyTavern 的会话交互、配置和后续角色卡/Lorebook 功能，不复制其源码。
+- 上游仍使用用户配置的 API 中转站；API Key 只留在电脑 .env 或当前浏览器本地设置，不进入 GitHub。
+
+## 2. GM Sandbox P0 已实现
+
+### 前端
+
+- 移动端响应式聊天 UI、会话侧栏、GM 模式开关。
+- 会话新建、切换、重命名、删除、JSON 导出。
+- SSE 流式输出、停止生成、Markdown 基础显示。
+- 本地 API Key / 模型标识设置。
+- GM 规范状态和来源清单。
+- PWA manifest / service worker；离线仅缓存静态外壳。
+
+### 后端
+
+- 保留现有 OpenAI-compatible Chat Completions 与 Responses API 桥接。
+- 新增 GET /api/gm/status：报告 GM 工作台仓库连接和权威文件状态。
+- 新增 POST /api/gm/reload：重新读取 GM 规范并返回本轮来源清单。
+- 新增 X-TRPG-GM-Mode: true 请求头：启用 GM 上下文装配；普通聊天请求仍保持原行为。
+- GM 模式从本地工作台读取规范原文，选择性装配人物模拟与叙事 Skill 章节，再将其置于用户消息前。
+- 数据与对话仍保存在原有 SQLite 数据库，不新增数据库服务。
+
+## 3. 权威来源装配
+
+P0 读取以下通用来源：
+
+1. GM_Training/SKILL.md
+2. GM_Training/00_GM_CAPABILITY_ARCHITECTURE.md
+3. GM_Training/01_CORE_GM_PRINCIPLES.md
+4. GM_Training/06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md
+5. GM_Training/CHARACTER_SIMULATION_SKILL.md
+6. GM_Training/NARRATIVE_PRESENTATION_SKILL.md
+
+人物模拟与叙事 Skill 只抽取 P0 需要的完整章节，原文措辞不重写。读取清单和字符数可由 GM 状态接口查看。后续可根据具体请求增加按需规则、Campaign 和 NPC 资料检索；不能把当前节选误称为完整仓库 Preflight。
+
+## 4. 明确限制
+
+- 当前是 GM Sandbox，不绑定正式 Campaign / system_id / ruleset_version / Module。
+- 不读取具体战役人物卡、模组或 Runtime State。
+- 不执行正式 Session Preflight，不进行规则裁定，不写入 Campaign 文件。
+- 没有独立 NPC Agent；所有人物模拟由 GM 单次调用完成。
+- 尚未实现角色卡、Lorebook、Prompt 编辑器、正式战役选择、状态事件写回、工具调用和多模态。
+- 当前模型请求仍会携带装配后的 GM system prompt；实际 token、TTFT 和质量需用用户配置的中转站测量。
+
+## 5. 本地配置
+
+.env：
+
+    GM_WORKBENCH_PATH=knowledge/Trpg-gm-workbench
+    GM_CONTEXT_MAX_CHARS=72000
+
+运行 setup-workbench.bat 克隆或快进同步公开仓库 main。工作台副本放在本地 knowledge/，该目录加入部署包 .gitignore，不会被提交到 Agent 项目。
+
+## 6. 下一阶段
+
+1. 在用户 Windows 环境实测 GM Sandbox 的真实模型调用、流式输出与手机访问。
+2. 增加 Context Inspector：逐请求显示实际装配文件/章节、上下文字符数、模型调用次数、TTFT 和总耗时。
+3. 选定一个测试 Campaign，读取其正式入口、SYSTEM_BINDING、权威状态与必要模组资料，完成真正的定向 Preflight。
+4. 建立只读 Campaign 上下文后，再讨论状态写回；写回需复用现有 Runtime 事件与保存/读回协议，不另建平行事实库。
+5. GM 单 Agent 稳定后，才接入一个 L3 NPC 独立 Agent。
+
+## 7. 当前原型的本地测试
+
+- python -m py_compile server/app.py：通过。
+- FastAPI 应用导入与路由注册：通过。
+- /、/manifest.webmanifest、/sw.js：本地 TestClient 返回 200。
+- GM 来源装配：使用六个模拟文件的隔离测试通过。
+- 前端 JavaScript 语法检查：通过。
+- 尚未在用户 Windows 电脑上验证真实 GitHub clone、真实中转站 GM 请求、Android 安装与 PWA 行为。
