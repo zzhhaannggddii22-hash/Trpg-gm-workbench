@@ -4,6 +4,10 @@
 > 适用范围：按当前 Campaign 的 SYSTEM_BINDING 与 campaign-specific RULE_ADOPTION 调用。旧 Campaign 的 Deep Cuts 适配不得外溢。  
 > 本文件负责把系统规则连接到一次具体桌面的运行状态；具体规则数值与效果以 Rule_Reference/CORE_RULES_RUNTIME.md 和 Campaign 锁定版本原文为准。
 
+## 运行摘编
+
+锁定当前 Campaign 的规则采用范围。按 Free Play、Score Setup、Engagement、Score、结算与 Downtime 的实际变化推进。目标、方法、Position、Effect 和原始结果取权威记录。资源与阵营状态按事件更新，扩展只在已采用时生效。
+
 ## 1. 目标与边界
 
 ### 1.1 本地规则优先（强制）

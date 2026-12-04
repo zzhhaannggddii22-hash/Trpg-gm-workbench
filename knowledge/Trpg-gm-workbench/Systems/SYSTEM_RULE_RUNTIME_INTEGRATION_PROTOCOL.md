@@ -4,6 +4,10 @@
 > Location: `Systems/`
 > This document defines how a rule system's mechanics become operational. It does not define any game's mechanics and must not be copied into `GM_Training/`.
 
+## 运行摘编
+
+以系统绑定、版本与声明的触发条件为准。机制注册表明确权威输入、字段所有者、允许写入、回退与过期条件。普通行动沿常驻规则判断，触发时只调用相关子系统，无适用子系统时直接继续。高影响、冲突与缺项回查完整条款。
+
 ## 1. Purpose and ownership
 
 The workbench is a multi-system TRPG platform. Generic GM capabilities remain in `GM_Training/`; game mechanics, system resources, triggers, costs, effects, timing, and system-specific state belong to the bound system under `Systems/<System>/`.

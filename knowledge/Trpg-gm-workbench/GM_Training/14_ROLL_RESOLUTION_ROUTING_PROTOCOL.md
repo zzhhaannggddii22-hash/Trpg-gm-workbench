@@ -5,6 +5,10 @@
 > Python 的可选使用原则见 [16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md](./16_GENERIC_TRPG_RUNTIME_EXECUTION_ARCHITECTURE.md)。
 > 状态：DESIGN / 自测中；未启用为主 Skill 强制入口。
 
+## 运行摘编
+
+有实质不确定性、代价与变化时才走机制。先确定本轮实际意图与系统绑定，再走该系统的触发、参与者、选项、骰面和后果。需要玩家选择或确认就停在该节点。以同一结果生成叙事与状态增量，重试复用已完成的 Roll ID。
+
 ## 1. 职责
 
 本协议只负责：核验当前 Campaign 系统绑定；区分玩家提问、行动意图、已承诺行动和系统规定的掷骰发起权；把机制路由到当前系统专属索引与完整原文；保留玩家选择；将结果交给现有 Runtime 的事件、资源和玩家投影流程。

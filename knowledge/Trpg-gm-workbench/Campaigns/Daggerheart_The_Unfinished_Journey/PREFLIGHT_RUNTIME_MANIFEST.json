@@ -18,8 +18,19 @@
     {"path": "PC_CANGFA.md", "purpose": "player character static profile and runtime binding"},
     {"path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md", "purpose": "Anya profile, only when joining or when details are needed"},
     {"path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md", "purpose": "Lisette profile, only when joining or when details are needed"},
-    {"path": "Sessions/SESSION_01_OPENING_GM_ONLY.md", "purpose": "opening scene, only after start authorization"},
+    {"path": "Sessions/SESSION_01_OPENING_GM_ONLY.md", "purpose": "opening scene, only after start authorization",
+      "context_sections": ["## Runtime Opening Card（正式开场优先注入）", "## 3. 开场：广场下方的钟声"]},
     {"path": "ROLL_INTEGRATION.md", "purpose": "quick roll procedure, load once before first roll"}
+  ],
+  "live_cast_sections": [
+    {"name": "艾妮娅", "path": "NPC_01_WOLF_GIRL_GM_ONLY.md", "section": "表达方式与现场演绎"},
+    {"name": "莉赛特", "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md", "section": "现场表达与互动"}
+  ],
+  "live_location_sections": [
+    {"name": "旧钟塔场景摘编", "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md", "sections": ["旧钟塔地形摘编", "两人的原有安排"]}
+  ],
+  "live_roll_sections": [
+    {"name": "藏法检定资料", "path": "PC_CANGFA.md", "sections": ["属性", "经历"]}
   ],
   "during_play": "Reuse the active Quick Resource State. Do not reread full character cards or campaign checkpoint each turn; read a source only when an action depends on details not present in active state.",
   "read_only_preflight": true,

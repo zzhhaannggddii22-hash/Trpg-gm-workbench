@@ -1,4 +1,8 @@
 # Module Closeout & Resource Reconciliation Protocol v0.3
+## 运行摘编
+
+用户确认结团后按 PREPARE → APPLY → RECONCILE → PUBLISH。冻结奖励资格和变更计划，使用稳定会话与事件身份，分阶段回读。先对账资源和奖励，再发布玩家结果。跨会话从未完成阶段恢复，沿用已应用事件防重。
+
 ## Recoverable Closeout Contract
 
 > 状态：设计基线（v0.3）

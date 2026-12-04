@@ -4,6 +4,10 @@
 > 状态：candidate runtime protocol v0.3。正式运行必须与 Campaign 的 `SYSTEM_BINDING.md` 一起使用；受控验证使用 TEST_ONLY_NON_CANON Validation Manifest。
 > 目的：让 GM 在桌面运行中直接调用已规范化规则，避免每次行动都在线搜索或临场重建规则。
 
+## 运行摘编
+
+绑定 Cairn 2e 后先用本地 VERIFIED_CORE 条目。涉及 PARTIAL、具体卡面、争议或未覆盖边界时核对官方原文。只用 Cairn 机制，按实际事件记录时间、位置、资源与条件变化。候选桌的结果留在验证范围。
+
 ## 1. 运行原则
 
 1. **规则本地化**：常用核心规则以 `Rule_Reference/CORE_RULES_RUNTIME.md` 为运行速查；不在每次行动中重新搜索网页。

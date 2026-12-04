@@ -6,6 +6,10 @@
 > Status: candidate runtime reference; the source baseline is identified, but no Campaign has locked its ruleset.  
 > This is an original operational summary, not a reproduction of the rulebook.
 
+## 运行摘编
+
+法术、发明和制作按具体仪式、配方、准备条件和在场能力处理。支付的成本、项目进度、风险和实际产物分别记录。精确难度与规则采用以当前条款、项目和卡面为准。
+
 ## 1. Runtime routing
 
 | Rule ID | Domain | Trigger |

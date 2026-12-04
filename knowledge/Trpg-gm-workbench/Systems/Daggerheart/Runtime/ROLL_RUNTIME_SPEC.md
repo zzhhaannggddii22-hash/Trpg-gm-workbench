@@ -5,6 +5,22 @@
 > 状态：LOCAL PYTHON ROLL ADAPTER IMPLEMENTED / CHAT UI RENDERED IN CURRENT CONVERSATION  
 > 目的：把高频投掷转化为可复用、可暂停的本地执行流程；不改变规则。Runtime 在当前 Python 环境中执行，返回状态由当前对话持续维护；不依赖 Host / Bridge 服务。
 
+## 运行摘编
+
+中文版 1.3 Core Set。卡面、特定规则及 Runtime 事务采用下文对应章节。需精确数值或例外时先读取相关原文。
+
+### 常规裁定
+
+由虚构与规则触发区分 Action、Reaction、Attack、Spellcast 与敌人行动。Action 用 Hope/Fear 各 d12 加适用修正与已选优势/劣势骰；保留两颗原骰，总值达到难度即成功，Hope 高则玩家 Hope +1，Fear 高则 GM Fear +1。双骰相同为自动暴击，玩家 Hope +1 并清除 1 Stress。Reaction 比难度，双骰相同为暴击反应；不产生 Hope/Fear 或额外 GM Move，也不能用 Help。只有命中才进入通常伤害。PC 攻击与敌人 d20 的判定分开。相关经历在投掷前声明，每项花 1 Hope 加其修正；通常不能见骰后补报，除非能力明示时机。未指定难度时，按障碍、时间压力与失败代价取值；5 到 30 的难度表是基准，GM 可按具体处境取中间值。
+
+### 资源与事务
+
+核对谁付成本、谁承受变化和当前余额。伤害先应用抗性/免疫，再按阈值标记；直接伤害不走护甲减伤。玩家可以选择护甲或预付成本时保留选择节点。同一 Roll ID 和已应用事件在重试时复用。前值缺失按相关事务回读。
+
+### 版本与例外
+
+跟随绑定的版本、扩展、卡面和状态。普通投掷使用性能快速路径 §7。优势、Help、暴击伤害、敌人自然骰和特殊卡面的精确边界分别核对 §3–5。事务、API 输入和恢复见 §6–7。
+
 ## 0. 版本边界与术语
 
 - 默认 Campaign Binding：Core Set only。

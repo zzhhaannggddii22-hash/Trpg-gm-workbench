@@ -5,6 +5,10 @@
 > Authority: system-specific execution protocol; the full rulebook and the active Campaign's approved house rules remain authoritative.  
 > Scope: all Work/Life Balance track marks, Playwall authorization, document handling, and intermission reconciliation.
 
+## 运行摘编
+
+以玩家实际标记并含文档代码的格授权该代码。分别结算标记、Time、私有阅读与各项收益，按中文 v22 核对应有顺序。记录授权、获取与应用状态，重复恢复时按原格和原事件去重。
+
 ## 1. Governing rule
 
 A Playwall document is authorized by a **marked track box that actually contains that document's code**. The code on the marked box—not the track name, character questionnaire, promotion label, mission narrative, or a GM's expectation—controls access.

@@ -2,6 +2,10 @@
 
 > Copy per session / scene. Use only fields relevant to the scene; this is a lightweight tracking aid, not a new game mechanic.
 
+## 运行摘编
+
+活动资源取最近已验证值。每次状态变化记录明确角色、关联事件、前值、增量、后值与应用阶段。同一事件重放复用结果，缺字段时核对快照和流水。玩家投影只公开当场可知状态。
+
 ## Binding
 - Rule set / version:
 - Expansion scope:

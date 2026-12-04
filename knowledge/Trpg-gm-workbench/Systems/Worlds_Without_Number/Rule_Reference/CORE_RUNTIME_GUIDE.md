@@ -5,6 +5,10 @@
 - 核验入口：同目录 `Data/SRD.md`；结构化条目见 `Data/wwn-srd-data.jsonld`，名称/章节目录见 `Data/catalog.json`。
 - 下文章节号指 SRD 章节。完整 Free Edition 已确认是 2021 Free Version，ISBN 978-1-950965-08-3；印刷页码见各专题手册。
 
+## 运行摘编
+
+SRD 1.0 范围内处理技能、攻防、伤害、豁免和资源。技能判定使用 2d6 加对应技能与属性修正。先判断是否真的需要机制，再查当次难度、修正和分支。完整 Free Edition 专题依其独立来源。
+
 ## 1. 核心检定
 
 ### 属性

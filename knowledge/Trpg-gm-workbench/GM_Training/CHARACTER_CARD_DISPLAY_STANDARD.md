@@ -4,6 +4,10 @@ Version: 1.1
 Updated: 2026-12-02
 Scope: Shared presentation principles for player character sheets across TRPG systems.
 
+## 运行摘编
+
+静态卡与当前 Runtime 资源各取其权威字段，按实际系统和用户要求显示。标记格明确方向、上限和来源。查询静态字段无需读入整场状态。已批准的系统专属布局优先。
+
 ## Purpose
 
 Provide a readable, mobile-first, interactive character-sheet snapshot that preserves the actual rules and character data of the system being played. This is a display standard, not a universal ruleset. Each TRPG system must retain its own terminology, resource logic, sheet structure and rules.

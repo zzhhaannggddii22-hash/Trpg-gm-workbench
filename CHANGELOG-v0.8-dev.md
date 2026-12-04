@@ -1,3 +1,12 @@
+## v0.8.17-dev · 任务化上下文与本地 Preflight 门禁
+
+- 常驻 GM 上下文由短 Runtime Context、人物模拟 Skill 关键运行章节和叙事呈现 Skill 关键运行章节组成；其他规范全文仍按需读取。`read_knowledge_source` 受路径和系统绑定约束。
+- Preflight 请求不再装配 Campaign/GM 大上下文，也不要求上游模型在线；只读核验由后台执行。首次“开始”仍须上游可用、后台核验通过后才初始化，并在初始化后重新装配正式场景上下文。
+- 普通上游上下文硬上限为 48,000 字符；GM 核心运行资料预算为 20,000 字符。修正 `.env` 中 100,000 字符的全局覆盖，Preflight 使用独立后台读取与工具预算。
+- 上下文查看页修复换行显示，并展示本地别名、上游配置/返回模型和可用的供应商用量。
+- 正式开场改为注入短 Runtime Opening Card，突出角色空间位置、视线边界和玩家行动停顿；完整 GM-only 场景资料仍作为后续按需依据。上下文查看页逐项显示人物模拟与叙事呈现来源的装入/截断状态。
+- “测试”/“测试开始”作为测试开场命令，沿用正常门禁、资源和叙事流程，并在响应后附加 Skill 文件名、实际读取章节标题、装入/截断状态、后台步骤、模型用量及真实工具调用；不输出 Skill 正文或隐藏思维链。
+
 ## v0.8.1-dev — Local-first Knowledge Retrieval
 
 # v0.8-dev — 2026-12-04
@@ -17,6 +26,10 @@
 - Runtime operations with an uncertain outcome are marked indeterminate and are never automatically re-rolled.
 - GM web client acknowledges delivery after receiving the committed stream.
 - GM-mode final narration now streams from upstream SSE through the API to the browser; the completed turn is committed after streamed delivery finishes.
+- Formal Campaign Preflight and explicit Session start now have a backend-owned gate: the server validates manifest files, checkpoint bindings, ruleset, character cards, and resource readiness before initializing a session or sending a start narration request.
+- Simple Preflight commands return a deterministic read-only report without sending the large GM-training bundle to the model. A failed start gate returns its blockers and sends no upstream request.
+- The exact canonical GM-only opening source is injected on start/restart. The model no longer owns the required initialization step; optional rule and campaign-source reads remain available through scoped tools.
+- Added a local context inspector that shows a rebuilt first-request context preview, loaded/deferred sources, and character-count budget. Later tool-call rounds are identified separately; the inspector does not yet show their full transient payloads or per-block tokenizer counts.
 
 ## Verification
 
@@ -24,6 +37,7 @@
 - Python compilation passes.
 - Browser JavaScript syntax check passes.
 - Tests use isolated SQLite databases and mock upstream/runtime gateways.
+- For the current Campaign-gate/context-inspector edits, Python and inline JavaScript syntax parsing passed; the full regression suite was not run.
 
 ## Known limitations
 
@@ -31,6 +45,7 @@
 - No real provider / relay request was made in this environment. Provider usage and latency fields are populated only when the upstream reports them.
 - A crash after a Daggerheart Runtime operation begins but before its result checkpoint commits leaves an `indeterminate` receipt. The system blocks re-rolls but cannot reconstruct an unpersisted random result in that narrow window.
 - Daggerheart binding is a synthetic test fixture, not a formal Campaign or canonical character-sheet import.
+- Context limits are still character-based rather than provider-tokenizer-based; ordinary turn context uses fixed core GM sources plus bounded recent history, while situational document reads remain model-triggered. The inspector currently shows the first request, not every post-tool round payload.
 - Isolated L3 NPC speaker generation / strict pre-generation knowledge projection is not yet implemented.
 
 

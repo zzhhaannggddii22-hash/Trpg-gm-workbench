@@ -7,6 +7,10 @@
 
 本手册将基础规则规范为按触发条件调用的步骤，避免每次跑团重新搜索网页或重建机制。它是自写运行摘要，不替代完整官方规则书。角色、卡牌、敌人与环境的具体数值/特性优先查同目录本地 JSON。
 
+## 运行摘编
+
+先确认中文版 1.3 与已启用扩展。普通行动用当前快速路径，按触发分开 Action、Reaction、Attack、Damage 和敌人行动。寻对应条目核对精确门槛、修正、资源、范围、骰面和例外。数值按权威卡面与当前资源。
+
 ## 0. 运行原则
 
 **版本警戒：** 本手册当前内容由 SRD 2.0 导入。实际 Campaign 以根目录 VERSION_BINDING.md 指定的中文版 1.3 为准。若行动成本、聚焦时机、敌人行动次数或特性效果存在差异，先标记 DISPUTED / VERSION_UNRESOLVED，不得直接照搬本手册的 SRD 2.0 结论。Spotlight 与 Adversary 的实际主持流程另见 [GM_SPOTLIGHT_ADVERSARY_RUNTIME.md](../GM_SPOTLIGHT_ADVERSARY_RUNTIME.md)。

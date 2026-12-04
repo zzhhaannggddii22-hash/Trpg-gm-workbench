@@ -10,6 +10,10 @@ Hope / Fear、GM Moves、Soft/Hard Moves 与敌人 Spotlight 的 SRD 研究细�
 
 后果选择、战斗中的叙事推进、敌人动机/类型、Environment 与轻量遭遇备团方法，另见 [GM_DESIGN_FIELD_GUIDE.md](./GM_DESIGN_FIELD_GUIDE.md)。
 
+## 运行摘编
+
+中文版 1.3 Core Set，扩展以当前绑定为准。虚构先行，有真实风险时才进入机制。以 Spotlight、GM Move 和敌人的目标维持局势。后果可以改变机会、位置、关系、时间或资源。普通行动沿本系统快速路径，角色能力、卡面例外和复杂战斗按触发精确读取。
+
 ## 0. Campaign Start Gate（强制）
 
 每次开启新 Campaign，必须先执行 [PREFLIGHT.md](./PREFLIGHT.md) 的正式角色卡绑定步骤；它不是可选后台工作。

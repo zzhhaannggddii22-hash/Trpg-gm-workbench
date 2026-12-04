@@ -30,6 +30,15 @@ def make_conversation():
     return r.json()['id']
 
 
+def write_gm_fixture(path, text):
+    sections = appmod.GM_SKILL_SECTIONS.get(path.name, ())
+    if sections:
+        content = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
+        text = "# Test Skill\n\n" + "\n\n".join(f"{section}\n\n{content}" for section in sections)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
 def test_session_created_once_per_conversation():
     cid = make_conversation()
     a = client.post('/api/gm/sessions', headers=AUTH, json={'conversation_id': cid}).json()['session']
@@ -61,13 +70,14 @@ def test_context_inspector_requires_existing_conversation_and_sources(monkeypatc
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Test source\n\n## 核心职责\n测试内容\n', encoding='utf-8')
+        write_gm_fixture(p, '# Test source\n\n## 核心职责\n测试内容\n')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     r = client.get(f'/api/gm/context/{cid}', headers=AUTH)
     assert r.status_code == 200
     data = r.json()
     assert data['session_id']
-    assert len(data['sources']) == 6
+    assert len(data['sources']) == len(appmod.GM_FILES)
+    assert sum(item['loaded'] for item in data['sources']) == len(appmod.GM_FILES)
     assert data['state_revision'] == 0
     assert data['source_chars'] > 0
 
@@ -77,7 +87,7 @@ def test_session_creation_rejects_unknown_conversation():
     assert r.status_code == 404
 
 
-def test_registered_tools_are_read_only_and_knowledge_search_covers_campaign_files(monkeypatch, tmp_path):
+def test_registered_tools_are_read_only_and_search_excludes_unbound_campaigns(monkeypatch, tmp_path):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
     root = tmp_path / 'workbench'
@@ -91,7 +101,8 @@ def test_registered_tools_are_read_only_and_knowledge_search_covers_campaign_fil
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     result = appmod.execute_gm_tool('search_knowledge', {'query': 'needle phrase', 'limit': 8}, session['id'])
     assert result['results']
-    assert any('CAMPAIGNS' in hit['path'] for hit in result['results'])
+    assert all('campaign secret' not in hit['excerpt'] for hit in result['results'])
+    assert all(hit['read_tool'] == 'read_knowledge_source' for hit in result['results'])
     assert all(hit['source'] == 'local' for hit in result['results'])
     assert appmod.execute_gm_tool('inspect_session', {}, session['id'])['session_id'] == session['id']
     try:
@@ -209,11 +220,11 @@ def test_gm_chat_route_records_input_and_narration_without_state_promotion(monke
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Source\ncontent\n', encoding='utf-8')
+        write_gm_fixture(p, 'content')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
     monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'fake')
-    async def fake_orchestration(messages, session_id, request_key=""):
+    async def fake_orchestration(messages, session_id, request_key="", **_):
         return 'NPC向你点了点头。', {'rounds': 1, 'tool_calls': [], 'tool_limit': 4}
     monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
     saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH, json={'role': 'user', 'content': '你好'}).json()
@@ -233,11 +244,11 @@ def test_gm_stream_uses_real_sse_frame_delimiters(monkeypatch, tmp_path):
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Source\ncontent\n', encoding='utf-8')
+        write_gm_fixture(p, 'content')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
     monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'fake')
-    async def fake_orchestration(messages, session_id, request_key="", stream_callback=None):
+    async def fake_orchestration(messages, session_id, request_key="", stream_callback=None, **_):
         if stream_callback:
             await stream_callback('stream ')
             await stream_callback('answer')
@@ -344,12 +355,13 @@ def test_context_inspector_includes_source_revisions_and_sections(monkeypatch, t
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Test source\n\n## Core section\nbody\n', encoding='utf-8')
+        write_gm_fixture(p, '# Test source\n\n## Core section\nbody\n')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     appmod.GM_CACHE_SIGNATURE = None
     data = client.get(f'/api/gm/context/{cid}', headers=AUTH).json()
-    assert all(len(source['revision']) == 64 for source in data['sources'])
-    assert all(source['sections'] for source in data['sources'])
+    loaded = [source for source in data['sources'] if source['loaded']]
+    assert len(loaded) == len(appmod.GM_FILES)
+    assert all(len(source['revision']) == 64 and source['sections'] for source in loaded)
 
 
 def test_duplicate_tool_call_across_rounds_is_blocked(monkeypatch):
@@ -507,12 +519,12 @@ def test_gm_turn_is_idempotent_and_replays_committed_result(monkeypatch, tmp_pat
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Source\ncontent\n', encoding='utf-8')
+        write_gm_fixture(p, 'content')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
     monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'fake')
     calls = []
-    async def fake_orchestration(messages, session_id, request_key=""):
+    async def fake_orchestration(messages, session_id, request_key="", **_):
         calls.append(messages)
         return '同一回合只生成一次。', {'rounds': 1, 'tool_calls': [], 'tool_limit': 4}
     monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
@@ -555,11 +567,11 @@ def test_gm_turn_status_and_delivery_ack(monkeypatch, tmp_path):
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Source\ncontent\n', encoding='utf-8')
+        write_gm_fixture(p, 'content')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
     monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'fake')
-    async def fake_orchestration(messages, session_id, request_key=""):
+    async def fake_orchestration(messages, session_id, request_key="", **_):
         return 'delivery payload', {'rounds': 1, 'tool_calls': [], 'tool_limit': 4}
     monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
     saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
@@ -640,11 +652,15 @@ def test_daggerheart_context_binds_only_its_system_sources(monkeypatch, tmp_path
     for relative in appmod.GM_FILES.values():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('# Generic source\nGeneric GM rules.\n', encoding='utf-8')
+        write_gm_fixture(path, '# Generic source\nGeneric GM rules.\n')
+    for key in ("公正裁决", "掷骰路由", "系统隔离"):
+        path = root / appmod.GM_ROUTED_FILES[key]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("## 运行摘编\n\n核对当前系统与动作。\n", encoding="utf-8")
     for relative in appmod.DAGGERHEART_CONTEXT_FILES.values():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('# Daggerheart source\nHope and Fear rules.\n', encoding='utf-8')
+        path.write_text('## 2. Daggerheart source\nHope and Fear rules.\n', encoding='utf-8')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     appmod.GM_CACHE_SIGNATURE = None
     appmod.DAGGERHEART_CONTEXT_CACHE_SIGNATURE = None
@@ -655,10 +671,10 @@ def test_daggerheart_context_binds_only_its_system_sources(monkeypatch, tmp_path
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET mode='daggerheart_test',binding_json=? WHERE id=?",
                      (json.dumps({'system_id': 'daggerheart', 'ruleset_version': 'Chinese 1.3'}), session['id']))
-    bound, bound_info = appmod.build_gm_context(cid, [{'role': 'user', 'content': 'hello'}])
+    bound, bound_info = appmod.build_gm_context(cid, [{'role': 'user', 'content': '怎么进行一次普通检定？'}])
     assert 'Daggerheart /《匕首之心》Core Set，中文版 1.3' in bound[0]['content']
     assert 'Daggerheart source' in bound[0]['content']
-    assert len(bound_info['sources']) == len(appmod.GM_FILES) + len(appmod.DAGGERHEART_CONTEXT_FILES)
+    assert len(bound_info['sources']) == len(appmod.GM_FILES) + len(appmod.DAGGERHEART_CONTEXT_FILES) + 3
     assert 'system_state' in bound[0]['content']
 
 
@@ -745,6 +761,8 @@ def test_knowledge_search_warns_then_attempts_remote_when_local_missing(monkeypa
 def test_source_read_falls_back_to_github_only_after_local_failure(monkeypatch, tmp_path):
     import base64
     root = tmp_path / 'missing'
+    monkeypatch.setattr(appmod, 'APP_ROOT', tmp_path)
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_CONFIGURED_PATH', root)
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     class FakeResponse:
         def raise_for_status(self): pass
@@ -770,7 +788,7 @@ def test_campaign_discovery_and_binding_loads_readonly_campaign_sources(monkeypa
     for relative in appmod.GM_FILES.values():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('# GM source\nCore GM instructions.\n', encoding='utf-8')
+        write_gm_fixture(path, '# GM source\nCore GM instructions.\n')
     campaign = root / 'Campaigns' / 'Daggerheart_The_Unfinished_Journey'
     campaign.mkdir(parents=True)
     (campaign / 'README.md').write_text('# 未竟之旅\n战役总览。', encoding='utf-8')
@@ -788,15 +806,15 @@ def test_campaign_discovery_and_binding_loads_readonly_campaign_sources(monkeypa
                         json={'campaign_id': 'Daggerheart_The_Unfinished_Journey'})
     assert bound.status_code == 200
     assert bound.json()['status'] == 'preparation'
-    assert len([x for x in bound.json()['sources'] if x['loaded']]) == 5
+    assert len([x for x in bound.json()['sources'] if x['loaded']]) == 2
     deferred = next(x for x in bound.json()['sources'] if x['path'].endswith('NPC_01_WOLF_GIRL_GM_ONLY.md'))
-    assert deferred['loaded'] is True
+    assert deferred['loaded'] is False
 
     messages, inspector = appmod.build_gm_context(cid, [{'role': 'user', 'content': '你好'}])
     system = messages[0]['content']
     assert '正式战役：未竟之旅' in system
-    assert '玩家明确说‘开始’才进入场景' in system
-    assert '主持秘密资料' in system
+    assert '只有玩家明确说‘开始’才初始化活动资源并进入场景' in system
+    assert '主持秘密资料' not in system
     assert inspector['mode'] == 'campaign'
 
 
@@ -818,7 +836,7 @@ def test_campaign_binding_inspector_and_readonly_source_tool(monkeypatch, tmp_pa
     for relative in appmod.GM_FILES.values():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('# GM source\nCore GM instructions.\n', encoding='utf-8')
+        write_gm_fixture(path, '# GM source\nCore GM instructions.\n')
     campaign = root / 'Campaigns' / 'Daggerheart_The_Unfinished_Journey'
     campaign.mkdir(parents=True)
     (campaign / 'README.md').write_text('# 未竟之旅\n战役总览。', encoding='utf-8')
@@ -837,7 +855,7 @@ def test_campaign_binding_inspector_and_readonly_source_tool(monkeypatch, tmp_pa
     inspected = appmod.execute_gm_tool('inspect_campaign_binding', {}, session['id'])
     assert inspected['bound'] is True
     assert inspected['campaign_title'] == '未竟之旅'
-    assert inspected['required_files']['PC_CANGFA.md']['loaded'] is True
+    assert inspected['required_files']['PC_CANGFA.md']['loaded'] is False
 
     source = appmod.execute_gm_tool('read_campaign_source', {'path': 'PREFLIGHT.md'}, session['id'])
     assert '等待玩家明确开始' in source['excerpt']
@@ -897,6 +915,8 @@ def test_workbench_resolver_prefers_complete_configured_root(monkeypatch, tmp_pa
 
 def test_missing_local_gm_source_does_not_call_github_by_default(monkeypatch, tmp_path):
     missing_root = tmp_path / "empty-knowledge"
+    monkeypatch.setattr(appmod, "APP_ROOT", tmp_path)
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_CONFIGURED_PATH", missing_root)
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", missing_root)
     monkeypatch.setattr(appmod, "GM_ALLOW_GITHUB_FALLBACK", False)
     def forbidden(*args, **kwargs):
@@ -919,15 +939,15 @@ def test_full_gm_source_load_from_knowledge_root_without_remote(monkeypatch, tmp
     for relative in appmod.GM_FILES.values():
         path = knowledge_root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("# Local authoritative source\\n\\n## 核心职责\\n本地资料正文。\\n", encoding="utf-8")
+        write_gm_fixture(path, "# Local authoritative source\n\n## 核心职责\n本地资料正文。\n")
     monkeypatch.setattr(appmod, "APP_ROOT", tmp_path)
     monkeypatch.setattr(appmod, "GM_WORKBENCH_CONFIGURED_PATH", tmp_path / "knowledge" / "Trpg-gm-workbench")
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path / "knowledge" / "Trpg-gm-workbench")
     monkeypatch.setattr(appmod, "GM_ALLOW_GITHUB_FALLBACK", False)
     appmod._resolve_workbench_path()
-    bundle, sources = appmod._read_gm_sources()
-    assert len(sources) == 6
-    assert all(item["source"] == "local" for item in sources)
+    bundle, sources = appmod._read_gm_sources(selected_labels=set(appmod.GM_FILES))
+    assert len(sources) == len(appmod.GM_FILES)
+    assert all(item["source"] == "local" and item["loaded"] for item in sources)
     assert "本地资料正文" in bundle
 
 
@@ -1025,3 +1045,305 @@ def test_recent_dialogue_budget_preserves_latest_message(monkeypatch, tmp_path):
     recent.reverse()
     assert recent[-1]["content"] == "LATEST"
     assert total <= appmod.GM_RECENT_CONTEXT_MAX_CHARS
+
+
+
+def test_formal_test_opening_sends_both_skills_and_only_selected_card_sections(monkeypatch):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    campaign_id = "Daggerheart_The_Unfinished_Journey"
+    bound = client.post(f"/api/gm/sessions/{session['id']}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": campaign_id})
+    assert bound.status_code == 200
+    for role, content in (("assistant", "旧开场已退回"), ("user", "测试")):
+        appended = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                               json={"role": role, "content": content})
+    recorded = []
+
+    async def upstream(_client, _url, **kwargs):
+        recorded.append(kwargs["json"])
+        return appmod.httpx.Response(200, json={"output_text": "**从广场入口望下去**，水漫上石阶。你怎么做？",
+                                              "model": "test-model", "reasoning": {"effort": "high"}})
+
+    monkeypatch.setattr(appmod, "GM_REASONING_EFFORT", "high")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(appended.json()["message_id"])},
+                           json={"messages": [], "conversation_id": cid})
+    assert response.status_code == 200, response.text
+    [request] = recorded
+    system = request["input"][0]["content"]
+    assert request["input"][1:] == [{"role": "user", "content": "测试"}]
+    assert request["tool_choice"] == "auto"
+    assert request["reasoning"] == {"effort": "high"}
+    assert all(marker in system for marker in (
+        "## 主持运行摘编", "## 人物模拟运行摘编",
+        "## 叙事呈现运行摘编", "两处救援", "亮色丝带", "黑白头纱", "滑动石门",
+        "玻璃工匠把灯罩一只只包进草纸", "### 表达方式与现场演绎", "### 现场表达与互动"))
+    assert system.count("## 开场表演片段") == 2
+    assert all(marker not in system for marker in ("狼人身份与私人矛盾", "异端立场", '"sources":', "旧开场已退回"))
+    payload = response.json()
+    trace = payload["trpg_runtime"]
+    assert trace["workflow_gate"]["initialized_now"]
+    assert all(s["loaded"] and s["sections"] for s in trace["test_diagnostics"]["skill_sources"])
+    assert len(trace["provider_requests"][0]["sources"]) > 7
+    assert trace["provider_requests"][0]["reasoning_effort"] == "high"
+    assert trace["provider_requests"][0]["provider_reasoning_effort"] == "high"
+    answer = payload["choices"][0]["message"]["content"]
+    assert "### 测试诊断" in answer and "## 人物模拟运行摘编" in answer
+    assert "## 叙事呈现运行摘编" in answer
+    assert "焦距组织空间" not in answer
+    assert "### 测试诊断" not in appmod._narration_only(answer)
+    view = client.get(f"/api/gm/context/{cid}?include_prompt=true", headers=AUTH).json()
+    assert view["last_turn_provider_requests"] == trace["provider_requests"]
+    read = appmod.execute_gm_tool("read_campaign_source", {
+        "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md", "section": "空间布局"}, session["id"])
+    assert "### 空间布局" in read["excerpt"] and "### 环境变化" not in read["excerpt"]
+    with pytest.raises(ValueError, match="精简片段"):
+        appmod.execute_gm_tool("read_campaign_source", {"path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md"}, session["id"])
+
+
+def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    campaign_id = "Daggerheart_The_Unfinished_Journey"
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": campaign_id})
+    assert bound.status_code == 200, bound.text
+    with appmod.db_connect() as db:
+        binding = json.loads(db.execute("SELECT binding_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])
+        binding["status"] = "active"
+        db.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?", (json.dumps(binding), sid))
+
+    def assemble(text):
+        messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": text}])
+        return messages[0]["content"], {s.get("load_reason"): s for s in inspector["sources"] if s["loaded"]}
+
+    regular, regular_sources = assemble("我问她接下来想去哪。")
+    assert "人物模拟运行摘编" in regular and "叙事呈现运行摘编" in regular
+    location = regular_sources["manifest_live_location_section"]
+    assert location["sections"] == ["### 旧钟塔地形摘编", "### 两人的原有安排"]
+    assert location["chars"] < 420 and "找塔莎·维恩" in regular
+    assert "现场变化以本桌进展为准" in regular
+    assert "### 空间布局（主持时按此保持位置连续）" not in regular
+    assert "manifest_live_roll_section" not in regular_sources
+    assert "高城社交礼仪" not in regular
+
+    rules, rules_sources = assemble("我问她，再走湿滑的梁需要什么检定，能在掷骰后花希望点用经历吗？")
+    profile = rules_sources["manifest_live_roll_section"]
+    assert profile["sections"] == ["## 属性", "## 经历"]
+    assert "实战自保" in rules and "相关经历在投掷前声明" in rules
+    assert "## 职业与能力" not in rules
+
+    args = {"path": location["path"], "section": "空间布局"}
+    full = appmod.execute_gm_tool("read_campaign_source", args, sid)
+    assert full["chars"] > location["chars"] and full["path"] == args["path"]
+    assert appmod.execute_gm_tool("read_campaign_source", {"path": args["path"], "section": ""}, sid)[
+        "section"] is None
+    with pytest.raises(ValueError, match="资料路径无效"):
+        appmod.execute_gm_tool("read_campaign_source", {"path": "../../GM_Training/SKILL.md"}, sid)
+
+
+def test_live_campaign_leaves_two_optional_tool_rounds_before_final_narration(monkeypatch):
+    import asyncio
+
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    with appmod.db_connect() as db:
+        db.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+                   (json.dumps({"status": "active"}), sid))
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "GM_TOOL_MAX_ROUNDS", 6)
+    sent = []
+
+    async def upstream(_client, _url, **kwargs):
+        sent.append(kwargs["json"])
+        step = len(sent)
+        if step == 3:
+            return appmod.httpx.Response(200, json={"output_text": "你听见回声。"})
+        return appmod.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": f"call_{step}", "name": "inspect_session",
+            "arguments": json.dumps({"query": f"event {step}"}),
+        }]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    system = {"role": "system", "content": "当前地形"}
+    answer, trace = asyncio.run(appmod.run_gm_orchestration(
+        [system, {"role": "user", "content": "我去听回声。"}], sid,
+        context_inspector={"context_route": {"profile": "scene"}, "sources": [], "context_blocks": []}))
+    assert answer == "你听见回声。"
+    assert [body["tool_choice"] for body in sent] == ["auto", "auto", "none"]
+    assert [call["status"] for call in trace["tool_calls"]] == ["executed", "executed"]
+    assert sent[-1]["input"][0] == system
+    assert sum(item.get("type") == "function_call_output" for item in sent[-1]["input"]) == 2
+    assert "tools" not in sent[-1]
+
+
+def test_tool_read_keeps_pagination_and_only_delivers_final_round(monkeypatch):
+    import asyncio
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    path = appmod.GM_FILES["人物模拟 Skill（运行章节）"]
+    upstream_inputs = []
+    published = []
+
+    async def emit(text):
+        published.append(text)
+
+    async def upstream(_client, _url, _headers, body, on_delta):
+        upstream_inputs.append(list(body["input"]))
+        if len(upstream_inputs) == 1:
+            await on_delta("工具轮次草稿")
+            return {"output": [{"type": "function_call", "call_id": "read-1",
+                                "name": "read_knowledge_source",
+                                "arguments": json.dumps({"path": path, "max_chars": 8000})}]}
+        await on_delta("**最终**答复")
+        return {"output_text": "**最终**答复"}
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "_stream_upstream_json", upstream)
+    text, trace = asyncio.run(appmod.run_gm_orchestration(
+        [{"role": "user", "content": "请继续"}], session["id"], stream_callback=emit))
+    output = json.loads(upstream_inputs[1][-1]["output"])
+    assert output["truncated"] and len(output["excerpt"]) == output["next_offset"] == 8000
+    assert trace["tool_calls"][0]["next_offset"] == output["next_offset"]
+    assert published == [text] == ["**最终**答复"]
+
+
+def test_short_scene_continuation_keeps_both_skills_and_can_recover_earlier_dialogue():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    sid = session["id"]
+    old_line = "她说铜环在入口平台下，先固定绳子，再让我松木架。"
+    appmod.append_gm_event(sid, "assistant_narration", "gm", "model_output", {"content": old_line}, 0)
+    for index in range(13):
+        appmod.append_gm_event(sid, "player_input", "player", "conversation_message",
+                               {"content": f"较新的行动 {index}"}, 0)
+    messages, audit = appmod.build_gm_context(cid, [{"role": "user", "content": "我等一会儿。"}])
+    assert audit["context_route"]["profile"] == "scene"
+    assert all(source["loaded"] for source in audit["sources"])
+    assert "## 主持运行摘编" in messages[0]["content"]
+    assert "## 人物模拟运行摘编" in messages[0]["content"]
+    assert "## 叙事呈现运行摘编" in messages[0]["content"]
+    assert "铜环" not in messages[0]["content"]
+    assert all("铜环" not in event["payload"]["content"]
+               for event in appmod.execute_gm_tool("inspect_session", {}, sid)["events"])
+    [found] = appmod.execute_gm_tool("inspect_session", {"query": "铜环"}, sid)["events"]
+    assert found["payload"]["content"] == old_line
+    assert found["provenance"] == "model_output"
+
+
+def test_scene_policies_are_stable_and_procedures_are_selected_by_intent():
+    def route(text):
+        return appmod._classify_context_route([{"role": "user", "content": text}], "campaign", {"status": "active"})
+
+    plain = route("我希望她先别走，紧张得把门轻轻合上。")
+    assert set(plain["selected_sources"]) == set(appmod.GM_FILES)
+    assert not plain["needs_system_rules"]
+    evidence = route("审查他的证词，和先前的证据核对。")
+    assert "证据与知情" in evidence["selected_sources"]
+    assert "叙事复盘" not in evidence["selected_sources"]
+    assert set(appmod.GM_FILES) <= set(evidence["selected_sources"])
+    transition = route("第二天，我从镇里启程。")
+    assert "场景连续性" in transition["selected_sources"]
+    roll = route("反应掷骰会增加 Hope 或 Fear 吗？")
+    assert roll["system_rules_kind"] == "roll"
+    assert {"公正裁决", "掷骰路由", "系统隔离"} <= set(roll["selected_sources"])
+    assert route("请帮我做一次跨会话恢复")["profile"] == "resume"
+    assert route("审查这次跑团的叙事质量")["profile"] == "review"
+
+
+def test_read_brief_keeps_original_sections_and_system_isolation():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    system_lock = "SYSTEM_CONTEXT_PROTOCOL.md"
+    brief = appmod.execute_gm_tool("read_knowledge_source", {"path": system_lock, "view": "brief"}, sid)
+    auto = appmod.execute_gm_tool("read_knowledge_source", {"path": system_lock}, sid)
+    assert auto == brief
+    full = appmod.execute_gm_tool("read_knowledge_source", {"path": system_lock, "section": "运行时系统锁"}, sid)
+    assert brief["section"] == "## 运行摘编"
+    assert "system_id" in brief["excerpt"] and "系统身份与绑定" not in brief["excerpt"]
+    assert "运行时系统锁" in full["excerpt"]
+    with pytest.raises(ValueError, match="没有已核验的系统绑定"):
+        appmod.execute_gm_tool("read_knowledge_source", {"path": appmod.DAGGERHEART_CONTEXT_FILES["Daggerheart 快速路径"],
+                                                       "view": "brief"}, sid)
+
+
+def test_bound_daggerheart_first_packet_loads_only_relevant_short_rule_sections():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    binding = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                          json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert binding.status_code == 200
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "反应掷骰会增加 Hope 或 Fear 吗？"}])
+    chosen = [s for s in inspector["sources"] if s.get("loaded") and s["path"].startswith("Systems/")]
+    assert len(chosen) == 2 and 100 < sum(s["chars"] for s in chosen) < 1000
+    assert all(s["sections"] == ["### 常规裁定"] for s in chosen)
+    assert "不能用 Help" in messages[0]["content"]
+    assert "## 6. UI 交互契约" not in messages[0]["content"]
+
+
+
+@pytest.mark.parametrize("context_limit", [128000, 4500])
+@pytest.mark.parametrize("view", ["source", "full"])
+def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, context_limit, view):
+    import asyncio
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    relative = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
+    appmod._resolve_workbench_path()
+    original = (appmod.GM_WORKBENCH_PATH / relative).read_text(encoding="utf-8")
+    assert len(original) > 12000
+    captured = []
+
+    async def emit(_text):
+        pass
+
+    async def upstream(_client, _url, _headers, body, _on_delta):
+        if not captured:
+            captured.append(None)
+            return {"output": [{"type": "function_call", "call_id": "whole-skill",
+                                "name": "read_knowledge_source",
+                                "arguments": json.dumps({"path": relative, "view": view})}]}
+        captured.append(json.loads(body["input"][-1]["output"]))
+        return {"output_text": "已按原文处理。"}
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "GM_CONTEXT_MAX_CHARS", context_limit)
+    monkeypatch.setattr(appmod, "GM_TOOL_OUTPUT_MAX_CHARS", 1000)
+    monkeypatch.setattr(appmod, "_stream_upstream_json", upstream)
+    _, trace = asyncio.run(appmod.run_gm_orchestration(
+        [{"role": "user", "content": "完整导入人物模拟 Skill。"}], sid, stream_callback=emit))
+    output = captured[-1]
+    assert output["view"] == view
+    assert output["chars"] == len(original)
+    assert trace["tool_calls"][0]["excerpt_chars"] == len(output["excerpt"])
+    if context_limit >= len(original) + 1000:
+        assert output["excerpt"] == original
+        assert not output["truncated"] and output["next_offset"] is None
+    else:
+        assert 1000 < output["next_offset"] < len(original)
+        assert output["excerpt"] == original[:output["next_offset"]]
+        assert output["truncated"] and output["truncation_reason"] == "remaining_context_budget"
+
+
+
+def test_path_only_skill_read_uses_brief_but_full_and_section_are_available():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    path = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
+    def read(**args):
+        return appmod.execute_gm_tool("read_knowledge_source", {"path": path, **args}, sid)
+
+    auto = read()
+    whole = read(view="full")
+    section = read(section="说话者声音与动作表演锚点")
+    assert auto["view"] == "brief" and auto["section"] == "## 人物模拟运行摘编"
+    assert not auto["truncated"] and len(auto["excerpt"]) < 1000
+    assert whole["view"] == "full" and not whole["truncated"] and whole["chars"] > 12000
+    assert section["view"] == "source" and section["excerpt"].startswith("### 9.5")

@@ -4,6 +4,10 @@
 > 适用模式：已绑定的正式 Campaign 续接，以及独立 Candidate Validation  
 > 本文件适用于未来新 Campaign / 新 Session 的启动前核验。
 
+## 运行摘编
+
+核对当前 Campaign、核心版本、采用的 Deep Cuts 与独立验证范围。恢复当前 PC、Crew、资源和活动阶段。只定位实际能力、装备与必要例外。正式续场采用当前战役自己的体验与人物规程。
+
 ## A. 系统绑定核验
 
 - [ ] Campaign 的 SYSTEM_BINDING 明确写明 system_id: blades_in_the_dark。

@@ -2,6 +2,10 @@
 
 > 仅适用于 `system_id: cairn`。当前系统状态 candidate；本文件用于研究与未来测试准备，不代表已达到 active。
 
+## 运行摘编
+
+候选验证先锁定 Cairn Second Edition 和独立 Campaign。读取本地核心规则与 Runtime，预核本次涉及的 PARTIAL 和模组依赖。核对角色、光源、口粮、库存与待结算字段，相关用例通过后再试跑。
+
 ## A. 系统绑定
 
 受控验证的 Manifest 模板见 [CANDIDATE_VALIDATION_MANIFEST.md](./Testing/CANDIDATE_VALIDATION_MANIFEST.md)。

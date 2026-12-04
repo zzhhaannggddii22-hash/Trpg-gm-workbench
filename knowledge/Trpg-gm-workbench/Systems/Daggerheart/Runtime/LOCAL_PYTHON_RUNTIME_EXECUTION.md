@@ -4,6 +4,10 @@
 > 用途：仅在快速路径明确触发 Runtime 例外时，当前 ChatGPT Python 环境加载配套的 `chat_runtime_cli.py` 与 `roll_runtime.py` 并调用 `process_request()`；不是普通检定的默认路径。
 > 本规范彻底取代旧 Host / Bridge / Actions / Vercel Queue 架构。
 
+## 运行摘编
+
+Python 仅用于快速路径无法安全完成、需事务联动或明确要求的动作。沿本地适配器读取绑定和修订，选择适用操作，验证结果与活动状态。工具中断时保留待决阶段，恢复先检查已提交内容。
+
 ## 1. 明确废弃的方案
 
 以下方案全部停止使用，不是备用路径，也不得作为 Preflight 门槛或故障回退：

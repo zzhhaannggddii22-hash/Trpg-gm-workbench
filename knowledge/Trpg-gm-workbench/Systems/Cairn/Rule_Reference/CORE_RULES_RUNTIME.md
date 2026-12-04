@@ -4,6 +4,10 @@
 > 状态：runtime normalization v0.2；供候选系统受控验证调用，不代表已完成全部章节核验或可用于正式 Campaign。
 > 权威来源：[官方 Core Rules](https://cairnrpg.com/second-edition/players-guide/core-rules/)、[Character Creation](https://cairnrpg.com/second-edition/players-guide/character-creation/)、[Procedures](https://cairnrpg.com/second-edition/players-guide/procedures/)。本手册为自写结构化摘要，不替代原文。
 
+## 运行摘编
+
+核对 VERIFIED_CORE、PARTIAL 与 MODULE_DEPENDENT 状态。按情境决定 Save、探索、反应、士气、战斗或资源分支。具体阈值、Fatigue 和恢复条件见对应机制条目。部分覆盖与模组依赖项回到权威来源。
+
 ## 0. 使用规则
 
 本文件把规则转换为运行时可调用条目。每条包含：**触发条件 → 输入 → 执行 → 输出/状态变化 → 例外/边界 → 来源**。

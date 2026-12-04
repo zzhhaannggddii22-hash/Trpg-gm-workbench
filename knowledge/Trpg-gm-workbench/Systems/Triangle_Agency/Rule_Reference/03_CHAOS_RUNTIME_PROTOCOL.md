@@ -6,6 +6,10 @@
 > Scope: 系统规则层。定义 Chaos Pool 如何从规则事件进入运行、如何被转化为世界效果，以及任务边界如何结算。
 > Does not replace: Dice Resolution, Campaign Resource Ledger, Module Closeout, Loose Ends & Weather Events, anomaly-specific rules, or the authoritative v22 text.
 
+## 运行摘编
+
+中文 v22，按当前 Campaign 采用范围。Chaos 的产生、使用、公开余额和边界结算来自实际规则事件。判断某个 Chaos Effect 是否适用前核对当前异常、可知信息、费用和结算时点。
+
 ## 1. Design intent
 
 Chaos is not merely a balance to display or preserve. In v22 it is anomalous energy that can empower hostile Anomalies and be used to create Chaos Effects. Its runtime therefore has two inseparable responsibilities:

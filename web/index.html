@@ -1,83 +1,319 @@
 <!doctype html>
+
 <html lang="zh-CN"><head>
+
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
 <meta name="theme-color" content="#171a20"><meta name="description" content="本地运行的轻量 TRPG GM 工作台">
+
 <link rel="manifest" href="/manifest.webmanifest"><title>TRPG GM</title>
+
 <style>
+
 :root{color-scheme:dark;--bg:#111318;--panel:#191d25;--panel2:#202530;--line:#2c3340;--text:#e8eaf0;--muted:#929aaa;--accent:#c5a77a;--accent2:#e0c69e;--danger:#d77b78;--user:#263344;--gm:#1d242d;--radius:16px;font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+
 :root[data-theme="light"]{color-scheme:light;--bg:#f7f7f8;--panel:#ffffff;--panel2:#f1f2f4;--line:#e2e4e8;--text:#202123;--muted:#737780;--accent:#444746;--accent2:#303431;--danger:#b54745;--user:#e8edf5;--gm:#ffffff}
+
 :root[data-theme="light"] .sidebar{background:#f0f1f3}
+
 :root[data-theme="light"] .conv{color:#454951}
+
 :root[data-theme="light"] .conv:hover{background:#e5e7eb}
+
 :root[data-theme="light"] .conv.active{background:#dfe3e8;color:#17191c}
+
 :root[data-theme="light"] .topbar{background:rgba(255,255,255,.94)}
+
 :root[data-theme="light"] .composer-wrap{background:#f7f7f8}
+
 :root[data-theme="light"] .composer{background:#fff;border-color:#d9dce1}
+
 :root[data-theme="light"] .user .bubble{border-color:#d9e0eb}
+
 :root[data-theme="light"] .assistant .bubble{border-color:#e5e6e9}
+
 :root[data-theme="light"] .bubble code,:root[data-theme="light"] .bubble pre{background:#f0f1f3}
+
 :root[data-theme="light"] .field input{background:#fff}
+
 :root[data-theme="light"] .status-box{background:#f3f4f6;color:#4b5058}
+
 :root[data-theme="light"] .sigil{background:#fff;border-color:#d5d8de;color:#444}
+
  :root[data-theme="light"] .empty strong{color:#25272b}
+
 :root[data-theme="light"] button.primary{background:#e5e7eb;border-color:#c9cdd3;color:#202123;font-weight:650}
+
 :root[data-theme="light"] button.primary:hover{background:#d9dce1;border-color:#b9bec6}
+
 :root[data-theme="light"] button.primary:active{background:#cfd3d9}
+
 :root[data-theme="light"] button:focus-visible{outline:2px solid #667085;outline-offset:2px}
+
 :root[data-theme="light"] .gm-pill{background:#f1f2f4;border-color:#d3d6dc;color:#454951}
+
 :root[data-theme="light"] .toolbar{border-bottom-color:#e2e4e8}
+
 :root[data-theme="light"] .toggle{color:#454951}
+
 :root[data-theme="light"] .toggle input{accent-color:#555b64}
+
 :root[data-theme="light"] .side-actions button.primary{background:#e5e7eb;color:#202123;border-color:#c9cdd3}
+
 :root[data-theme="light"] .side-actions button.primary:hover{background:#d9dce1}
+
 :root[data-theme="light"] .composer .primary{background:#e5e7eb;color:#202123;border-color:#c9cdd3}
+
 :root[data-theme="light"] .composer .primary:hover{background:#d9dce1}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}button,input,textarea{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:9px 13px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:650}button.ghost{background:transparent}button.danger{color:var(--danger)}.shell{height:100dvh;display:grid;grid-template-columns:286px minmax(0,1fr);max-width:1700px;margin:auto}.sidebar{background:#151820;border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.brand{padding:23px 20px 14px;font-weight:750;letter-spacing:.04em;font-size:18px}.brand small{display:block;color:var(--muted);font-weight:400;font-size:11px;letter-spacing:.08em;margin-top:5px}.side-actions{padding:0 14px 14px;display:flex;gap:8px}.side-actions button{flex:1}.section-label{font-size:10px;color:#747e8e;letter-spacing:.14em;padding:12px 18px 7px;text-transform:uppercase}.conv-list{overflow:auto;padding:0 9px 14px;flex:1}.conv{display:flex;align-items:center;gap:8px;padding:11px 11px;border-radius:10px;color:#bdc3ce;cursor:pointer;margin:2px 0;font-size:13px}.conv:hover{background:#202530}.conv.active{background:#2a303a;color:#fff}.conv-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.side-foot{padding:13px 17px;border-top:1px solid var(--line);font-size:11px;color:#788292;line-height:1.7}.main{display:flex;flex-direction:column;min-width:0;height:100dvh}.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(25,29,37,.94);gap:14px}.top-left{display:flex;align-items:center;gap:12px;min-width:0}.title-wrap{min-width:0}.title{font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subline{font-size:11px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#a77f5e;display:inline-block}.dot.ok{background:#78b68b}.top-right{display:flex;align-items:center;gap:7px}.icon-btn{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:17px}.gm-pill{border:1px solid #5c5140;color:var(--accent2);background:#29251f;padding:7px 10px;border-radius:20px;font-size:11px;white-space:nowrap}.toolbar{padding:10px 22px;border-bottom:1px solid #252b35;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:#d4d7de;cursor:pointer}.toggle input{accent-color:var(--accent);width:16px;height:16px}.source-state{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toolbar .spacer{flex:1}.chat{flex:1;overflow:auto;padding:26px max(18px,calc((100% - 850px)/2));scroll-behavior:smooth}.empty{height:100%;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted);gap:12px}.sigil{width:56px;height:56px;border:1px solid #554a3c;border-radius:18px;display:grid;place-items:center;color:var(--accent2);font-size:25px;background:#211f1c}.empty strong{color:#e1e2e6;font-size:16px;font-weight:600}.empty p{font-size:12px;line-height:1.8;max-width:340px;margin:0}.msg{max-width:820px;margin:0 auto 22px;display:flex;flex-direction:column;gap:7px;animation:appear .18s ease}.msg.user{align-items:flex-end}.msg .who{font-size:10px;letter-spacing:.08em;color:var(--muted);padding:0 4px}.bubble{padding:14px 16px;border-radius:15px;line-height:1.75;font-size:14px;overflow-wrap:anywhere;white-space:normal;max-width:min(100%,760px)}.user .bubble{background:var(--user);border:1px solid #34445a;border-bottom-right-radius:5px}.assistant .bubble{background:var(--gm);border:1px solid #303945;border-bottom-left-radius:5px}.bubble p{margin:0 0 .8em}.bubble p:last-child{margin-bottom:0}.bubble h1,.bubble h2,.bubble h3{font-size:1.05em;margin:1em 0 .5em}.bubble ul,.bubble ol{padding-left:1.4em}.bubble code{background:#10141b;padding:2px 5px;border-radius:5px}.bubble pre{white-space:pre-wrap;background:#10141b;padding:12px;border-radius:9px;overflow:auto}.composer-wrap{padding:12px 20px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#171b22}.composer-inner{max-width:880px;margin:auto}.composer{display:flex;align-items:flex-end;gap:10px;background:#202530;border:1px solid #38404d;border-radius:17px;padding:9px}.composer:focus-within{border-color:#86745b;box-shadow:0 0 0 2px #86745b22}textarea{resize:none;min-height:46px;max-height:180px;flex:1;background:transparent;border:0;outline:0;color:var(--text);padding:10px 8px;line-height:1.55;font-size:14px}.send{min-width:76px;height:42px}.composer-hint{font-size:10px;color:#77808e;padding:8px 4px 0;display:flex;justify-content:space-between}.error{color:#e19a92;font-size:12px;margin-top:7px;white-space:pre-wrap}.overlay{display:none}.dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);width:min(540px,calc(100vw - 28px));padding:0;box-shadow:0 20px 70px #0009}.dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:17px 19px;border-bottom:1px solid var(--line);font-weight:650}.dialog-body{padding:18px;display:grid;gap:14px}.field{display:grid;gap:6px}.field label{font-size:11px;color:var(--muted)}.field input{width:100%;background:#10141b;border:1px solid var(--line);border-radius:9px;padding:11px;color:var(--text);outline:0}.field input:focus{border-color:var(--accent)}.field-note{font-size:11px;color:#8b94a2;line-height:1.6}.source-list{display:grid;gap:7px}.source-item{font-size:12px;color:#c7cbd3;display:flex;gap:8px}.source-item:before{content:'✓';color:#83bd91}.dialog-foot{padding:0 18px 18px;display:flex;justify-content:flex-end;gap:8px}.status-box{padding:11px;border:1px solid var(--line);border-radius:10px;background:#151a21;font-size:12px;line-height:1.65;color:#b7bfca}.typing:after{content:'▋';color:var(--accent);animation:blink 1s infinite}@keyframes blink{50%{opacity:0}}@keyframes appear{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}button,input,textarea{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:9px 13px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:650}button.ghost{background:transparent}button.danger{color:var(--danger)}.shell{height:100dvh;display:grid;grid-template-columns:286px minmax(0,1fr);max-width:1700px;margin:auto}.sidebar{background:#151820;border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.brand{padding:23px 20px 14px;font-weight:750;letter-spacing:.04em;font-size:18px}.brand small{display:block;color:var(--muted);font-weight:400;font-size:11px;letter-spacing:.08em;margin-top:5px}.side-actions{padding:0 14px 14px;display:flex;gap:8px}.side-actions button{flex:1}.section-label{font-size:10px;color:#747e8e;letter-spacing:.14em;padding:12px 18px 7px;text-transform:uppercase}.conv-list{overflow:auto;padding:0 9px 14px;flex:1}.conv{display:flex;align-items:center;gap:8px;padding:11px 11px;border-radius:10px;color:#bdc3ce;cursor:pointer;margin:2px 0;font-size:13px}.conv:hover{background:#202530}.conv.active{background:#2a303a;color:#fff}.conv-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.side-foot{padding:13px 17px;border-top:1px solid var(--line);font-size:11px;color:#788292;line-height:1.7}.main{display:flex;flex-direction:column;min-width:0;height:100dvh}.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(25,29,37,.94);gap:14px}.top-left{display:flex;align-items:center;gap:12px;min-width:0}.title-wrap{min-width:0}.title{font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subline{font-size:11px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#a77f5e;display:inline-block}.dot.ok{background:#78b68b}.top-right{display:flex;align-items:center;gap:7px}.icon-btn{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:17px}.gm-pill{border:1px solid #5c5140;color:var(--accent2);background:#29251f;padding:7px 10px;border-radius:20px;font-size:11px;white-space:nowrap}.toolbar{padding:10px 22px;border-bottom:1px solid #252b35;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:#d4d7de;cursor:pointer}.toggle input{accent-color:var(--accent);width:16px;height:16px}.source-state{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toolbar .spacer{flex:1}.chat{flex:1;overflow:auto;padding:26px max(18px,calc((100% - 850px)/2));scroll-behavior:smooth}.empty{height:100%;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted);gap:12px}.sigil{width:56px;height:56px;border:1px solid #554a3c;border-radius:18px;display:grid;place-items:center;color:var(--accent2);font-size:25px;background:#211f1c}.empty strong{color:#e1e2e6;font-size:16px;font-weight:600}.empty p{font-size:12px;line-height:1.8;max-width:340px;margin:0}.msg{max-width:820px;margin:0 auto 22px;display:flex;flex-direction:column;gap:7px;animation:appear .18s ease}.msg.user{align-items:flex-end}.msg .who{font-size:10px;letter-spacing:.08em;color:var(--muted);padding:0 4px}.bubble{padding:14px 16px;border-radius:15px;line-height:1.75;font-size:14px;overflow-wrap:anywhere;white-space:normal;max-width:min(100%,760px)}.user .bubble{background:var(--user);border:1px solid #34445a;border-bottom-right-radius:5px}.assistant .bubble{background:var(--gm);border:1px solid #303945;border-bottom-left-radius:5px}.bubble p{margin:0 0 .8em}.bubble p:last-child{margin-bottom:0}.bubble h1,.bubble h2,.bubble h3{font-size:1.05em;margin:1em 0 .5em}.bubble ul,.bubble ol{padding-left:1.4em}.bubble code{background:#10141b;padding:2px 5px;border-radius:5px}.bubble pre{white-space:pre-wrap;background:#10141b;padding:12px;border-radius:9px;overflow:auto}.composer-wrap{padding:12px 20px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#171b22}.composer-inner{max-width:880px;margin:auto}.composer{display:flex;align-items:flex-end;gap:10px;background:#202530;border:1px solid #38404d;border-radius:17px;padding:9px}.composer:focus-within{border-color:#86745b;box-shadow:0 0 0 2px #86745b22}textarea{resize:none;min-height:46px;max-height:180px;flex:1;background:transparent;border:0;outline:0;color:var(--text);padding:10px 8px;line-height:1.55;font-size:14px}.send{min-width:76px;height:42px}.composer-hint{font-size:10px;color:#77808e;padding:8px 4px 0;display:flex;justify-content:space-between}.error{color:#e19a92;font-size:12px;margin-top:7px;white-space:pre-wrap}.overlay{display:none}.dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);width:min(540px,calc(100vw - 28px));padding:0;box-shadow:0 20px 70px #0009}.dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:17px 19px;border-bottom:1px solid var(--line);font-weight:650}.dialog-body{padding:18px;display:grid;gap:14px}.field{display:grid;gap:6px}.field label{font-size:11px;color:var(--muted)}.field input{width:100%;background:#10141b;border:1px solid var(--line);border-radius:9px;padding:11px;color:var(--text);outline:0}.field input:focus{border-color:var(--accent)}.field-note{font-size:11px;color:#8b94a2;line-height:1.6}.source-list{display:grid;gap:7px}.source-item{font-size:12px;color:#c7cbd3;display:flex;gap:8px}.source-item:before{content:'✓';color:#83bd91}.dialog-foot{padding:0 18px 18px;display:flex;justify-content:flex-end;gap:8px}.status-box{padding:11px;border:1px solid var(--line);border-radius:10px;background:#151a21;font-size:12px;line-height:1.65;color:#b7bfca}.context-dialog{width:min(1000px,calc(100vw - 28px))}.prompt-preview{max-height:65vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.55 ui-monospace,Consolas,monospace}.typing:after{content:'▋';color:var(--accent);animation:blink 1s infinite}@keyframes blink{50%{opacity:0}}@keyframes appear{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+
 @media(max-width:760px){.shell{grid-template-columns:1fr}.sidebar{position:fixed;z-index:5;inset:0 auto 0 0;width:min(84vw,310px);transform:translateX(-105%);transition:transform .2s;box-shadow:15px 0 50px #0008}.sidebar.open{transform:translateX(0)}.overlay.show{display:block;position:fixed;inset:0;background:#0008;z-index:4}.topbar{height:60px;padding:0 12px}.toolbar{padding:9px 13px}.chat{padding:18px 13px}.composer-wrap{padding:9px 10px max(12px,env(safe-area-inset-bottom))}.composer{padding:7px}.bubble{font-size:14px;padding:12px 13px}.top-right .desktop-action{display:none}.source-state{max-width:55vw}.gm-pill{font-size:10px}.composer-hint{padding-left:5px}.brand{padding-top:25px}}
-</style></head><body>
+
+.message-actions{display:flex;justify-content:flex-end;margin-top:-3px}.copy-message{font-size:11px;padding:4px 9px;color:var(--muted);border:0}.copy-message:hover{color:var(--text);background:var(--panel2)}.copy-message:disabled{display:none}</style></head><body>
+
 <div class="shell">
+
 <aside class="sidebar" id="sidebar"><div class="brand">TRPG <span style="color:var(--accent)">GM</span><small>LOCAL ROLEPLAY WORKSPACE</small></div><div class="side-actions"><button class="primary" id="newChat">＋ 新建对话</button><button id="closeSide" class="ghost" style="display:none">收起</button></div><div class="section-label">Sessions</div><div class="conv-list" id="convList"></div><div class="side-foot">本地 SQLite 持久化<br>模型请求由电脑后端转发<br>手机与电脑需处于同一局域网</div></aside>
+
 <div class="overlay" id="overlay"></div>
+
 <main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn ghost" id="menuBtn" aria-label="菜单">☰</button><div class="title-wrap"><div class="title" id="currentTitle">新对话</div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">GM SANDBOX</span><button class="icon-btn desktop-action" id="exportChat" title="导出">⇩</button><button class="icon-btn desktop-action" id="renameChat" title="重命名">✎</button><button class="icon-btn" id="themeBtn" title="切换浅色/深色">☼</button><button class="icon-btn" id="settingsBtn" title="设置">⚙</button></div></header>
-<div class="toolbar"><label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label><span class="source-state" id="gmState">正在检查 GM 规范…</span><button class="ghost" id="campaignBtn" style="font-size:11px;padding:6px 9px">选择战役</button><span class="spacer"></span><button class="ghost" id="deleteChat" style="font-size:11px;padding:6px 9px">删除对话</button></div>
+
+<div class="toolbar"><label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label><span class="source-state" id="gmState">正在检查 GM 规范…</span><button class="ghost" id="inspectContext" style="font-size:11px;padding:6px 9px">查看上下文</button><button class="ghost" id="campaignBtn" style="font-size:11px;padding:6px 9px">选择战役</button><span class="spacer"></span><button class="ghost" id="deleteChat" style="font-size:11px;padding:6px 9px">删除对话</button></div>
+
 <section class="chat" id="chat"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div></section>
+
 <div class="composer-wrap"><div class="composer-inner"><div class="composer"><textarea id="message" rows="1" placeholder="描述你的行动，或直接和 GM 交谈…"></textarea><button class="primary send" id="send">发送 ↑</button><button id="stop" disabled>■</button></div><div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="modelLabel">trpg-gpt6</span></div><div class="error" id="error"></div></div></div>
+
 </main></div>
-<dialog class="dialog" id="settingsDialog"><div class="dialog-head"><span>工作台设置</span><button class="ghost" id="closeSettings">✕</button></div><div class="dialog-body"><div class="field"><label for="apiKey">本地 API Key（LOCAL_API_KEY）</label><input id="apiKey" type="password" autocomplete="off" placeholder="粘贴 .env 中的 LOCAL_API_KEY"></div><div class="field"><label for="model">本地模型标识</label><input id="model" value="trpg-gpt6"></div><div class="field-note">密钥仅保存在当前浏览器的本地存储中，不会写入 GitHub。电脑浏览器和手机浏览器的设置彼此独立。</div><div class="status-box" id="gmDetails">正在读取 GM 规范状态…</div><div class="source-list" id="sourceList"></div></div><div class="dialog-foot"><button id="reloadGM">重新读取 GM 规范</button><button class="primary" id="saveSettings">保存设置</button></div></dialog>
+
+<dialog class="dialog" id="settingsDialog"><div class="dialog-head"><span>工作台设置</span><button class="ghost" id="closeSettings">✕</button></div><div class="dialog-body"><div class="field"><label for="apiKey">本地 API Key（LOCAL_API_KEY）</label><input id="apiKey" type="password" autocomplete="off" placeholder="粘贴 .env 中的 LOCAL_API_KEY"></div><div class="field"><label for="model">本地模型标识</label><input id="model" value="trpg-gpt6"></div><div class="field-note">密钥仅保存在当前浏览器的本地存储中，不会写入 GitHub。电脑浏览器和手机浏览器的设置彼此独立。</div><div class="status-box" id="gmDetails">正在读取 GM 规范状态…</div><div class="source-list" id="sourceList"></div></div><div class="dialog-foot"><button id="reloadGM">重新读取 GM 规范</button><button class="primary" id="saveSettings">保存设置</button></div></dialog><dialog class="dialog context-dialog" id="contextDialog"><div class="dialog-head"><span>上下文预览</span><button class="ghost" id="closeContext">✕</button></div><div class="dialog-body"><div class="status-box" id="contextSummary">正在组装…</div><pre class="status-box prompt-preview" id="contextPreview"></pre></div></dialog>
+
 <script>
+
 (()=>{
+
 const $=id=>document.getElementById(id);let currentId=null,history=[],busy=false,controller=null,gmReady=false,openSequence=0;const busySessions=new Set(),controllers=new Map();
+
 $('apiKey').value=localStorage.getItem('trpg-agent-local-key')||'';$('model').value=localStorage.getItem('trpg-agent-model')||'trpg-gpt6';$('gmMode').checked=localStorage.getItem('trpg-agent-gm-mode')!=='false';$('modelLabel').textContent=$('model').value;
+
 const auth=()=>({Authorization:`Bearer ${$('apiKey').value.trim()}`,'Content-Type':'application/json'});
+
 function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').textContent=busy?'本会话生成中…':'发送 ↑'}
+
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{...auth(),...(opts.headers||{})}});if(!r.ok){let t=await r.text();let msg=t;try{msg=JSON.parse(t).detail||JSON.parse(t).error?.message||t}catch(_){}throw Error(`HTTP ${r.status}: ${msg}`)}return r.status===204?null:r.json()}
+
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
 function markdown(s){let t=escapeHtml(s);t=t.replace(/```([\s\S]*?)```/g,'<pre><code>$1</code></pre>');t=t.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>');t=t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>');t=t.replace(/^[-*] (.+)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/gs,m=>'<ul>'+m+'</ul>');return t.split(/\n\n+/).map(p=>p.startsWith('<h')||p.startsWith('<pre')||p.startsWith('<ul')?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('')}
+
 function scroll(){$('chat').scrollTop=$('chat').scrollHeight}
-function renderMessage(role,text,typing=false){const chat=$('chat');chat.querySelector('.empty')?.remove();const wrap=document.createElement('div');wrap.className=`msg ${role}`;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'你':($('gmMode').checked?'GM':'ASSISTANT');const bubble=document.createElement('div');bubble.className='bubble'+(typing?' typing':'');bubble.innerHTML=markdown(text);wrap.append(who,bubble);chat.append(wrap);scroll();return bubble}
+
+function renderMessage(role,text,typing=false){
+ const chat=$('chat');
+ chat.querySelector('.empty')?.remove();
+ const wrap=document.createElement('div');
+ wrap.className='msg '+role;
+ const who=document.createElement('div');
+ who.className='who';
+ who.textContent=role==='user'?'你':($('gmMode').checked?'GM':'ASSISTANT');
+ const bubble=document.createElement('div');
+ bubble.className='bubble'+(typing?' typing':'');
+ bubble.dataset.copyText=text;
+ bubble.innerHTML=markdown(text);
+ wrap.append(who,bubble);
+ if(role==='assistant'){
+  const actions=document.createElement('div');
+  actions.className='message-actions';
+  const copy=document.createElement('button');
+  copy.type='button';
+  copy.className='copy-message ghost';
+  copy.textContent='复制';
+  copy.title='复制消息';
+  copy.setAttribute('aria-label','复制消息');
+  copy.disabled=typing||!text;
+  copy.addEventListener('click',()=>copyAssistantMessage(copy,bubble));
+  actions.append(copy);
+  wrap.append(actions)
+ }
+ chat.append(wrap);
+ scroll();
+ return bubble
+}
+
+async function copyAssistantMessage(button,bubble){
+ const text=bubble.dataset.copyText;
+ if(!text)return;
+ let copied=false;
+ try{
+  if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(text);
+   copied=true
+  }
+ }catch(_){}
+ if(!copied){
+  const previousFocus=document.activeElement;
+  const field=document.createElement('textarea');
+  field.value=text;
+  field.setAttribute('readonly','');
+  field.style.position='fixed';
+  field.style.opacity='0';
+  document.body.append(field);
+  try{
+   field.focus();
+   field.select();
+   field.setSelectionRange(0,field.value.length);
+   copied=document.execCommand('copy');
+  }catch(_){}finally{
+   field.remove();
+   previousFocus?.focus({preventScroll:true});
+  }
+ }
+ button.textContent=copied?'已复制':'复制失败';
+ setTimeout(()=>{if(button.isConnected)button.textContent='复制'},1400)
+}
+
 function renderList(items){const list=$('convList');list.innerHTML='';for(const c of items){const row=document.createElement('div');row.className='conv'+(c.id===currentId?' active':'');row.dataset.conversationId=c.id;const title=document.createElement('div');title.className='conv-title';title.textContent=c.title;row.append(title);row.title=c.title;row.onclick=()=>openConversation(c.id);list.append(row)}}
+
 async function refreshList(){const r=await api('/api/conversations');renderList(r.data)}
+
 async function newConversation(){const c=await api('/api/conversations',{method:'POST',body:JSON.stringify({title:'新对话'})});await openConversation(c.id)}
+
 async function openConversation(id){const seq=++openSequence;currentId=id;history=[];$('currentTitle').textContent='正在打开…';$('modePill').textContent='读取会话状态…';$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeSidebar();try{const r=await api(`/api/conversations/${id}`);if(seq!==openSequence||currentId!==id)return;history=r.messages.map(m=>({role:m.role,content:m.content}));let gm=null;try{gm=await api('/api/gm/sessions',{method:'POST',body:JSON.stringify({conversation_id:id})})}catch(e){if(seq===openSequence)err(`会话已打开，但 GM 状态读取失败：${e.message}`)}if(seq!==openSequence||currentId!==id)return;if(gm){const mode=gm.session.mode;const binding=JSON.parse(gm.session.binding_json||'{}');$('modePill').textContent=mode==='campaign'?`CAMPAIGN · ${binding.campaign_title||binding.campaign_id||'PREP'}`:mode==='daggerheart_test'?'DAGGERHEART TEST':'GM SANDBOX'}$('currentTitle').textContent=r.conversation.title;$('chat').innerHTML='';if(!r.messages.length)$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';else for(const m of r.messages)renderMessage(m.role,m.content);renderList((await api('/api/conversations')).data);if(seq===openSequence){err();setBusy()}}catch(e){if(seq===openSequence){$('currentTitle').textContent='打开失败';$('chat').innerHTML='<div class="empty"><strong>无法打开会话</strong><p>'+escapeHtml(e.message)+'</p></div>';err(e.message)}}}
+
 async function saveMessage(conversationId,role,content){return await api(`/api/conversations/${conversationId}/messages`,{method:'POST',body:JSON.stringify({role,content})})}
+
 async function refreshConversationView(conversationId){const seq=openSequence;const r=await api(`/api/conversations/${conversationId}`);if(seq!==openSequence||currentId!==conversationId)return;history=r.messages.map(m=>({role:m.role,content:m.content}));const chat=$('chat');chat.innerHTML='';if(!r.messages.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';else for(const m of r.messages)renderMessage(m.role,m.content)}
+
 async function sendMessage(){const text=$('message').value.trim();if(!text)return;if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}if($('gmMode').checked&&!gmReady){err('GM 规范尚未就绪。请打开设置检查仓库连接。');$('settingsDialog').showModal();return}try{if(!currentId)await newConversation()}catch(e){err(e.message);return}const conversationId=currentId;const isGM=$('gmMode').checked;const requestModel=$('model').value.trim()||'trpg-gpt6';if(busySessions.has(conversationId)){err('当前会话仍在生成中；你可以切换到其他会话。');return}const turnHistory=history.map(m=>({...m}));err('');$('message').value='';autoHeight();renderMessage('user',text);turnHistory.push({role:'user',content:text});history=turnHistory.map(m=>({...m}));busySessions.add(conversationId);const turnController=new AbortController();controllers.set(conversationId,turnController);setBusy();let answer='',bubble=renderMessage('assistant','',true);
+
 try{const savedUser=await saveMessage(conversationId,'user',text);const headers={...auth(),'X-TRPG-GM-Mode':isGM?'true':'false','X-Client-Turn-Key':String(savedUser.message_id)};const response=await fetch('/v1/chat/completions',{method:'POST',headers,signal:turnController.signal,body:JSON.stringify({model:requestModel,conversation_id:conversationId,messages:turnHistory,stream:true})});if(!response.ok)throw Error(`HTTP ${response.status}: ${await response.text()}`);if(!response.body)throw Error('浏览器不支持响应流');const turnId=response.headers.get('X-TRPG-Turn-ID');const reader=response.body.getReader(),decoder=new TextDecoder('utf-8');let buffer='',done=false;
-while(!done){const {value,done:ended}=await reader.read();if(ended)break;buffer+=decoder.decode(value,{stream:true});const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';for(const ev of events){for(const line of ev.split(/\r?\n/)){if(!line.startsWith('data:'))continue;const data=line.slice(5).trim();if(data==='[DONE]'){done=true;break}if(!data)continue;const obj=JSON.parse(data);if(obj.error)throw Error(obj.error.message||'上游错误');const delta=obj.choices?.[0]?.delta?.content;if(delta){answer+=delta;bubble.innerHTML=markdown(answer);if(currentId===conversationId)scroll()}}if(done)break}}
+
+while(!done){const {value,done:ended}=await reader.read();if(ended)break;buffer+=decoder.decode(value,{stream:true});const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';for(const ev of events){for(const line of ev.split(/\r?\n/)){if(!line.startsWith('data:'))continue;const data=line.slice(5).trim();if(data==='[DONE]'){done=true;break}if(!data)continue;const obj=JSON.parse(data);if(obj.error)throw Error(obj.error.message||'上游错误');const delta=obj.choices?.[0]?.delta?.content;if(delta){answer+=delta;bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);if(currentId===conversationId)scroll()}}if(done)break}}
+
 decoder.decode();if(answer){const finalText=answer;if(!isGM)await saveMessage(conversationId,'assistant',finalText);else if(turnId){try{await api(`/api/gm/turns/${turnId}/acknowledge`,{method:'POST'})}catch(_){}}if(currentId===conversationId)history.push({role:'assistant',content:finalText})}else if(!turnController.signal.aborted)bubble.textContent='（模型没有返回文本内容）';
-}catch(e){if(e.name==='AbortError'){if(answer){const partial=answer+'\n\n[已停止生成]';if(!isGM){try{await saveMessage(conversationId,'assistant',partial)}catch(_){}}if(currentId===conversationId)history.push({role:'assistant',content:partial})}else bubble.textContent='（生成已停止）'}else{bubble.textContent=answer||'本次请求失败。';if(currentId===conversationId)err(e.message)}}finally{bubble.classList.remove('typing');busySessions.delete(conversationId);controllers.delete(conversationId);setBusy();await refreshList().catch(()=>{});if(currentId===conversationId){try{await refreshConversationView(conversationId)}catch(e){err(`消息刷新失败：${e.message}`)}$('message').focus()}}}
+
+}catch(e){if(e.name==='AbortError'){if(answer){const partial=answer+'\n\n[已停止生成]';if(!isGM){try{await saveMessage(conversationId,'assistant',partial)}catch(_){}}if(currentId===conversationId)history.push({role:'assistant',content:partial})}else bubble.textContent='（生成已停止）'}else{bubble.textContent=answer||'本次请求失败。';if(currentId===conversationId)err(e.message)}}finally{bubble.dataset.copyText=answer||bubble.dataset.copyText||'';bubble.classList.remove('typing');const copyButton=bubble.closest('.msg')?.querySelector('.copy-message');if(copyButton)copyButton.disabled=!bubble.dataset.copyText;busySessions.delete(conversationId);controllers.delete(conversationId);setBusy();await refreshList().catch(()=>{});if(currentId===conversationId){try{await refreshConversationView(conversationId)}catch(e){err(`消息刷新失败：${e.message}`)}$('message').focus()}}}
+
+
 
 function autoHeight(){const el=$('message');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,180)+'px'}
-async function bindCampaign(){if(!currentId){err('请先创建或打开一个会话。');return}try{const data=await api('/api/gm/campaigns');if(!data.campaigns.length){err(data.warning||'本地没有发现带 README.md 的 Campaign。');return}const menu=data.campaigns.map((c,i)=>`${i+1}. ${c.title}（${c.file_count} 份资料）`).join('\n');const answer=prompt('选择要绑定的正式战役，输入序号：\n'+menu,'1');if(!answer)return;const idx=Number(answer)-1;if(!Number.isInteger(idx)||idx<0||idx>=data.campaigns.length){err('选择无效。');return}const session=await api('/api/gm/sessions',{method:'POST',body:JSON.stringify({conversation_id:currentId})});const result=await api(`/api/gm/sessions/${session.session.id}/campaign-bind`,{method:'POST',body:JSON.stringify({campaign_id:data.campaigns[idx].id})});const verify=await api(`/api/gm/sessions/${session.session.id}`);if(verify.session.mode!=='campaign'||verify.session.binding?.campaign_id!==data.campaigns[idx].id)throw Error('绑定请求返回成功，但服务端 Session 读回不一致；未将其视为绑定成功。');$('modePill').textContent=`CAMPAIGN · ${verify.session.binding.campaign_title||'PREP'}`;$('gmState').textContent=`已绑定：${result.campaign.title} · 准备阶段`;err(`战役资料已装配 ${result.sources.filter(x=>x.loaded).length} 份，且已读回核验。尚未开场；请先进行 Preflight，只有你明确说“开始”才会进入场景。`);closeSidebar()}catch(e){err(e.message)}}
-async function checkGM(){try{const s=await api('/api/gm/status');gmReady=s.ready;const online=s.remote_fallback_used?' · GitHub 在线回退': ' · 本地优先';$('gmState').textContent=s.ready?`已载入 ${s.sources.length} 份规范 · Sandbox${online}`:'GM 规范未就绪';$('gmDetails').textContent=(s.ready?`本地路径：${s.workbench_path}\n当前模式：GM Sandbox（无正式 Campaign 绑定）\nKnowledge 检索：已启用（本地 knowledge / Workbench）\n本轮不会修改 GitHub 或正式战役文件。`:`GM 工作台未就绪：${s.workbench_path}`)+(s.warning?'\n警告：'+s.warning:'');$('sourceList').innerHTML='';for(const f of s.sources){const d=document.createElement('div');d.className='source-item';d.textContent=f.name+' · '+f.path+' · '+(f.source==='github_fallback'?'GitHub 回退':'本地');$('sourceList').append(d)}if(s.missing?.length){const d=document.createElement('div');d.className='field-note';d.textContent='缺少或未读取：'+s.missing.join('、');$('sourceList').append(d)}}catch(e){gmReady=false;$('gmState').textContent='GM 规范未连接';$('gmDetails').textContent=e.message}}
+
+async function bindCampaign(){if(!currentId){err('请先创建或打开一个会话。');return}try{const data=await api('/api/gm/campaigns');if(!data.campaigns.length){err(data.warning||'本地没有发现带 README.md 的 Campaign。');return}const menu=data.campaigns.map((c,i)=>`${i+1}. ${c.title}（${c.file_count} 份资料）`).join('\n');const answer=prompt('选择要绑定的正式战役，输入序号：\n'+menu,'1');if(!answer)return;const idx=Number(answer)-1;if(!Number.isInteger(idx)||idx<0||idx>=data.campaigns.length){err('选择无效。');return}const session=await api('/api/gm/sessions',{method:'POST',body:JSON.stringify({conversation_id:currentId})});const result=await api(`/api/gm/sessions/${session.session.id}/campaign-bind`,{method:'POST',body:JSON.stringify({campaign_id:data.campaigns[idx].id})});const verify=await api(`/api/gm/sessions/${session.session.id}`);if(verify.session.mode!=='campaign'||verify.session.binding?.campaign_id!==data.campaigns[idx].id)throw Error('绑定请求返回成功，但服务端 Session 读回不一致；未将其视为绑定成功。');$('modePill').textContent=`CAMPAIGN · ${verify.session.binding.campaign_title||'PREP'}`;$('gmState').textContent=`已绑定：${result.campaign.title} · 准备阶段`;err(`战役绑定已读回核验，准备阶段预读 ${result.sources.filter(x=>x.loaded).length} 份。尚未开场；请先进行 Preflight，只有你明确说“开始”才会进入场景。`);closeSidebar()}catch(e){err(e.message)}}
+
+async function inspectContext(){
+
+ if(!currentId){err('请先打开一个会话。');return}
+
+ try{
+
+  const r=await api('/api/gm/context/'+currentId+'?include_prompt=true');
+
+  const sent=r.last_turn_provider_requests||[];
+  const initial=sent[0];
+  const listed=initial?.sources||(r.workflow_gate&&!r.prompt_messages?.length?[]:r.sources)||[];
+  const sources=listed.map(s=>(s.loaded?(s.excerpt_only?'发送选定章节':'装入正文'):'延后读取')+' · '+s.name+' · '+(s.chars||0)+' 字符'+(s.sections?.length?' · '+s.sections.join('、'):'')+(s.reason?' · '+s.reason:'')).join('\n');
+  const blocks=(initial?.context_blocks||r.context_blocks||[]).filter(b=>b.loaded).map(b=>b.name+' · '+b.chars+' 字符').join('\n');
+  const route=initial?.context_route||r.context_route||{};
+  const usage=(r.last_turn_provider_usage||[]).map(u=>({
+   input_tokens:u.input_tokens??u.prompt_tokens,
+   output_tokens:u.output_tokens??u.completion_tokens,
+   cached_tokens:(u.input_tokens_details??u.prompt_tokens_details)?.cached_tokens,
+   reasoning_tokens:(u.output_tokens_details??u.completion_tokens_details)?.reasoning_tokens
+  }));
+  const models=r.configured_models;
+  const requestSummary=initial
+   ? '已发送 '+sent.length+' 次 · 首次请求 '+initial.request_bytes+' 字节 · '+initial.mode+' · 工具 '+initial.tool_choice+'（'+initial.tools.length+' 项）'
+   : (r.prompt_messages?.length?'当前为重建预览。旧回合没有逐请求发送记录。':'没有发送上游请求。');
+  const readViews={brief:'摘编',full:'全文',source:'原文'};
+  const reads=(r.last_turn_tools||[]).map(t=>[t.name,t.status,t.path,readViews[t.view],t.section,(t.result_paths||[]).join('、')].filter(Boolean).join(' · ')).join('\n');
+  $('contextSummary').textContent=[
+   requestSummary, '路由 '+(route.profile||'未知')+' · '+(route.reason||''),
+   initial?.reasoning_effort?'推理档 请求 '+initial.reasoning_effort+' · 上游报告 '+(initial.provider_reasoning_effort||'未提供'):'',
+   models?'本地别名 '+models.local_alias+' · 配置上游 '+models.upstream_model+' · 返回 '+(r.last_turn_provider_models||[]).join('、'):'',
+   usage.length?'供应商用量 '+JSON.stringify(usage):'',
+   reads?'工具执行\n'+reads:'', r.prompt_stage||'',
+   blocks?'装入区块\n'+blocks:'', sources?'资料清单\n'+sources:''
+  ].filter(Boolean).join('\n\n');
+  $('contextPreview').textContent=(r.prompt_messages||[]).map((m,i)=>'===== '+(i+1)+'. '+m.role+' · '+m.chars+' 字符 =====\n'+m.content).join('\n\n');
+
+  $('contextDialog').showModal()
+
+ }catch(e){err('上下文读取失败：'+e.message)}
+
+}
+
+async function checkGM(){
+
+ try{
+
+  const s=await api('/api/gm/status');
+
+  gmReady=s.ready;
+
+  const online=s.remote_fallback_used?' · GitHub 在线回退':' · 本地优先';
+
+  $('gmState').textContent=s.ready?('GM 资料就绪 '+(s.source_checks?.length||s.sources.length)+' 份 · 按需载入'+online):'GM 规范未就绪';
+
+  $('gmDetails').textContent=(s.ready?('本地路径：'+s.workbench_path+'\nKnowledge 检索：已启用（本地 knowledge / Workbench）\nGM Skill 按本轮任务选择装入。\n本轮不会修改 GitHub 或正式战役文件。'):('GM 工作台未就绪：'+s.workbench_path))+(s.warning?'\n警告：'+s.warning:'');
+
+  $('sourceList').innerHTML='';
+
+  for(const f of s.sources){
+
+   const d=document.createElement('div');
+
+   d.className='source-item';
+
+   d.textContent=f.name+' · '+f.path+' · '+(f.source==='github_fallback'?'GitHub 回退':'本地')+' · '+(f.loaded?'本次已装入':'可用，按任务载入');
+
+   $('sourceList').append(d)
+
+  }
+
+  if(s.missing?.length){
+
+   const d=document.createElement('div');
+
+   d.className='field-note';
+
+   d.textContent='缺少或未读取：'+s.missing.join('、');
+
+   $('sourceList').append(d)
+
+  }
+
+ }catch(e){
+
+  gmReady=false;
+
+  $('gmState').textContent='GM 规范未连接';
+
+  $('gmDetails').textContent=e.message
+
+ }
+
+}
+
 async function health(){try{const r=await fetch('/health');if(!r.ok)throw Error();const d=await r.json();$('healthDot').classList.add('ok');$('healthText').textContent=d.upstream_configured?'本地服务在线 · 模型上游已配置':'本地服务在线 · 上游未配置'}catch(_){$('healthText').textContent='无法连接本地服务'}}
+
 function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show')}
+
 const savedTheme=localStorage.getItem('trpg-agent-theme')||'dark';document.documentElement.dataset.theme=savedTheme;$('themeBtn').textContent=savedTheme==='light'?'☾':'☼';$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;localStorage.setItem('trpg-agent-theme',next);$('themeBtn').textContent=next==='light'?'☾':'☼'};
-$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('campaignBtn').onclick=bindCampaign;$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});$('stop').onclick=()=>{if(currentId)controllers.get(currentId)?.abort()};$('gmMode').onchange=()=>{localStorage.setItem('trpg-agent-gm-mode',$('gmMode').checked?'true':'false');$('modePill').textContent=$('gmMode').checked?'GM SANDBOX':'CHAT MODE'};
+
+$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('campaignBtn').onclick=bindCampaign;$('inspectContext').onclick=inspectContext;$('closeContext').onclick=()=>$('contextDialog').close();$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});$('stop').onclick=()=>{if(currentId)controllers.get(currentId)?.abort()};$('gmMode').onchange=()=>{localStorage.setItem('trpg-agent-gm-mode',$('gmMode').checked?'true':'false');$('modePill').textContent=$('gmMode').checked?'GM SANDBOX':'CHAT MODE'};
+
 $('settingsBtn').onclick=()=>{$('settingsDialog').showModal();checkGM().catch(()=>{})};$('closeSettings').onclick=()=>$('settingsDialog').close();$('saveSettings').onclick=()=>{localStorage.setItem('trpg-agent-local-key',$('apiKey').value.trim());localStorage.setItem('trpg-agent-model',$('model').value.trim()||'trpg-gpt6');$('modelLabel').textContent=$('model').value.trim()||'trpg-gpt6';$('settingsDialog').close();err('设置已保存在当前浏览器。')};$('reloadGM').onclick=async()=>{try{const r=await api('/api/gm/reload',{method:'POST'});gmReady=true;$('gmDetails').textContent=`已重新读取 ${r.sources.length} 份 GM 规范。`;await checkGM()}catch(e){$('gmDetails').textContent=e.message}};
+
 $('renameChat').onclick=async()=>{if(!currentId)return;const name=prompt('新的对话名称',$('currentTitle').textContent);if(name?.trim()){try{await api(`/api/conversations/${currentId}`,{method:'PATCH',body:JSON.stringify({title:name.trim()})});$('currentTitle').textContent=name.trim();await refreshList()}catch(e){err(e.message)}}};$('deleteChat').onclick=async()=>{if(!currentId)return;if(!confirm('确定删除这段对话及其本地历史？'))return;try{await api(`/api/conversations/${currentId}`,{method:'DELETE'});currentId=null;history=[];$('currentTitle').textContent='新对话';$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>对话已删除</strong><p>新建一桌，继续探索。</p></div>';await refreshList()}catch(e){err(e.message)}};
+
 $('exportChat').onclick=()=>{if(!currentId)return;const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),title:$('currentTitle').textContent,messages:history},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`trpg-session-${currentId.slice(0,8)}.json`;a.click();URL.revokeObjectURL(url)};
+
 $('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('overlay').classList.add('show')};$('overlay').onclick=closeSidebar;$('closeSide').onclick=closeSidebar;
+
 (async()=>{await health();if($('apiKey').value.trim()){try{await checkGM();await refreshList();const r=await api('/api/conversations');if(r.data.length)await openConversation(r.data[0].id);else await newConversation()}catch(e){err(e.message)}}else{$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>欢迎来到 TRPG GM</strong><p>在设置中填写本地 API Key。连接 GM 工作台后，即可使用仓库规范驱动的 GM Sandbox。</p></div>';await checkGM().catch(()=>{})}if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})})();
+
 })();
+
 </script></body></html>

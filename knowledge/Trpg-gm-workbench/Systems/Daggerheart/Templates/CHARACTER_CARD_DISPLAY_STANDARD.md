@@ -4,6 +4,10 @@ Version: 1.8
 Updated: 2026-12-02 (system-wide PC / PC-grade L3 NPC template)
 Scope: Daggerheart-specific supplement to the shared TRPG character-card display standard at GM_Training/CHARACTER_CARD_DISPLAY_STANDARD.md. Apply the shared mobile-first visual, data-fidelity and refresh principles, then apply the Daggerheart-specific rules below.
 
+## 运行摘编
+
+角色信息和能力从正式卡获取，实时资源从活动状态读取。Hope、Stress、HP 格、Armor 格与各上限按本系统规定展示，明确哪些格已标记。专项卡面布局依批准模板。
+
 ## Purpose
 
 This conversation is a character-sheet display surface. It renders the latest confirmed formal character sheet and, when available, the latest authoritative campaign Runtime state. It is not itself the authoritative mutable state store or a direct editor of the formal character sheet.

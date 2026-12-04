@@ -5,6 +5,10 @@
 > 默认扩展范围：CORE_ONLY。
 > 状态：USER_BASELINE_SELECTED / HTML_SOURCE_INDEXED / FULL_RULEBOOK_NOT_ARCHIVED。
 
+## 运行摘编
+
+用户绑定中文版 1.3 Core Set，默认 CORE_ONLY。权威为当前 Campaign 采用的中文原文、卡面与适用勘误。本地已核验资料可复用，英文 SRD 2.0 只辅助定位与比对。公开中文 HTML 暂未覆盖的内容保留缺口。
+
 ## 1. 绑定结论
 
 本工程后续实际主持与规则裁定，以用户指定的**中文版 1.3**为准。中文术语、规则表达和卡牌名称优先沿用该版本，不再默认以英文 SRD 2.0 的措辞覆盖中文基准。

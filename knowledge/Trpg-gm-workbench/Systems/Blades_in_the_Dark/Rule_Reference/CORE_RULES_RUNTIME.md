@@ -11,6 +11,10 @@
 
 ---
 
+## 运行摘编
+
+先按意图分 Action、Fortune、Resistance，处理各自的资源和后果。Action 的 Position 与 Effect 独立。用相应条目核对奖励骰、结果、抗拒、护甲和时间钟。Score 到结算与 Downtime 按规范顺序和当前规则采用执行。
+
 ## 1. 基本运行约束
 
 1. 只有当前 Campaign 明确绑定 system_id: blades_in_the_dark 和规则版本，才使用本手册正式裁定。

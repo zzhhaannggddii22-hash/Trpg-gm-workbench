@@ -3,6 +3,10 @@
 > system_id: triangle_agency；ruleset_version: 中文 v22
 > 本文只属于 Triangle Agency，不是通用掷骰规则。DESIGN / 未启用。
 
+## 运行摘编
+
+中文 v22，此协议为设计稿。困难常人行动依 Default Failure，玩家选择是否寻求机构、适用能力或其他合法路径。使用指定中文原文核对 6d4 分流、花费和结果所有者。Campaign 桌规须单独绑定，禁止跨桌推广。
+
 ## 权威入口
 
 沿用本目录的 `00_规则检阅协议.md`、`01_基础规则与现场裁定.md` 与 `../Research/triangle-agency-rules-index.md`。索引只定位，裁定必须回查中文 v22 完整原文。Campaign 桌规必须通过当前 `SYSTEM_BINDING.md` 的 `adjudications_entry` 核验作用域；Zarek Q04 不得推广到其他 Campaign。

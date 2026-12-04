@@ -5,6 +5,10 @@
 > 战役状态：`Campaigns/<Campaign>/Runtime/state/campaign.json`；未竟之旅的实际路径为 `Campaigns/Daggerheart_The_Unfinished_Journey/Runtime/state/campaign.json`。
 > 本协议规定 GM 如何稳定调用，不改变 Daggerheart 规则。
 
+## 运行摘编
+
+普通行动按 RUNTIME_PERFORMANCE_FAST_PATH §7 的当前默认路径处理。需要 Runtime 的请求先核对活动实例和角色绑定，按作用域调用已支持操作。需要玩家选择就暂停，重试检查已提交事件与阶段。用回执和字段读回核对真实变化。
+
 ## 1. 运行前提
 
 ## 新对话快速恢复（默认路径）
