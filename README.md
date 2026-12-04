@@ -21,7 +21,7 @@
 - [TRPG 仓库权威资料检索协议](REPOSITORY_RESOURCE_RETRIEVAL_PROTOCOL.md)：规定仓库优先、入口追踪、规范与模板读取，以及人物卡显示时的权威数据来源。
 - [规则系统目录](Systems/README.md)：各套 TRPG 系统的独立规则环境与专属资料。
 - [战役目录](Campaigns/README.md)：各战役的系统绑定与独立状态。
-- [通用研究与候选池](Research/README.md)：跨系统研究方法与尚未成熟的候选系统。\n- [GM / NPC Agent 实验](Experiments/GM_NPC_Agent/README.md)：独立实验目录；当前先验证 SillyTavern Android 前端，再研究 GM/NPC Agent 编排与性能。
+- [通用研究与候选池](Research/README.md)：跨系统研究方法与尚未成熟的候选系统。\n- [GM / NPC Agent 实验](Experiments/GM_NPC_Agent/README.md)：独立实验目录；当前实现 Windows 后端 + 轻量手机 Web/PWA 客户端 + 单 GM Sandbox，再逐步验证正式 Campaign 与独立 NPC Agent。
 - [专业能力迁移机制](CAPABILITY_TRANSFER.md)：从 TRPG 实战中提取可跨场景验证的通用能力。
 
 ## 工作分工
