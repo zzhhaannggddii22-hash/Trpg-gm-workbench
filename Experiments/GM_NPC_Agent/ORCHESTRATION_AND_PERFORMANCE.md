@@ -121,3 +121,15 @@ GM 决定需要 NPC 行动时，向该 NPC 发送最小上下文包。先验证 
 - 是否能直接复用现有项目代码，优先于重新实现。
 
 不把“使用 Agent SDK”本身当作目标。验收标准是 NPC 真实独立、GM 保持主控、上下文权限正确，并且延迟和成本适合手机单人跑团。
+
+
+## 9. 当前 GM Sandbox P0 实施决策（2026-12-04）
+
+- 前端采用自建轻量 Web/PWA 客户端，电脑后端同源托管；SillyTavern 只作为功能与交互参考，不复制源码。
+- 当前先实现单 GM Runtime。GM 模式通过请求头显式启用，由本地服务在模型请求前装配仓库中的通用 GM 规范。
+- 首批读取来源：GM_Training/SKILL.md、00_GM_CAPABILITY_ARCHITECTURE.md、01_CORE_GM_PRINCIPLES.md、06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md、CHARACTER_SIMULATION_SKILL.md、NARRATIVE_PRESENTATION_SKILL.md。
+- 对人物模拟和叙事 Skill 采用按章节选择的原文节选，避免每轮载入整份 Runtime 与所有训练资料。当前选择是 P0 性能折衷，需用真实请求质量和 token/TTFT 数据验证。
+- P0 明确处于 GM Sandbox：没有绑定正式 Campaign、system_id、规则版本或 Module；不得声称已完成正式 Preflight，不得臆造具体规则，不写入正式状态。
+- GM 核心资料由本地只读 Git clone 提供。同步脚本只执行 git pull --ff-only origin main，不创建分支，不回写工作台仓库。
+- 当前实现不拆分 NPC Agent。GM 统一执行人物模拟；待单 GM 场景质量与状态闭环验证后，再按既有 L3 激活原则实现独立 NPC。
+- 下一阶段应增加 Context Inspector，显示每次请求实际装配的文件与章节、上下文字符数和调用耗时；再接入单个测试 Campaign 的正式 Preflight。
