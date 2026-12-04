@@ -1,7 +1,7 @@
 # GM Client / Runtime P0 实施说明
 
 > 日期：2026-12-04
-> 状态：本地原型已实现，待用户 Windows / Android 环境实测
+> 状态：网页端已可用于测试；移动端工作暂停，后端架构进入下一迭代
 > 范围：独立实验，不改变正式 GM Runtime、Campaign CANON 或系统规则。
 
 ## 1. 目标形态
@@ -62,12 +62,12 @@ P0 读取以下通用来源：
 
 运行 setup-workbench.bat 克隆或快进同步公开仓库 main。工作台副本放在本地 knowledge/，该目录加入部署包 .gitignore，不会被提交到 Agent 项目。
 
-## 6. 下一阶段
+## 6. 下一阶段（当前以 GM 后端为主）
 
-1. 在用户 Windows 环境实测 GM Sandbox 的真实模型调用、流式输出与手机访问。
-2. 增加 Context Inspector：逐请求显示实际装配文件/章节、上下文字符数、模型调用次数、TTFT 和总耗时。
-3. 选定一个测试 Campaign，读取其正式入口、SYSTEM_BINDING、权威状态与必要模组资料，完成真正的定向 Preflight。
-4. 建立只读 Campaign 上下文后，再讨论状态写回；写回需复用现有 Runtime 事件与保存/读回协议，不另建平行事实库。
+1. 在现有网页端验证 GM Sandbox 的真实模型调用与流式输出；不把手机访问列为本阶段目标。
+2. 依据 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md) 实现 Session Store、Context Inspector 与有界上下文。
+3. 实现有边界的 GM Tool Loop 与安全工具契约，再选定一个测试 Campaign 做正式 Preflight。
+4. 建立有 provenance 的 session event/state projection；后续 Campaign 写回必须复用现有 Runtime 事件与保存/读回协议。
 5. GM 单 Agent 稳定后，才接入一个 L3 NPC 独立 Agent。
 
 ## 7. 当前原型的本地测试
