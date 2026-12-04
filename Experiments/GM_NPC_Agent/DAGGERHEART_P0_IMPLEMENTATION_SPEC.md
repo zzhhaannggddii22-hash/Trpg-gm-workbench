@@ -1,6 +1,6 @@
 # Daggerheart P0 Implementation Specification
 
-> Status: implementation draft based on the confirmed Daggerheart validation choice  
+> Status: implementation specification; local v0.8-dev prototype in progress  
 > Scope: GM Agent backend P0, using Daggerheart /《匕首之心》中文版 1.3 as the first system integration  
 > Repository: `zzhhaannggddii22-hash/Trpg-gm-workbench`, `main`  
 > Runtime baseline: Windows v0.7 FastAPI + SQLite + existing web test client  
@@ -258,3 +258,35 @@ Performance targets are acceptance goals, not current measurements. Report P50/P
 - No routine GitHub writes during play.
 - No change to the existing Daggerheart fast-path policy.
 - No automatic approval of meaningful player choices.
+
+
+## 12. Implementation progress — 2026-12-04
+
+The local Windows prototype has advanced to **v0.8-dev**. This section records verified local implementation facts, not a claim that the entire P0 acceptance suite is complete.
+
+Implemented in the local backend package:
+- Durable `gm_turns` records with a unique conversation/client-turn key; completed turns replay their stored response.
+- GM context history is reconstructed from server-owned SQLite messages up to the persisted player-message boundary. Client-supplied message arrays are not authoritative in GM mode.
+- Turn completion, assistant message persistence, delivery payload, and narration event are committed in one SQLite transaction.
+- Turn status lookup and delivery acknowledgement endpoints.
+- Proposal row and provenance event creation share one SQLite transaction; per-session request-key uniqueness is enforced.
+- Tool observations are stored as compact metadata and excluded from subsequent session snapshots; model-facing tool outputs have per-result and per-turn character budgets.
+- A single HTTPX connection pool is reused across one bounded tool loop. Upstream call duration and provider usage are captured when available.
+- An isolated Daggerheart test binding loads the paired Workbench `chat_runtime_cli.py` / `roll_runtime.py`, records their combined source revision, persists Runtime state/checkpoints, and stores operation receipts before execution.
+- Runtime operation IDs are bound to a request fingerprint and expected state revision. Completed operations replay; uncertain operations become indeterminate and are never automatically re-rolled.
+- Player-facing Runtime responses contain only the approved player card projection; host events and runtime snapshots remain server-side.
+
+Local verification:
+- 33 pytest tests pass against isolated SQLite databases and mocked provider/Runtime boundaries.
+- Python compilation and browser JavaScript syntax checks pass.
+- A clean extracted Windows package also passes the same 33 tests.
+- A legacy draft receipt-schema migration test confirms old uncertain receipts are retained as indeterminate rather than replayed.
+
+Still open and explicitly not accepted:
+- GM-mode SSE is currently buffered after generation; true upstream token streaming and resumable chunk cursors are not implemented.
+- The narrow crash window after Runtime execution begins but before its checkpoint/receipt transaction commits is blocked from re-roll, but the original unpersisted random result cannot yet be reconstructed.
+- The Daggerheart binding is a synthetic fixture only; no formal Campaign or canonical character sheet has been imported.
+- Strict isolated L3 NPC speaker generation / pre-generation knowledge projection is not yet implemented.
+- No real relay request, provider TTFT/usage benchmark, 30-turn playthrough, or blind narrative evaluation has been performed in this environment.
+
+The next engineering work should close the durable random-result receipt gap, implement strict speaker-scoped NPC generation, then add genuine upstream streaming/resumable delivery. Real-provider and narrative acceptance must remain separate gates.
