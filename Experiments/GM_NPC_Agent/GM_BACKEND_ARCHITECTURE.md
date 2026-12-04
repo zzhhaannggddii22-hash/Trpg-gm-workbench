@@ -31,7 +31,7 @@ Useful patterns adopted:
 ## 3. Project decisions
 
 - Keep the existing FastAPI, SQLite, upstream gateway and working web client.
-- Preserve the existing GM/NPC/ Narrative Skills as the authoritative behavioral baseline. Do not rewrite them as part of backend implementation.
+- Preserve the existing GM/NPC/Narrative Skills as the authoritative behavioral baseline. Do not rewrite them as part of backend implementation.
 - Implement one GM runtime first. NPC simulation is an existing GM capability; do not create a second autonomous NPC agent layer merely for architectural fashion.
 - Keep Sandbox unbound unless a system/campaign is explicitly bound. Never invent rules, campaign facts or formal Preflight completion.
 - Model narration, player input and tool observations are event records with provenance; narration alone never becomes canonical state.
@@ -67,10 +67,10 @@ Web client
 | Session Store | Session identity, binding, lifecycle | Campaign truth |
 | Context Assembler | Bounded, source-traceable prompt context | State mutation |
 | Knowledge Retriever | Scoped source excerpts and retrieval trace | Declaring retrieved text true |
-| Tool Registry | Tool schemas, scope and risk | Implicit permission |
+| Tool Registry | Tool schemas, scope and risk metadata | Implicit permission |
 | Tool Executor | Validated registered operations | Arbitrary SQL/filesystem access |
 | State/Event Store | Local session projection and append-only events | Treating prose as canon |
-| Memory Service | Historical excerpts and summary metadata | Promoting soft memory to facts |
+| Memory Service | Historical excerpts and summary metadata | Promoting soft memory to canon |
 | Model Gateway | Provider protocol, timeout and transport | GM policy |
 
 ## 6. Implementation status
@@ -80,7 +80,7 @@ Web client
 - Durable `gm_sessions` associated one-to-one with existing conversations.
 - `gm_events` provenance ledger with idempotency keys.
 - Optimistic state revision checks for explicit local API state updates.
-- Context Inspector with source list, character counts, history window, summary state and event count.
+- Context Inspector with source list, section headings, content revision hashes, character counts, history window, summary state and event count.
 - Existing six generic GM Workbench sources are loaded without changing their contents.
 - Bounded recent-history context and deterministic historical excerpts explicitly labelled non-canon.
 - Provider-neutral internal tool registry with two read-only tools:
@@ -104,21 +104,23 @@ Web client
 
 ## 7. Automated acceptance coverage
 
-Current local automated tests cover:
+Current local suite: **19 automated tests passing**. Coverage includes:
 
 1. Session creation and one-to-one conversation association.
 2. State revision conflict rejection and provenance of approved changes.
-3. Context Inspector source loading and missing conversation handling.
+3. Context Inspector source loading, section/revision trace and missing conversation handling.
 4. Read-only tool registry and exclusion of unbound Campaign files from Sandbox retrieval.
 5. Responses API tool-call round trip, including function-call output.
 6. Chat Completions multi-tool ordering and tool result messages.
 7. Tool argument validation and rejection of unknown/write tools.
 8. Iteration cap and final narration with tools disabled.
-9. Event idempotency.
-10. GM route event recording without promoting narration into state.
-11. SSE frame delimiters.
-12. Incremental deterministic history folding and summary provenance.
-13. Existing non-GM path compatibility is covered by protocol-level regression tests.
+9. Duplicate tool-call blocking and event idempotency.
+10. Provider timeout propagation.
+11. GM route event recording without promoting narration into state.
+12. SSE frame delimiters.
+13. Incremental deterministic history folding and summary provenance.
+14. Plain chat regression for both Responses and Chat Completions paths.
+15. Context-budget overflow fails explicitly instead of silently dropping sources.
 
 Tests use a mocked model gateway. They verify runtime logic and protocol construction, not the user's live relay's support for function calling. A real-gateway smoke test remains part of final unified acceptance.
 
