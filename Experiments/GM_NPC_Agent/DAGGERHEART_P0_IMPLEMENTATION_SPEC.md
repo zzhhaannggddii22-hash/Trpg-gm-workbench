@@ -1,6 +1,6 @@
 # Daggerheart P0 Implementation Specification
 
-> Status: approved implementation direction; engineering spec  
+> Status: implementation draft based on the confirmed Daggerheart validation choice  
 > Scope: GM Agent backend P0, using Daggerheart /《匕首之心》中文版 1.3 as the first system integration  
 > Repository: `zzhhaannggddii22-hash/Trpg-gm-workbench`, `main`  
 > Runtime baseline: Windows v0.7 FastAPI + SQLite + existing web test client  
