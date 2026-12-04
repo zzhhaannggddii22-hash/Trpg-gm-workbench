@@ -1,0 +1,27 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v1",
+  "campaign_id": "Daggerheart_The_Unfinished_Journey",
+  "runtime_campaign_id": "daggerheart-the-unfinished-journey",
+  "campaign_name": "未竟之旅",
+  "runtime_character_bindings": {
+    "anya_lowen": {"runtime_character_id": "unfinished-journey-anya-lowen-runtime-v1", "sheet_id": "unfinished-journey-anya-lowen-v1"},
+    "lisette_veylan": {"runtime_character_id": "unfinished-journey-lisette-veylan-runtime-v1", "sheet_id": "unfinished-journey-lisette-veylan-v1"}
+  },
+  "preflight_read": [
+    {"path": "CAMPAIGN_STATE.md", "purpose": "campaign identity and canonical state", "excerpt_chars": 1200},
+    {"path": "SYSTEM_BINDING.md", "purpose": "ruleset and expansion binding", "excerpt_chars": 1000},
+    {"path": "PREFLIGHT.md", "purpose": "session gates and current preparation status", "excerpt_chars": 1400},
+    {"path": "Sessions/SESSION_01_STATE.md", "purpose": "session status and opening baseline", "excerpt_chars": 1200},
+    {"path": "Runtime/state/campaign.json", "purpose": "checkpoint revision, character bindings, and dynamic resources", "checkpoint": true}
+  ],
+  "read_on_start_only": [
+    {"path": "PC_CANGFA.md", "purpose": "player character static profile and runtime binding"},
+    {"path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md", "purpose": "Anya profile, only when joining or when details are needed"},
+    {"path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md", "purpose": "Lisette profile, only when joining or when details are needed"},
+    {"path": "Sessions/SESSION_01_OPENING_GM_ONLY.md", "purpose": "opening scene, only after start authorization"},
+    {"path": "ROLL_INTEGRATION.md", "purpose": "quick roll procedure, load once before first roll"}
+  ],
+  "during_play": "Reuse the active Quick Resource State. Do not reread full character cards or campaign checkpoint each turn; read a source only when an action depends on details not present in active state.",
+  "read_only_preflight": true,
+  "does_not_authorize_scene_entry": true
+}
