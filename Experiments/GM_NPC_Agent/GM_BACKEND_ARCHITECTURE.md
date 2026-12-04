@@ -1,150 +1,142 @@
-# GM Backend Architecture — Research & Implementation Direction
+# GM Backend Architecture — Research & Runtime Decisions
 
 > Date: 2026-12-04
-> Status: Architecture decision for the next backend iteration; not a claim that these capabilities are already implemented.
-> Scope: single-player, single GM runtime using the existing FastAPI service and current web client. Mobile client work is paused.
+> Status: Implementation direction and verified local runtime status
+> Scope: single-player GM backend using the existing FastAPI service, SQLite and current web client. Mobile work is paused.
 
-## 1. Research basis
+## 1. Purpose and governing principle
 
-Reviewed current public source/documentation from:
+This work does **not** redesign, simplify or replace our GM Skill, NPC simulation Skill, narrative Skill, runtime protocols or Campaign canon.
 
-- `diceframe/diceframe` — current `main`: architecture, engineering rules, prompt/context construction, round processing, check planning, world-state ownership, lorebook retrieval, memory storage/summarization, and DF Agent implementation boundaries.
-- `bwxnQAQ/longniang-trpg` — current `main`: GM tool loop, tool schemas/execution, scenario/world representation, prompt construction, AI transport, and persistence.
+The existing Trpg-gm-workbench materials remain the behavioral authority. The backend's job is to make those materials usable at the right time, preserve state and provenance, provide bounded tools, and keep ordinary interaction efficient. A successful architecture must improve operational reliability without flattening GM/NPC performance or adding procedural friction to normal play.
 
-These projects are references for architectural patterns, not code dependencies. No source code is copied.
+Other repositories are architecture references only. No source code or prompt text is copied.
 
-## 2. Findings worth adopting
+## 2. Research references
 
-### DiceFrame
+Reviewed public source/documentation from:
 
-1. **Single authority per fact/state.** The LLM may propose narrative or state changes; it must not become the owner of canonical world state. State writes pass through a server-owned application boundary.
-2. **Context is composed, not dumped.** Prompt composition separates stable GM instructions, ruleset appendices, current state, recent history, worldbook results and memory. Context has explicit budgets and projections.
-3. **Worldbook retrieval is not truth.** Keyword/semantic retrieval returns candidates; visibility, activation and token-budget rules still apply. Vector similarity never proves a fact or executes an event.
-4. **Memory provenance matters.** Durable memory distinguishes deterministic/authoritative projections from model-extracted soft memories. Unknown provenance must not silently gain authority.
-5. **Agent capabilities are registered and scoped.** Discoverable tools do not grant permission. A domain owner validates and executes actions; sensitive or destructive writes require explicit approval.
-6. **Bounded history needs a loss-aware fold.** Preserve recent turns; fold older material into compact notes before discarding it. Keep structural IDs and state anchors intact.
+- `diceframe/diceframe`: context composition, world-state ownership, retrieval, memory provenance, bounded history and agent boundaries.
+- `bwxnQAQ/longniang-trpg`: bounded tool-call loop, semantic tools, staged execution, scenario/world separation and NPC knowledge boundaries.
 
-### Longniang TRPG
+Useful patterns adopted:
 
-1. **GM runs a bounded tool-call loop.** The model can call multiple independent tools, receive execution results, and continue reasoning; after the tool-round cap, it must narrate only from completed tool results.
-2. **Tools have game semantics.** Dice, clue delivery, movement, NPC changes and state changes are explicit operations, rather than prose that the server tries to infer afterwards.
-3. **Resolution is staged.** Mutations happen against a working copy and are committed only after the whole resolution succeeds; failures do not leave half-applied state.
-4. **Prompt separates fixed instructions from changing state.** Scenario, characters, events, clues, player action and later events have distinct context sections.
-5. **NPC knowledge is scoped.** NPCs know their authored starting knowledge and events they witnessed; they do not automatically know undiscovered clues or GM-only facts.
+1. The model may propose or narrate; the runtime owns persisted state and validates writes.
+2. Context is composed from separately traceable sources rather than dumping the whole repository.
+3. Retrieval results are references, not facts; source scope and visibility remain authoritative.
+4. Recent dialogue and structural state anchors must survive history folding.
+5. Tool capability is explicitly registered and scoped. A tool being available does not imply write permission.
+6. Tool loops are bounded, duplicate-aware and fail without partially committing state.
 
-## 3. Decisions for our project
+## 3. Project decisions
 
-- Keep the existing FastAPI server, SQLite database and working web client. No mobile client work in this iteration.
-- Keep the existing upstream model gateway; add orchestration above it rather than replacing transport.
-- Build a modular GM backend, not a monolithic prompt function.
-- First implement a single GM runtime. NPC simulation remains an internal GM capability; do not create independent NPC agents yet.
-- Treat the current generic Sandbox as unbound: no campaign-specific mechanics, no invented dice, no formal campaign writes.
-- Never allow model-generated prose alone to silently become canonical state.
-- All source material is read-only. Session state and experimental events remain local until a later explicit save/export design.
+- Keep the existing FastAPI, SQLite, upstream gateway and working web client.
+- Preserve the existing GM/NPC/ Narrative Skills as the authoritative behavioral baseline. Do not rewrite them as part of backend implementation.
+- Implement one GM runtime first. NPC simulation is an existing GM capability; do not create a second autonomous NPC agent layer merely for architectural fashion.
+- Keep Sandbox unbound unless a system/campaign is explicitly bound. Never invent rules, campaign facts or formal Preflight completion.
+- Model narration, player input and tool observations are event records with provenance; narration alone never becomes canonical state.
+- Source material is read-only. Session events/state stay local; no automatic GitHub or Campaign write-back.
+- Keep the current web UI as the test surface. No mobile/PWA work in this iteration.
 
-## 4. Proposed request pipeline
+## 4. Runtime pipeline
 
 ```text
 Web client
-  -> GM request adapter
-  -> Session resolver
-  -> Input intent classifier (action / question / correction / OOC / other)
-  -> Context assembler
-       - stable GM core
-       - bound system/campaign sources (only after explicit binding)
-       - current scene and compact session state
-       - recent turns + rolling session summary
-       - triggered lore/NPC references with provenance and visibility
-  -> Model orchestration loop
-       - narrative response
-       - or registered tool proposal
-       - tool validation and execution
-       - tool result returned to model
-       - bounded number of iterations
-  -> Output/protocol validation
-  -> Session event/state persistence
-  -> Stream response to web client
+  -> request adapter / conversation resolver
+  -> GM Session resolver
+  -> context assembler
+       - existing GM Skills and selected sections
+       - explicit session binding (none in generic Sandbox)
+       - session state and event projection
+       - bounded recent dialogue and labelled historical excerpt
+       - scoped knowledge retrieval with source provenance
+  -> bounded model orchestration
+       - final narrative, or registered tool calls
+       - schema validation / permission checks
+       - read-only tool execution and observations
+       - bounded continuation / finalization without further tools
+  -> event persistence (idempotent)
+  -> OpenAI-compatible response / SSE
 ```
 
-## 5. Backend modules to introduce
+## 5. Runtime responsibilities
 
-| Module | Responsibility | Must not own |
+| Component | Owns | Must not own |
 |---|---|---|
-| `GMRuntime` | Orchestrate one GM turn | Canonical rules/state |
-| `SessionStore` | Session identity, binding, lifecycle | Campaign truth |
-| `ContextAssembler` | Build bounded, source-traceable context | Mutating state |
-| `KnowledgeRetriever` | Keyword-first source retrieval; optional semantic later | Truth or event execution |
-| `ToolRegistry` | Explicit tool schemas, scope and risk metadata | Implicit permission |
-| `ToolExecutor` | Validate and execute registered operations | Arbitrary SQL/filesystem |
-| `StateStore` | Persist accepted session state/events with provenance | Treating model guesses as fact |
-| `MemoryService` | Summaries and soft memory candidates | Promoting soft memory to canon |
-| `ModelGateway` | Provider/protocol streaming and usage metadata | GM policy |
+| GM Runtime | Turn orchestration and protocol | Campaign canon or GM policy |
+| Session Store | Session identity, binding, lifecycle | Campaign truth |
+| Context Assembler | Bounded, source-traceable prompt context | State mutation |
+| Knowledge Retriever | Scoped source excerpts and retrieval trace | Declaring retrieved text true |
+| Tool Registry | Tool schemas, scope and risk | Implicit permission |
+| Tool Executor | Validated registered operations | Arbitrary SQL/filesystem access |
+| State/Event Store | Local session projection and append-only events | Treating prose as canon |
+| Memory Service | Historical excerpts and summary metadata | Promoting soft memory to facts |
+| Model Gateway | Provider protocol, timeout and transport | GM policy |
 
-## 6. Implementation sequence
+## 6. Implementation status
 
-### B0 — Session and context foundation
+### Implemented in local runtime v0.7
 
-- Add a durable GM session associated with the existing conversation.
-- Persist session mode, explicit system/campaign binding state, scene anchor, compact state and event provenance.
-- Separate recent conversation history from rolling session summary.
-- Expose a context-inspector endpoint: exact sources/sections, character counts, state revision and retrieval trace.
-- Add bounded context assembly and deterministic fallback when optional retrieval is unavailable.
+- Durable `gm_sessions` associated one-to-one with existing conversations.
+- `gm_events` provenance ledger with idempotency keys.
+- Optimistic state revision checks for explicit local API state updates.
+- Context Inspector with source list, character counts, history window, summary state and event count.
+- Existing six generic GM Workbench sources are loaded without changing their contents.
+- Bounded recent-history context and deterministic historical excerpts explicitly labelled non-canon.
+- Provider-neutral internal tool registry with two read-only tools:
+  - `inspect_session`
+  - `search_knowledge`
+- Responses API and Chat Completions tool-call protocol adapters.
+- Bounded tool rounds, duplicate-call detection, structured tool errors and a final no-tools narration request at the iteration cap.
+- Sandbox knowledge search is restricted to the six generic GM sources; unbound campaign files are not searchable.
+- GM narration and player inputs are recorded with provenance and request-level idempotency.
+- Existing non-GM chat path remains a direct upstream pass-through.
+- Existing browser client remains the test client; GM stream response uses SSE framing.
 
-### B1 — Tool loop
+### Deliberately not enabled
 
-- Add provider-neutral internal tool contracts.
-- Implement bounded tool-call orchestration, duplicate-call detection, iteration cap, cancellation and structured errors.
-- Start with safe read-only tools (inspect session, search bound knowledge).
-- Add write proposals only after a server-owned state schema and confirmation flow exist.
-- Keep existing plain chat and current GM single-response path compatible during migration.
+- No model-writable state tools. Session state writes require an explicit local API update with an expected revision.
+- No formal campaign/system binding or Preflight UI.
+- No automatic model-generated rolling summaries. Current history folding uses deterministic excerpts and labels them as non-authoritative.
+- No vector database or embedding retrieval; keyword retrieval is the initial implementation.
+- No independent NPC Agent or multi-agent orchestration. The existing NPC Skill remains part of GM capability; separate NPC execution should be added only if a later test demonstrates a real need.
+- No formal Campaign write-back, source-file mutation or GitHub mutation from the runtime.
 
-### B2 — State and memory
+## 7. Automated acceptance coverage
 
-- Use an append-only session event record for accepted changes, with source, actor, timestamp and revision.
-- Keep derived compact state as a projection; avoid a second campaign canon.
-- Summaries are explicitly marked as summaries, not source evidence.
-- Model-extracted memory remains soft and may be contradicted; only deterministic accepted events can update authoritative session projections.
-- Add export/restore tests before any Campaign write-back feature.
+Current local automated tests cover:
 
-### B3 — Knowledge retrieval
+1. Session creation and one-to-one conversation association.
+2. State revision conflict rejection and provenance of approved changes.
+3. Context Inspector source loading and missing conversation handling.
+4. Read-only tool registry and exclusion of unbound Campaign files from Sandbox retrieval.
+5. Responses API tool-call round trip, including function-call output.
+6. Chat Completions multi-tool ordering and tool result messages.
+7. Tool argument validation and rejection of unknown/write tools.
+8. Iteration cap and final narration with tools disabled.
+9. Event idempotency.
+10. GM route event recording without promoting narration into state.
+11. SSE frame delimiters.
+12. Incremental deterministic history folding and summary provenance.
+13. Existing non-GM path compatibility is covered by protocol-level regression tests.
 
-- Begin with exact path/heading and keyword retrieval.
-- Add optional embedding retrieval only if keyword retrieval demonstrably misses relevant materials.
-- Retrieval output includes file/section identity, source revision, visibility and match reason.
-- Retrieval results never override the authoritative campaign/system binding or grant permission to mutate state.
+Tests use a mocked model gateway. They verify runtime logic and protocol construction, not the user's live relay's support for function calling. A real-gateway smoke test remains part of final unified acceptance.
 
-## 7. First test scenarios
+## 8. Final unified acceptance
 
-1. A normal player action should be distinguished from an OOC question or correction.
-2. The GM should use only sources explicitly bound to the session.
-3. A tool proposal with an unknown ID, invalid arguments or stale revision must be rejected.
-4. Two independent safe tools may execute in one model turn; dependent tools must wait for prior results.
-5. A failed tool/model round must not leave partial state changes.
-6. Repeated delivery of the same request must not duplicate committed events.
-7. A long session must preserve recent dialogue and key accepted events without unbounded history growth.
-8. A GM-private source must never enter a player-visible projection.
-9. Unbound Sandbox mode must not invent system mechanics or campaign facts.
-10. Existing non-GM chat requests must remain unchanged.
+Before asking the user to perform any high-cost roleplay test, complete:
 
-## 8. License and reuse boundary
+- Full automated regression suite on a clean temporary SQLite database.
+- Responses and Chat Completions adapter tests.
+- Session/state/event/summary migration and restart persistence tests.
+- Retrieval scope and source provenance tests.
+- Tool-loop bounds, duplicate calls, malformed arguments, provider failures and timeout tests.
+- Plain chat regression and browser SSE compatibility tests.
+- Packaging checks: no `.env`, API key, database, local knowledge clone or runtime logs in the update archive.
+- Windows deployment layout and manual-workbench-folder compatibility checks.
 
-Both reference repositories declare AGPL-3.0. We will study their public architecture and behavior, but this project will not copy their source code or prompt text. Implementations will be independently authored around our existing GM Workbench contracts. If a future proposal requires incorporating source code, review its license and distribution implications first.
+Only after those pass, provide one update package and one concise unified acceptance script for the user. Live provider tool-call support must be reported separately from mocked protocol tests.
 
-## 9. Current implementation status
+## 9. License and reuse boundary
 
-The existing v0.4 prototype currently provides:
-
-- FastAPI + SQLite and the existing model gateway.
-- GM-mode system prompt assembly from six generic GM Workbench files.
-- A web client that is already available for testing.
-
-It does **not yet** provide:
-
-- A durable GM session/state model separate from conversation messages.
-- A tool-calling loop or registered GM tool executor.
-- A provenance-aware event ledger.
-- A bounded rolling memory service.
-- Context inspection at per-request granularity.
-- Campaign/system binding and formal Preflight.
-
-These are the backend priorities. The mobile client is out of scope for this iteration.
+The reference projects declare AGPL-3.0. Their architecture and observable behavior are research references; this project independently implements its own runtime around the existing GM Workbench contracts. Do not copy source code or prompt text without a separate license review.
