@@ -20,7 +20,7 @@
 - SSE 流式输出、停止生成、Markdown 基础显示。
 - 本地 API Key / 模型标识设置。
 - GM 规范状态和来源清单。
-- PWA manifest / service worker；离线仅缓存静态外壳。
+- PWA manifest / service worker；部分浏览器在局域网 HTTP 下会限制安装/离线能力，普通网页聊天不受影响。
 
 ### 后端
 
