@@ -378,10 +378,12 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                 opening_path, opening_text, opening_sha256 = _load_campaign_opening_brief(binding["campaign_id"])
             except Exception as exc:
                 raise HTTPException(status_code=503, detail=f"Canonical Campaign opening source could not be loaded; no upstream request was sent: {exc}") from exc
-            campaign_bundle += (
+            opening_section = (
                 f"\n\n===== 本轮正式开场主持资料（GM ONLY；仅供当前主持，不得原文展示） | {opening_path} | SHA256 {opening_sha256} =====\n"
                 + opening_text
             )
+            campaign_bundle += opening_section
+            bundle += opening_section
             campaign_sources.append({"name": opening_path, "path": opening_path, "chars": len(opening_text),
                                      "source": "local", "revision": opening_sha256, "loaded": True,
                                      "load_reason": "explicit_start_or_opening_restart"})
