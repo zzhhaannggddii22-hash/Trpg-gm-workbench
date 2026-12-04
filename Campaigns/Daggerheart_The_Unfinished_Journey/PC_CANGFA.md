@@ -95,7 +95,7 @@
 | Proficiency | 1 |
 | 等级 / Tier | 1 / 1 |
 
-上述为角色创建时的静态上限与初始快照。Runtime 的静态绑定快照必须与本卡版本一致；每次恢复战役时应通过 read_status 核对资源上限与当前值。当前 Hope、Stress、HP 标记、护甲槽标记及 GM Fear 只以私有 Runtime State 为准；不得从本文件或聊天历史覆盖实时值。
+上述为角色创建时的静态上限与初始快照。当前战役采用活动对话 Quick Resource State 快速路径：新对话/新 Session 恢复时，由 GM Agent 后端读取本 Campaign 的 Runtime/state/campaign.json 检查点，核对角色绑定、Revision 与资源上限，并将动态资源恢复到当前 GM Session 的活动 Quick Resource State。该活动记录是本次对话的实时资源权威；campaign.json 是跨会话检查点。不得从人物卡创建初值或聊天历史覆盖实时值。Python Runtime 仅用于规则复杂联动、状态冲突恢复等明确例外，不要求每次新对话调用 read_status，也不存在独立 Host / Bridge 生命周期接口。
 
 ## 背景
 藏法出身没落贵族家庭，离开家族庇护范围后独自在外生活。灰帆镇外围有一处家族旧产业，现作为他的住处；房屋可居住但需要维护。他有少量积蓄，没有稳定收入，偶尔通过委托、出售发现的物品或运用魔法与社交能力获得报酬。
@@ -112,8 +112,9 @@
 转移者拥有独立人格。过去的记忆只以零碎片段、行为习惯和情绪残留存在；不构成完整人生回忆，不以原主意识对话，不替玩家决定行动。灵魂转移原因与过程未知。
 
 ## 数据权威与绑定
-- 当前战役绑定来源：本文件（Runtime manifest source_ref）。角色主卡另存于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；两份文件须保持一致。每次修改静态构建数据后，都必须通过正式迁移事务更新 Runtime 快照与 sheet_revision。
+- 当前战役绑定来源：本文件；角色主卡另存于 personal-context-archive/TRPG/CHARACTERS/Daggerheart/Cangfa_Character_Sheet_v1.0.md；两份静态卡应保持一致。每次修改静态构建数据后，更新本文件、角色主卡及 campaign.json 中的版本化 static_sheet 绑定快照，并保留动态资源。
 - 静态字段：身份、属性、经历、种族/社群特性、职业/子职业、等级、领域卡、装备、物品与能力文本。
-- 动态资源：私有 Daggerheart Runtime Bridge 的 Runtime State。Hope / Stress 位于角色 Runtime 数据；HP / Armor Slots 位于对应 PC damage target；GM Fear 位于 GM Runtime 数据。
-- 角色卡快照不得包含或覆盖绑定后的当前 Hope、Stress、HP 标记、Armor Slots 标记或 GM Fear。Runtime 静态快照的迁移必须保留这些动态资源及未完成的 Runtime Snapshot。
-- 每次新会话恢复先调用 Runtime 的 read_status；每次正式掷骰、伤害与资源结算默认调用 GitHub Actions Runtime。
+- 动态资源：当前活动对话的 Quick Resource State。Hope / Stress 位于角色资源记录；HP / Armor Slots 位于对应角色的伤害目标记录；GM Fear 位于 GM 资源记录。跨会话检查点保存在本 Campaign 的 Runtime/state/campaign.json。
+- 新对话/新 Session 恢复时，由 GM Agent 后端读取 campaign.json，校验 Campaign 绑定、Revision、角色绑定和资源字段，并初始化当前会话的 Quick Resource State。恢复只写当前 GM Session 的 SQLite 活动记录，不修改 Campaign 检查点。
+- 活动 Quick Resource State 是当前对话实时资源权威；campaign.json 是跨会话检查点。重复恢复不得覆盖已有活动进度；检查点与活动账本冲突时保留活动账本并报告冲突。
+- 普通检定、攻击与资源增量默认采用 Daggerheart 快速路径；Python Runtime 仅用于复杂多阶段结算、规则边缘情况、状态冲突恢复或用户明确要求精确/可复现执行。不存在旧式 Host / Bridge 生命周期接口。
