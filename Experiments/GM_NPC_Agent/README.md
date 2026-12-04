@@ -1,6 +1,6 @@
 # GM / NPC Agent 实验
 
-> 状态：GM 轻量客户端与单 GM Runtime P0 原型已实现；待用户 Windows 环境实测
+> 状态：网页端已可用于测试；当前暂停手机端工作，研发重点转向 GM 后端 Runtime
 > 性质：独立实验，不属于正式 GM Runtime，不改变任何 Campaign CANON。
 > 运行目标：Android 手机本地运行前端与后续编排服务；模型推理通过用户配置的 API 完成。
 
@@ -27,13 +27,13 @@
 
 ## 最小验证路线
 
-### P0 — 自建轻量客户端 + GM Sandbox
+### P0 — GM 后端 Runtime（当前优先）
 
-当前采用电脑运行 FastAPI 后端、手机浏览器访问同源 Web 客户端的路线。客户端借鉴 SillyTavern 的会话管理、流式聊天、模型设置和导出等交互功能，不复制其源码；不再要求 Android Termux 承载后端。
+当前保留现有网页端作为测试界面，暂停手机端/PWA 开发。研发重点转向 GM 后端：会话状态、上下文装配、工具调用循环、状态权威与记忆。架构参考 DiceFrame 与龙娘跑团，详见 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md)。
 
-已实现：移动端响应式聊天界面、PWA 安装入口、会话列表/重命名/删除/导出、流式输出与停止生成、浏览器本地 API Key、GM 模式开关、GM 规范连接状态和本地 SQLite 持久化。GM Sandbox 会读取本仓库的通用 GM 权威文件，但明确不绑定正式 Campaign / System / Module。
+现有网页端可用于 GM Sandbox 测试，保留会话列表、流式聊天、停止生成、API Key 设置与 GM 模式入口。不要将 PWA/手机适配当作当前验收目标。
 
-具体范围与验收见 [GM_CLIENT_RUNTIME_P0.md](GM_CLIENT_RUNTIME_P0.md)。
+后端实施方向与当前能力缺口见 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md)。
 
 ### P2 — 单 NPC 独立调用
 
