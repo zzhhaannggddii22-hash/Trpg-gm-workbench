@@ -1,0 +1,9 @@
+{
+  "name": "TRPG GM Workspace",
+  "short_name": "TRPG GM",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#171a20",
+  "description": "本地运行的轻量 TRPG GM 工作台"
+}
