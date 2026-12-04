@@ -17,7 +17,7 @@
 - 模型标识与本地 API Key 设置；Key 只保存在当前浏览器 localStorage。
 - GM 主持模式开关与 GM 规范连接状态。
 - 会话 JSON 导出。
-- PWA manifest 与 service worker，可添加到 Android 主屏幕；离线缓存仅覆盖静态界面，不缓存聊天 API。
+- PWA manifest 与 service worker；部分 Android 浏览器要求 HTTPS 才启用完整安装/离线能力，局域网 HTTP 下仍可作为普通移动网页使用；离线缓存仅覆盖静态界面，不缓存聊天 API。
 
 ## SillyTavern 功能借鉴路线
 
