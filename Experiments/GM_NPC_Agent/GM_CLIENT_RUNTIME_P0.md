@@ -62,13 +62,28 @@ P0 读取以下通用来源：
 
 运行 setup-workbench.bat 克隆或快进同步公开仓库 main。工作台副本放在本地 knowledge/，该目录加入部署包 .gitignore，不会被提交到 Agent 项目。
 
-## 6. 下一阶段（当前以 GM 后端为主）
+## 6. 后端迭代状态（2026-12-04）
 
-1. 在现有网页端验证 GM Sandbox 的真实模型调用与流式输出；不把手机访问列为本阶段目标。
-2. 依据 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md) 实现 Session Store、Context Inspector 与有界上下文。
-3. 实现有边界的 GM Tool Loop 与安全工具契约，再选定一个测试 Campaign 做正式 Preflight。
-4. 建立有 provenance 的 session event/state projection；后续 Campaign 写回必须复用现有 Runtime 事件与保存/读回协议。
-5. GM 单 Agent 稳定后，才接入一个 L3 NPC 独立 Agent。
+网页端继续作为测试入口，手机端/PWA 暂停。后端本地原型已迭代至 v0.8-dev，当前实现与边界见 [DAGGERHEART_P0_IMPLEMENTATION_PROGRESS.md](DAGGERHEART_P0_IMPLEMENTATION_PROGRESS.md)。
+
+已实现并本地验证：
+1. 服务端拥有 GM 回合身份；使用稳定 client turn key 幂等处理，已完成回合可重放。
+2. GM 模式从 SQLite 读取服务端历史，不信任浏览器提交的整段历史。
+3. 提案记录与事件原子提交。
+4. 工具观察不再递归进入 Session 快照，并设置模型工具输出预算。
+5. 回合状态查询、交付确认、SQLite 持久化交付记录。
+6. Daggerheart 合成测试绑定，接入 Workbench 当前配套 Runtime adapter/core，保存 checkpoint 和操作收据。
+7. Runtime 操作 ID 与输入指纹、state revision 绑定；结果未知时禁止自动重掷。
+8. 33 项本地 pytest、Python 编译、前端 JS 语法检查及干净解压包测试通过。
+
+尚未完成的 P0 验收门槛：
+- 真正的上游 token 流式输出与可续传 chunk cursor；当前 GM SSE 仍是生成结束后分块交付。
+- Runtime 随机结果在“执行已开始、checkpoint 尚未提交”极窄崩溃窗口内的恢复；目前采取 indeterminate + 禁止重掷的安全停机。
+- L3 NPC 的独立 speaker projection / 隔离生成与知识边界测试。
+- 真实 API 中转站的工具调用、流式、取消、usage、成本和延迟验收。
+- 三场景、30 回合合成战役与两次冷重启测试，以及叙事盲评。
+
+下一阶段应按上述缺口继续实现与验收；不得将当前 33 项模拟/本地测试说成完整 P0 通过，也不得导入正式 Campaign 直到这些门槛通过。
 
 ## 7. 当前原型的本地测试
 
