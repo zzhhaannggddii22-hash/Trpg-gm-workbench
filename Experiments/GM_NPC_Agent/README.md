@@ -1,62 +1,54 @@
 # GM / NPC Agent 实验
 
-> 状态：网页端已可用于测试；当前暂停手机端工作，研发重点转向 GM 后端 Runtime
+> 当前重点：在不重写现有 GM/NPC Skill 的前提下，建设能够可靠使用它们的后端 GM Runtime。
+> 当前客户端：现有网页端，作为开发与最终验收界面；手机端/PWA 暂停。
 > 性质：独立实验，不属于正式 GM Runtime，不改变任何 Campaign CANON。
-> 运行目标：Android 手机本地运行前端与后续编排服务；模型推理通过用户配置的 API 完成。
 
 ## 目标
 
-验证一种最小可行架构：GM Agent 保持世界主控权，重要 NPC 拥有独立的角色上下文、记忆与行为决策；两者在同一场景中协作，但不互相覆盖职责。
-
-本实验复用现有工程资产，不重新设计 GM 或 NPC 准则：
+让现有 GM Workbench 能力在新的后端架构中得到正确、稳定、按需的使用：
 
 - GM 基线：`GM_Training/SKILL.md`、`GM_Training/01_CORE_GM_PRINCIPLES.md` 及现有 GM 能力架构。
 - NPC 基线：`GM_Training/CHARACTER_SIMULATION_SKILL.md` 与具体 Campaign 的 NPC 正式资料。
+- 叙事基线：`GM_Training/NARRATIVE_PRESENTATION_SKILL.md`。
 - 世界事实：现有 Campaign CANON、Runtime State 和系统规则仍是权威来源。
-- 研究参考：LoreKit 的独立 NPC Agent / NPC 生命周期；TaleMate 的角色视角、知识隔离和记忆；SillyTavern 作为现成前端。
+- 研究参考：DiceFrame 与 Longniang TRPG 的状态权威、上下文装配、记忆溯源和有界工具循环设计。
+
+**不重写这些 Skill，不把其他项目的设计搬来替代它们。** 后端负责 Session、上下文、检索、工具执行、状态与记忆管理。
 
 ## 明确边界
 
-1. 这是单人、单主持人的个人实验，不设计多人协作或商业部署。
+1. 单人、单 GM、个人实验。
 2. 只使用仓库现有 `main`，不创建实验分支或 PR。
 3. 实验文件集中在本目录；不改正式 GM Skill、Campaign、Runtime、QA 规范。
-4. 不复制整套规则书或模组全文；优先引用现有权威资料。
-5. 不把多角色群聊等同于独立 Agent。
-6. 不让所有 NPC 常驻运行。沿用现有能力架构：持续自主模拟只针对当前 Campaign 登记的 L3 NPC；在场/相关时按需激活，离场时只维护低成本连续性锚点。
-7. API Key 只能保存在本机服务/客户端的本地配置中，不得提交 GitHub、写入前端源码或实验文档。
+4. 不复制规则书或模组全文；优先引用现有权威资料。
+5. 当前先实现单一 GM Runtime；NPC 模拟仍由现有 GM 能力架构调用，不预设独立 NPC Agent。
+6. Sandbox 未明确绑定前，只能使用通用 GM 资料，不得自动检索本地其他 Campaign 的秘密资料。
+7. API Key 只能保存在本机配置中，不得提交 GitHub、写入前端源码或实验文档。
 
-## 最小验证路线
+## 当前研发阶段：GM Backend Runtime
 
-### P0 — GM 后端 Runtime（当前优先）
+保留现有网页端和 API 网关，后端重点见 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md)。
 
-当前保留现有网页端作为测试界面，暂停手机端/PWA 开发。研发重点转向 GM 后端：会话状态、上下文装配、工具调用循环、状态权威与记忆。架构参考 DiceFrame 与龙娘跑团，详见 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md)。
+本地 v0.7 已实现 Session、事件溯源、Context Inspector、只读工具循环、历史摘录和 Responses / Chat Completions 协议适配。当前自动化测试通过情况及尚未开放的能力，以架构文档中的实施状态为准。
 
-现有网页端可用于 GM Sandbox 测试，保留会话列表、流式聊天、停止生成、API Key 设置与 GM 模式入口。不要将 PWA/手机适配当作当前验收目标。
+## 后续执行
 
-后端实施方向与当前能力缺口见 [GM_BACKEND_ARCHITECTURE.md](GM_BACKEND_ARCHITECTURE.md)。
-
-### P2 — 单 NPC 独立调用
-
-只选一个测试 NPC。验证其独立人物指令、独立会话历史、独立知识边界；GM 能调用它，NPC 的公开回应能返回前端。先验证单次调用闭环，再考虑多 NPC。
-
-### P3 — GM / NPC 场景协作
-
-验证 GM 的场景主控、NPC 自主回应、信息权限、状态更新和连续性。通过后才扩展并发或更多 Agent。
+1. 完成完整自动化回归与故障注入测试。
+2. 验证上下文预算、检索来源可追溯性、Session 重启恢复和普通聊天兼容。
+3. 完成 Windows 部署包安全检查。
+4. 最后才进行真实中转站工具调用验证和一次统一人工体验验收。
 
 ## 性能原则
 
-性能不是最后再优化的项目，而是从第一个可运行版本就记录的验收指标。详见 [ORCHESTRATION_AND_PERFORMANCE.md](ORCHESTRATION_AND_PERFORMANCE.md)。
+- 普通互动尽量一次模型调用完成；仅在需要资料时调用只读工具。
+- 不因 Agent 架构而默认每轮调用多个模型。
+- 记录耗时、模型调用次数、工具调用数、上下文大小和失败率。
+- 不凭主观感觉宣称更快；以日志和测试结果为依据。
 
-- 先建立 SillyTavern 单模型调用基线。
-- 不因使用 Agent 架构就默认每轮调用多个模型。
-- 普通互动尽可能一次模型调用完成；只有确实需要 NPC 自主判断时才激活 NPC。
-- NPC 数量、并发和记忆复杂度按真实收益增加。
-- 记录端到端耗时、首 token 时间、模型调用次数、输入/输出 token 和失败率；不凭主观感觉宣称更快。
+## 暂不实施
 
-## 当前不做
-
-- 不重写 GM 准则、NPC 模拟准则或现有 Runtime。
-- 不迁移正式 Campaign 状态，也不宣称 Sandbox 已完成正式 Preflight。
-- 不复制 SillyTavern 源码；只实现个人实际需要的轻量交互功能。
-- 不先搭建复杂数据库、队列、向量库、后台常驻 Agent 或多服务部署。
-- 不预设一定采用 Agents SDK；先从 LoreKit / TaleMate 的真实实现与最小测试结果决定。
+- 手机端/PWA 新功能。
+- 独立 NPC Agent、多 NPC 并发。
+- 向量数据库、常驻后台 Agent、多服务部署。
+- 正式 Campaign 写回、自动改动权威规则或战役文件。
