@@ -369,6 +369,22 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                      "source": "local", "revision": x.get("revision"), "loaded": x.get("loaded", False)}
                     for x in campaign_sources]
         campaign_status = binding.get("status", "preparation")
+        last_user_text = _last_user_message_text(messages)
+        opening_request = _explicit_start_authorized(messages) or (
+            campaign_status == "active" and _is_opening_restart_request(last_user_text)
+        )
+        if opening_request:
+            try:
+                opening_path, opening_text, opening_sha256 = _load_campaign_opening_brief(binding["campaign_id"])
+            except Exception as exc:
+                raise HTTPException(status_code=503, detail=f"Canonical Campaign opening source could not be loaded; no upstream request was sent: {exc}") from exc
+            campaign_bundle += (
+                f"\n\n===== 本轮正式开场主持资料（GM ONLY；仅供当前主持，不得原文展示） | {opening_path} | SHA256 {opening_sha256} =====\n"
+                + opening_text
+            )
+            campaign_sources.append({"name": opening_path, "path": opening_path, "chars": len(opening_text),
+                                     "source": "local", "revision": opening_sha256, "loaded": True,
+                                     "load_reason": "explicit_start_or_opening_restart"})
         if campaign_status == "active" and state.get("quick_resource_state"):
             phase_instruction = "Session 已通过显式开场授权并初始化活动 Quick Resource State；从当前场景继续，普通游玩不重复 Preflight。"
         else:
@@ -420,6 +436,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
         "伙伴未列入跨会话检查点不等于无法初始化；若 Manifest 定义了独立 Runtime ID，明确开始时由 initialize_campaign_quick_state 在当前 Session 建立独立资源绑定。"
         '“开始”只授权进入场景，不是继续 Preflight 核验的触发条件；用户明确开始且 Preflight 通过后，调用 initialize_campaign_quick_state，再呈现场景。该工具由服务端校验本轮是否为明确开始。用户要求自行排查时，继续当前可执行的只读核验；不得让玩家重复授权。”'
         "正式战役资料需要展开时，优先调用 read_campaign_source 读取当前绑定目录中的对应文件。"
+        "开始或重开正式场景时，必须使用本轮服务器装配的 GM_ONLY 开场原文作为场景事实依据；不得只凭场景标题、概览或聊天历史即兴替换人物、位置、事故或因果。"
+        "开场被玩家否定并明确要求重开时，将之前未获玩家接受的主持旁白视为非 CANON，只按已装配的同一开场资料重述一次；不得连续生成不同版本，不得在没有玩家行动时擅自新增角色或线索。已初始化的 Quick Resource State 不要重复初始化；若玩家已经采取场景内行动，不得自行回滚状态。"
+        "显示 Daggerheart 资源时，hp_marked 与 armor_slots_marked 表示已标记格数；例如生命 0/6 格已标记应解释为 6 格未标记，不得写成‘生命值为 0/6’造成当前生命归零的歧义。"
         "当用户询问知识库、规则、战役、人物或模组资料时，应主动调用 search_knowledge 检索相关来源；"
         "回答时区分检索摘录、当前会话事实与正式 CANON，不得把其他战役、草稿或旧版本冒充当前战役事实。"
         "若检索无结果或来源不足，明确说明没有找到，不要立即要求用户手动粘贴整份资料。"
@@ -1057,6 +1076,53 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int =
             "offset": start, "excerpt": raw[start:end], "truncated": end < len(raw),
             "next_offset": end if end < len(raw) else None,
             "source_role": "bound_campaign_reference_readonly"}
+
+def _last_user_message_text(messages: list[dict[str, Any]]) -> str:
+    for item in reversed(messages):
+        if item.get("role") == "user":
+            return str(item.get("content", "")).strip()
+    return ""
+
+
+def _is_opening_restart_request(text: str) -> bool:
+    if not text:
+        return False
+    if any(phrase in text for phrase in ("不要重新开场", "别重新开场", "不需要重开场", "先别重开", "不用重开场")):
+        return False
+    return any(phrase in text for phrase in (
+        "重新开场", "再开场", "重开场", "重写开场", "重新叙述开场", "重新开始这一场", "restart opening"
+    ))
+
+
+def _load_campaign_opening_brief(campaign_id: str) -> tuple[str, str, str]:
+    if not campaign_id or "/" in campaign_id or "\\" in campaign_id or campaign_id in {".", ".."}:
+        raise ValueError("invalid Campaign id")
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / campaign_id).resolve()
+    if not root.is_relative_to(campaign_root) or not root.is_dir():
+        raise ValueError("bound Campaign directory is unavailable")
+    manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+    if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
+        raise ValueError("PREFLIGHT_RUNTIME_MANIFEST.json is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("campaign_id") != campaign_id:
+        raise ValueError("Manifest campaign_id does not match the bound Campaign")
+    opening_entries = [entry for entry in manifest.get("read_on_start_only", [])
+                       if "OPENING" in str(entry.get("path", "")).upper()]
+    if len(opening_entries) != 1:
+        raise ValueError(f"Manifest must identify exactly one opening source; found {len(opening_entries)}")
+    relative = str(opening_entries[0].get("path", ""))
+    source = (root / relative).resolve()
+    if not relative or not source.is_relative_to(root) or not source.is_file():
+        raise ValueError("Manifest opening source is missing or outside the Campaign")
+    raw = source.read_text(encoding="utf-8")
+    if len(raw) > 12000:
+        raise ValueError("Manifest opening source exceeds the 12000-character direct-context limit")
+    workbench_root = campaign_root.parent
+    display_path = str(source.relative_to(workbench_root)).replace("\\", "/")
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return display_path, raw, digest
+
 
 def _explicit_start_authorized(messages: list[dict[str, Any]]) -> bool:
     allowed = {"开始", "开始吧", "开始跑团", "正式开始", "现在开始", "可以开始"}
