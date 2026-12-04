@@ -53,7 +53,8 @@ Web client
   -> bounded model orchestration
        - final narrative, or registered tool calls
        - schema validation / permission checks
-       - read-only tool execution and observations
+       - read-only retrieval / inspection
+       - optional state proposal -> explicit player approval -> state projection
        - bounded continuation / finalization without further tools
   -> event persistence (idempotent)
   -> OpenAI-compatible response / SSE
@@ -83,19 +84,20 @@ Web client
 - Context Inspector with source list, section headings, content revision hashes, character counts, history window, summary state and event count.
 - Existing six generic GM Workbench sources are loaded without changing their contents.
 - Bounded recent-history context and deterministic historical excerpts explicitly labelled non-canon.
-- Provider-neutral internal tool registry with two read-only tools:
-  - `inspect_session`
-  - `search_knowledge`
+- Provider-neutral internal tool registry:
+  - `inspect_session` — read session state and recent events.
+  - `search_knowledge` — retrieve from the six generic GM sources only.
+  - `propose_state_change` — create a pending local state proposal; never applies it.
+- Explicit proposal approval/rejection endpoints. Approval requires the exact base state revision; stale proposals are rejected. Only approval creates a `user_approved` / `system_applied` event and increments the state revision.
 - Responses API and Chat Completions tool-call protocol adapters.
 - Bounded tool rounds, duplicate-call detection, structured tool errors and a final no-tools narration request at the iteration cap.
-- Sandbox knowledge search is restricted to the six generic GM sources; unbound campaign files are not searchable.
 - GM narration and player inputs are recorded with provenance and request-level idempotency.
 - Existing non-GM chat path remains a direct upstream pass-through.
 - Existing browser client remains the test client; GM stream response uses SSE framing.
 
 ### Deliberately not enabled
 
-- No model-writable state tools. Session state writes require an explicit local API update with an expected revision.
+- No direct model write access to session state, source files, Campaign canon or GitHub. State mutation is only possible after a player-approved proposal or explicit local API update.
 - No formal campaign/system binding or Preflight UI.
 - No automatic model-generated rolling summaries. Current history folding uses deterministic excerpts and labels them as non-authoritative.
 - No vector database or embedding retrieval; keyword retrieval is the initial implementation.
@@ -104,35 +106,37 @@ Web client
 
 ## 7. Automated acceptance coverage
 
-Current local suite: **19 automated tests passing**. Coverage includes:
+Current local suite: **22 automated tests passing twice consecutively**. Coverage includes:
 
 1. Session creation and one-to-one conversation association.
 2. State revision conflict rejection and provenance of approved changes.
 3. Context Inspector source loading, section/revision trace and missing conversation handling.
-4. Read-only tool registry and exclusion of unbound Campaign files from Sandbox retrieval.
+4. Read-only tool scope and exclusion of unbound Campaign files from Sandbox retrieval.
 5. Responses API tool-call round trip, including function-call output.
 6. Chat Completions multi-tool ordering and tool result messages.
 7. Tool argument validation and rejection of unknown/write tools.
-8. Iteration cap and final narration with tools disabled.
-9. Duplicate tool-call blocking and event idempotency.
-10. Provider timeout propagation.
-11. GM route event recording without promoting narration into state.
-12. SSE frame delimiters.
-13. Incremental deterministic history folding and summary provenance.
-14. Plain chat regression for both Responses and Chat Completions paths.
-15. Context-budget overflow fails explicitly instead of silently dropping sources.
+8. Pending state proposal, explicit approval/rejection, stale revision rejection and idempotency.
+9. Iteration cap and final narration with tools disabled.
+10. Duplicate tool-call blocking and event idempotency.
+11. Provider timeout propagation.
+12. GM route event recording without promoting narration into state.
+13. SSE frame delimiters.
+14. Incremental deterministic history folding and summary provenance.
+15. Plain chat regression for both Responses and Chat Completions paths.
+16. Context-budget overflow fails explicitly instead of silently dropping sources.
 
-Tests use a mocked model gateway. They verify runtime logic and protocol construction, not the user's live relay's support for function calling. A real-gateway smoke test remains part of final unified acceptance.
+All automated tests use an isolated temporary SQLite database and a mocked model gateway. They verify runtime logic and protocol construction, not the user's live relay's support for function calling. A real-gateway smoke test remains part of final unified acceptance.
 
 ## 8. Final unified acceptance
 
 Before asking the user to perform any high-cost roleplay test, complete:
 
-- Full automated regression suite on a clean temporary SQLite database.
+- Full automated regression suite on an isolated temporary SQLite database.
 - Responses and Chat Completions adapter tests.
 - Session/state/event/summary migration and restart persistence tests.
 - Retrieval scope and source provenance tests.
 - Tool-loop bounds, duplicate calls, malformed arguments, provider failures and timeout tests.
+- Proposal approval, rejection and stale-revision tests.
 - Plain chat regression and browser SSE compatibility tests.
 - Packaging checks: no `.env`, API key, database, local knowledge clone or runtime logs in the update archive.
 - Windows deployment layout and manual-workbench-folder compatibility checks.
