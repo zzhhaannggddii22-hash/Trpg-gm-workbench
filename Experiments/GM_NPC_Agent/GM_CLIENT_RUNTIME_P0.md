@@ -28,7 +28,7 @@
 - 新增 GET /api/gm/status：报告 GM 工作台仓库连接和权威文件状态。
 - 新增 POST /api/gm/reload：重新读取 GM 规范并返回本轮来源清单。
 - 新增 X-TRPG-GM-Mode: true 请求头：启用 GM 上下文装配；普通聊天请求仍保持原行为。
-- GM 模式从本地工作台读取规范原文，选择性装配人物模拟与叙事 Skill 章节，再将其置于用户消息前。
+- GM 模式从本地工作台读取规范原文，选择性装配人物模拟与叙事 Skill 章节，并在超过上下文预算时明确报错，不静默丢弃来源，再将其置于用户消息前。
 - 数据与对话仍保存在原有 SQLite 数据库，不新增数据库服务。
 
 ## 3. 权威来源装配
@@ -58,7 +58,7 @@ P0 读取以下通用来源：
 .env：
 
     GM_WORKBENCH_PATH=knowledge/Trpg-gm-workbench
-    GM_CONTEXT_MAX_CHARS=72000
+    GM_CONTEXT_MAX_CHARS=100000
 
 运行 setup-workbench.bat 克隆或快进同步公开仓库 main。工作台副本放在本地 knowledge/，该目录加入部署包 .gitignore，不会被提交到 Agent 项目。
 
