@@ -3,6 +3,13 @@
   const reveals = new Set();
   const expanded = new Map();
   const verdictIcons = { success: "✓", failure: "×", critical: "✦" };
+  const trianglePreview = {
+    action: "请求机构协助",
+    phase: "awaiting_choice",
+    verdict: { tone: "success", label: "成功", qualifier: "自然三重升华" },
+    metrics: [{ label: "Chaos", value: 0 }],
+    dice: [3, 3, 1, 2, 4, 3].map((raw, index) => ({ label: "骰位 " + (index + 1), raw, sides: 4 })),
+  };
 
   function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -115,7 +122,9 @@
     return card;
   }
 
-  function create(conversationId, checks, { headers, refresh, isCurrent, scroll, showError, resourceCards = [] }) {
+  function create(conversationId, checks, {
+    headers, refresh, isCurrent, scroll, showError, reportRoll, pending, testMode, resourceCards = [],
+  }) {
     const sessionPath = checks && "/api/gm/sessions/" + encodeURIComponent(checks.id);
     const playerPath = sessionPath && sessionPath + "/rolls/player";
     const messages = new Map();
@@ -245,7 +254,9 @@
     }
 
     function mountControls(host, toggle) {
-      const available = checks && ["sandbox", "daggerheart_test"].includes(checks.mode);
+      const pendingRoll = pending?.wait === "roll";
+      const testTable = testMode && checks?.mode === "daggerheart_test";
+      const available = pendingRoll || testTable || checks?.mode === "campaign";
       toggle.hidden = !available;
       host.replaceChildren();
       host.hidden = !available || !expanded.get(conversationId);
@@ -257,13 +268,34 @@
         if (!host.hidden) host.querySelector("input,button")?.focus();
       };
       if (!available) return;
-      const notice = el("span", "chat-check-status");
-      notice.setAttribute("role", "status");
-      if (checks.mode === "sandbox") {
-        host.append(button("启用匕首心测试桌", () =>
-          mutate(sessionPath + "/systems/daggerheart/test-bind", {}, notice), true), notice);
+      if (pendingRoll) {
+        const result = input("骰面与修正", { required: true, maxLength: 320, placeholder: "按 GM 要求填写骰面和修正" });
+        const form = el("form", "roll-report");
+        const submit = el("button", "primary", "回报");
+        submit.type = "submit";
+        form.append(result.wrapper, submit);
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          const value = result.field.value.trim();
+          if (!value || submit.disabled || !isCurrent()) return;
+          submit.disabled = true;
+          expanded.delete(conversationId);
+          try {
+            const name = pending.roll_name ? "「" + pending.roll_name + "」" : "";
+            if (!await reportRoll(name + "检定结果：" + value) && isCurrent()) expanded.set(conversationId, true);
+          } finally {
+            submit.disabled = false;
+          }
+        });
+        host.append(form);
         return;
       }
+      if (!testTable) {
+        host.append(el("p", "roll-hint", "GM 要求检定后，可以在这里回报骰面。"));
+        return;
+      }
+      const notice = el("span", "chat-check-status");
+      notice.setAttribute("role", "status");
       const action = input("行动", { required: true, maxLength: 160, placeholder: "例如 翻过矮墙" });
       const trait = input("属性", { required: true, maxLength: 160, value: "敏捷" });
       const modifier = input("修正", { type: "number", min: -99, max: 99, value: 1, required: true });
@@ -271,17 +303,12 @@
       const visible = input("公开难度", { type: "checkbox" });
       const form = el("form", "roll-form");
       const fields = el("fieldset", "roll-fields");
-      const actions = el("div", "chat-check-actions");
-      const submit = el("button", "primary", "在聊天中发起检定");
+      const actions = el("div", "roll-form-actions");
+      const submit = el("button", "primary", "检定");
       submit.type = "submit";
-      const damage = button("试玩敌方攻击", async () => {
-        if (busy) return;
-        const body = { operation_id: operationId(), expected_state_revision: checks.state_revision };
-        expanded.set(conversationId, false);
-        await mutate(playerPath + "/damage-example", body, notice);
-      });
-      actions.append(submit, damage, notice);
-      fields.append(action.wrapper, trait.wrapper, modifier.wrapper, difficulty.wrapper, visible.wrapper);
+      actions.append(visible.wrapper, submit, notice);
+      action.wrapper.className = "roll-action-field";
+      fields.append(action.wrapper, trait.wrapper, modifier.wrapper, difficulty.wrapper);
       form.append(fields, actions);
       form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -298,7 +325,36 @@
       host.append(form);
     }
 
-    return { render, mountedResources, mountChoices, mountControls, mountNarration };
+    function mountPreview(host, system, openComposer, close) {
+      host.replaceChildren();
+      if (!testMode || !checks) return;
+      if (system === "triangle_agency") {
+        const preview = el("div", "chat-roll-message");
+        preview.append(renderCheck(trianglePreview, false));
+        host.append(el("p", "roll-hint", "样例 · 预览六枚骰子、Chaos 和自然三重升华。"), preview);
+        return;
+      }
+      const controls = el("div", "chat-check-actions");
+      const notice = el("span", "chat-check-status");
+      notice.setAttribute("role", "status");
+      if (checks.mode === "sandbox") {
+        controls.append(button("启用匕首心测试桌", () =>
+          mutate(sessionPath + "/systems/daggerheart/test-bind", {}, notice), true));
+      } else if (checks.mode === "daggerheart_test") {
+        controls.append(button("行动检定", () => { close(); openComposer(); }, true));
+        controls.append(button("试玩敌方攻击", () => {
+          if (busy) return;
+          close();
+          return mutate(playerPath + "/damage-example", {
+            operation_id: operationId(), expected_state_revision: checks.state_revision,
+          }, notice);
+        }));
+      }
+      controls.append(notice);
+      host.append(controls);
+    }
+
+    return { render, mountedResources, mountChoices, mountControls, mountNarration, mountPreview };
   }
 
   window.TrpgRollChat = { create, renderResources };
