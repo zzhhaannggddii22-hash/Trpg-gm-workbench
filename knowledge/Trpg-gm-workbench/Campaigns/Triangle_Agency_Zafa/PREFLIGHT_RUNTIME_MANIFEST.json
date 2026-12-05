@@ -1,0 +1,61 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "Triangle_Agency_Zafa",
+  "system_id": "triangle_agency",
+  "lookup_sections": [
+    {
+      "id": "scene.springs_briefing",
+      "name": "泉源永恒任务简报",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### A. 早间会议与任务简报",
+      "aliases": [
+        "Springs Eternal",
+        "泉源永恒",
+        "早间会议",
+        "晨会"
+      ]
+    },
+    {
+      "id": "loc-mercantile-avenue",
+      "name": "Mercantile Avenue",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### B. Mercantile Avenue 街区",
+      "aliases": [
+        "Mercantile 街区",
+        "Tryptik Café"
+      ]
+    },
+    {
+      "id": "loc-fount",
+      "name": "FOUNT",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### C. FOUNT 内部",
+      "aliases": [
+        "FOUNT 内部",
+        "Aquifer",
+        "冷冻样品"
+      ]
+    },
+    {
+      "id": "loc-underground-corridor",
+      "name": "Underground Utility Corridor",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### D. 地下公用走廊与下水道入口",
+      "aliases": [
+        "地下公用走廊",
+        "下水道入口",
+        "Utility Door"
+      ]
+    },
+    {
+      "id": "npc.lauren_cheng",
+      "name": "程乐言",
+      "path": "人物档案/程乐言_同行特工人物卡.md",
+      "section": "## 10. 独立行动与战斗",
+      "aliases": [
+        "Lauren Cheng",
+        "搭档程乐言"
+      ]
+    }
+  ]
+}

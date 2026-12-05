@@ -1,0 +1,27 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "TEST_ONLY_Blades_Orlan_Solo_Preflight",
+  "system_id": "blades_in_the_dark",
+  "lookup_sections": [
+    {
+      "id": "test.solo_cooperation",
+      "name": "奥兰单人预演的团队合作",
+      "path": "DECISIONS.md",
+      "section": "### 团队合作",
+      "aliases": [
+        "单人桌协作",
+        "团队合作"
+      ]
+    },
+    {
+      "id": "test.isolation",
+      "name": "奥兰单人预演隔离",
+      "path": "DECISIONS.md",
+      "section": "## 8. 预演与正式游戏隔离",
+      "aliases": [
+        "测试预演",
+        "合成事件"
+      ]
+    }
+  ]
+}

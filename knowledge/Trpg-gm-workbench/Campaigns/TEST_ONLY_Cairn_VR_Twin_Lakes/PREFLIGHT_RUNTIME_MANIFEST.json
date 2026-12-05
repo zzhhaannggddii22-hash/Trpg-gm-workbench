@@ -1,0 +1,38 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "TEST_ONLY_Cairn_VR_Twin_Lakes",
+  "system_id": "cairn",
+  "lookup_sections": [
+    {
+      "id": "test.twin_lakes_start",
+      "name": "CAS-1 首次接触",
+      "path": "GM_ONLY_PREP.md",
+      "section": "## 14. Cold-start and first-contact handoff",
+      "aliases": [
+        "候选开场",
+        "首次接触"
+      ]
+    },
+    {
+      "id": "npc.fasha",
+      "name": "Fasha",
+      "path": "GM_ONLY_PREP.md",
+      "section": "### Fasha"
+    },
+    {
+      "id": "location.stuffed_inn",
+      "name": "Stuffed Inn",
+      "path": "GM_ONLY_PREP.md",
+      "section": "### Stuffed Inn"
+    },
+    {
+      "id": "location.deadmill",
+      "name": "Deadmill",
+      "path": "GM_ONLY_PREP.md",
+      "section": "## 8. Deadmill and time loop",
+      "aliases": [
+        "时间循环"
+      ]
+    }
+  ]
+}

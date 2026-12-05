@@ -130,7 +130,7 @@ Daggerheart 合成测试的最小流程：先创建普通对话并取得 GM Sess
 
 ## 配置
 
-`.env` 至少需要：已有 `.env` 中显式写入的旧数值会覆盖程序默认值；升级时请将 `GM_CONTEXT_MAX_CHARS` 与 `GM_GM_SOURCE_MAX_CHARS` 分别更新为 `256000` 和 `128000`。
+已有 `.env` 的显式值优先于默认值。上下文和工具输出的字符阈值用于服务器日志告警。超限时，工作台继续发送本轮选中的完整资料与工具结果。工具显式指定 `max_chars` 时仍按请求分页。历史对话继续按 `GM_RECENT_MESSAGES` 装配，较早原话可以按需查找。
 
 ```dotenv
 LOCAL_MODEL=trpg-gpt6
@@ -145,7 +145,8 @@ REQUEST_TIMEOUT_SECONDS=180
 GM_WORKBENCH_PATH=knowledge/Trpg-gm-workbench
 GM_CONTEXT_MAX_CHARS=256000
 GM_GM_SOURCE_MAX_CHARS=128000
-# GM source package soft target: above 128000 characters, optional routed supplements are deferred by priority with a warning; mandatory base sources are never truncated.
+GM_CAMPAIGN_CONTEXT_MAX_CHARS=14000
+GM_RECENT_CONTEXT_MAX_CHARS=6000
 GM_TOOL_MAX_ROUNDS=6
 GM_TOOL_OUTPUT_MAX_CHARS=12000
 GM_PREFLIGHT_TOOL_MAX_ROUNDS=16
@@ -156,7 +157,7 @@ GM_SUMMARY_TRIGGER=32
 GM_SUMMARY_KEEP=16
 ```
 
-旧 `.env` 缺少新增 GM 参数时会使用默认值。密钥不得提交 GitHub，也不要发到聊天里。
+在 `logs/server.log` 搜索 `gm_context_size_warning` 或 `gm_upstream_request_size_warning` 可查看超限范围、字符数与阈值。上游请求告警还记录 UTF-8 字节数。旧 `.env` 缺少新增 GM 参数时会使用默认值。密钥不得提交 GitHub，也不要发到聊天里。
 
 ## GM 知识读取（v0.8.1-dev 更新）
 

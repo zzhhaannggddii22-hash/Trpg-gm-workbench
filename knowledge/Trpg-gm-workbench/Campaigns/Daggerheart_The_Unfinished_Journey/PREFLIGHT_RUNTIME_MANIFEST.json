@@ -64,26 +64,57 @@
       "purpose": "quick roll procedure, load before first roll"
     }
   ],
+  "opening_scene_id": "scene.old_clock_tower",
+  "opening_cast_ids": ["npc.anya_lowen", "npc.lisette_veylan"],
   "live_cast_sections": [
     {
+      "id": "npc.anya_lowen",
       "name": "艾妮娅",
+      "aliases": ["艾妮娅·洛温", "亮丝带姑娘", "扎亮色丝带的人"],
       "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
-      "section": "表达方式与现场演绎"
+      "section": "### 表达方式与现场演绎"
     },
     {
+      "id": "npc.lisette_veylan",
       "name": "莉赛特",
+      "aliases": ["莉赛特·维兰", "黑白头纱", "戴头纱的人"],
       "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
-      "section": "现场表达与互动"
+      "section": "### 现场表达与互动"
     }
   ],
   "live_location_sections": [
     {
+      "id": "scene.old_clock_tower",
       "name": "旧钟塔场景摘编",
+      "aliases": ["旧钟塔", "广场下方"],
       "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
       "sections": [
-        "旧钟塔地形摘编",
-        "两人的原有安排"
+        "### 旧钟塔地形摘编",
+        "### 两人的原有安排"
       ]
+    },
+    {
+      "id": "scene.clock_tower_landing",
+      "name": "入口平台",
+      "aliases": ["石阶下方的平台", "铜环平台"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "## 10. 入口平台现场"
+    }
+  ],
+  "lookup_sections": [
+    {
+      "id": "location.clock_tower_layout",
+      "name": "旧钟塔空间布局",
+      "aliases": ["侧廊平台", "闸门凹室", "圆形转台"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "### 空间布局（主持时按此保持位置连续）"
+    },
+    {
+      "id": "module.thornwood_messenger",
+      "name": "檀木林信使",
+      "aliases": ["Thornwood Messenger", "哈什村", "白焰秘法师"],
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 2. 场景结构（来源页码）"
     }
   ],
   "live_roll_sections": [

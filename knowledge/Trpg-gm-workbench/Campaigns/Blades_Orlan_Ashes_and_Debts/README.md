@@ -15,6 +15,7 @@
 - [CAMPAIGN_DIRECTION.md](./CAMPAIGN_DIRECTION.md)：战役长期方向、个人财富目标与研究结论。
 - [CLASH_SOURCE_REVIEW.md](./CLASH_SOURCE_REVIEW.md)：CLASH 补充规则来源核验与战役适配。
 - [FACTION_RESPONSE_RUNTIME.md](./FACTION_RESPONSE_RUNTIME.md)：派系响应程序与自测。
+- [补充资料调用](./PREFLIGHT_RUNTIME_MANIFEST.json)可按派系响应或 Crew 成长检索。本桌实际场景、状态和人物从上方权威入口续接。
 
 ## 历史副本处理
 

@@ -1,0 +1,30 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "Blades_Orlan_Ashes_and_Debts",
+  "system_id": "blades_in_the_dark",
+  "lookup_sections": [
+    {
+      "id": "faction.response",
+      "name": "派系响应",
+      "path": "FACTION_RESPONSE_RUNTIME.md",
+      "section": "## 8. GM 快速检查卡",
+      "aliases": [
+        "派系反应",
+        "派系时钟",
+        "CLASH"
+      ]
+    },
+    {
+      "id": "crew.growth",
+      "name": "北针事务所成长",
+      "path": "CAMPAIGN_DIRECTION.md",
+      "section": "### E. 运行时调用约定：Crew 成长时必须重新调用 Chronicle × Ground 研究",
+      "aliases": [
+        "Northmark Agency",
+        "北针事务所",
+        "Chronicle",
+        "Ground"
+      ]
+    }
+  ]
+}

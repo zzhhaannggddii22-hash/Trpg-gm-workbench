@@ -26,6 +26,7 @@
 ## 重要文件
 
 - [候选验证清单](./CANDIDATE_VALIDATION_MANIFEST.md)：系统版本、范围、隔离约束。
+- [现场条目](./PREFLIGHT_RUNTIME_MANIFEST.json)：候选首遇、客栈和 Deadmill 可按名称直接回读。首遇点在获准开场后由本桌实际选择确定。
 - [VR 框架与人物关系设定](./VR_FRAME_CANON.md)：本次战役独有的设定。
 - [角色卡创建交接](./CHARACTER_CREATION_HANDOFF.md)：角色创建参考；角色卡不作为模组备团的前置条件。
 - [官方模组原文归档](./SOURCE/CAS1_OFFICIAL_SOURCE.md)：已保存当前 Cairn 官方仓库 Markdown 原文、来源与 CC-BY-SA 4.0 署名信息；正常主持优先读取本地归档。

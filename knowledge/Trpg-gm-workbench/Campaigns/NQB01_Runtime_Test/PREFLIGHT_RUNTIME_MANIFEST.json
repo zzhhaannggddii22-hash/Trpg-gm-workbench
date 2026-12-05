@@ -1,0 +1,47 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "NQB01_Runtime_Test",
+  "system_id": "triangle_agency",
+  "lookup_sections": [
+    {
+      "id": "scene.nqb_inn",
+      "name": "雨脚客栈",
+      "path": "Modules/NQB01_V03/01_GM_PREP.md",
+      "section": "## 2. 场景空间与初始锚点",
+      "aliases": [
+        "门廊",
+        "客栈前厅"
+      ]
+    },
+    {
+      "id": "npc-lq",
+      "name": "林秋",
+      "path": "Modules/NQB01_V03/01_GM_PREP.md",
+      "section": "### A｜林秋：营业与渗水处理",
+      "aliases": [
+        "店主",
+        "店家"
+      ]
+    },
+    {
+      "id": "npc-zs",
+      "name": "周师傅",
+      "path": "Modules/NQB01_V03/01_GM_PREP.md",
+      "section": "### B｜周师傅：货物与路线",
+      "aliases": [
+        "送货人",
+        "受潮纸箱"
+      ]
+    },
+    {
+      "id": "npc-xw",
+      "name": "许闻",
+      "path": "Modules/NQB01_V03/01_GM_PREP.md",
+      "section": "### C｜许闻：出行安排",
+      "aliases": [
+        "等雨的旅客",
+        "北坡路况"
+      ]
+    }
+  ]
+}

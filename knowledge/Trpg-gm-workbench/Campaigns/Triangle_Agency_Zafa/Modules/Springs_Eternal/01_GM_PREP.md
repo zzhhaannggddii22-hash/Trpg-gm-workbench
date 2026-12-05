@@ -1,6 +1,6 @@
 # GM Prep｜泉源永恒（GM-only）
 
-> Status: PREPARED / HANDOFF COMPLETE — SESSION PREFLIGHT PENDING  
+> Status: PREPARED / HANDOFF COMPLETE。当前开场与任务初始化状态以 Runtime State 为准。  
 > Source baseline: The Vault 中文精翻全文，Springs Eternal，源 PDF 7–14，印刷页 8–23。  
 > 本文件包含模组真相、人物动机、触发与结局，禁止作为玩家资料发送。
 
@@ -10,7 +10,7 @@
 
 | 当前触发 / 场景 | 先看这里 | 现场不可遗漏 |
 |---|---|---|
-| 任务开场 | §3A、扎法卡、程乐言卡 | 本次任务 Branch/Chaos 初始化必须先完成；用户未开始前不执行 |
+| 任务开场 | Runtime State、§3A、扎法卡、程乐言卡 | 核对本场初始化记录与开场许可；已经提交的任务池操作沿用原流水 |
 | Mercantile Avenue 街区 | §3B、Name Index | Maya 与水洼危机；FOUNT 门口争执；咖啡馆情绪异常 |
 | FOUNT 内部 | §3C、§4 | Serena 控制接待与门禁；诊所、冷冻样品、产品开发、温室各有独立事务 |
 | 地下走廊 / 雨林域界 | §3D–F | 异常是否邀请特工、Serena 是否跟随、Gregory/Poppy 是否独自行动均取决于实际事件 |
