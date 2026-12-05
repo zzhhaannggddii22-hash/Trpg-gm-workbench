@@ -4300,6 +4300,39 @@ def test_structured_turn_delegates_only_substantial_l3_work(monkeypatch, action,
     assert workers == ([actor] if focus else [])
 
 
+def test_npc_open_commitment_is_recalled_across_scenes_until_fulfilled():
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as conn:
+        actor = "npc.anya_lowen"
+        excerpt = "艾妮娅答应钟响前回来接搬运工。"
+        promise = appmod.gm_turn.NPCMemory(
+            actor_ids=[actor], kind="commitment", excerpt=excerpt,
+            commitment=appmod.gm_turn.NPCCommitment(recipient="搬运工", trigger="钟响前"),
+        )
+        first = appmod.npc_memory.from_narration([promise], excerpt, {actor}, "street")
+        appmod.npc_memory.commit(conn, sid, first, 1, 1, 0, appmod.now_iso())
+        for i in range(3):
+            appmod.npc_memory.commit(conn, sid, {actor: {"location": "tower", "memories": [{
+                "kind": "observation", "excerpt": f"艾妮娅绕过石阶上的第 {i + 1} 处裂痕。",
+            }]}}, i + 2, i + 2, 0, appmod.now_iso())
+        query = "你答应接的人呢？"
+        items = appmod.npc_memory.recall(conn, sid, actor, query, "tower", max_chars=300)
+        assert items[0]["excerpt"] == excerpt
+        detail = items[0]["commitment"]
+        assert detail["recipient"] == "搬运工" and detail["trigger"] == "钟响前"
+        assert appmod.npc_memory.recall(conn, sid, "npc.lisette_veylan", query, "tower") == []
+        fulfilled = "钟还没响，艾妮娅把搬运工接回了塔里。"
+        update = appmod.gm_turn.NPCMemory(
+            actor_ids=[actor], kind="commitment", excerpt=fulfilled,
+            commitment=appmod.gm_turn.NPCCommitment(id=detail["id"], status="fulfilled"),
+        )
+        opened = {actor: appmod.npc_memory.open_for_actor(conn, sid, actor)}
+        last = appmod.npc_memory.from_narration([update], fulfilled, {actor}, "tower", open_commitments=opened)
+        appmod.npc_memory.commit(conn, sid, last, 5, 5, 0, appmod.now_iso())
+        assert detail["id"] not in appmod.npc_memory.open_for_actor(conn, sid, actor)
+        assert excerpt not in [item["excerpt"] for item in appmod.npc_memory.recall(conn, sid, actor, query, "tower")]
+
+
 def test_npc_experiences_recall_only_for_witness_and_survive_save(monkeypatch):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)
@@ -4378,6 +4411,7 @@ def test_npc_experiences_recall_only_for_witness_and_survive_save(monkeypatch):
 def test_prechecked_npc_dependency_does_not_call_either_worker(monkeypatch):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)
+    monkeypatch.setattr(appmod, "GM_L3_LEAN_FIRST_REQUEST", True)
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
@@ -4389,10 +4423,12 @@ def test_prechecked_npc_dependency_does_not_call_either_worker(monkeypatch):
     assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET state_json=json_set(state_json, "
-                     "'$.quick_resource_state.characters.anya_lowen.l3_deft_used', json('true')) WHERE id=?", (sid,))
+                     "'$.quick_resource_state.characters.anya_lowen.l3_deft_used', json('true'), "
+                     "'$.quick_resource_state.damage_targets.shell_beast', json(?)) WHERE id=?",
+                     (json.dumps({"kind": "adversary", "hp_marked": 0, "hp_max": 6}), sid))
 
     actor_ids = ["npc.anya_lowen", "npc.lisette_veylan"]
-    action = "我留在原地不出手。艾妮娅用灵巧机动护人，等她到位才让莉赛特用睡眠术。"
+    action = "我留在原地不出手。艾妮娅用灵巧机动护人，等她到位才让莉赛特对石壳兽 shell_beast 用睡眠术。"
     calls = []
 
     async def upstream(_client, url, **kwargs):
@@ -4402,6 +4438,9 @@ def test_prechecked_npc_dependency_does_not_call_either_worker(monkeypatch):
         if len(calls) == 1:
             tools = {item["name"] for item in body["tools"]}
             assert {appmod.gm_turn.PLAN, appmod.l3_npc.TOOL_NAME} <= tools
+            plan_tool = next(item for item in body["tools"] if item["name"] == appmod.gm_turn.PLAN)
+            assert "outcome" not in plan_tool["parameters"]["properties"]
+            assert "本次请求只调度" in body["input"][0]["content"]
             replies = [(appmod.gm_turn.PLAN, {
                 "intent": "continue_scene", "goal": "看两人是否能够接应", "npc_ids": actor_ids, "actions": [],
             }), (appmod.l3_npc.TOOL_NAME, {"actors": [
@@ -4413,6 +4452,7 @@ def test_prechecked_npc_dependency_does_not_call_either_worker(monkeypatch):
             ]})]
         else:
             assert len(calls) == 2
+            assert "本次请求只调度" not in body["input"][0]["content"]
             replies = [(appmod.gm_turn.FINISH, {"actions": [], "scene_changed": False, "npc_combat_steps": 0,
                         "narration": "艾妮娅收住脚步。", "pause": {"reason": "choice", "prompt": "你接下来怎么做？"}})]
         return appmod.httpx.Response(200, json={"output": [

@@ -228,7 +228,8 @@ def relevant_records(thread_id, thread, records):
 
 
 def basis(thread, sources, records):
-    value = [thread.model_dump(), sources, records]
+    # Leave previously registered threads' fingerprints intact when they use the original matching rules.
+    value = [thread.model_dump(exclude_none=True), sources, records]
     return hashlib.sha256(encode(value).encode()).hexdigest()
 
 

@@ -1123,7 +1123,8 @@ def _compact_recent_dialogue(recent: list[dict[str, Any]], sources: list[dict[st
 
 def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                      force_opening: bool = False,
-                     history_has_older: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+                     history_has_older: bool = False,
+                     include_combat_dispatch: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     _resolve_workbench_path()
     session = ensure_gm_session(conversation_id)
     messages = [{**item, "content": _narration_only(item["content"])}
@@ -1700,6 +1701,13 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     }
     if live_scene is not None:
         inspector["campaign_live_scene"] = live_scene
+    if include_combat_dispatch and live_play and live_scene and not live_scene["opening"]:
+        inspector["_combat_dispatch_prompt"] = (
+            system_prefix + route_block + mandatory_bundle + state_block
+            + "\n\n本次请求只调度已明确的战斗。依据最近对话、在场名单和规则计划本拍。"
+            "能确定时同批提交计划和人物交接，并给出玩家已能感知的场景首段。"
+            "最终演绎在下次请求完成。如果要先核对事实，提交计划和必要的查阅。"
+        )
     return result, inspector
 
 def check_local_auth(authorization: str | None):
@@ -2814,8 +2822,10 @@ def _world_simulation_turn_prompt(offered, snapshots, fields):
                       "可观察": candidate["observable"], "可介入": candidate["opportunity"]})
     parts = []
     if cards:
-        parts.append("以下推论仅供 GM。核对时点、正史、人物知情和本轮行动，通过才在 world_simulation.review 采纳并可立即呈现。"
-                     "条件已变则否决或暂缓。若玩家仍能阻止结果，只采用已成立的征兆。"
+        parts.append("以下推论仅供 GM。核对时点、正史、人物知情和本轮行动。"
+                     "叙事若使用推论，须同轮在 world_simulation.review 以该 id 提交 adopt。"
+                     "公开内容填逐字 evidence，勿重复登记为 world_change。条件已变则否决或暂缓。"
+                     "若玩家仍能阻止结果，只采用已成立的征兆。"
                      "\n未来推论：" + json.dumps(cards, ensure_ascii=False))
     if "request" in fields:
         parts.append("可后台检查的事务 ID：" + "、".join(snapshots))
@@ -4059,6 +4069,8 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
             blocks.append("\n本轮相关 NPC 的最后确认地点（仅 GM）：" + json.dumps(last_seen, ensure_ascii=False))
         memory_actors = set(live_scene.get("memory_actor_ids", ()))
         named_actors = [entry for entry in cast if entry["id"] in memory_actors and entry["id"] in matching_ids]
+        if not named_actors and npc_memory.COMMITMENT_QUERY.search(query):
+            named_actors = [entry for entry in cast if entry["id"] in memory_actors]
         if named_actors:
             with db_connect() as conn:
                 memories = {
@@ -5410,6 +5422,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                  "request_chars": len(serialized), "request_bytes": size, "input_items": len(history)}
         if effort:
             entry["reasoning_effort"] = effort
+        if dispatch_prompt and not provider_requests:
+            entry["combat_dispatch"] = True
         if not provider_requests and context_inspector:
             entry["sources"] = context_inspector["sources"]
             entry["context_blocks"] = context_inspector["context_blocks"]
@@ -5549,17 +5563,24 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     if ready_background_ids and round_no < round_limit:
                         round_tools.append(background_work.ready_tool(ready_background_ids))
             if lean_first_request and round_no == 0:
+                dispatch_prompt = (context_inspector or {}).get("_combat_dispatch_prompt")
                 round_tools = [tool for tool in round_tools if tool["name"] in {
                     gm_turn.PLAN, l3_npc.TOOL_NAME, "search_knowledge", "read_campaign_source",
                 }]
+                if dispatch_prompt:
+                    round_tools = [gm_turn.DISPATCH_PLAN_TOOL if tool["name"] == gm_turn.PLAN else tool
+                                   for tool in round_tools]
+            else:
+                dispatch_prompt = None
+            request_history = [{**history[0], "content": dispatch_prompt}, *history[1:]] if dispatch_prompt else history
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
-                body = {"model": UPSTREAM_MODEL, "input": history, "store": False,
+                body = {"model": UPSTREAM_MODEL, "input": request_history, "store": False,
                         "tools": round_tools, "tool_choice": "auto", **reasoning_options}
             else:
                 url = f"{UPSTREAM_BASE_URL}/chat/completions"
-                body = {"model": UPSTREAM_MODEL, "messages": history, "tools": [
+                body = {"model": UPSTREAM_MODEL, "messages": request_history, "tools": [
                     {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["parameters"]}}
                     for t in round_tools], "tool_choice": "auto", **reasoning_options}
             if finish_live_turn:
@@ -5765,7 +5786,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             world_input = None
                             if isinstance(arguments, dict):
                                 arguments = dict(arguments)
-                                if call["name"] == gm_turn.PLAN and isinstance(arguments.get("outcome"), dict):
+                                if call["name"] == gm_turn.PLAN and dispatch_prompt:
+                                    arguments.pop("outcome", None)
+                                elif call["name"] == gm_turn.PLAN and isinstance(arguments.get("outcome"), dict):
                                     arguments["outcome"] = dict(arguments["outcome"])
                                     world_input = arguments["outcome"].pop("world_simulation", None)
                                 elif call["name"] == gm_turn.FINISH:
@@ -5890,8 +5913,21 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 narration = [item.narration for item in outcome.actions]
                                 if outcome.narration:
                                     narration.append(outcome.narration)
+                                closures = {
+                                    actor_id for item in outcome.npc_memories
+                                    if item.kind == "commitment" and item.commitment and item.commitment.status != "open"
+                                    for actor_id in memory_cast.intersection(item.actor_ids)
+                                }
+                                open_commitments = {}
+                                if closures:
+                                    with db_connect() as conn:
+                                        open_commitments = {
+                                            actor_id: npc_memory.open_for_actor(conn, session_id, actor_id)
+                                            for actor_id in closures
+                                        }
                                 memories = npc_memory.from_narration(
                                     outcome.npc_memories, "\n\n".join(narration), memory_cast, combat_location,
+                                    open_commitments=open_commitments,
                                 )
                                 if combat_receipt:
                                     npc_memory.add_combat_experiences(
@@ -9158,7 +9194,10 @@ async def chat_completions(request: Request, authorization: str | None = Header(
         if not _is_simple_preflight_request(_last_user_message_text(server_history)):
             require_upstream()
         context_started = time.perf_counter()
-        messages, gm_inspector = build_gm_context(conversation_id, server_history, history_has_older=history_has_older)
+        messages, gm_inspector = build_gm_context(
+            conversation_id, server_history, history_has_older=history_has_older,
+            include_combat_dispatch=GM_L3_LEAN_FIRST_REQUEST,
+        )
         context_build_ms = round((time.perf_counter() - context_started) * 1000, 2)
         request_key = f"{conversation_id}:{client_turn_key}"
         turn, replay = _claim_gm_turn(conversation_id, session_id, client_turn_key,
