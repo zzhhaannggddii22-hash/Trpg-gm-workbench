@@ -2087,8 +2087,8 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
         r"藏法|玩家行动|现场|叙事|描写|描述|发生了什么|接下来)", text)
 
     if mode == "campaign" and _is_simple_preflight_request(text):
-        return {"profile": "preflight", "selected_sources": base_sources,
-                "reason": "Preflight 使用服务器门禁。", "needs_system_rules": False, "system_rules_kind": None}
+        return {"profile": "preflight", "selected_sources": scene_sources,
+                "reason": "Engineering Preflight 已先行通过；本轮由主 GM 装配并完成实际认知准备。", "needs_system_rules": False, "system_rules_kind": None}
     if debug_intent:
         return {"profile": "debug", "selected_sources": base_sources + ["资料读取"],
                 "reason": "资料定位或平台诊断。", "needs_system_rules": False, "system_rules_kind": None}
@@ -2783,19 +2783,30 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             blockers = _campaign_preflight_blockers(report)
         except Exception as exc:
             report = {"bound": True, "mode": "campaign", "campaign_name": "正式 Campaign", "files": [], "start_files": []}
-            blockers = [f"后台 Preflight 核验异常：{type(exc).__name__}: {exc}"]
+            blockers = [f"Engineering Preflight 核验异常：{type(exc).__name__}: {exc}"]
+
+        gm_receipt_valid = False
+        if not blockers and start_request:
+            gm_receipt_valid, receipt_error = _valid_gm_preflight_receipt(session_id, report)
+            if not gm_receipt_valid and receipt_error:
+                blockers.append(receipt_error)
+
         readiness = None
         if not blockers:
             try:
-                readiness = _initialize_campaign_quick_state(session_id, start_authorized=True, dry_run=True)
+                readiness = _initialize_campaign_quick_state(
+                    session_id, start_authorized=True, dry_run=True
+                )
             except Exception as exc:
-                blockers.append(f"人物卡或活动资源核验失败：{type(exc).__name__}: {exc}")
+                blockers.append(f"系统适配器资源核验失败：{type(exc).__name__}: {exc}")
+
         workflow_gate = {
             "status": "blocked" if blockers else "passed",
             "checkpoint_revision": (report.get("checkpoint") or {}).get("revision"),
             "blockers": blockers,
             "preflight_request": preflight_request,
             "start_request": start_request,
+            "gm_preflight_receipt_valid": gm_receipt_valid,
             "test_start": test_start,
             "preflight_files_present": sum(bool(item.get("present")) for item in report.get("files", [])),
             "preflight_files_total": len(report.get("files", [])),
@@ -2805,12 +2816,20 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             "initialized": False,
         }
         append_gm_event(
-            session_id, "campaign_preflight_checked", "runtime", "manifest_checkpoint_and_resource_validation",
+            session_id, "campaign_preflight_checked", "runtime", "manifest_system_and_campaign_adapters",
             {key: value for key, value in workflow_gate.items() if key != "blockers"} | {"blockers": blockers},
             int(report.get("session_state_revision") or 0),
             idempotency_key=f"{request_key}:campaign_preflight" if request_key else None,
         )
-        if preflight_request or (start_request and blockers):
+        if preflight_request and not blockers:
+            append_gm_event(
+                session_id, "gm_preflight_started", "runtime", "engineering_preflight_passed",
+                _gm_preflight_fingerprint(report),
+                int(report.get("session_state_revision") or 0),
+                idempotency_key=f"{request_key}:gm_preflight_started" if request_key else None,
+            )
+
+        if blockers:
             answer = _format_campaign_preflight_answer(report, blockers, start_requested=start_request)
             early_trace = {"rounds": 0, "tool_calls": [], "tool_limit": 0, "upstream_calls": 0,
                            "upstream_call_ms": [], "provider_usage": [], "provider_models": [],
@@ -2820,12 +2839,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if stream_callback:
                 await stream_callback(answer)
             return answer, early_trace
+
         if start_request:
             try:
                 initialized = _initialize_campaign_quick_state(session_id, start_authorized=True)
                 workflow_gate["initialized"] = bool(initialized.get("initialized") or initialized.get("replayed"))
                 workflow_gate["initialized_now"] = bool(initialized.get("initialized"))
-                workflow_gate["resource_character_ids"] = sorted((initialized.get("quick_resource_state", {}).get("characters") or {}).keys())
+                workflow_gate["resource_character_ids"] = sorted(
+                    (initialized.get("quick_resource_state") or {}).get("characters", {}).keys()
+                )
             except Exception as exc:
                 workflow_gate["status"] = "blocked"
                 workflow_gate["blockers"] = [f"资源初始化未完成：{type(exc).__name__}: {exc}"]
@@ -2844,7 +2866,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 context_inspector = refreshed_inspector
                 context_refresh_ms = round((time.perf_counter() - refresh_started) * 1000, 2)
                 effective_input_chars = int(refreshed_inspector.get("assembled_prompt_chars", 0))
-    if test_start:
+        if test_start:
         loaded_skill_paths = {str(item.get("path", "")).replace("\\", "/")
                               for item in (context_inspector or {}).get("sources", [])
                               if item.get("loaded")}
