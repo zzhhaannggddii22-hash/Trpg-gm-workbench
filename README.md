@@ -40,6 +40,12 @@
 - `POST /api/gm/workspace/{conversation_id}/notes`（NPC / world 个人记录，`expected_revision` 对应 `workspace_revision`）
 
 
+### 长期战役的保存与续接
+
+- 活动战役中发送「保存本场」或「暂停跑团」。Workbench 保存当前场景、已确认进展、未决行动、潜在方向和后续检索词。交接随完整归档保存。
+- 在原对话继续，或导入归档到新对话。发送「初始化会话」核对最后实际呈现、当前状态和战役事实，并按本场可能涉及的内容查阅相关章节。检查完成后继续行动。
+- 战役清单的 `gm_preflight_read` 定义首次开团装入的章节。可用 `gm_preflight_resume_read` 定义续接范围，当前场景和在场人物按运行状态补入。中后期内容可登记到 `lookup_sections`，用名称或别名找到原文章节。
+
 归档 API：
 - `GET /api/conversations/{conversation_id}/archive`
 - `POST /api/conversations/import`

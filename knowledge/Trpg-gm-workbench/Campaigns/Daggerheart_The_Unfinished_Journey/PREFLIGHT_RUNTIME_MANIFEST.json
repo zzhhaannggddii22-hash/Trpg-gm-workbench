@@ -106,16 +106,74 @@
     {
       "id": "location.clock_tower_layout",
       "name": "旧钟塔空间布局",
-      "aliases": ["侧廊平台", "闸门凹室", "圆形转台"],
+      "aliases": [
+        "侧廊平台",
+        "闸门凹室",
+        "圆形转台"
+      ],
       "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
       "section": "### 空间布局（主持时按此保持位置连续）"
     },
     {
       "id": "module.thornwood_messenger",
       "name": "檀木林信使",
-      "aliases": ["Thornwood Messenger", "哈什村", "白焰秘法师"],
+      "aliases": [
+        "Thornwood Messenger",
+        "哈什村",
+        "白焰秘法师"
+      ],
       "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
       "section": "## 2. 场景结构（来源页码）"
+    },
+    {
+      "id": "campaign.arc_revelation",
+      "name": "失路之网线索推进",
+      "aliases": [
+        "主线推进",
+        "路网异常"
+      ],
+      "path": "MAIN_STORY_ARC_GM_ONLY.md",
+      "section": "## 3. 主线信息如何自然展开"
+    },
+    {
+      "id": "campaign.arc_directions",
+      "name": "失路之网可替代路径",
+      "aliases": [
+        "主线分支",
+        "潜在方向"
+      ],
+      "path": "MAIN_STORY_ARC_GM_ONLY.md",
+      "section": "## 4. 主线推进的可替代路径"
+    },
+    {
+      "id": "campaign.town_events",
+      "name": "灰帆镇地方动态",
+      "aliases": [
+        "北线商路",
+        "黑砧采石场",
+        "灯彩夜"
+      ],
+      "path": "WORLD_EVENTS_AND_RUMORS.md",
+      "section": "## T0 时的公共生活与地方动态"
+    },
+    {
+      "id": "campaign.later_rumors",
+      "name": "灰帆镇后期传闻",
+      "aliases": [
+        "后期传闻"
+      ],
+      "path": "WORLD_EVENTS_AND_RUMORS.md",
+      "section": "### 后期传闻（暂不在开局投放）"
+    },
+    {
+      "id": "campaign.finale",
+      "name": "归途枢纽最终地点",
+      "aliases": [
+        "归途枢纽",
+        "最终地点"
+      ],
+      "path": "MAIN_STORY_ARC_GM_ONLY.md",
+      "section": "## 5. 最终地点与可执行目标"
     }
   ],
   "live_roll_sections": [
@@ -199,110 +257,112 @@
         "purpose": "Campaign identity, premise, canon entry and operating contract",
         "visibility": "GM_CONTEXT",
         "required": true,
-        "max_chars": 50000
+        "sections": [
+          "## 战役定位",
+          "## 运行原则"
+        ]
       },
       {
         "path": "CAMPAIGN_STATE.md",
         "purpose": "current Campaign facts, reset boundary, unresolved and not-yet-occurred events",
         "visibility": "GM_CONTEXT",
         "required": true,
-        "max_chars": 50000
+        "sections": [
+          "## 重置状态",
+          "## 当前阶段",
+          "## 当前确定事实",
+          "## 尚未发生"
+        ]
       },
       {
-        "path": "WORLD_CANON.md",
-        "purpose": "world foundation and starting region",
+        "path": "PREFLIGHT.md",
+        "purpose": "会话核验与开场授权",
         "visibility": "GM_CONTEXT",
         "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "WORLD_ATLAS.md",
-        "purpose": "places, spatial relations and local life",
-        "visibility": "GM_CONTEXT",
-        "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "FACTIONS_AND_POWER.md",
-        "purpose": "local organizations and interests",
-        "visibility": "GM_ONLY",
-        "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "WORLD_EVENTS_AND_RUMORS.md",
-        "purpose": "independent world events, rumors and Session 01 not-yet-triggered event",
-        "visibility": "GM_ONLY",
-        "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "MAIN_STORY_ARC_GM_ONLY.md",
-        "purpose": "long-term arc truth, reveal boundaries and alternative paths",
-        "visibility": "GM_ONLY",
-        "required": true,
-        "max_chars": 50000
+        "sections": [
+          "## 战役绑定",
+          "## 运行与连续性",
+          "## 开场门槛"
+        ]
       },
       {
         "path": "PC_CANGFA.md",
         "purpose": "PC identity, abilities, equipment and mechanical boundaries",
         "visibility": "PLAYER_CHARACTER",
         "required": true,
-        "max_chars": 50000
+        "sections": [
+          "## 身份",
+          "## 属性",
+          "## 经历"
+        ]
       },
       {
         "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
         "purpose": "Anya's stable personality, knowledge, motivations and autonomous behavior",
         "visibility": "GM_ONLY",
         "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
-        "purpose": "Anya's mechanical profile and resource baseline",
-        "visibility": "GM_ONLY",
-        "required": true,
-        "max_chars": 50000
+        "sections": [
+          "### 艾妮娅现场演绎摘编"
+        ]
       },
       {
         "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
         "purpose": "Lisette's stable personality, knowledge, motivations and autonomous behavior",
         "visibility": "GM_ONLY",
         "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
-        "purpose": "Lisette's mechanical profile and resource baseline",
-        "visibility": "GM_ONLY",
-        "required": true,
-        "max_chars": 50000
+        "sections": [
+          "### 莉赛特现场演绎摘编"
+        ]
       },
       {
         "path": "Sessions/SESSION_01_STATE.md",
         "purpose": "Session 01 start status and actual reset boundary",
         "visibility": "GM_ONLY",
         "required": true,
-        "max_chars": 50000
-      },
-      {
-        "path": "Sessions/SESSION_01_PREP_GM_ONLY.md",
-        "purpose": "Session goals, opening preparation and rhythm",
-        "visibility": "GM_ONLY",
-        "required": true,
-        "max_chars": 50000
+        "sections": [
+          "## 非 Runtime 卡牌状态",
+          "## 场景状态"
+        ]
       },
       {
         "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
         "purpose": "opening scene, spatial layout, character arrangements and causal boundaries",
         "visibility": "GM_ONLY",
+        "required": true,
         "sections": [
-          "## Runtime Opening Card（正式开场优先注入）",
-          "## 3. 开场：广场下方的钟声",
-          "## 4. 共同问题：让受困者通过正在错位的通道",
-          "## 5. NPC 自主行动与相识方式"
-        ],
-        "required": true
+          "## Runtime Opening Card（正式开场优先注入）"
+        ]
+      }
+    ],
+    "gm_preflight_resume_read": [
+      {
+        "path": "README.md",
+        "purpose": "Campaign identity, premise, canon entry and operating contract",
+        "visibility": "GM_CONTEXT",
+        "required": true,
+        "sections": [
+          "## 战役定位",
+          "## 运行原则"
+        ]
+      },
+      {
+        "path": "CAMPAIGN_STATE.md",
+        "purpose": "current Campaign facts, reset boundary, unresolved and not-yet-occurred events",
+        "visibility": "GM_CONTEXT",
+        "required": true,
+        "sections": [
+          "## 重置状态"
+        ]
+      },
+      {
+        "path": "PREFLIGHT.md",
+        "purpose": "会话核验与开场授权",
+        "visibility": "GM_CONTEXT",
+        "required": true,
+        "sections": [
+          "## 战役绑定",
+          "## 运行与连续性"
+        ]
       }
     ],
     "quick_resource_state": {
