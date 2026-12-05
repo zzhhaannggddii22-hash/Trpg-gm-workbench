@@ -263,6 +263,58 @@
       ],
       "path": "MAIN_STORY_ARC_GM_ONLY.md",
       "section": "## 5. 最终地点与可执行目标"
+    },
+    {
+      "id": "module.thornwood_quick",
+      "name": "檀木林信使现场速查",
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 现场速查",
+      "aliases": [
+        "檀木林速查",
+        "信使路线"
+      ]
+    },
+    {
+      "id": "location.thornwood_road",
+      "name": "檀木林林道首遇",
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 林道首遇",
+      "aliases": [
+        "倾覆马车",
+        "泉狼母兽"
+      ]
+    },
+    {
+      "id": "module.thornwood_ambush",
+      "name": "荆棘族伏击触发",
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 伏击触发",
+      "aliases": [
+        "马车伏击",
+        "荆棘族伏击"
+      ]
+    },
+    {
+      "id": "module.thornwood_contacts",
+      "name": "哈什村首次接触",
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 村中首次接触",
+      "aliases": [
+        "菲吉特",
+        "劳莎",
+        "哈莱松"
+      ]
+    },
+    {
+      "id": "module.thornwood_ritual",
+      "name": "檀木林仪式与倒计时",
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 仪式与倒计时",
+      "aliases": [
+        "仪式倒计时",
+        "守护秘法师",
+        "标记最后一个 HP"
+      ]
     }
   ],
   "rule_sections": [
@@ -314,6 +366,48 @@
       "from": "module.thornwood_messenger",
       "to": "location.thornwood_hush",
       "terms": ["哈什村"]
+    },
+    {
+      "from": "module.thornwood_messenger",
+      "to": "module.thornwood_quick",
+      "terms": []
+    },
+    {
+      "from": "module.thornwood_messenger",
+      "to": "location.thornwood_road",
+      "terms": [
+        "倾覆的马车",
+        "泉狼",
+        "清理林道"
+      ]
+    },
+    {
+      "from": "location.thornwood_road",
+      "to": "module.thornwood_ambush",
+      "terms": [
+        "挪开马车",
+        "修马车",
+        "离开小径"
+      ]
+    },
+    {
+      "from": "location.thornwood_hush",
+      "to": "module.thornwood_contacts",
+      "terms": [
+        "问村民",
+        "菲吉特",
+        "劳莎",
+        "哈莱松"
+      ]
+    },
+    {
+      "from": "module.thornwood_messenger",
+      "to": "module.thornwood_ritual",
+      "terms": [
+        "举行仪式",
+        "仪式倒计时",
+        "最后一个 HP"
+      ]
     }
   ],
   "live_roll_sections": [

@@ -72,6 +72,37 @@
         "故障时钟",
         "灾难表"
       ]
+    },
+    {
+      "id": "module.black_dog_quick",
+      "name": "黑犬现场速查",
+      "path": "source/GM_PREP.md",
+      "section": "## 现场速查",
+      "aliases": [
+        "黑犬速查",
+        "船上值班"
+      ]
+    },
+    {
+      "id": "module.black_dog_sighting",
+      "name": "黑犬目击与豁免",
+      "path": "source/GM_PREP.md",
+      "section": "### 黑犬目击与豁免",
+      "aliases": [
+        "黑犬出现",
+        "黑犬豁免"
+      ]
+    },
+    {
+      "id": "module.black_dog_investigation",
+      "name": "工程调查线",
+      "path": "source/GM_PREP.md",
+      "section": "## 6. 瓦尔德克的调查线",
+      "aliases": [
+        "外部摄像头",
+        "维修日志",
+        "瓦尔德克调查"
+      ]
     }
   ],
   "rule_sections": [
@@ -121,6 +152,7 @@
         "path": "source/GM_PREP.md",
         "purpose": "摸清模组边界",
         "sections": [
+          "## 值班首次接触",
           "## 2. 事实、推断与待核",
           "## 8. 场景运行原则"
         ]
@@ -145,5 +177,49 @@
         "## 技能"
       ]
     }
-  }
+  },
+  "source_links": [
+    {
+      "from": "scene.black_dog_opening",
+      "to": "module.black_dog_sighting",
+      "terms": [
+        "摸黑犬",
+        "触碰黑犬",
+        "与黑犬对峙",
+        "仔细想黑犬是什么"
+      ],
+      "required": true
+    },
+    {
+      "from": "scene.black_dog_opening",
+      "to": "module.black_dog_repair",
+      "terms": [
+        "修复耦合器",
+        "修理耦合器",
+        "修复电力导管",
+        "开始维修"
+      ],
+      "required": true
+    },
+    {
+      "from": "scene.black_dog_opening",
+      "to": "module.black_dog_faults",
+      "terms": [
+        "当天故障",
+        "掷灾难表",
+        "今天的故障",
+        "反应堆故障"
+      ],
+      "required": true
+    },
+    {
+      "from": "scene.black_dog_opening",
+      "to": "module.black_dog_investigation",
+      "terms": [
+        "查外部摄像头",
+        "看维修日志",
+        "查警报记录"
+      ]
+    }
+  ]
 }

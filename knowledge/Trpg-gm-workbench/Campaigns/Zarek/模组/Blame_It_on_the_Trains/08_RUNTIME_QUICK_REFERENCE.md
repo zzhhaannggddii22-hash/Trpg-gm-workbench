@@ -5,7 +5,8 @@
 ## Readiness
 
 - Artifact：DELIVERED
-- Source / Rule Validation：BLOCKED
+- Source：已回读可访问中文精翻，官方英文原版逐页校勘尚待完成。
+- Prep Rule Validation：已按可访问中文来源完成。见 [核验记录](./07_SOURCE_AND_RULE_CROSSCHECK.md)。
 - Single-player feasibility：PARTIAL / RULE-MAPPED v2; see 07 §10
 - Runtime：NOT STARTED
 - Preflight：NOT STARTED / WAITING FOR USER “开始”
@@ -17,12 +18,24 @@
 2. `Campaigns/Zarek/RULE_ADJUDICATIONS.md` — load only Campaign-approved Q01–Q05 rulings and scope.
 3. Current formal character card — verify current character state and equipment.
 4. Campaign handoff / Campaign README — recover only confirmed cross-module facts and pending disputes.
-5. This module README and `07_SOURCE_AND_RULE_CROSSCHECK.md` — verify lifecycle and open validation gates.
+5. This module README and `07_SOURCE_AND_RULE_CROSSCHECK.md` — confirm the source scope, prep evidence and readiness for this session.
 6. `10_PLAYER_FACING_GATE.md` — mandatory resident output constraint for the entire active Session.
 7. `01_GM_PREP.md` and `02_NAME_INDEX.md` — load only the materials needed for the current action. For first contact, use 01 §4–§5; for single-agent adaptation and source alternatives, use 01 §7–§8; for rescue/encounter, use 01 §13; for station Chaos/d44 effects, use 01 §15. Mechanical mapping and solo-path test evidence: `07_SOURCE_AND_RULE_CROSSCHECK.md` §10.
 8. `03_RUNTIME_STATE.md`, latest Session Log and `05_PLAYER_NOTES.md` — restore actual dynamic state and player knowledge.
 9. `09_RESOURCE_LEDGER.md` — reconcile only resources required for the current action; never copy its balances into Runtime State.
 10. Resolve blockers and run Preflight for this specific Session. Wait for the user's explicit “开始”.
+
+## 首遇与空间快查
+
+| 玩家入口或行动 | 现场调用 | 信息范围 |
+|---|---|---|
+| 走楼梯或接触表演者 | 01 §4.1，奎妮与 Divines | 先交代角色可见的表演者和人流，再随实际交谈披露。 |
+| 进 Vango Juice | 01 §4.3，戴夫·巴克利 | 从接触戴夫与他当时可见的工作切入。按 §4.3 和披露闸门处理他所知的情况。 |
+| 搭电梯或找兰德尔 | 01 §4.2，兰德尔·瓦康 | 仅呈现玩家已走到的入口、已遇到的人和实际交流结果。 |
+| 从地铁侧进站或看壁画 | 01 §4.4，阳光之城壁画 | 先回应画面、位置和实际观察。变化或含义按触发和玩家所见交代。 |
+| 常规离站、返回同一区域或尝试跨层 | 01 §2.2、§15.2 | 查当前入口、进入次数、变化骰与实际尝试。主持层级和因果留在 GM 记录。 |
+
+首遇需要角色身份、外显行为和信息边界时直接读上述小节，使用 [披露闸门](./10_PLAYER_FACING_GATE.md) 核对。遇到营救或异常能力交互，再查 01 §13 与核验记录 §10。
 
 ## Authority map
 

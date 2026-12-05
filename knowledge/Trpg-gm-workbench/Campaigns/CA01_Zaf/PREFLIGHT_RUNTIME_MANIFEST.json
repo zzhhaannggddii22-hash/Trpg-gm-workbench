@@ -63,6 +63,27 @@
         "黑靴沼泽",
         "沼泽腹地"
       ]
+    },
+    {
+      "id": "module.ebb_quick",
+      "name": "EBB 现场速查",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+      "section": "## 现场速查",
+      "aliases": [
+        "EBB速查",
+        "护送速查"
+      ]
+    },
+    {
+      "id": "module.ebb_travel",
+      "name": "EBB 旅行程序",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+      "section": "## 2. 时间与旅行遭遇",
+      "aliases": [
+        "旅行遭遇",
+        "出发计时",
+        "八小时截止"
+      ]
     }
   ],
   "campaign_name": "Twin Lakes",
@@ -178,10 +199,19 @@
     "opening_source": {
       "path": "MODULES/EBB_Escape_to_Blackboot_Bog/PLAYER_START.md",
       "context_sections": [
-        "## 委托"
+        "## 委托",
+        "## 时间压力",
+        "## 路线选择"
       ]
     },
     "gm_preflight_read": [
+      {
+        "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+        "sections": [
+          "## 城门首次接触"
+        ],
+        "purpose": "委托场景与人物的首次呈现"
+      },
       {
         "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
         "purpose": "EBB 模组时间和旅行条款",
@@ -209,5 +239,56 @@
         "## 8. 当前携带与库存"
       ]
     }
-  }
+  },
+  "source_links": [
+    {
+      "from": "scene.ebb_gate",
+      "to": "route.ebb",
+      "terms": [
+        "走道路",
+        "走森林",
+        "走丘陵",
+        "折返",
+        "绕路"
+      ]
+    },
+    {
+      "from": "scene.ebb_gate",
+      "to": "module.ebb_travel",
+      "terms": [
+        "八小时截止",
+        "掷旅行遭遇",
+        "每小时遭遇"
+      ],
+      "required": true
+    },
+    {
+      "from": "scene.ebb_gate",
+      "to": "location.winterfluss",
+      "terms": [
+        "河边渡船",
+        "顺流过湖",
+        "用脸交换",
+        "交出人类温暖"
+      ],
+      "required": true
+    },
+    {
+      "from": "route.ebb",
+      "to": "location.blackboot_bog",
+      "terms": [
+        "进入黑靴沼泽",
+        "在沼泽找小屋"
+      ]
+    },
+    {
+      "from": "location.winterfluss",
+      "to": "route.ebb",
+      "terms": [
+        "顺流过湖",
+        "走第七条路线"
+      ],
+      "required": true
+    }
+  ]
 }

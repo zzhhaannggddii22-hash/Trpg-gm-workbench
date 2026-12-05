@@ -126,6 +126,37 @@
         "程乐言的独立行动",
         "助理的自主性"
       ]
+    },
+    {
+      "id": "module.springs_objectives",
+      "name": "泉源永恒可选目标与处分",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### 可选目标与处分（SOURCE；开场前须向玩家公开）",
+      "aliases": [
+        "可选目标",
+        "花冠奖励",
+        "实验嘉奖"
+      ]
+    },
+    {
+      "id": "module.springs_hazards",
+      "name": "街道水洼与救援",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### 街道水洼与救援",
+      "aliases": [
+        "水洼异常",
+        "水洼救援"
+      ]
+    },
+    {
+      "id": "module.springs_resolution",
+      "name": "泉源永恒收束",
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "section": "### F. Serena 的忏悔与收束",
+      "aliases": [
+        "泉源收束",
+        "Serena 的忏悔"
+      ]
     }
   ],
   "rule_sections": [
@@ -166,7 +197,9 @@
         "path": "Modules/Springs_Eternal/01_GM_PREP.md",
         "sections": [
           "## 0. Runtime Quick Reference｜现场入口",
-          "## 3. 场景与行动结构"
+          "## 开场与首次接触",
+          "### A. 早间会议与任务简报",
+          "### 可选目标与处分（SOURCE；开场前须向玩家公开）"
         ],
         "purpose": "任务准备和开场"
       }
@@ -178,5 +211,35 @@
         "## 3. 场景与行动结构"
       ]
     }
-  }
+  },
+  "source_links": [
+    {
+      "from": "scene.springs_briefing",
+      "to": "module.springs_objectives",
+      "terms": [
+        "任务目标",
+        "戴花冠",
+        "可选目标"
+      ]
+    },
+    {
+      "from": "loc-mercantile-avenue",
+      "to": "module.springs_hazards",
+      "terms": [
+        "伸手碰水洼",
+        "跳进水洼",
+        "把人从水洼拉出来"
+      ],
+      "required": true
+    },
+    {
+      "from": "loc-underground-corridor",
+      "to": "module.springs_resolution",
+      "terms": [
+        "与 Serena 谈异常",
+        "调解 Serena 与异常"
+      ],
+      "required": true
+    }
+  ]
 }

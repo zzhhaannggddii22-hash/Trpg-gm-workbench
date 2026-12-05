@@ -81,6 +81,78 @@
         "列车线索披露",
         "列车任务玩家知情"
       ]
+    },
+    {
+      "id": "module.trains_first_contacts",
+      "name": "列车任务首遇与空间快查",
+      "path": "模组/Blame_It_on_the_Trains/08_RUNTIME_QUICK_REFERENCE.md",
+      "section": "## 首遇与空间快查",
+      "aliases": [
+        "列车首遇",
+        "车站入口速查"
+      ]
+    },
+    {
+      "id": "module.trains_spatial_rules",
+      "name": "列车任务空间规则",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "### 2.2 空间规则",
+      "aliases": [
+        "子现实层级",
+        "跨层",
+        "再次进站"
+      ]
+    },
+    {
+      "id": "module.trains_d44",
+      "name": "列车任务子现实变化与重入",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "### 15.2 子现实变化 d44（源 PDF 97｜印刷页 188–189）",
+      "aliases": [
+        "子现实变化",
+        "d44",
+        "变化骰"
+      ]
+    }
+  ],
+  "source_links": [
+    {
+      "from": "scene.trains_briefing",
+      "to": "module.trains_first_contacts",
+      "terms": [
+        "哪个入口",
+        "进站方式",
+        "从哪里进站"
+      ]
+    },
+    {
+      "from": "loc-buford-circle",
+      "to": "module.trains_first_contacts",
+      "terms": [
+        "楼梯",
+        "电梯",
+        "Vango Juice",
+        "地铁入口"
+      ]
+    },
+    {
+      "from": "loc-buford-circle",
+      "to": "module.trains_spatial_rules",
+      "terms": [
+        "回到入口",
+        "尝试离开车站",
+        "返回同一层"
+      ]
+    },
+    {
+      "from": "module.trains_spatial_rules",
+      "to": "module.trains_d44",
+      "terms": [
+        "再次进入",
+        "重新进去",
+        "返回同一层",
+        "变化骰"
+      ]
     }
   ]
 }
