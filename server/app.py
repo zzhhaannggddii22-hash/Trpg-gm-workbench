@@ -8358,6 +8358,7 @@ app.include_router(campaign_checks.create_router(
 ))
 app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
 app.include_router(roll_workflow.create_free_router(check_local_auth, lambda: db_connect(), ensure_gm_session, now_iso))
+app.include_router(roll_workflow.create_practice_router(check_local_auth, _load_system_preflight_adapter))
 
 
 @app.get("/api/gm/turns/{conversation_id}/{client_turn_key}")

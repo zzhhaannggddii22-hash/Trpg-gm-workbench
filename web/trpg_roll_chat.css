@@ -226,6 +226,18 @@
 .chat-die[data-sides="10"] .chat-die-shape { --die-outline: polygon(50% 1%, 82% 19%, 97% 52%, 83% 73%, 50% 98%, 17% 73%, 3% 52%, 18% 19%); }
 .chat-die[data-sides="12"] .chat-die-shape { --die-outline: polygon(50% 0, 92% 20%, 100% 63%, 73% 96%, 27% 96%, 0 63%, 8% 20%); }
 .chat-die[data-sides="20"] .chat-die-shape { --die-outline: polygon(50% 0, 96% 23%, 96% 77%, 50% 100%, 4% 77%, 4% 23%); }
+.chat-die[data-sides="100"] .chat-die-shape { --die-outline: polygon(50% 0, 79% 9%, 97% 34%, 97% 66%, 79% 91%, 50% 100%, 21% 91%, 3% 66%, 3% 34%, 21% 9%); }
+.chat-die[data-sides="100"] .chat-die-shape b { letter-spacing: .04em; }
+.chat-roll-damage-steps {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 0; font-variant-numeric: tabular-nums;
+}
+.chat-roll-damage-steps > div {
+  flex: 1 1 82px; border: 1px solid #52637b; border-radius: 7px;
+  background: #141c28; padding: 6px 9px;
+}
+.chat-roll-damage-steps dt { color: #c6cede; font-size: 12px; }
+.chat-roll-damage-steps dd { margin: 2px 0 0; color: #edf1fa; font-weight: 700; }
 .chat-die-shape::before { z-index: -2; inset: 0; background: var(--die-line); }
 .chat-die-shape::after {
   z-index: -1;

@@ -106,10 +106,18 @@
       result.append(copy);
       status.append(result);
     }
+    const comparison = view.roll_comparison;
     const number = metrics.find(field => field.label === "总值" || field.label === "攻击总值");
-    const target = metrics.find(field => field.label === "难度" || field.label === "目标闪避");
+    const target = metrics.find(field => field.label === "难度" || field.label === "目标闪避"
+      || (comparison && ["目标", "压力"].includes(field.label)));
     const targetLabel = target?.label === "难度" && system === "daggerheart" ? "目标值" : target?.label;
-    if (number) {
+    if (comparison) {
+      const score = el("div", "chat-check-score");
+      score.append(el("span", "chat-check-metric-name", comparison.label),
+        el("strong", "chat-check-total", comparison.value),
+        el("span", "chat-check-difficulty", "通过条件 " + comparison.rule + " " + comparison.target_label + " " + comparison.target));
+      status.append(score);
+    } else if (number) {
       const score = el("div", "chat-check-score");
       const label = view.kind === "damage" ? "伤害总值" : number.label;
       score.append(el("span", "chat-check-metric-name", label), el("strong", "chat-check-total", number.value));
@@ -122,6 +130,15 @@
     if (status.childElementCount) card.append(status);
     if (view.dice?.length) card.append(tray(view.dice));
     if (view.threshold_comparison) card.append(renderThresholds(view.threshold_comparison, view.phase === "resolved"));
+    if (view.damage_steps?.length) {
+      const steps = el("dl", "chat-roll-damage-steps");
+      for (const step of view.damage_steps) {
+        const field = el("div", "");
+        field.append(el("dt", "", step.label), el("dd", "", step.value));
+        steps.append(field);
+      }
+      card.append(steps);
+    }
 
     const formula = view.details?.find(field => field.label === "公式")?.value;
     const summary = [
@@ -803,6 +820,47 @@
       const roll = (number, sides) => Array.from({ length: number }, () => 1 + Math.floor(Math.random() * sides));
       const result = (view, reset) => desk.replaceChildren(renderCheck(view, true), button("重新试投", reset));
       const title = "雨前过桥";
+      if (system === "mothership" || system === "cairn") {
+        const mothership = system === "mothership";
+        const form = el("form", "roll-practice-options");
+        const output = el("div", "roll-practice-result");
+        const mechanicLabel = el("label", "", "检定类型");
+        const mechanic = el("select");
+        mechanic.append(...(mothership
+          ? [new Option("智力检定 · d100", "stat"), new Option("恐惧豁免 · d100", "save"), new Option("惊恐 · d20", "panic")]
+          : [new Option("敏捷豁免 · d20", "save"), new Option("伤害 · d8", "damage")]));
+        mechanicLabel.append(mechanic);
+        form.append(mechanicLabel);
+        const edge = el("select");
+        if (mothership) {
+          const edgeLabel = el("label", "", "优劣势");
+          edge.append(new Option("普通", "normal"), new Option("优势", "advantage"), new Option("劣势", "disadvantage"));
+          edgeLabel.append(edge);
+          form.append(edgeLabel);
+          mechanic.addEventListener("change", () => { edge.disabled = mechanic.value === "panic"; });
+        }
+        const submit = el("button", "primary", "试投");
+        submit.type = "submit";
+        form.append(submit);
+        desk.append(form, output);
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          submit.disabled = true;
+          try {
+            const view = await request("/api/gm/roll-practice", headers, {
+              system, mechanic: mechanic.value, edge: edge.disabled ? "normal" : edge.value || "normal",
+            });
+            output.replaceChildren(renderCheck(view, true));
+          } catch (error) {
+            const warning = el("p", "roll-hint", error.message);
+            warning.setAttribute("role", "alert");
+            output.replaceChildren(warning);
+          } finally {
+            submit.disabled = false;
+          }
+        });
+        return;
+      }
       if (system === "triangle_agency") {
         const renderTriangle = (stage, faces = []) => {
           const natural = faces.filter(face => face === 3).length === 3;

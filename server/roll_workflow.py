@@ -3,7 +3,7 @@
 import json
 import re
 from secrets import randbelow
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -93,6 +93,60 @@ def _with_daggerheart_verdict(view):
     if verdict:
         tone, label, qualifier = verdict
         view["verdict"] = {"tone": tone, "label": label, "qualifier": qualifier}
+    return view
+
+
+def _project_direct_check(data, system):
+    outcome = data.get("result")
+    details = _items(data.get("details"))
+    values = dict(details)
+    metrics = list(_items(data.get("metrics")))
+    dice = [dict(die) for die in _items(data.get("dice"))]
+    comparison = None
+    qualifier = None
+    tone = None
+    if system == "mothership" and dice:
+        limits = dict(metrics)
+        panic = "压力" in limits
+        for die in dice:
+            die.setdefault("sides", 20 if panic else 100)
+        adopted = next((die["raw"] for die in dice if die.get("used")), None)
+        if adopted is not None:
+            if panic:
+                comparison = {"label": "惊恐骰", "value": adopted, "rule": ">",
+                              "target_label": "压力", "target": limits["压力"]}
+            elif "目标" in limits:
+                comparison = {"label": "采用点数", "value": adopted, "rule": "<",
+                              "target_label": "目标值", "target": limits["目标"]}
+        tone = {"关键成功": "critical", "成功": "success", "失败": "failure",
+                "关键失败": "failure", "通过惊恐检定": "success", "触发惊恐效果": "failure"}.get(outcome)
+        notes = []
+        if adopted == "00":
+            notes.append("00 自动成功")
+        elif isinstance(adopted, str) and adopted.isdigit() and int(adopted) >= 90:
+            notes.append("90–99 自动失败")
+        if outcome == "关键失败":
+            notes.append("待掷惊恐")
+        qualifier = " · ".join(notes) or None
+    elif system == "cairn" and dice:
+        threshold = values.get("重伤豁免目标（新 STR）", values.get("当前属性"))
+        if threshold is not None:
+            face = dice[-1]["raw"]
+            comparison = {"label": "重伤骰" if len(dice) > 1 else "骰面", "value": face, "rule": "≤",
+                          "target_label": "新 STR" if len(dice) > 1 else "目标值", "target": threshold}
+            qualifier = {1: "自然 1 自动成功", 20: "自然 20 自动失败"}.get(face)
+        tone = {"豁免成功": "success", "豁免失败": "failure", "通过重伤豁免": "success",
+                "重伤豁免失败": "failure", "STR 归零，角色死亡": "failure"}.get(outcome)
+    view = _view(data.get("title"), outcome, "resolved", metrics, details, dice)
+    view["system_id"] = system
+    if comparison:
+        view["roll_comparison"] = comparison
+    if tone:
+        view["verdict"] = {"tone": tone, "label": outcome, "qualifier": qualifier}
+    if system == "cairn" and "减伤后" in values:
+        stages = [("伤害骰", dice[0]["raw"]), ("护甲", values["护甲"]), ("有效伤害", values["减伤后"])]
+        stages += [(label, values[label]) for label in ("当前 HP", "伤疤查表") if label in values]
+        view["damage_steps"] = _fields(stages)
     return view
 
 
@@ -203,11 +257,10 @@ def project_player_card(card):
                            for i, face in enumerate(faces, 1)])
     if card.get("component") == "TriangleAgencyDiceCard":
         return project_triangle_player_view(data)
-    if card.get("component") in {"MothershipCheckCard", "CairnCheckCard"}:
-        return _view(data.get("title"), data.get("result"), "resolved",
-                     metrics=data.get("metrics", ()),
-                     details=data.get("details", ()),
-                     dice=data.get("dice", ()))
+    if card.get("component") == "MothershipCheckCard":
+        return _project_direct_check(data, "mothership")
+    if card.get("component") == "CairnCheckCard":
+        return _project_direct_check(data, "cairn")
     if card.get("component") == "BladesCheckCard":
         view = _view(data.get("title"), data.get("result"), "resolved",
                      details=((item["label"], item["value"]) for item in data["details"]),
@@ -365,6 +418,54 @@ class FreeRoll(BaseModel):
     operation_id: OperationId
     expression: str = Field(max_length=32)
     purpose: str = Field(default="", max_length=200)
+
+
+class PracticeRoll(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    system: Literal["mothership", "cairn"]
+    mechanic: Literal["stat", "save", "panic", "damage"]
+    edge: Literal["normal", "advantage", "disadvantage"] = "normal"
+
+
+def create_practice_router(check_auth, load_adapter):
+    router = APIRouter()
+
+    @router.post("/api/gm/roll-practice")
+    def roll_practice(body: PracticeRoll, authorization: str | None = Header(default=None)):
+        check_auth(authorization)
+        parameters = {"mechanic": body.mechanic}
+        if body.system == "mothership" and body.mechanic in ("stat", "save", "panic"):
+            directory = "Mothership"
+            request_fields = {"stat": {"trait": "intellect"}, "save": {"trait": "fear"}, "panic": {}}
+            parameters.update(request_fields[body.mechanic], edge=body.edge)
+            names = {"stat": "智力检定", "save": "恐惧豁免", "panic": "惊恐检定"}
+            actor = {"display_name": "练习船员", "stress": 8, "attributes": {"intellect": 38},
+                     "saves": {"fear": 35}, "skills": {}}
+        elif body.system == "cairn" and body.mechanic in ("save", "damage") and body.edge == "normal":
+            directory = "Cairn"
+            request_fields = {"save": {"trait": "dex"}, "damage": {"sides": 8}}
+            parameters.update(request_fields[body.mechanic], actor_id="practice")
+            names = {"save": "敏捷豁免", "damage": "受到伤害"}
+            actor = {"display_name": "练习旅人", "role": "player", "str": 12, "dex": 11, "wil": 10,
+                     "hp": 4, "max_hp": 4, "armor": 1, "slots": 4}
+        else:
+            raise HTTPException(422, "该规则系统不支持此试投。")
+        try:
+            module, _ = load_adapter(body.system, f"Systems/{directory}/Runtime/preflight_adapter.py")
+            resources = {"schema": module.SCHEMA, "ruleset_version": module.VERSION,
+                         "characters": {"practice": actor}, "test_only": True}
+            if body.system == "mothership":
+                resources["module_id"] = module.MODULE
+            check = module.CAMPAIGN_CHECK.prepare(parameters, resources, {})
+            result = check.resolve(resources, {}, "", names[body.mechanic], "practice", None)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(503, "试投所需的规则适配器暂时无法读取。") from exc
+        return project_player_card(result[1])
+
+    return router
 
 
 def create_free_router(check_auth, db_connect, ensure_session, now):

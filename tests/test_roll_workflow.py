@@ -32,6 +32,41 @@ def bind(client, base):
     assert client.post(base + "/systems/daggerheart/test-bind", headers=AUTH).status_code == 200
 
 
+def test_practice_rolls_use_system_adapters_without_recording_messages(table, monkeypatch):
+    client, conversation, _ = table
+    path = "/api/gm/roll-practice"
+    body = {"system": "mothership", "mechanic": "stat", "edge": "advantage"}
+    assert client.post(path, json=body).status_code == 401
+    mothership, _ = server._load_system_preflight_adapter(
+        "mothership", "Systems/Mothership/Runtime/preflight_adapter.py",
+    )
+    faces = iter([100, 1, 8])
+    monkeypatch.setattr(mothership, "_die", lambda sides: next(faces))
+    view = client.post(path, headers=AUTH, json=body).json()
+    assert [(die["raw"], die["sides"], die["used"]) for die in view["dice"]] == [
+        ("99", 100, False), ("00", 100, True),
+    ]
+    assert view["verdict"]["label"] == "关键成功"
+    assert view["roll_comparison"] == {
+        "label": "采用点数", "value": "00", "rule": "<", "target_label": "目标值", "target": 38,
+    }
+    panic = client.post(path, headers=AUTH, json={"system": "mothership", "mechanic": "panic"}).json()
+    assert panic["roll_comparison"]["rule"] == ">"
+    assert panic["verdict"]["label"] == "触发惊恐效果"
+
+    cairn, _ = server._load_system_preflight_adapter("cairn", "Systems/Cairn/Runtime/preflight_adapter.py")
+    faces = iter([20, 8, 9])
+    monkeypatch.setattr(cairn, "_die", lambda sides: next(faces))
+    save = client.post(path, headers=AUTH, json={"system": "cairn", "mechanic": "save"}).json()
+    assert save["verdict"]["qualifier"] == "自然 20 自动失败"
+    assert save["roll_comparison"]["target"] == 11
+    damage = client.post(path, headers=AUTH, json={"system": "cairn", "mechanic": "damage"}).json()
+    assert damage["roll_comparison"]["target"] == 9
+    assert damage["verdict"]["label"] == "通过重伤豁免"
+    assert {"label": "有效伤害", "value": 7} in damage["damage_steps"]
+    assert client.get(f"/api/conversations/{conversation}", headers=AUTH).json()["messages"] == []
+
+
 def test_free_roll_records_faces_without_changing_campaign_resources(table, monkeypatch):
     client, conversation, _ = table
     path = f"/api/conversations/{conversation}"
