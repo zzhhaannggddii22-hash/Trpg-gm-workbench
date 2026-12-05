@@ -302,6 +302,18 @@
     if (binding.campaign_title) box.append(node("div", "workspace-muted", binding.campaign_title + " · " + (binding.status || "准备阶段")));
     container.append(box);
 
+    const gmResources = state.data.system?.gm || {};
+    if (Object.keys(gmResources).length) {
+      const gmCard = node("section", "workspace-card");
+      gmCard.append(node("h3", "", "GM 资源"));
+      const chips = node("div", "workspace-chips");
+      chip(chips, "恐惧", gmResources.fear);
+      chip(chips, "希望", gmResources.hope);
+      chip(chips, "混乱", gmResources.chaos);
+      gmCard.append(chips);
+      container.append(gmCard);
+    }
+
     const fields = [
       ["时间", world.time || world.date],
       ["天气", world.weather],
