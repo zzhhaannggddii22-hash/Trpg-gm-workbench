@@ -491,7 +491,8 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
             raise RuntimeError('private upstream body')
         await stream_callback('private assistant answer')
         return 'private assistant answer', {'upstream_call_ms': [30], 'tool_calls': [],
-                                            'provider_requests': [{'request_bytes': 120, 'source': 'private'}]}
+                                            'provider_requests': [{'request_bytes': 120, 'source': 'private',
+                                                                   'first_upstream_text_ms': 0}]}
 
     monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
     cid = make_conversation()
@@ -515,7 +516,7 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
     assert len({event['attempt_id'] for event in events}) == 3
     assert by_event['gm_turn_failed']['stage'] == 'orchestration'
     completed = by_event['gm_turn_completed']
-    assert completed['first_text_ms'] >= 0
+    assert completed['first_text_ms'] >= completed['first_upstream_text_ms'] == 0
     assert completed['context_build_ms'] >= 0
     assert completed['upstream_calls'] == 1
     assert completed['upstream_total_ms'] == 30
@@ -523,10 +524,12 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
         assert 'gm_turn_started' in by_event
         assert completed['upstream_call_ms'] == [30]
         assert completed['upstream_request_bytes'] == [120]
+        assert completed['first_upstream_text_by_call_ms'] == [0]
     else:
         assert 'gm_turn_started' not in by_event
         assert 'upstream_call_ms' not in completed
         assert 'upstream_request_bytes' not in completed
+        assert 'first_upstream_text_by_call_ms' not in completed
     assert 'gm_turn_replayed' in by_event
     assert 'private' not in json.dumps(events)
 
@@ -2454,6 +2457,9 @@ def test_tool_read_keeps_pagination_and_only_delivers_final_round(monkeypatch):
     output = json.loads(upstream_inputs[1][-1]["output"])
     assert output["truncated"] and len(output["excerpt"]) == output["next_offset"] == 8000
     assert trace["tool_calls"][0]["next_offset"] == output["next_offset"]
+    first, final = trace["provider_requests"]
+    assert (0 <= first["first_upstream_text_ms"] <= first["upstream_response_received_ms"]
+            <= final["first_upstream_text_ms"] <= final["upstream_response_received_ms"])
     assert published == [text] == ["**最终**答复"]
 
 
@@ -3723,7 +3729,8 @@ def test_daggerheart_preflight_keeps_the_brief_and_start_gate():
     }, sid)["excerpt"].startswith("### 后期传闻")
 
 
-def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch):
+@pytest.mark.parametrize("lookup_before_receipt", [False, True])
+def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch, lookup_before_receipt):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
@@ -3747,11 +3754,19 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
                "possible_directions": ["候选：归途枢纽"], "retrieval_queries": ["主线推进"]}
     sent = []
     expected_tool = {"name": "stage_session_handoff", "arguments": handoff}
+    lookup_pending = False
 
     async def upstream(_client, _url, **kwargs):
+        nonlocal lookup_pending
         body = kwargs["json"]
-        sent.append(body)
-        if expected_tool and not any(item.get("type") == "function_call_output" for item in body["input"]):
+        sent.append({**body, "input": list(body["input"])})
+        if lookup_pending:
+            lookup_pending = False
+            return appmod.httpx.Response(200, json={"output": [{
+                "type": "function_call", "call_id": "lookup", "name": "inspect_session",
+                "arguments": json.dumps({"fact_query": "旧钟塔"}, ensure_ascii=False),
+            }]})
+        if expected_tool:
             assert expected_tool["name"] in {item["name"] for item in body["tools"]}
             return appmod.httpx.Response(200, json={"output": [{
                 "type": "function_call", "call_id": "handoff", "name": expected_tool["name"],
@@ -3774,16 +3789,34 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     saved = turn(cid, "保存本场")
     assert saved.is_success, saved.text
     assert saved.json()["trpg_runtime"]["session_saved"] and "候选：归途枢纽" not in saved.text
+    assert saved.json()["trpg_runtime"]["upstream_calls"] == len(sent) == 1
+    saved_turn = saved.json()["trpg_runtime"]["turn_id"]
+    with appmod.db_connect() as db:
+        [saved_event] = db.execute(
+            "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type='campaign_session_saved'", (sid,)
+        ).fetchall()
+    assert json.loads(saved_event["payload_json"])["turn_id"] == saved_turn
     archive = client.get(f"/api/conversations/{cid}/archive", headers=AUTH).json()
     restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
     assert restored.is_success, restored.text
     continued = restored.json()["conversation_id"]
     expected_tool = {"name": "complete_gm_preflight",
-                     "arguments": {"status": "READY", "summary": "检查旧钟塔已保存状态", "known_limits": []}}
+                     "arguments": {"status": "READY_WITH_LIMITS", "summary": "检查旧钟塔已保存状态",
+                                   "known_limits": ["下次行动确认水位。"]}}
+    lookup_pending = lookup_before_receipt
     resumed = turn(continued, "初始化会话")
     assert resumed.is_success, resumed.text
-    assert resumed.json()["trpg_runtime"]["tool_calls"][0]["status"] == "executed"
-    resumed_prompt = sent[-1]["input"][0]["content"]
+    trace = resumed.json()["trpg_runtime"]
+    receipt_calls = 2 if lookup_before_receipt else 1
+    assert trace["upstream_calls"] == len(sent) - 1 == receipt_calls
+    assert [call["name"] for call in trace["tool_calls"]] == (
+        ["inspect_session", "complete_gm_preflight"] if lookup_before_receipt else ["complete_gm_preflight"])
+    assert all(call["status"] == "executed" for call in trace["tool_calls"])
+    assert "检查旧钟塔已保存状态" in resumed.text and "下次行动确认水位" in resumed.text
+    assert "候选：归途枢纽" not in resumed.text
+    assert "inspect_campaign_preflight" not in {tool["name"] for tool in sent[1]["tools"]}
+    resumed_prompt = sent[1]["input"][0]["content"]
+    assert "工程 Preflight 已通过" in resumed_prompt
     assert "候选：归途枢纽" in resumed_prompt and "仍待调查石道" in resumed_prompt
     assert "### 旧钟塔地形摘编" in resumed_prompt and "## Runtime Opening Card" not in resumed_prompt
     assert facts["clock-route-closed"]["text"] in resumed_prompt
@@ -3805,6 +3838,9 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     assert all(tool["name"] != "complete_gm_preflight" for tool in sent[-1]["tools"])
     assert "候选：归途枢纽" not in sent[-1]["input"][0]["content"]
     assert facts["copper-key"]["text"] in sent[-1]["input"][0]["content"]
+    missing = turn(continued, "初始化会话")
+    assert missing.status_code == 502
+    assert "没有记录有效的 GM Preflight 结论" in missing.text
 
 
 @pytest.mark.parametrize("protocol", ["responses", "chat_completions"])

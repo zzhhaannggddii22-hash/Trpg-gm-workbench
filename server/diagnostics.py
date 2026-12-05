@@ -100,14 +100,22 @@ class TurnDiagnostics:
     def completed(self, trace: dict, save_started: float, first_text_ms: float | None = None):
         try:
             upstream_call_ms = trace.get("upstream_call_ms", [])
+            requests = trace.get("provider_requests", [])
+            first_upstream_text_by_call_ms = [item.get("first_upstream_text_ms") for item in requests]
+            first_upstream_text_ms = next((value for value in first_upstream_text_by_call_ms if value is not None), None)
+            last_upstream_response_ms = requests[-1].get("upstream_response_received_ms") if requests else None
             details = {}
             if self.detailed:
                 details = {
                     "upstream_call_ms": upstream_call_ms,
-                    "upstream_request_bytes": [item.get("request_bytes") for item in trace.get("provider_requests", [])],
+                    "upstream_request_bytes": [item.get("request_bytes") for item in requests],
+                    "first_upstream_text_by_call_ms": first_upstream_text_by_call_ms,
                 }
             self.event("gm_turn_completed", elapsed_ms=elapsed_ms(self.request_started),
                        save_ms=elapsed_ms(save_started), first_text_ms=first_text_ms,
+                       first_upstream_text_ms=first_upstream_text_ms,
+                       last_upstream_response_ms=last_upstream_response_ms,
+                       delivery_mode=trace.get("delivery_mode"),
                        orchestration_ms=trace.get("orchestration_ms"),
                        context_refresh_ms=trace.get("context_refresh_ms"),
                        upstream_calls=len(upstream_call_ms), upstream_total_ms=round(sum(upstream_call_ms), 2),

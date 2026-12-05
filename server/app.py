@@ -863,6 +863,7 @@ def _record_gm_preflight_result(session_id: str, arguments: dict[str, Any], requ
         idempotency_key=(request_key + ":gm_preflight_result") if request_key else None,
     )
     return {"recorded": True, "status": status, "event_id": event_id,
+            "summary": summary, "known_limits": limits,
             "notice": "GM Preflight 结果已记录；尚未初始化活动资源，也未进入场景。"}
 
 
@@ -1244,7 +1245,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 "优先使用给出的文件路径和章节。完整人物卡和完整规则书留到实际触发时核对。"
                 "续接时核对已保存的进展与当前状态，候选方向留待玩家选择。"
                 "形成判断后立即调用 complete_gm_preflight。可继续但有待核细节时提交 READY_WITH_LIMITS，"
-                "关键依赖缺失时提交 BLOCKED。然后简报下一步。"
+                "关键依赖缺失时提交 BLOCKED。summary 和 known_limits 会直接显示给玩家，只填写可公开的简报与限制。"
                 "本阶段不初始化资源、不呈现场景、不推进剧情，也不代表玩家已授权开始。"
             )
         if preflight_only and campaign_status == "active":
@@ -1390,7 +1391,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             "用户要保存本场。根据本桌已发生的事件、最近实际呈现和当前状态整理交接。"
             "如需还原较早的承诺、线索或待回应行动，用 inspect_session 查原话。"
             "把已确认进展、未决行动、可能方向和可用检索词填入 stage_session_handoff。"
-            "保持秘密和候选方向在后台交接中，玩家只收到简短保存回执。本轮暂停在当前进度。\n"
+            "保持秘密和候选方向在后台交接中。提交后由服务端显示保存回执，本轮暂停在当前进度。\n"
         )
     if authoring:
         system_prefix = (
@@ -1867,8 +1868,8 @@ GM_TOOL_SCHEMAS = [
          "message_id": {"type": "integer", "minimum": 1},
          "offset": {"type": "integer", "minimum": 0, "description": "续读原话传 next_offset。"},
      }, "additionalProperties": False}},
-    {"type": "function", "name": "inspect_campaign_preflight", "description": "一次性读取当前 Campaign 的精简 Preflight Manifest，返回必要文件存在性、Session 状态、检查点 Revision/角色绑定/动态资源摘要；只读，不初始化资源、不进入场景。Campaign 模式下先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
-    {"type": "function", "name": "complete_gm_preflight", "description": "完成真实 GM Preflight 后提交准备结论。必须先恢复并核对本次已经装配的 Campaign、角色、场景、NPC、系统规则和信息边界。Engineering Preflight 已由服务端通过后，提交 READY / READY_WITH_LIMITS / BLOCKED；不代表授权开始。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
+    {"type": "function", "name": "inspect_campaign_preflight", "description": "只读查看当前战役的工程检查报告。显式 Preflight 已随上下文提供工程检查摘要。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"type": "function", "name": "complete_gm_preflight", "description": "核对当前战役、角色、场景、系统及信息边界后，提交 READY / READY_WITH_LIMITS / BLOCKED。summary 和 known_limits 是直接显示给玩家的简报与限制，须省略秘密和未公开候选。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_binding", "description": "只读核验正式战役绑定及启动资料可用性。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "read_campaign_source", "description": "读取绑定战役的章节原文。回读时可用搜索的 revision 校验内容。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。"}, "section": {"type": "string", "maxLength": 120}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，沿用 section。"}, "expected_revision": {"type": "string", "description": "搜索返回的 revision。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "stage_campaign_scene",
@@ -3458,6 +3459,20 @@ def _format_campaign_preflight_answer(report: dict[str, Any], blockers: list[str
             " 均可读取。当前 Session 状态为 " + status +
             "；下一步由 GM 进行实际认知准备。")
 
+def _format_gm_preflight_receipt(receipt: dict[str, Any], resume_active: bool) -> str:
+    status = receipt["status"]
+    heading = {"READY": "已就绪", "READY_WITH_LIMITS": "已就绪，有待核实事项", "BLOCKED": "暂未就绪"}[status]
+    sections = [f"**会话初始化 · {heading}**", receipt["summary"]]
+    limits = [limit.strip() for limit in receipt["known_limits"] if limit.strip()]
+    if limits:
+        sections.append("\n".join(f"- {limit}" for limit in limits))
+    if status == "BLOCKED":
+        sections.append("补齐所需资料后，请重新发送「初始化会话」。")
+    else:
+        sections.append("准备好后可以继续当前场景。" if resume_active else "准备好后请发送「开始」。")
+    return "\n\n".join(sections)
+
+
 def _test_start_diagnostic_payload(context_inspector: dict[str, Any] | None,
                                    workflow_gate: dict[str, Any] | None,
                                    trace: dict[str, Any]) -> tuple[dict[str, Any], str]:
@@ -3885,8 +3900,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                conversation_id: str | None = None,
                                original_history: list[dict[str, Any]] | None = None,
                                context_inspector: dict[str, Any] | None = None,
-                               history_through_message_id: int | None = None) -> tuple[str, dict[str, Any]]:
+                               history_through_message_id: int | None = None,
+                               request_started: float | None = None) -> tuple[str, dict[str, Any]]:
     """Run backend-owned Campaign gates before the provider-controlled narrative/tool loop."""
+    if request_started is None:
+        request_started = time.perf_counter()
     workflow_gate = None
     context_refresh_ms = 0.0
     effective_input_chars = sum(len(str(item.get("content", ""))) for item in messages)
@@ -4019,6 +4037,20 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                              else {"reasoning_effort": effort})
     if not context_refresh_ms:
         effective_input_chars = sum(len(str(item.get("content", ""))) for item in messages)
+    if preflight_request:
+        checked = (
+            f"工程 Preflight 已通过。系统 {report.get('system_id')}，Session {report.get('session_status')}，"
+            f"检查点 Revision {workflow_gate['checkpoint_revision']}。"
+            f"必要资料 {workflow_gate['preflight_files_present']}/{workflow_gate['preflight_files_total']}，"
+            f"开场资料 {workflow_gate['start_files_present']}/{workflow_gate['start_files_total']}。"
+            "战役绑定与系统资源已核验。"
+        )
+        if history and history[0].get("role") == "system" and isinstance(history[0].get("content"), str):
+            history[0]["content"] += "\n\n" + checked
+            effective_input_chars += len(checked) + 2
+        else:
+            history.insert(0, {"role": "system", "content": checked})
+            effective_input_chars += len(checked)
     seen = set()
     trace = []
     usage_records = []
@@ -4098,6 +4130,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         if not structured:
             tool_schemas.append(campaign_journal.with_known_entries(campaign_journal.TOOL, tracked))
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
+    if preflight_request or save_request:
+        terminal_tool = "complete_gm_preflight" if preflight_request else "stage_session_handoff"
+        tool_schemas = [tool for tool in tool_schemas if tool["name"] in followup_lookup_tools | {terminal_tool}]
     l3_actor_ids = live_scene.get("l3_actor_ids", []) if live_campaign_turn and live_scene else []
     direct_dialogue = (
         live_campaign_turn and not structured and context_route.get("casual_dialogue")
@@ -4111,6 +4146,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     scene_rejected = False
     session_handoff = None
     journal_entries = []
+    gm_preflight_receipt = None
     ready_to_narrate = False
     followup_actor_id = None
     dialogue_prefix = ""
@@ -4139,6 +4175,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         return len(serialized), size
 
     def record_provider(payload: dict[str, Any]) -> None:
+        provider_requests[-1]["upstream_response_received_ms"] = diagnostics.elapsed_ms(request_started)
         if isinstance(payload.get("usage"), dict):
             usage_records.append(payload["usage"])
         if payload.get("model"):
@@ -4147,22 +4184,35 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         if isinstance(reasoning, dict) and reasoning.get("effort"):
             provider_requests[-1]["provider_reasoning_effort"] = reasoning["effort"]
 
-    async def discard_delta(_delta: str):
-        # A round that ends in calls may contain a preamble. Only publish the final narrative.
-        pass
+    def completed_turn_trace(round_no, request_chars, request_bytes):
+        result = {"rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
+                  "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
+                  "provider_usage": usage_records, "provider_models": provider_models, "tool_output_chars": tool_output_chars,
+                  "last_request_chars": request_chars, "last_request_bytes": request_bytes,
+                  "provider_requests": provider_requests, "assembled_input_chars": effective_input_chars,
+                  "context_refresh_ms": context_refresh_ms, "workflow_gate": workflow_gate, "test_start": test_start}
+        if l3_audit["batch_count"]:
+            result["l3_npc_batch"] = l3_audit
+        return result
 
     def continue_scene(text):
         if scene_opening:
             return text.lstrip().removeprefix(scene_opening).lstrip()
         return text
 
-    async def stream_final(url, body, callback):
+    async def stream_provider_round(url, body, publish):
         sent = []
         pending = ""
         check_opening = bool(scene_opening)
 
         async def forward(delta):
             nonlocal pending, check_opening
+            entry = provider_requests[-1]
+            if "first_upstream_text_ms" not in entry and delta.strip():
+                entry["first_upstream_text_ms"] = diagnostics.elapsed_ms(request_started)
+            # A round that ends in calls may contain a preamble. Only publish the final narrative.
+            if not publish:
+                return
             if check_opening:
                 pending += delta
                 candidate = pending.lstrip()
@@ -4176,7 +4226,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             sent.append(delta)
             await stream_callback(separator + delta)
 
-        payload = await _stream_upstream_json(client, url, headers, body, forward if callback else discard_delta)
+        payload = await _stream_upstream_json(client, url, headers, body, forward)
         return payload, "".join(sent)
 
     async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
@@ -4234,7 +4284,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             call_started = time.perf_counter()
             streamed_text = ""
             if stream_callback:
-                payload, streamed_text = await stream_final(
+                payload, streamed_text = await stream_provider_round(
                     url, body, finish_live_turn and not (test_start or save_request or dialogue_prefix or scene_update or scene_rejected))
                 call_latencies_ms.append(round((time.perf_counter() - call_started) * 1000, 2))
             else:
@@ -4261,11 +4311,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 )})
                 continue
             if not calls:
-                text_out = extract_response_text(payload) if UPSTREAM_API_MODE == "responses" else str((payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
                 if save_request:
-                    if session_handoff is None:
-                        raise RuntimeError("本次没有收到有效的 Session 交接，请重试保存。")
-                    text_out = "本场已保存。下次发送「初始化会话」，核对目前的进展再继续。"
+                    raise RuntimeError("本次没有收到有效的 Session 交接，请重试保存。")
+                if preflight_request:
+                    raise RuntimeError("本次没有记录有效的 GM Preflight 结论，请重新初始化会话。")
+                text_out = extract_response_text(payload) if UPSTREAM_API_MODE == "responses" else str((payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
                 text_out = continue_scene(text_out)
                 if streamed_text:
                     text_out = text_out if text_out.startswith(streamed_text) else streamed_text
@@ -4276,24 +4326,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         await stream_callback(("\n\n" if (dialogue_prefix or scene_opening) and not streamed_text else "") + remainder)
                 if dialogue_prefix or scene_opening:
                     text_out = (dialogue_prefix or scene_opening) + ("\n\n" + text_out if text_out else "")
-                completed_trace = {"rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
-                                   "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
-                                   "provider_usage": usage_records, "provider_models": provider_models, "tool_output_chars": tool_output_chars,
-                                   "last_request_chars": request_chars, "last_request_bytes": request_bytes,
-                                   "provider_requests": provider_requests,
-                                   "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
-                                   "workflow_gate": workflow_gate, "test_start": test_start}
+                completed_trace = completed_turn_trace(round_no, request_chars, request_bytes)
                 if scene_update and text_out.strip():
                     completed_trace["_scene_update"] = scene_update
-                if session_handoff is not None:
-                    completed_trace["_session_handoff"] = {
-                        **session_handoff, "campaign_id": session_binding["campaign_id"],
-                        "state_revision": (context_inspector or {}).get("state_revision"),
-                    }
                 if journal_entries:
                     completed_trace["_journal_entries"] = journal_entries
-                if l3_audit["batch_count"]:
-                    completed_trace["l3_npc_batch"] = l3_audit
                 text_out, completed_trace, diagnostic_panel = _attach_test_start_diagnostics(text_out, context_inspector, completed_trace)
                 if stream_callback and diagnostic_panel:
                     await stream_callback(diagnostic_panel)
@@ -4305,6 +4342,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if not structured and (finish_live_turn or round_no >= round_limit or total_tool_calls + len(calls) > call_limit):
                 if save_request:
                     raise RuntimeError("本次 Session 交接未完成，请重试保存。")
+                if preflight_request:
+                    raise RuntimeError("本次 GM Preflight 未完成，请重新初始化会话。")
                 if any(call.get("name") == "stage_campaign_scene" for call in calls):
                     scene_rejected = True
                 trace.append({"status": "iteration_limit", "count": len(calls)})
@@ -4329,11 +4368,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     final_url = f"{UPSTREAM_BASE_URL}/chat/completions"
                 record_request(final_body)
                 final_started = time.perf_counter()
-                final_response = await _stream_upstream_json(client, final_url, headers, final_body, discard_delta) if stream_callback else await client.post(final_url, headers=headers, json=final_body)
+                if stream_callback:
+                    final_payload, _ = await stream_provider_round(final_url, final_body, False)
+                else:
+                    final_response = await client.post(final_url, headers=headers, json=final_body)
+                    if final_response.status_code >= 400:
+                        raise RuntimeError(f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）")
+                    final_payload = final_response.json()
                 call_latencies_ms.append(round((time.perf_counter() - final_started) * 1000, 2))
-                if not stream_callback and final_response.status_code >= 400:
-                    raise RuntimeError(f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）")
-                final_payload = final_response if stream_callback else final_response.json()
                 record_provider(final_payload)
                 final_text = extract_response_text(final_payload) if UPSTREAM_API_MODE == "responses" else str((final_payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
                 final_text = continue_scene(final_text)
@@ -4617,6 +4659,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                           session_id=session_id)
                 tool_trace = {"name": call.get("name"), "status": status,
                               "result_chars": len(result_json)}
+                if preflight_request and call.get("name") == "complete_gm_preflight" and status == "executed":
+                    gm_preflight_receipt = result
                 if reading_document and status == "rejected":
                     arguments = call.get("arguments") or {}
                     for field in ("path", "section"):
@@ -4662,31 +4706,27 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if decision:
                 journal_entries = [entry.model_dump() for entry in outcome.journal if entry.visible_status()]
                 decision["outcome"].pop("journal", None)
-                decision_trace = {
-                    "rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
-                    "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
-                    "provider_usage": usage_records, "provider_models": provider_models,
-                    "tool_output_chars": tool_output_chars, "provider_requests": provider_requests,
-                    "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
-                    "workflow_gate": workflow_gate, "_gm_decision": decision,
-                }
-                if l3_audit["batch_count"]:
-                    decision_trace["l3_npc_batch"] = l3_audit
+                decision_trace = completed_turn_trace(round_no, request_chars, request_bytes)
+                decision_trace["_gm_decision"] = decision
                 if scene_update:
                     decision_trace["_scene_update"] = scene_update
                 if journal_entries:
                     decision_trace["_journal_entries"] = journal_entries
                 return answer, decision_trace
-            if l3_audit.get("dialogue", {}).get("completed"):
-                return dialogue_prefix, {
-                    "rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
-                    "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
-                    "provider_usage": usage_records, "provider_models": provider_models,
-                    "tool_output_chars": tool_output_chars, "provider_requests": provider_requests,
-                    "last_request_chars": request_chars, "last_request_bytes": request_bytes,
-                    "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
-                    "workflow_gate": workflow_gate, "test_start": test_start, "l3_npc_batch": l3_audit,
+            if session_handoff is not None:
+                completed_trace = completed_turn_trace(round_no, request_chars, request_bytes)
+                completed_trace["_session_handoff"] = {
+                    **session_handoff, "campaign_id": session_binding["campaign_id"],
+                    "state_revision": (context_inspector or {}).get("state_revision"),
                 }
+                return "本场已保存。下次发送「初始化会话」，核对目前的进展再继续。", completed_trace
+            if gm_preflight_receipt is not None:
+                answer = _format_gm_preflight_receipt(gm_preflight_receipt, session_binding.get("status") == "active")
+                if stream_callback:
+                    await stream_callback(answer)
+                return answer, completed_turn_trace(round_no, request_chars, request_bytes)
+            if l3_audit.get("dialogue", {}).get("completed"):
+                return dialogue_prefix, completed_turn_trace(round_no, request_chars, request_bytes)
     raise RuntimeError("GM tool loop ended without a final response")
 
 
@@ -6823,7 +6863,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key,
                                                                conversation_id=conversation_id, original_history=server_history,
                                                                 context_inspector=gm_inspector,
-                                                                history_through_message_id=through_message_id)
+                                                                history_through_message_id=through_message_id,
+                                                                request_started=request_started)
                     orchestration_ms = round((time.perf_counter() - orchestration_started) * 1000, 2)
                     trace = {**trace, "context_build_ms": context_build_ms,
                              "orchestration_ms": orchestration_ms,
@@ -6884,7 +6925,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key, stream_callback=enqueue_delta,
                                                                           conversation_id=conversation_id, original_history=server_history,
                                                                            context_inspector=gm_inspector,
-                                                                           history_through_message_id=through_message_id)
+                                                                           history_through_message_id=through_message_id,
+                                                                           request_started=request_started)
                     orchestration_ms = round((time.perf_counter() - orchestration_started) * 1000, 2)
                     trace = {**trace, "context_build_ms": context_build_ms,
                              "orchestration_ms": orchestration_ms,
@@ -6894,6 +6936,7 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "first_text_ms": first_text_ms,
                              "delivery_mode": ("buffered_until_commit" if "_gm_decision" in trace else
+                                               "buffered_until_session_commit" if "_session_handoff" in trace else
                                                "buffered_until_scene_commit" if "_scene_update" in trace else
                                                "stream_during_final_round")}
                     if turn_diagnostic:

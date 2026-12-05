@@ -5,7 +5,7 @@
 ## 1. 两级 Preflight
 
 1. **Engineering Preflight** 由服务端确定性执行：绑定身份、Manifest 结构、路径安全、文件存在性、检查点解析、系统适配器身份和适配器声明的校验。它只读取元数据与适配器要求的少量校验内容，不要求模型参与。
-2. **GM Preflight** 由主 GM 模型执行：加载 GM 核心运行摘要、当前系统的运行入口、Campaign 声明的准备资料，恢复 PC/NPC/场景/事件/信息边界，按需补读并形成 READY、READY_WITH_LIMITS 或 BLOCKED 结论。GM 必须调用 complete_gm_preflight 工具提交结果。
+2. **GM Preflight** 由主 GM 模型执行。首轮获得工程检查摘要、GM 核心运行摘要、当前系统运行入口和 Campaign 准备资料。恢复 PC、NPC、场景、事件和信息边界后，按需补查具体缺口，再用 `complete_gm_preflight` 提交 READY、READY_WITH_LIMITS 或 BLOCKED。服务端以 `summary` 和 `known_limits` 生成玩家回执，这两项只填写可公开的信息。
 3. **Start** 需要工程检查通过、当前资料指纹仍有效、存在匹配的 GM Preflight 完成回执，以及玩家明确授权。只有这一阶段才调用系统适配器初始化活动资源并进入场景。
 
 Engineering Preflight 通过不等于 GM 已完成准备；GM Preflight 完成也不等于玩家已授权开场。
