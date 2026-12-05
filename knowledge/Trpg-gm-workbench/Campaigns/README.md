@@ -10,7 +10,6 @@
 ## 待激活 Campaign
 - [扎法｜三角机构新战役](./Triangle_Agency_Zafa/README.md) — Triangle Agency 中文 v22；《泉源永恒》已备团，现有任务初始化与场次检查记录齐备，尚未呈现开场。
 - [Twin Lakes｜双湖区冒险（CA01_Zaf）](./CA01_Zaf/README.md) — Cairn 2e；人物卡与 EBB 模组资料已恢复；Campaign 为 candidate_setup，activation pending，尚未开始。
-- [Lauren Cheng｜L3 同行特工](./Triangle_Agency_Lauren_Cheng/README.md) — Triangle Agency 中文 v22；角色基础档案已建立，Campaign 为 candidate_setup，尚未开始。
 - [灰栅事务所｜独立暗夜刀锋战役](../Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW/README.md) — 开团准备，以本战役自己的状态、开场核验和机会池为准。
 
 ## Candidate 隔离验证桌

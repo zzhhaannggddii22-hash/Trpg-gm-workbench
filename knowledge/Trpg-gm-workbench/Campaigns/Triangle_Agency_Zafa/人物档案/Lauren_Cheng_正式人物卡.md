@@ -1,9 +1,9 @@
-# Lauren Cheng｜正式人物卡
+# Lauren Cheng｜原始构建与入职问卷
 
 > 版本：v0.2｜PC 级构建与实习生职能完成  
 > 层级：L3 同行特工｜PC 级角色资源  
-> Campaign：`triangle_agency_lauren_cheng`  
-> 状态：角色构建已建立；Campaign 尚未启动。
+> 战役：`triangle_agency_zafa`  
+> 用途：保留初始构建和问卷。角色定位及扎法战役的运行基准见[同行特工人物卡](./程乐言_同行特工人物卡.md)。
 
 ## 身份
 
@@ -122,7 +122,7 @@ Lauren 反应快、健谈、好奇，擅长把陌生人拉进同一段谈话。�
 
 人寿保单保障项目 1 可消耗 QA 忽略伤害后果；项目 2 允许支付 5 次嘉奖复活；项目 3 涉及向挚爱之人提供津贴与保密协议。具体使用严格按中文 v22 执行。
 
-**Campaign 级资源：** Chaos Pool 不属于 Lauren 的个人资源，不在人物卡中预设数值；本 Campaign 尚未授权 Chaos Runtime，也未开始任务。
+**Campaign 级资源：** Chaos Pool 以扎法战役及当前任务的运行记录为准。
 
 ## 关系矩阵
 
@@ -147,7 +147,7 @@ Lauren 反应快、健谈、好奇，擅长把陌生人拉进同一段谈话。�
 
 ## 静态与动态数据边界
 
-本卡记录正式初始构建。Campaign 未启动，因此当前资源仍是初始快照；开始任务后，QA、Harm、Commendations、Demerits、关系与现实轨迹应按 Campaign 的权威运行记录更新，不得仅凭本卡旧快照覆盖动态状态。
+本卡保留初始构建快照。QA、Harm、Commendations、Demerits、关系和现实轨迹的当前值以扎法战役的运行记录为准。
 
 ## 入职问卷补充
 

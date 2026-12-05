@@ -72,14 +72,60 @@
       "name": "艾妮娅",
       "aliases": ["艾妮娅·洛温", "亮丝带姑娘", "扎亮色丝带的人"],
       "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
-      "section": "### 艾妮娅现场演绎摘编"
+      "section": "### 艾妮娅现场演绎摘编",
+      "l3_agent": {
+        "resource_key": "anya_lowen",
+        "sources": [
+          {
+            "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
+            "sections": ["## 原型与人格基线", "## 家庭与关系网络", "## 近期目标与个人生活", "## 日常生活与独立事务（演绎参考，不是固定日程）", "### 艾妮娅现场演绎摘编", "### 自主行动的具体倾向"]
+          },
+          {
+            "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
+            "sections": ["### 狼人身份与私人矛盾"]
+          },
+          {
+            "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
+            "sections": ["### 表达方式与现场演绎"],
+            "focuses": ["portrayal"]
+          },
+          {
+            "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
+            "sections": ["## 3. 属性与经历", "## 5. 职业与子职业", "## 6. 领域卡", "## 7. 武器", "### 战斗行为"],
+            "focuses": ["tactical"]
+          }
+        ]
+      }
     },
     {
       "id": "npc.lisette_veylan",
       "name": "莉赛特",
       "aliases": ["莉赛特·维兰", "黑白头纱", "戴头纱的人"],
       "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
-      "section": "### 莉赛特现场演绎摘编"
+      "section": "### 莉赛特现场演绎摘编",
+      "l3_agent": {
+        "resource_key": "lisette_veylan",
+        "sources": [
+          {
+            "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
+            "sections": ["### 交流方式与运行边界", "## 6. 独立行动与决策逻辑", "## 日常生活与独立事务"]
+          },
+          {
+            "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
+            "sections": ["### 异端立场", "### 性格", "## 11. 人物动机与独立行动"]
+          },
+          {
+            "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
+            "sections": ["### 现场表达与互动"],
+            "focuses": ["portrayal"]
+          },
+          {
+            "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
+            "sections": ["## 3. 属性与经历", "### 知识学派 School of Knowledge", "## 6. 领域卡", "## 7. 武器与护甲", "## 12. 战斗行为"],
+            "focuses": ["tactical"]
+          }
+        ]
+      }
     }
   ],
   "live_location_sections": [
@@ -107,12 +153,20 @@
       "id": "location.clock_tower_layout",
       "name": "旧钟塔空间布局",
       "aliases": [
+        "空间布局",
         "侧廊平台",
         "闸门凹室",
         "圆形转台"
       ],
       "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
       "section": "### 空间布局（主持时按此保持位置连续）"
+    },
+    {
+      "id": "location.clock_tower_environment",
+      "name": "旧钟塔环境变化",
+      "aliases": ["环境变化", "开场的环境变化"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "### 环境变化"
     },
     {
       "id": "module.thornwood_messenger",
@@ -421,6 +475,9 @@
       {
         "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
         "access": {
+          "l3_agent": {
+            "sections": ["### 狼人身份与私人矛盾", "## 3. 属性与经历", "## 5. 职业与子职业", "## 6. 领域卡", "## 7. 武器", "### 战斗行为"]
+          },
           "gm_preflight": {
             "allow_full": true
           },
@@ -444,6 +501,9 @@
       {
         "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
         "access": {
+          "l3_agent": {
+            "sections": ["### 异端立场", "### 性格", "## 11. 人物动机与独立行动", "## 3. 属性与经历", "### 知识学派 School of Knowledge", "## 6. 领域卡", "## 7. 武器与护甲", "## 12. 战斗行为"]
+          },
           "gm_preflight": {
             "allow_full": true
           },

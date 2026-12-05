@@ -28,9 +28,10 @@
 - **人物面板**：从当前 GM Session 的 Campaign Quick Resource State 或已绑定系统 Runtime 读取玩家角色与同行伙伴的生命、希望、压力、护甲格、阈值和其他公开资源；不自行推断缺失属性。
 - **NPC 面板**：展示 Session 的 `player_visible.npcs` 明确公开投影。不会扫描 GM_ONLY 人物卡，也不会从叙事文本自动抽取未经确认的人物事实。
 - **世界面板**：读取 `player_visible.world.milestones`。每条填写 `kind`、`title` 和可选的 `summary`，类别依次对应 `major_event`、`player_impact`、`completed_task`。也可以手动添加个人大事笔记。
-- **资源**自动刷新服务器已保存的角色和 GM 资源。**任务卡**显示建卡时的数值上限、能力和装备。玩家卡保留公开背景，NPC 卡读取已登记的规则机制。
+- **资源**自动刷新服务器已保存的角色和 GM 资源。**人物卡**显示建卡时的数值上限、能力和装备。NPC 卡包含已登记的规则机制和基础公开背景。
 - **总结面板**：主动点击后，由独立的总结模型把玩家与 GM 的可见对话压缩成速览。结果按会话保存、可复制，后续只总结新增消息并合并进已有速览。在服务端 `.env` 填写 `RECAP_BASE_URL`、`RECAP_API_MODE`（`chat_completions` 或 `responses`）、`RECAP_MODEL`、`RECAP_API_KEY`，保存后重启后端。
-- **地图视图**：备团后可将玩家可见的地图数据更新到当前会话的 `player_visible.world.map`，界面会渲染标题、说明和坐标标记。标记的 `x`、`y` 是从左上角起算的 0–100 百分比。地图页当前支持标记网格；地图图片需要另行展示。
+- **地图视图**：在战役的 `PREFLIGHT_RUNTIME_MANIFEST.json` 内填写 `player_maps`。例如 `"player_maps": [{"id":"harbor","title":"港口","markers":[{"name":"灯塔","x":35,"y":60}]}]`。备团时只登记可公开的地图。在「其他信息 → 地图」选择地图并点击「调用地图」，选中的坐标网格会保存到本场会话。标记坐标从左上角起算，取值 0–100。
+- **笔记**：工具栏可直接打开本场的富文本笔记。保存后可随完整会话归档导出和恢复。
 - **检定视图**：从经过玩家安全投影的 Runtime `player_card` 结果中独立展示结构化检定记录；叙事文本不会被自动猜测成检定结果。
 - **玩家个人记录**：可添加/编辑/删除 NPC 观察与世界笔记，按 GM Session 独立保存于 `gm_workspace_notes`，使用 `workspace_revision` 乐观锁；不会递增 GM 正式 `state_revision`。个人记录与 Campaign CANON、GM 确认的公开状态分离；不会自动注入 GM 上下文。
 - **独立客户端模块**：工作区由 `web/trpg_workspace.js` 提供，后端通过独立的只读投影和个人记录 API 供数；不依赖聊天消息 DOM，也不引入前端框架。
@@ -44,7 +45,8 @@
 
 - 活动战役中发送「保存本场」或「暂停跑团」。Workbench 保存当前场景、已确认进展、未决行动、潜在方向和后续检索词。交接随完整归档保存。
 - 在原对话继续，或导入归档到新对话。发送「初始化会话」核对最后实际呈现、当前状态和战役事实，并按本场可能涉及的内容查阅相关章节。检查完成后继续行动。
-- 战役清单的 `gm_preflight_read` 定义首次开团装入的章节。可用 `gm_preflight_resume_read` 定义续接范围，当前场景和在场人物按运行状态补入。中后期内容可登记到 `lookup_sections`，用名称或别名找到原文章节。
+- 战役清单的 `gm_preflight_read` 定义首次开团装入的章节。可用 `gm_preflight_resume_read` 定义续接范围，当前场景和在场人物按运行状态补入。中后期内容可登记到 `lookup_sections`，用名称或别名找到原文章节。游玩时明确请求「查看〈章节名或别名〉」，命中唯一可读章节时会在本轮首包交给 GM 核对，玩家可知范围依本桌的披露条件。
+- 会话状态中的 `world_facts` 完整保存在原状态和归档中。GM 每轮优先收到与场景、人物或发言相关的事实，并带少量近期记录。更早或较长的事实可用 `inspect_session` 的 `fact_query` 查关键词，再用 `fact_key` 读取完整记录。
 
 归档 API：
 - `GET /api/conversations/{conversation_id}/archive`
@@ -178,12 +180,13 @@ GM_SUMMARY_KEEP=16
 - Daggerheart 接入目前只支持合成测试夹具；不导入正式 Campaign、角色卡或规则以外的战役事实。
 - Daggerheart Runtime 操作 API 是显式测试/例外入口；普通 Action Roll、攻击与资源增量仍遵循 Workbench 的快速路径，不默认调用 Python。
 - 若 Runtime 操作已登记为 `executing` 而进程崩溃，系统将其视为结果未知并阻止自动重试；需要人工核验，避免重复掷骰。当前不保证从该极窄故障窗口恢复原始随机结果。
-- GM 模式工具调用轮次仍需完成后才能进入下一轮；最终叙述会逐块从上游透传。尚未实现断线续传 chunk cursor。
+- GM 在仍可能调用工具的轮次缓冲草稿。进入纯叙事轮后，正文随着上游增量发往网页。服务端记录首次正文耗时。
 - 尚未完成真实中转站工具调用/流式验收、30 回合叙事盲评、真实 Token/费用基准及完整冷启动故障注入。
 - Sandbox 尚未绑定正式 Campaign、系统或模组，不会声称完成正式 Preflight。
 - 当前工具均为只读；没有模型自主写入状态、文件或 Campaign 的权限。
 - 记忆折叠目前采用确定性摘录，不使用未经核验的模型摘要。
-- 语义向量检索、NPC 独立 Agent、多 NPC 并发、正式 Campaign 导入/写回和完整战役 Preflight 尚未开放。
+- 已登记的 L3 NPC 默认生成自己的实质对话、日常行动和人物表现。《未竟之旅》已接入艾妮娅与莉赛特。GM 处理简单过场、裁定后果并整合叙事。NPC 使用独立的 `L3_NPC_BASE_URL`、`L3_NPC_API_MODE`、`L3_NPC_MODEL` 和 `L3_NPC_API_KEY`。按角色选用不同上游的方法见[编排与性能](knowledge/Trpg-gm-workbench/Experiments/GM_NPC_Agent/ORCHESTRATION_AND_PERFORMANCE.md)。纯聊天入口见[人物模拟运行摘编](knowledge/Trpg-gm-workbench/GM_Training/CHARACTER_SIMULATION_SKILL.md#人物模拟运行摘编)。
+- 语义向量检索和正式 Campaign 写回仍未开放。
 - 工具调用是否被上游中转站完整支持，需由统一验收中的真实网关测试确认；不支持时应明确报错，不静默假装执行。
 
 ## 安全

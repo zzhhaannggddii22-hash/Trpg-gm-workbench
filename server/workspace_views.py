@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import uuid
 from typing import Any
 
 import httpx
@@ -32,6 +33,15 @@ def character_sheet_view(name: str, content: str, *, npc: bool = False) -> dict[
     for match in re.finditer(r"^##\s+([^\n]+)\n(.*?)(?=^##\s|\Z)", content, re.M | re.S):
         heading = re.sub(r"^\d+[.、]\s*", "", match[1].strip())
         body = match[2].strip()
+        if npc and heading == "身份":
+            identity_fields = ("种族", "社群", "职业", "子职业", "等级", "等级 / 位阶")
+            identity = []
+            for line in body.splitlines():
+                columns = [column.strip() for column in line.strip("|").split("|")]
+                if len(columns) == 2 and columns[0] in identity_fields and columns[1]:
+                    identity.append(f"- **{columns[0]}**：{columns[1]}")
+            if identity:
+                groups["背景"] = [{"title": "基础身份", "body": "\n".join(identity)}]
         if npc and heading not in _NPC_MECHANICAL_HEADINGS:
             continue
         if re.search(r"GM[\s_-]*ONLY|数据权威|关联文件|状态记录|当前资源", heading, re.I):
@@ -194,30 +204,160 @@ def read_character_sheets(session, get_session_state, campaign_root, safe_campai
     return {"system_id": manifest.get("system_id") or binding.get("system_id"), "sheets": sheets}
 
 
+def campaign_title_parts(folder, fallback_title):
+    try:
+        path = (folder / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+        if not path.is_relative_to(folder.resolve()):
+            return fallback_title, ""
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return fallback_title, ""
+    if not isinstance(manifest, dict):
+        return fallback_title, ""
+    name = manifest.get("module_name") or manifest.get("campaign_name") or fallback_title
+    adapter = manifest.get("campaign_adapter")
+    resource = adapter.get("quick_resource_state") if isinstance(adapter, dict) else None
+    players = resource.get("player_characters") if isinstance(resource, dict) else None
+    names = [item["display_name"].strip() for item in players
+             if isinstance(item, dict) and isinstance(item.get("display_name"), str) and item["display_name"].strip()
+             ] if isinstance(players, list) else []
+    return str(name).strip() or fallback_title, "、".join(dict.fromkeys(names))
+
+
+def format_campaign_title(module, protagonist, number):
+    subject = f"{module}｜{protagonist}" if protagonist else module
+    return f"{subject} - {number}"
+
+
+def public_map_view(raw_map):
+    if not isinstance(raw_map, dict):
+        return None
+    raw_markers = raw_map.get("markers")
+    markers = []
+    for marker in raw_markers[:100] if isinstance(raw_markers, list) else []:
+        if not isinstance(marker, dict):
+            continue
+        if not all(type(marker.get(axis)) in (int, float) and 0 <= marker[axis] <= 100 for axis in ("x", "y")):
+            continue
+        public = {axis: marker[axis] for axis in ("x", "y")}
+        for key in ("id", "name", "label", "category", "notes", "status"):
+            if isinstance(marker.get(key), str):
+                public[key] = marker[key][:800 if key == "notes" else 160]
+        markers.append(public)
+    return {
+        "title": str(raw_map.get("title") or "当前地图")[:120],
+        "description": str(raw_map.get("description") or "")[:500],
+        "grid_size": raw_map.get("grid_size") if type(raw_map.get("grid_size")) is int else None,
+        "markers": markers,
+    }
+
+
+def prepared_public_maps(root, binding):
+    campaign_id = binding.get("campaign_id")
+    if not isinstance(campaign_id, str) or not campaign_id:
+        return {}
+    root = root.resolve()
+    folder = (root / campaign_id).resolve()
+    manifest = (folder / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+    if folder.parent != root or not manifest.is_relative_to(folder):
+        return {}
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    maps = data.get("player_maps") if isinstance(data, dict) else None
+    if not isinstance(maps, list):
+        return {}
+    return {item["id"]: public_map_view(item) for item in maps[:40]
+            if isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"]}
+
+
+def publish_prepared_map(conn, session_id, body, root, stamp):
+    map_id = body.get("map_id") if isinstance(body, dict) else None
+    if not isinstance(map_id, str):
+        raise HTTPException(400, detail="请选择要调用的地图。")
+    conn.execute("BEGIN IMMEDIATE")
+    row = conn.execute("SELECT mode,binding_json,state_json,state_revision FROM gm_sessions WHERE id=?",
+                       (session_id,)).fetchone()
+    binding = json.loads(row["binding_json"]) if row["mode"] == "campaign" else {}
+    prepared = prepared_public_maps(root, binding).get(map_id)
+    if prepared is None:
+        raise HTTPException(404, detail="当前战役没有这张玩家地图。")
+    state = json.loads(row["state_json"])
+    public = state.get("player_visible")
+    if not isinstance(public, dict):
+        public = state["player_visible"] = {}
+    world = public.get("world")
+    if not isinstance(world, dict):
+        legacy = public.get("world_state")
+        world = public["world"] = dict(legacy) if isinstance(legacy, dict) else {}
+    if world.get("map") != prepared:
+        world["map"] = prepared
+        conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=state_revision+1,updated_at=? WHERE id=?",
+                     (json.dumps(state, ensure_ascii=False), stamp, session_id))
+    return prepared
+
+
+def read_notebook(conn, session_id):
+    note = conn.execute(
+        "SELECT id,note_json,updated_at FROM gm_workspace_notes WHERE session_id=? AND note_type='notebook' "
+        "ORDER BY updated_at DESC,id DESC LIMIT 1", (session_id,),
+    ).fetchone()
+    data = json.loads(note["note_json"]) if note else {}
+    return {"text": data.get("text", ""), "revision": data.get("revision", 0),
+            "updated_at": note["updated_at"] if note else None}
+
+
+def save_notebook(conn, session_id, body, stamp):
+    text = body.get("text") if isinstance(body, dict) else None
+    revision = body.get("expected_revision") if isinstance(body, dict) else None
+    if not isinstance(text, str) or len(text) > 60000 or type(revision) is not int or revision < 0:
+        raise HTTPException(400, detail="笔记限 60,000 字符，且需要有效的编辑版本。")
+    conn.execute("BEGIN IMMEDIATE")
+    if read_notebook(conn, session_id)["revision"] != revision:
+        raise HTTPException(409, detail="笔记已在另一个页面更新。")
+    result = {"text": text, "revision": revision + 1}
+    conn.execute("DELETE FROM gm_workspace_notes WHERE session_id=? AND note_type='notebook'", (session_id,))
+    conn.execute(
+        "INSERT INTO gm_workspace_notes(id,session_id,note_type,note_json,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+        (uuid.uuid4().hex, session_id, "notebook", json.dumps(result, ensure_ascii=False), stamp, stamp),
+    )
+    return {**result, "updated_at": stamp}
+
+
 def apply_legacy_campaign_titles(conn, conversations: list[dict[str, Any]], campaign_root, campaign_system) -> None:
-    legacy = {item["id"]: item for item in conversations if not item.pop("title_is_custom", False)}
-    if not legacy:
+    custom_ids = {item["id"] for item in conversations if item.pop("title_is_custom", False)}
+    entries = {item["id"]: item for item in conversations}
+    if not entries:
         return
     rows = conn.execute(
         "SELECT g.conversation_id,g.binding_json FROM gm_sessions g JOIN conversations c ON c.id=g.conversation_id "
         "WHERE g.mode='campaign' ORDER BY c.created_at,c.rowid"
     )
     counters = {}
-    systems = {}
+    campaign_metadata = {}
     for row in rows:
         binding = json.loads(row["binding_json"] or "{}")
         campaign_id = binding.get("campaign_id")
         if not campaign_id:
             continue
         counters[campaign_id] = counters.get(campaign_id, 0) + 1
-        item = legacy.get(row["conversation_id"])
-        if item is None or binding.get("session_number") is not None:
+        item = entries.get(row["conversation_id"])
+        if item is None:
             continue
-        system = binding.get("system_name")
-        if not system:
-            if campaign_id not in systems:
-                root = campaign_root().resolve()
-                folder = (root / campaign_id).resolve()
-                systems[campaign_id] = campaign_system(folder)[1] if folder.parent == root else ""
-            system = systems[campaign_id] or binding.get("system_id") or "未声明系统"
-        item["title"] = f"{system} | {binding.get('campaign_title') or campaign_id} - Session {counters[campaign_id]}"
+        if campaign_id not in campaign_metadata:
+            root = campaign_root().resolve()
+            folder = (root / campaign_id).resolve()
+            title = binding.get("campaign_title") or campaign_id
+            if folder.parent == root:
+                module, protagonist = campaign_title_parts(folder, title)
+                system = campaign_system(folder)[1]
+            else:
+                module, protagonist, system = title, "", ""
+            campaign_metadata[campaign_id] = module, protagonist, system
+        module, protagonist, system = campaign_metadata[campaign_id]
+        number = binding.get("session_number") or counters[campaign_id]
+        system = binding.get("system_name") or system or binding.get("system_id") or "未声明系统"
+        item["system_name"] = system
+        if item["id"] not in custom_ids:
+            item["title"] = format_campaign_title(module, protagonist, number)

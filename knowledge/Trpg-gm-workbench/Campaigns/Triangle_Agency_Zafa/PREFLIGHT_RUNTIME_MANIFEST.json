@@ -56,6 +56,36 @@
         "Lauren Cheng",
         "搭档程乐言"
       ]
+    },
+    {
+      "id": "npc.lauren_impression",
+      "name": "程乐言的角色印象",
+      "path": "人物档案/Lauren_Cheng_正式人物卡.md",
+      "section": "## 玩家可感知的角色印象",
+      "aliases": [
+        "Lauren",
+        "Lauren 的角色印象"
+      ]
+    },
+    {
+      "id": "npc.lauren_voice",
+      "name": "Lauren 的声音",
+      "path": "人物档案/Lauren_Cheng_GM_ONLY.md",
+      "section": "### 声音",
+      "aliases": [
+        "程乐言的声音",
+        "Lauren's voice"
+      ]
+    },
+    {
+      "id": "npc.lauren_agency",
+      "name": "Lauren 的自主行动边界",
+      "path": "人物档案/Lauren_Cheng_GM_ONLY.md",
+      "section": "### 主动性边界",
+      "aliases": [
+        "程乐言的独立行动",
+        "助理的自主性"
+      ]
     }
   ]
 }

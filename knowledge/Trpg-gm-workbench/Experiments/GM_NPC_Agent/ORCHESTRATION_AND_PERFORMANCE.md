@@ -131,5 +131,45 @@ GM 决定需要 NPC 行动时，向该 NPC 发送最小上下文包。先验证 
 - 对人物模拟和叙事 Skill 采用按章节选择的原文节选，避免每轮载入整份 Runtime 与所有训练资料。当前选择是 P0 性能折衷，需用真实请求质量和 token/TTFT 数据验证。
 - P0 明确处于 GM Sandbox：没有绑定正式 Campaign、system_id、规则版本或 Module；不得声称已完成正式 Preflight，不得臆造具体规则，不写入正式状态。
 - GM 核心资料由本地只读 Git clone 提供。同步脚本只执行 git pull --ff-only origin main，不创建分支，不回写工作台仓库。
-- 当前实现不拆分 NPC Agent。GM 统一执行人物模拟；待单 GM 场景质量与状态闭环验证后，再按既有 L3 激活原则实现独立 NPC。
+- 上述为单 GM 阶段的实施记录。L3 NPC 初版随后接入同一回合流程。
+
+## 10. L3 NPC 初版运行契约
+
+| 当下情况 | 执行方式 |
+| --- | --- |
+| 简单招呼、无需体现性格的顺手动作 | GM 用现场摘编直接演绎 |
+| 实质对话、日常行动、兴趣和人物表现 | 本拍有实际参与的 L3 Agent 默认负责，GM 整合 |
+| 有代价的承诺、长期目标冲突、独立战术选择 | GM 交接具体取舍，由该 NPC 自己判断 |
+| 多角色同时面对局面，选择互不依赖 | 同批并发，GM 在下一次推理统一处理 |
+| 争用同一物件或资源，或后一个动作取决于先前结果 | GM 先确认已发生的行动和可用资源，再交给确实需要回应的另一位 NPC |
+| 已发生的离场触发，或人物即将重逢 | GM 给明确触发、游戏内时间与人物可知的往事，NPC 推导最小必要进展 |
+
+- 战役清单在 `live_cast_sections` 的正式 L3 条目中登记 `l3_agent`。GM 沿用现场演绎摘编。服务端按 NPC ID 加载该角色的性格、目标、关系与自身资源。日常演绎补载说话与互动章节，战术补载能力章节。工程 Preflight 核对登记的章节。
+- GM 的交接只含本轮问题、该人物可感知的现实和相关历史。旧事实沿用现有 Session 历史和 `inspect_session` 回查，GM 只交接此人亲历或已获知的事实。初版每次从这份资料重新构建人物上下文，私有提议本身不入账。
+- 常见配置是一位 GM 加两位 L3。一个完整互动节拍最多两批、合计三名，首批并发，第二批需要引用已裁定的前一位 L3 行动。每位角色每轮最多调用一次。角色输入最多 10,000 字符，默认期限 25 秒，回传最多 540 字符的意图、台词、约束和备选。GM 裁定后果、资源和披露，把可见内容写进连续现场。单人超时或结果无效时，GM 用已载入的演绎摘编接续。
+- 在 `.env` 为 NPC 独立设置 `L3_NPC_BASE_URL`、`L3_NPC_MODEL`、`L3_NPC_API_KEY` 和 `L3_NPC_API_MODE`。支持 Responses 与 Chat Completions。角色也可以在 `l3_agent` 里指定 `"provider": "anya"`，读取 `L3_NPC_ANYA_*`。无 NPC 上游配置时由 GM 就地演绎。
+- GM 确认当前批次完成后即可叙事时，通过 `ready_to_narrate` 进入纯叙事轮，正文增量及时发往网页。Context Inspector 记录 GM 自身调用及首段正文耗时，也记录 NPC 批数、耗时和各自的资料规模。
+- 纯聊天时把现有 GM Skill、当前场景和必要的人物摘编交给 ChatGPT，根据人物性格、关系与已知历史主持互动，再连续叙述。
+
+人物卡和现场信息参考 SillyTavern 的群聊逐角色装卡、人物性格与说话方式、按需载入世界资料。共享场景按各角色能感知的事实投影。角色生成台词和行动，权威世界结果由主持层处理，参考 AI Town 的游戏引擎与 Agent 分工。独立任务并发与主管整合沿用 LangChain 的模式。 [SillyTavern 群聊](https://docs.sillytavern.app/usage/core-concepts/groupchats/) · [人物卡](https://docs.sillytavern.app/usage/core-concepts/characterdesign/) · [世界资料](https://docs.sillytavern.app/usage/core-concepts/worldinfo/) · [AI Town 架构](https://github.com/a16z-infra/ai-town/blob/main/ARCHITECTURE.md) · [LangChain Subagents](https://docs.langchain.com/oss/python/langchain/multi-agent/subagents)
+
+### 大上下文本地首段正文基准
+
+在 Edge 中从点击发送量到首段正文经过浏览器绘制。每条路径预热一次并测量三次。每次 GM 首包约 8.4 万字符，两人并发时角色输入分别约 6,800 和 8,000 字符。本地模拟上游中，GM 在约 60 毫秒后发出首个事件，正文后半段延后 300 毫秒，两位 NPC 分别等待 100 和 120 毫秒。测试使用独立的 GM 与 NPC 模拟路由，产生零真实 API 费用。
+
+| 路径 | 首段正文中位数 | GM / NPC 请求 |
+| --- | ---: | ---: |
+| GM 就地处理，使用原工具轮缓冲路径 | 447 ms | 1 / 0 |
+| 单 NPC，GM 流式收尾 | 342 ms | 2 / 1 |
+| 双 NPC 并发，GM 流式收尾 | 362 ms | 2 / 2 |
+| 两位 NPC 有先后依赖，GM 流式收尾 | 552 ms | 3 / 2 |
+| 双 NPC 并发，GM 整段缓冲对照 | 682 ms | 2 / 2 |
+
+同一双 NPC 并发场景中，开启已确认叙事轮的增量转发后，网页首段正文提前约 320 毫秒。真实模型处理长提示的耗时、网关排队及计费仍需实测。
+
+### NPC 纯对话
+
+GM 首轮可把一次纯对话交给至多两位在场 L3。每人只收到短版声线资料、可公开回应的现场事实与相关往事。NPC 交付一句台词和一个可选的基础表情或姿态。独立回应并发生成。后者要听到前者的话时，前者的台词校验通过就立即显示，后者只收到前者已公开的台词。网页把发言显示为分别署名的引用块，整个回合照常写入会话历史。
+
+牵涉玩家决定、承诺、秘密、检定、资源或世界变化时，由 GM 主持。检测到资料不足或有后果待定时，NPC 可交回 GM，GM 从已经出现的台词接续。设计参考 SillyTavern 群聊按发言顺序装入当前角色资料的做法。 [SillyTavern 群聊](https://docs.sillytavern.app/usage/core-concepts/groupchats/)
 - 下一阶段应增加 Context Inspector，显示每次请求实际装配的文件与章节、上下文字符数和调用耗时；再接入单个测试 Campaign 的正式 Preflight。

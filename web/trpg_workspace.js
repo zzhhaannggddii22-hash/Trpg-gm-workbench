@@ -40,6 +40,10 @@
 
   let renderMarkdown;
   let copyText;
+  let formatTextarea;
+  let openRecapSetup;
+  let notebook;
+  const notebookDrafts = new Map();
 
   function open(conversationId, view = "workspace", helpers = {}) {
     if (!conversationId) {
@@ -49,6 +53,8 @@
     const viewChanged = state.view !== view;
     renderMarkdown = helpers.markdown;
     copyText = helpers.copyWithFeedback;
+    formatTextarea = helpers.formatTextarea;
+    openRecapSetup = helpers.openRecapSetup;
     state.view = view;
     state.sheets = null;
     setSession(conversationId);
@@ -63,6 +69,7 @@
     state.request = null;
     state.conversationId = nextId;
     state.data = null;
+    notebook = null;
     state.sheets = null;
     state.selectedSheet = 0;
     state.sheetGroup = "概览";
@@ -96,6 +103,11 @@
         if (state.request !== request) return null;
         state.sheets = sheets;
       }
+      if (state.view === "notebook") {
+        const loaded = await notebookRequest(conversationId, { signal: request.signal });
+        if (state.request !== request) return null;
+        notebook = loaded;
+      }
       state.data = data;
       return data;
     } catch (error) {
@@ -128,13 +140,13 @@
       : binding.status === "preparation" ? "准备阶段"
       : binding.status || "未开始";
     $("workspaceTitle").textContent = ({
-      resources: "资源", sheets: "任务卡", workspace: "其他信息"
+      resources: "资源", sheets: "人物卡", notebook: "笔记", workspace: "其他信息"
     })[state.view];
     $("workspaceSubtitle").textContent = [mode, campaign, status].filter(Boolean).join(" · ");
     $("workspaceRevision").textContent = "Session Revision " + (session.state_revision ?? 0)
       + (data.system?.state_revision !== null && data.system?.state_revision !== undefined
         ? " · System Revision " + data.system.state_revision : "");
-    $("workspaceStatus").textContent = (data.characters?.length || 0) + " 名人物 · "
+    $("workspaceStatus").textContent = state.view === "notebook" ? "" : (data.characters?.length || 0) + " 名人物 · "
       + (data.npcs?.length || 0) + " 名公开 NPC";
   }
 
@@ -142,7 +154,8 @@
     document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
       const active = button.dataset.workspaceTab === state.tab;
       button.classList.toggle("active", active);
-      button.setAttribute("aria-selected", active ? "true" : "false");
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
     });
   }
 
@@ -151,9 +164,12 @@
     $("workspaceDialog").querySelector(".workspace-tabs").hidden = state.view !== "workspace";
     $("workspaceRefresh").disabled = !state.conversationId || Boolean(state.request);
     const content = $("workspaceContent");
+    const isWorkspace = state.view === "workspace";
+    content.setAttribute("role", isWorkspace ? "tabpanel" : "region");
+    content.setAttribute("aria-labelledby", isWorkspace ? "workspaceTab-" + state.tab : "workspaceTitle");
     content.replaceChildren();
     if (!state.data) {
-      $("workspaceTitle").textContent = ({ resources: "资源", sheets: "任务卡" })[state.view] || "其他信息";
+      $("workspaceTitle").textContent = ({ resources: "资源", sheets: "人物卡", notebook: "笔记" })[state.view] || "其他信息";
       $("workspaceSubtitle").textContent = "";
       $("workspaceRevision").textContent = "";
       if (state.error) {
@@ -174,6 +190,9 @@
       renderCharacters(content);
     }
     else if (state.view === "sheets") renderSheets(content);
+    else if (state.view === "notebook") {
+      if (notebook && !state.request) renderNotebook(content);
+    }
     else if (state.tab === "npcs") renderNpcs(content);
     else if (state.tab === "world") renderWorld(content);
     else if (state.tab === "map") renderMap(content);
@@ -290,7 +309,7 @@
   function renderSheets(container) {
     const sheets = state.sheets?.sheets || [];
     if (!sheets.length) {
-      empty(container, "暂无可展示的任务卡", "绑定战役后可读取已登记的 PC 或 NPC 机制。");
+      empty(container, "暂无可展示的人物卡", "绑定战役后可读取已登记的 PC 或 NPC 机制。");
       return;
     }
     if (!sheets[state.selectedSheet]) state.selectedSheet = 0;
@@ -306,7 +325,7 @@
     header.append(node("div", "workspace-muted", sheet.role === "npc" ? "NPC · 规则机制" : "玩家角色"), node("h2", "", sheet.name));
     card.append(header);
     const groups = ["概览", "能力", "装备", "背景"].filter(group =>
-      sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length));
+      sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && sheet.role === "npc"));
     if (groups.length === 0) {
       empty(card, "暂无已登记的机制");
       container.append(card);
@@ -314,13 +333,24 @@
     }
     if (!groups.includes(state.sheetGroup)) state.sheetGroup = groups[0];
     if (groups.length > 1) {
-      card.append(renderChoiceBar("任务卡内容", groups, groups.indexOf(state.sheetGroup), index => {
+      card.append(renderChoiceBar("人物卡内容", groups, groups.indexOf(state.sheetGroup), index => {
         state.sheetGroup = groups[index];
         render();
         container.querySelectorAll('.workspace-sheet .sheet-choices button')[index]?.focus();
       }));
     }
     const body = node("div", "workspace-sheet-body");
+    if (state.sheetGroup === "背景" && sheet.role === "npc") {
+      const publicInfo = state.data.npcs?.find(npc => npc.name === sheet.name);
+      const fields = [["身份", publicInfo?.title || publicInfo?.role], ["地点", publicInfo?.location],
+        ["关系", publicInfo?.relationship], ["简介", publicInfo?.description]].filter(([, value]) => value);
+      if (fields.length) {
+        const block = node("section", "workspace-sheet-section");
+        block.append(node("h3", "", "公开简介"));
+        for (const [label, value] of fields) block.append(node("p", "workspace-card-copy", label + " · " + value));
+        body.append(block);
+      } else if (!sheet.groups?.["背景"]?.length) empty(body, "暂无公开背景");
+    }
     if (state.sheetGroup === "概览" && sheet.stats?.length) {
       const tiles = node("dl", "sheet-stat-grid");
       for (const stat of sheet.stats) tiles.append(sheetStat(stat.label, stat.value));
@@ -334,15 +364,23 @@
       if (/属性|战斗数值|建卡数值/.test(section.title)) {
         for (const table of copy.querySelectorAll("table")) {
           const tiles = node("dl", "sheet-stat-grid");
+          const calculations = node("ul");
           for (const row of table.querySelectorAll("tbody tr")) {
             const [label, value] = row.cells;
             if (label?.textContent && value?.textContent) {
-              const tile = sheetStat(label.textContent, value.textContent);
-              if (row.cells[2]?.textContent) tile.append(node("small", "", row.cells[2].textContent));
+              const tile = sheetStat(label.textContent, value.textContent, /属性/.test(section.title));
+              if (row.cells[2]?.textContent) calculations.append(node("li", "", label.textContent + " · " + row.cells[2].textContent));
               tiles.append(tile);
             }
           }
-          if (tiles.childElementCount) table.replaceWith(tiles);
+          if (tiles.childElementCount) {
+            table.replaceWith(tiles);
+            if (calculations.childElementCount) {
+              const details = node("details", "sheet-calculations");
+              details.append(node("summary", "", "查看计算方式"), calculations);
+              tiles.after(details);
+            }
+          }
         }
       }
       block.append(copy);
@@ -352,10 +390,141 @@
     container.append(card);
   }
 
-  function sheetStat(label, value) {
+  function sheetStat(label, value, isAttribute = false) {
     const tile = node("div", "sheet-stat");
+    if (isAttribute && /^[+−-]?[0-9]+$/.test(value.trim())) {
+      const number = Number(value.trim().replace("−", "-"));
+      if (number) tile.dataset.sign = number > 0 ? "positive" : "negative";
+      if (number > 0) value = "+" + number;
+    }
     tile.append(node("dt", "", label), node("dd", "", value));
     return tile;
+  }
+
+  async function notebookRequest(conversationId, options = {}) {
+    const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + "/notebook", {
+      ...options, headers: { ...authHeaders(), "Content-Type": "application/json" }, cache: "no-store"
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      const error = new Error(payload.detail || "无法读取或保存笔记。");
+      error.status = response.status;
+      throw error;
+    }
+    return payload;
+  }
+
+  function renderNotebook(container) {
+    const id = state.conversationId;
+    const server = notebook;
+    let draft = notebookDrafts.get(id);
+    const editor = node("textarea", "notebook-editor");
+    editor.setAttribute("aria-label", "本场笔记");
+    editor.placeholder = "记录这场会话的信息…";
+    editor.maxLength = 60000;
+    editor.value = draft?.text ?? server.text;
+    const toolbar = node("div", "notebook-format");
+    toolbar.setAttribute("role", "group");
+    toolbar.setAttribute("aria-label", "笔记排版");
+    const formats = { heading: "标题", bold: "粗体", italic: "斜体", quote: "引用", list: "列表" };
+    for (const [key, label] of Object.entries(formats)) {
+      const button = node("button", "ghost", label);
+      button.type = "button";
+      button.addEventListener("mousedown", event => event.preventDefault());
+      button.addEventListener("click", () => formatTextarea(editor, key));
+      toolbar.append(button);
+    }
+    const preview = node("div", "workspace-sheet-copy notebook-preview");
+    preview.hidden = true;
+    const previewToggle = node("button", "ghost", "预览");
+    previewToggle.type = "button";
+    previewToggle.setAttribute("aria-pressed", "false");
+    previewToggle.addEventListener("click", () => {
+      preview.hidden = !preview.hidden;
+      editor.hidden = !preview.hidden;
+      previewToggle.textContent = preview.hidden ? "预览" : "继续编辑";
+      previewToggle.setAttribute("aria-pressed", String(!preview.hidden));
+      if (!preview.hidden) preview.innerHTML = renderMarkdown(editor.value);
+      else editor.focus();
+    });
+    toolbar.append(previewToggle);
+    const actions = node("div", "notebook-actions");
+    const save = node("button", "primary", "保存笔记");
+    save.type = "button";
+    const status = node("div", "workspace-muted");
+    status.setAttribute("role", "status");
+    const latest = node("details", "workspace-card notebook-alternate");
+    latest.hidden = true;
+    const latestText = node("div", "workspace-sheet-copy");
+    latest.append(node("summary", "", "查看另一页面保存的笔记"), latestText);
+    const overwrite = node("button", "ghost", "用我的草稿覆盖");
+    overwrite.type = "button";
+    overwrite.hidden = true;
+    let busy = false;
+    let conflict = Boolean(draft && draft.revision !== server.revision);
+    function syncControls() {
+      save.disabled = busy || !draft || conflict;
+      overwrite.hidden = !conflict;
+      overwrite.disabled = busy;
+      latest.hidden = !conflict;
+      if (conflict) {
+        latestText.innerHTML = renderMarkdown(notebook.text);
+        status.textContent = "笔记已在另一页面更新。你的草稿仍在。";
+      } else {
+        status.textContent = busy ? "正在保存…" : draft ? "有未保存的修改" : notebook.updated_at ? "已保存" : "";
+      }
+    }
+    editor.addEventListener("input", () => {
+      draft = { text: editor.value, revision: draft?.revision ?? notebook.revision };
+      notebookDrafts.set(id, draft);
+      syncControls();
+    });
+    async function persist(expectedRevision) {
+      if (!draft || busy) return;
+      const submitted = draft;
+      busy = true;
+      syncControls();
+      try {
+        const saved = await notebookRequest(id, { method: "PUT", body: JSON.stringify({
+          text: submitted.text, expected_revision: expectedRevision
+        }) });
+        if (notebookDrafts.get(id) === submitted) {
+          notebookDrafts.delete(id);
+          draft = undefined;
+        } else {
+          const newer = notebookDrafts.get(id);
+          if (newer) newer.revision = saved.revision;
+        }
+        if (state.conversationId === id) notebook = saved;
+        conflict = false;
+      } catch (error) {
+        if (!editor.isConnected) return;
+        if (error.status === 409) {
+          try {
+            const current = await notebookRequest(id);
+            if (!editor.isConnected) return;
+            notebook = current;
+            conflict = true;
+          } catch (refreshError) {
+            error = refreshError;
+          }
+        }
+        if (!conflict) {
+          busy = false;
+          syncControls();
+          status.textContent = error.message;
+          return;
+        }
+      } finally {
+        busy = false;
+      }
+      if (editor.isConnected) syncControls();
+    }
+    save.addEventListener("click", () => persist(draft?.revision));
+    overwrite.addEventListener("click", () => persist(notebook.revision));
+    actions.append(save, overwrite, status);
+    container.append(toolbar, editor, preview, actions, latest);
+    syncControls();
   }
 
   function renderNpcs(container) {
@@ -497,12 +666,12 @@
       const list = node("div", "workspace-note-list");
       const legacy = node("details", "workspace-card workspace-npc-group");
       legacy.append(node("summary", "", "其他已有笔记"));
-      const primaryCategories = new Set(["大事件", "重大影响", "已完成任务"]);
+      const primaryCategories = new Set(["大事件", "重大影响", "任务", "已完成任务"]);
       notes.slice().reverse().forEach((note) => {
         const card = node("article", "workspace-note-card");
         const title = node("div", "workspace-note-head");
         title.append(node("strong", "", note.title || "未命名记录"),
-          node("span", "workspace-note-tag", note.category || "世界笔记"));
+          node("span", "workspace-note-tag", note.category === "已完成任务" ? "任务" : note.category || "世界笔记"));
         card.append(title);
         if (note.body) card.append(node("p", "workspace-card-copy", note.body));
         if (note.tags?.length) card.append(node("div", "workspace-muted", note.tags.join(" · ")));
@@ -522,6 +691,44 @@
 
 
   function renderMap(container) {
+    const prepared = state.data.prepared_maps || [];
+    if (prepared.length) {
+      const picker = node("div", "prepared-map-picker");
+      const field = node("div", "field");
+      const label = node("label", "", "已备好的玩家地图");
+      label.htmlFor = "preparedMapSelect";
+      const select = node("select");
+      select.id = "preparedMapSelect";
+      for (const map of prepared) {
+        const option = node("option", "", map.title);
+        option.value = map.id;
+        select.append(option);
+      }
+      field.append(label, select);
+      const apply = node("button", "ghost", "调用地图");
+      apply.type = "button";
+      const status = node("div", "workspace-muted");
+      status.setAttribute("role", "status");
+      apply.addEventListener("click", async () => {
+        const id = state.conversationId;
+        apply.disabled = true;
+        try {
+          const response = await fetch("/api/gm/workspace/" + encodeURIComponent(id) + "/prepared-map", {
+            method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" },
+            body: JSON.stringify({ map_id: select.value })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.detail || "地图调用失败。");
+          if (state.conversationId === id) await refresh();
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          apply.disabled = false;
+        }
+      });
+      picker.append(field, apply);
+      container.append(picker, status);
+    }
     const map = state.data.map;
     if (!map) {
       empty(container, "当前没有可展示的地图",
@@ -605,6 +812,10 @@
     if (recap.configured !== true) status.textContent = "请在服务端配置独立的总结 API 后生成。";
     generate.addEventListener("click", generateRecap);
     actions.append(generate);
+    const setup = node("button", "ghost", "配置总结 API");
+    setup.type = "button";
+    setup.addEventListener("click", openRecapSetup);
+    actions.append(setup);
     if (recap.text) {
       const copy = node("button", "ghost", "复制总结");
       copy.type = "button";
@@ -682,7 +893,7 @@
       setFormValue("workspaceWorldTitle", note?.title);
       const category = $("workspaceWorldCategory");
       category.querySelector("[data-existing-category]")?.remove();
-      const stored = note ? String(note.category || "") : "大事件";
+      const stored = note ? note.category === "已完成任务" ? "任务" : String(note.category || "") : "大事件";
       if (![...category.options].some(option => option.value === stored)) {
         const option = node("option", "", stored || "原笔记未分类");
         option.value = stored;
@@ -839,10 +1050,26 @@
     $("workspaceDialog")?.addEventListener("click", (event) => {
       if (event.target === $("workspaceDialog")) $("workspaceDialog").close();
     });
-    document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
+    const tabs = Array.from(document.querySelectorAll("[data-workspace-tab]"));
+    tabs.forEach((button, index) => {
       button.addEventListener("click", () => {
+        if (state.tab === button.dataset.workspaceTab) return;
         state.tab = button.dataset.workspaceTab;
         render();
+        $("workspaceContent").scrollTop = 0;
+      });
+      button.addEventListener("keydown", (event) => {
+        const targets = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1
+        };
+        if (!Object.hasOwn(targets, event.key)) return;
+        event.preventDefault();
+        const target = tabs[targets[event.key]];
+        target.click();
+        target.focus();
       });
     });
     window.setInterval(async () => {

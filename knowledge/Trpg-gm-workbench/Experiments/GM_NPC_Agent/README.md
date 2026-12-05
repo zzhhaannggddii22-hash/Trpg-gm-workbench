@@ -22,7 +22,7 @@
 2. 只使用仓库现有 `main`，不创建实验分支或 PR。
 3. 实验文件集中在本目录；不改正式 GM Skill、Campaign、Runtime、QA 规范。
 4. 不复制规则书或模组全文；优先引用现有权威资料。
-5. 当前先实现单一 GM Runtime；NPC 模拟仍由现有 GM 能力架构调用，不预设独立 NPC Agent。
+5. 独立 L3 NPC 接入现有 GM Runtime。职责、资料登记、纯聊天续跑与性能边界见[编排与性能](ORCHESTRATION_AND_PERFORMANCE.md#10-l3-npc-初版运行契约)。
 6. Sandbox 未明确绑定前，只能使用通用 GM 资料，不得自动检索本地其他 Campaign 的秘密资料。
 7. API Key 只能保存在本机配置中，不得提交 GitHub、写入前端源码或实验文档。
 
@@ -48,6 +48,5 @@
 ## 暂不实施
 
 - 手机端/PWA 新功能。
-- 独立 NPC Agent、多 NPC 并发。
 - 向量数据库、常驻后台 Agent、多服务部署。
 - 正式 Campaign 写回、自动改动权威规则或战役文件。

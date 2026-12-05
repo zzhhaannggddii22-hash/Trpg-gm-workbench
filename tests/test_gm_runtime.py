@@ -64,6 +64,38 @@ def test_state_revision_and_provenance():
     assert detail['events'][0]['event_type'] == 'system_applied'
 
 
+def test_world_facts_use_a_small_turn_projection_and_can_be_recovered():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    facts = {
+        "copper-key": "铜齿钥匙由旧渡口的看守交出。",
+        "long": "潮汐圣坛的账本。" * 120,
+        **{f"record-{i}": f"仓库盘点记录 {i}。" + "货物的签收情况与标号已经核对。" * 12 for i in range(310)},
+    }
+    patched = client.patch(f"/api/gm/sessions/{sid}/state", headers=AUTH,
+                           json={"expected_revision": 0, "state": {"world_facts": facts}})
+    assert patched.is_success
+    messages, _ = appmod.build_gm_context(cid, [{"role": "user", "content": "我想起铜齿钥匙是哪里来的。"}])
+    prompt = messages[0]["content"]
+    assert facts["copper-key"] in prompt
+    assert facts["record-309"] in prompt and facts["record-0"] not in prompt
+    assert '"total":312' in prompt and len(prompt) < 14000
+
+    default_snapshot = appmod.execute_gm_tool("inspect_session", {}, sid)
+    assert facts["record-0"] not in json.dumps(default_snapshot, ensure_ascii=False)
+    page = appmod.execute_gm_tool("inspect_session", {"fact_query": "仓库 盘点"}, sid)
+    assert len(page["world_fact_matches"]) == 6 and page["next_fact_offset"] == 6
+    later = appmod.execute_gm_tool("inspect_session", {"fact_query": "仓库 盘点", "fact_offset": 6}, sid)
+    assert not ({item["key"] for item in page["world_fact_matches"]}
+                & {item["key"] for item in later["world_fact_matches"]})
+    [long_ref] = appmod.execute_gm_tool("inspect_session", {"fact_query": "潮汐圣坛"}, sid)["world_fact_matches"]
+    assert "value" not in long_ref
+    original = appmod.execute_gm_tool("inspect_session", {"fact_key": long_ref["key"]}, sid)
+    assert original["world_fact"]["value"] == facts["long"]
+    state = client.get(f"/api/gm/sessions/{sid}", headers=AUTH).json()["session"]["state"]
+    assert state["world_facts"] == facts
+
+
 def test_context_inspector_requires_existing_conversation_and_sources(monkeypatch, tmp_path):
     cid = make_conversation()
     root = tmp_path / 'Trpg-gm-workbench'
@@ -1467,7 +1499,10 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
     ("NQB01_Runtime_Test", "受潮纸箱", "npc-zs"),
     ("TEST_ONLY_Blades_Orlan_Solo_Preflight", "单人桌协作", "test.solo_cooperation"),
     ("TEST_ONLY_Cairn_VR_Twin_Lakes", "时间循环", "location.deadmill"),
-    ("Triangle_Agency_Lauren_Cheng", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "Lauren Cheng", "npc.lauren_cheng"),
+    ("Triangle_Agency_Zafa", "程乐言的角色印象", "npc.lauren_impression"),
+    ("Triangle_Agency_Zafa", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "程乐言的独立行动", "npc.lauren_agency"),
     ("Triangle_Agency_Zafa", "晨会", "scene.springs_briefing"),
     ("Zarek", "奎妮", "npc-queenie"),
 ])
@@ -1497,6 +1532,87 @@ def test_campaign_reference_manifest_resolves_sections_without_enabling_opening(
             appmod.execute_gm_tool("read_knowledge_source", {"path": other_campaign}, sid)
         hits = appmod.execute_gm_tool("search_knowledge", {"query": "灰栅事务所"}, sid)["results"]
         assert not any(hit["path"].startswith("Systems/Blades_in_the_Dark/Campaigns/") for hit in hits)
+
+
+def test_explicit_campaign_lookup_reaches_provider_in_one_request(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.is_success and appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    packets = []
+
+    async def upstream(_client, _url, **kwargs):
+        packets.append(kwargs["json"])
+        return appmod.httpx.Response(200, json={"output_text": "你能看到台阶的走向。"})
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    posted = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                         json={"role": "user", "content": "翻一下「开场的环境变化」那一小节。"})
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true",
+                                    "X-Client-Turn-Key": str(posted.json()["message_id"])},
+                           json={"messages": [], "conversation_id": cid})
+    assert response.is_success, response.text
+    [packet] = packets
+    prompt = packet["input"][0]["content"]
+    assert prompt.count("### 环境变化") == 1
+    assert "按披露条件回答" in prompt
+    assert "### 空间布局（主持时按此保持位置连续）" not in prompt
+    assert "stage_campaign_scene" in {tool["name"] for tool in packet["tools"]}
+    assert '"hp_marked":0' in prompt and '"source_sheet_id"' not in prompt
+    trace = response.json()["trpg_runtime"]
+    assert any(source.get("load_reason") == "manifest_explicit_lookup"
+               for source in trace["provider_requests"][0]["sources"])
+    assert trace["tool_calls"] == []
+
+
+def test_explicit_campaign_lookup_keeps_ambiguous_and_restricted_sources_on_demand(monkeypatch, tmp_path):
+    root = tmp_path / "workbench"
+    campaign = root / "Campaigns" / "lookup-test"
+    campaign.mkdir(parents=True)
+    (campaign / "topics.md").write_text("## 准许小节\nPUBLIC\n\n## 仅限预检\nHIDDEN\n", encoding="utf-8")
+    manifest = {"campaign_id": campaign.name, "lookup_sections": [
+        {"id": "allowed", "name": "正面入口", "aliases": ["入口", "可查"],
+         "path": "topics.md", "section": "## 准许小节"},
+        {"id": "denied", "name": "后方入口", "aliases": ["入口", "受限"],
+         "path": "topics.md", "section": "## 仅限预检"},
+    ], "campaign_adapter": {"restricted_sources": [
+        {"path": "topics.md", "access": {"interactive": {"sections": ["## 准许小节"]}}}
+    ]}}
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as db:
+        db.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+                   (json.dumps({"campaign_id": campaign.name, "status": "active"}), sid))
+
+    def load(query):
+        return appmod._load_campaign_play_context(
+            sid, campaign.name, location_path="", include_roll_profile=False, state={}, query=query,
+            opening=False, include_scene=True, lookup_target=appmod._explicit_campaign_lookup_target(query),
+        )[0]
+
+    assert "PUBLIC" in load("查「可查」")
+    assert "PUBLIC" in load("查看「准许小节」")
+    for query in ("查入口", "查受限", "查可查之后再过去", "我走到正面入口"):
+        assert load(query) == ""
+
+
+def test_zafa_companion_is_listed_under_zafa_instead_of_as_a_campaign():
+    listing = client.get("/api/gm/campaigns", headers=AUTH)
+    assert listing.status_code == 200
+    campaigns = {campaign["id"]: campaign for campaign in listing.json()["campaigns"]}
+    assert "Triangle_Agency_Lauren_Cheng" not in campaigns
+    zafa = campaigns["Triangle_Agency_Zafa"]
+    assert zafa["system_id"] == "triangle_agency"
+    prefix = "Campaigns/Triangle_Agency_Zafa/人物档案/"
+    assert {prefix + name for name in (
+        "程乐言_同行特工人物卡.md", "Lauren_Cheng_正式人物卡.md", "Lauren_Cheng_GM_ONLY.md",
+    )} <= set(zafa["files"])
 
 
 def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):
@@ -1593,6 +1709,258 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     response, _ = send("我观察巷子里有什么。")
     assert response.status_code == 200, response.text
     assert "## 10. 入口平台现场" not in recorded[-1]["input"][0]["content"]
+
+
+def configure_test_l3_provider(monkeypatch, mode="responses"):
+    monkeypatch.setenv("L3_NPC_BASE_URL", "https://npc-relay.invalid/v1")
+    monkeypatch.setenv("L3_NPC_API_KEY", "npc-test-key")
+    monkeypatch.setenv("L3_NPC_MODEL", "npc-test-model")
+    monkeypatch.setenv("L3_NPC_API_MODE", mode)
+
+
+def test_named_l3_provider_uses_only_its_own_configuration(monkeypatch):
+    configure_test_l3_provider(monkeypatch)
+    assert appmod.l3_npc.configured_provider("anya") is None
+    monkeypatch.setenv("L3_NPC_ANYA_BASE_URL", "https://anya.invalid/v1/")
+    monkeypatch.setenv("L3_NPC_ANYA_MODEL", "anya-model")
+    assert appmod.l3_npc.configured_provider("anya") is None
+    monkeypatch.setenv("L3_NPC_ANYA_API_KEY", "anya-test-key")
+    monkeypatch.setenv("L3_NPC_ANYA_API_MODE", "chat_completions")
+    provider = appmod.l3_npc.configured_provider("anya")
+    assert (provider.base_url, provider.model, provider.mode) == (
+        "https://anya.invalid/v1", "anya-model", "chat_completions")
+
+
+@pytest.mark.parametrize("protocol", ["responses", "chat_completions"])
+def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monkeypatch, protocol):
+    import asyncio
+
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.status_code == 200, bound.text
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", protocol)
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    worker_protocol = "chat_completions" if protocol == "responses" else "responses"
+    configure_test_l3_provider(monkeypatch, worker_protocol)
+    argument = {"actors": [
+        {"actor_id": "npc.anya_lowen", "focus": "tactical", "decision": "是否留下稳住支架",
+         "observation": "艾妮娅摸到木梁震动", "known_history": "昨夜她亲手加固过这里"},
+        {"actor_id": "npc.lisette_veylan", "focus": "portrayal", "decision": "闲谈时她怎么看另一侧刻文",
+         "observation": "莉赛特只看见自己这侧文字"},
+    ]}
+    workers = {}
+    gm_requests = []
+    both_started = asyncio.Event()
+    npc_reply = {"intent": "稳住木梁", "speech": "先等我压住它。", "constraint": "要有落脚点", "fallback": "提醒大家退后"}
+
+    def provider_text(content, mode):
+        payload = {"output_text": content} if mode == "responses" else {
+            "choices": [{"message": {"content": content}}]}
+        return appmod.httpx.Response(200, json=payload, request=appmod.httpx.Request("POST", "https://relay.invalid"))
+
+    async def upstream(_client, url, **kwargs):
+        body = kwargs["json"]
+        if url.startswith("https://npc-relay.invalid/"):
+            inputs = body["input" if worker_protocol == "responses" else "messages"]
+            assert inputs[0]["content"] == appmod.l3_npc.NPC_INSTRUCTIONS
+            assert body["model"] == "npc-test-model"
+            assert kwargs["headers"]["Authorization"] == "Bearer npc-test-key"
+            assert "tools" not in body
+            context = json.loads(inputs[1]["content"])
+            workers[context["actor_id"]] = context
+            if len(workers) == 2:
+                both_started.set()
+            await asyncio.wait_for(both_started.wait(), timeout=1)
+            return provider_text(json.dumps(npc_reply, ensure_ascii=False) if context["focus"] == "tactical" else "bad result",
+                                 worker_protocol)
+
+        assert kwargs["headers"]["Authorization"] == "Bearer fake"
+        inputs = body["input" if protocol == "responses" else "messages"]
+        gm_requests.append(inputs.copy())
+        if len(gm_requests) == 1:
+            schema = body["tools"] if protocol == "responses" else [item["function"] for item in body["tools"]]
+            assert any(item["name"] == appmod.l3_npc.TOOL_NAME for item in schema)
+            call = {"name": appmod.l3_npc.TOOL_NAME, "arguments": json.dumps(argument, ensure_ascii=False)}
+            payload = {"output": [{"type": "function_call", "call_id": "l3-call", **call}]} if protocol == "responses" else {
+                "choices": [{"message": {"tool_calls": [{"type": "function", "id": "l3-call", "function": call}]}}]}
+            return appmod.httpx.Response(200, json=payload)
+        output = inputs[-1]["output" if protocol == "responses" else "content"]
+        result = json.loads(output)
+        assert "decisions" in result, result
+        decisions = result["decisions"]
+        assert decisions[0] == {"actor_id": "npc.anya_lowen", "status": "ok", **npc_reply}
+        assert decisions[1] == {"actor_id": "npc.lisette_veylan", "status": "unavailable"}
+        return provider_text("木梁一颤，艾妮娅便按住它。「先等我压住它。」莉赛特借光把刻文又看了一遍。", protocol)
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    stored = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                         json={"role": "user", "content": "我问两人，接下来各自打算怎么办？"})
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true",
+                                    "X-Client-Turn-Key": str(stored.json()["message_id"])},
+                           json={"messages": [], "conversation_id": cid})
+    assert response.status_code == 200, response.text
+    trace = response.json()["trpg_runtime"]
+    assert trace["upstream_calls"] == len(gm_requests) == 2
+    audit = trace["l3_npc_batch"]["workers"]
+    assert [item["status"] for item in audit] == ["ok", "invalid_or_failed_response"]
+    assert all(item["model_called"] and 500 < item["source_chars"] < item["input_chars"] < 10000 for item in audit)
+    assert "莉赛特只看见" not in json.dumps(workers["npc.anya_lowen"], ensure_ascii=False)
+    assert "昨夜她亲手" not in json.dumps(workers["npc.lisette_veylan"], ensure_ascii=False)
+    assert all("NPC_01_" in source["path"] for source in workers["npc.anya_lowen"]["sources"])
+    assert all("NPC_02_" in source["path"] for source in workers["npc.lisette_veylan"]["sources"])
+    assert any("## 6. 领域卡" in source["excerpt"] for source in workers["npc.anya_lowen"]["sources"])
+    assert all("## 6. 领域卡" not in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
+    assert any("### 现场表达与互动" in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
+    assert sum(source["chars"] for source in trace["provider_requests"][0]["sources"]
+               if source.get("load_reason") == "manifest_live_cast_section") < 550
+    for request in gm_requests:
+        assert all("狼人身份与私人矛盾" not in item.get("content", "") for item in request if item.get("content"))
+    assert "昨夜她亲手" not in json.dumps(gm_requests[-1], ensure_ascii=False)
+    assert "莉赛特只看见" not in json.dumps(gm_requests[-1], ensure_ascii=False)
+    assert response.json()["choices"][0]["message"]["content"].count("先等我压住它") == 1
+
+
+def test_l3_handoff_rejects_unregistered_duplicates_and_untargeted_offstage():
+    l3 = appmod.l3_npc
+    handoff = {"actor_id": "npc.anya", "focus": "choice", "decision": "判断", "observation": "所见"}
+    with pytest.raises(ValueError, match="登记"):
+        l3.validate_handoffs({"actors": [handoff]}, [], [])
+    with pytest.raises(ValueError, match="唯一"):
+        l3.validate_handoffs({"actors": [handoff, handoff]}, ["npc.anya"], ["npc.anya"])
+    with pytest.raises(ValueError, match="离场"):
+        l3.validate_handoffs({"actors": [handoff]}, ["npc.anya"], [])
+    assert l3.validate_handoffs(
+        {"actors": [{**handoff, "focus": "reentry"}]}, ["npc.anya"], [])
+
+
+@pytest.mark.parametrize("second_status", ["ok", "needs_gm"])
+def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, second_status):
+    import asyncio
+
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.status_code == 200, bound.text
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    configure_test_l3_provider(monkeypatch)
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "我问两人喜欢什么茶。"}])
+    visible = []
+    gm_calls = []
+    speakers = [("npc.anya_lowen", "亮丝带姑娘"), ("npc.lisette_veylan", "戴头纱的人")]
+
+    async def gm_stream(_client, _url, _headers, body, on_delta):
+        gm_calls.append(body)
+        if len(gm_calls) > 1:
+            assert second_status == "needs_gm"
+            return {"output_text": "戴头纱的人把问题留到了休息时。"}
+        tool = next(item for item in body["tools"] if item["name"] == appmod.l3_npc.TOOL_NAME)
+        assert "dialogue_order" in tool["parameters"]["properties"]
+        await on_delta("这个前言不交付")
+        args = {"dialogue_order": "in_order", "actors": [
+            {"actor_id": actor_id, "speaker_label": label, "focus": "portrayal",
+             "decision": "简短说出她对茶的偏好", "observation": "玩家问她们喜欢什么茶。"}
+            for actor_id, label in speakers
+        ]}
+        return {"output": [{"type": "function_call", "name": appmod.l3_npc.TOOL_NAME,
+                            "call_id": "short-dialogue", "arguments": json.dumps(args)}]}
+
+    async def npc(_client, url, **kwargs):
+        messages = kwargs["json"]["input"]
+        assert messages[0]["content"] == appmod.l3_npc.DIALOGUE_INSTRUCTIONS
+        data = json.loads(messages[1]["content"])
+        assert len(data["sources"]) == 1
+        assert "own_resources" not in data
+        if data["actor_id"] == speakers[0][0]:
+            assert not visible and data["previous_speech"] == ""
+            reply = {"status": "ok", "speech": "甜一点我就喝。", "gesture": "smile"}
+        else:
+            assert "甜一点我就喝。" in "".join(visible)
+            assert data["previous_speech"] == "亮丝带姑娘说：甜一点我就喝。"
+            reply = {"status": second_status, "gesture": "none",
+                     "speech": "我通常喝淡的。" if second_status == "ok" else ""}
+        return appmod.httpx.Response(200, json={"output_text": json.dumps(reply)},
+                                     request=appmod.httpx.Request("POST", url))
+
+    async def on_delta(text):
+        visible.append(text)
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", npc)
+    monkeypatch.setattr(appmod, "_stream_upstream_json", gm_stream)
+    answer, trace = asyncio.run(appmod.run_gm_orchestration(
+        messages, sid, stream_callback=on_delta, context_inspector=inspector,
+    ))
+    assert answer == "".join(visible)
+    assert answer.count("甜一点我就喝。") == 1
+    assert "这个前言" not in answer
+    assert trace["l3_npc_batch"]["dialogue"]["completed"] == (second_status == "ok")
+    if second_status == "ok":
+        assert len(gm_calls) == 1 and "> **戴头纱的人**" in answer
+    else:
+        assert len(gm_calls) == 2 and "留到了休息时" in answer
+
+
+def test_l3_dependent_dialogue_streams_only_final_narration(monkeypatch):
+    import asyncio
+
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.status_code == 200, bound.text
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    configure_test_l3_provider(monkeypatch)
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "我请两人谈谈刚才的杯脚。"}])
+    visible = []
+    workers = []
+    first_speech = "这杯脚是磨出来的。"
+    ids = ("npc.anya_lowen", "npc.lisette_veylan")
+
+    async def worker(_client, url, **kwargs):
+        handoff = json.loads(kwargs["json"]["input"][-1]["content"])
+        assert handoff["actor_id"] == ids[len(workers)]
+        if workers:
+            assert first_speech in handoff["observation"]
+        workers.append(handoff["actor_id"])
+        decision = {"intent": "看看杯脚", "speech": first_speech, "constraint": "", "fallback": ""}
+        return appmod.httpx.Response(200, json={"output_text": json.dumps(decision, ensure_ascii=False)},
+                                     request=appmod.httpx.Request("POST", "http://provider.invalid"))
+
+    async def stream(_client, _url, _headers, body, on_delta):
+        if len(workers) < 2:
+            schema = next(item for item in body["tools"] if item["name"] == appmod.l3_npc.TOOL_NAME)
+            args = {"actors": [{"actor_id": ids[len(workers)], "focus": "portrayal", "decision": "说出看法",
+                                "observation": first_speech if workers else "台面上有旧玻璃杯"}]}
+            if workers:
+                assert schema["parameters"]["properties"]["reacting_to"]["enum"] == [ids[0]]
+                args.update(reacting_to=ids[0], ready_to_narrate=True)
+            await on_delta("工具前言")
+            return {"output": [{"type": "function_call", "name": appmod.l3_npc.TOOL_NAME,
+                                "call_id": f"actor-{len(workers)}", "arguments": json.dumps(args)}]}
+        assert body["tool_choice"] == "none"
+        await on_delta("她拿起杯子。")
+        assert visible == ["她拿起杯子。"]
+        await on_delta("朋友把灯移了过来。")
+        return {"output_text": "她拿起杯子。朋友把灯移了过来。"}
+
+    async def on_player_delta(text):
+        visible.append(text)
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", worker)
+    monkeypatch.setattr(appmod, "_stream_upstream_json", stream)
+    answer, trace = asyncio.run(appmod.run_gm_orchestration(
+        messages, sid, stream_callback=on_player_delta, context_inspector=inspector,
+    ))
+    assert answer == "".join(visible) == "她拿起杯子。朋友把灯移了过来。"
+    assert trace["upstream_calls"] == 3
+    assert trace["l3_npc_batch"]["batch_count"] == 2
 
 
 @pytest.mark.parametrize(
@@ -2167,6 +2535,49 @@ def test_trpg_workspace_daggerheart_system_state_merges_player_resources_only():
     assert data['system']['gm']['fear'] == 2
     assert 'host_notes' not in data['system']['gm']
     assert 'runtime_snapshot' not in data
+
+def test_workspace_prepared_map_is_published_to_bound_session(monkeypatch, tmp_path):
+    campaign = tmp_path / "lighthouse"
+    campaign.mkdir()
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(json.dumps({
+        "player_maps": [{"id": "harbor", "title": "Harbor", "markers": [
+            {"name": "Light", "x": 35, "y": 60, "secret": "hidden"},
+            {"name": "Invalid", "x": 101, "y": 60},
+        ]}],
+    }), encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: tmp_path)
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    path = f"/api/gm/workspace/{cid}"
+    assert client.post(path + "/prepared-map", headers=AUTH, json={"map_id": "harbor"}).status_code == 404
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+                     (json.dumps({"campaign_id": "lighthouse"}), session["id"]))
+    listed = client.get(path, headers=AUTH).json()
+    assert listed["prepared_maps"] == [{"id": "harbor", "title": "Harbor"}] and listed["map"] is None
+    assert client.post(path + "/prepared-map", headers=AUTH, json={"map_id": "harbor"}).status_code == 200
+    published = client.get(path, headers=AUTH).json()
+    assert published["map"]["markers"] == [{"name": "Light", "x": 35, "y": 60}]
+    assert published["session"]["state_revision"] == 1
+    assert client.post(path + "/prepared-map", headers=AUTH, json={"map_id": "harbor"}).status_code == 200
+    assert client.get(path, headers=AUTH).json()["session"]["state_revision"] == 1
+
+
+def test_workspace_notebook_is_versioned_per_session_and_archived():
+    first, second = make_conversation(), make_conversation()
+    path = f"/api/gm/workspace/{first}/notebook"
+    assert client.get(path, headers=AUTH).json()["revision"] == 0
+    saved = client.put(path, headers=AUTH, json={"text": "## 地点\n私人记录", "expected_revision": 0})
+    assert saved.status_code == 200
+    assert saved.json()["revision"] == 1
+    assert client.put(path, headers=AUTH, json={"text": "旧稿", "expected_revision": 0}).status_code == 409
+    assert client.get(f"/api/gm/workspace/{second}/notebook", headers=AUTH).json()["text"] == ""
+    archive = client.get(f"/api/conversations/{first}/archive", headers=AUTH).json()
+    restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
+    assert restored.status_code == 200
+    new_id = restored.json()["conversation_id"]
+    assert client.get(f"/api/gm/workspace/{new_id}/notebook", headers=AUTH).json()["text"] == "## 地点\n私人记录"
+
 
 def test_workspace_npc_sheet_exposes_only_mechanics():
     cid = make_conversation()
