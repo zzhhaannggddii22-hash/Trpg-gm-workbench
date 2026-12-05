@@ -1977,25 +1977,23 @@ def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
     if row["mode"] != "campaign" or not binding.get("campaign_id"):
         return {"bound": False, "mode": row["mode"], "status": "not_bound",
                 "notice": "当前会话没有正式 Campaign 绑定；知识检索命中不等于战役绑定。"}
-    campaign_id = binding["campaign_id"]
-    try:
-        _, sources = _load_campaign_bundle(campaign_id)
-    except Exception as exc:
-        return {"bound": True, "campaign_id": campaign_id, "status": "source_unavailable", "error": str(exc)}
-    required = ["README.md", "CAMPAIGN_STATE.md", "PREFLIGHT.md", "PC_CANGFA.md"]
-    by_name = {Path(x["path"]).name: x for x in sources}
-    required_files = {}
-    for name in required:
-        source = by_name.get(name, {})
-        required_files[name] = {"present": name in by_name, "loaded": bool(source.get("loaded")),
-                                "truncated": bool(source.get("truncated")),
-                                "chars": source.get("chars"), "reason": source.get("reason")}
-    return {"bound": True, "mode": row["mode"], "campaign_id": campaign_id,
-            "campaign_title": binding.get("campaign_title"), "status": binding.get("status", "preparation"),
-            "required_files": required_files,
-            "source_count": sum(bool(x.get("loaded")) for x in sources),
-            "notice": "绑定状态来自服务端 GM Session；本检查只读，不代表动态 Runtime 已核验。"}
-
+    report = _inspect_campaign_preflight(session_id)
+    return {
+        "bound": bool(report.get("bound")), "mode": row["mode"],
+        "campaign_id": binding.get("campaign_id"),
+        "campaign_title": binding.get("campaign_title") or report.get("campaign_name"),
+        "status": binding.get("status", "preparation"),
+        "system_id": report.get("system_id"),
+        "manifest_schema": report.get("manifest_schema"),
+        "required_files": {
+            item.get("path"): {"present": bool(item.get("present")), "loaded": False,
+                               "sha256": item.get("sha256"), "error": item.get("error")}
+            for item in report.get("files", [])
+        },
+        "source_count": sum(bool(item.get("present")) for item in report.get("files", [])),
+        "engineering_preflight_blockers": _campaign_preflight_blockers(report),
+        "notice": "绑定状态来自服务端 GM Session；本检查只读，不代表 GM Preflight 已完成。",
+    }
 
 def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                                 *, opening_character: bool = False, section: str | None = None,
@@ -2139,23 +2137,24 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
 
 
 def _bound_system_id(mode: str, binding: dict[str, Any]) -> str | None:
-    system_id = binding.get("system_id")
-    if system_id or mode != "campaign" or not binding.get("campaign_id"):
-        return str(system_id) if system_id else None
+    if mode != "campaign" or not binding.get("campaign_id"):
+        return str(binding.get("system_id")) if binding.get("system_id") else None
     campaign_id = str(binding["campaign_id"])
     if "/" in campaign_id or "\\" in campaign_id or campaign_id in {".", ".."}:
         return None
-    binding_path = (_campaign_root() / campaign_id / "SYSTEM_BINDING.md").resolve()
-    campaign_root = (_campaign_root() / campaign_id).resolve()
-    if not binding_path.is_relative_to(campaign_root) or not binding_path.is_file():
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / campaign_id).resolve()
+    if not root.is_relative_to(campaign_root) or not root.is_dir():
         return None
+    manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+    if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
+        return str(binding.get("system_id")) if binding.get("system_id") else None
     try:
-        source = binding_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return None
-    match = re.search(r"(?im)^\s*-?\s*system_id:\s*([A-Za-z0-9_.-]+)", source)
-    return match.group(1) if match else None
-
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return str(binding.get("system_id")) if binding.get("system_id") else None
+    system_id = manifest.get("system_id") or binding.get("system_id")
+    return str(system_id) if system_id else None
 
 def _is_opening_restart_request(text: str) -> bool:
     if not text:
@@ -2419,66 +2418,6 @@ def _attach_test_start_diagnostics(answer: str, context_inspector: dict[str, Any
     return answer + panel, {**trace, "test_diagnostics": payload}, panel
 
 
-def _card_resource_profile(path: Path, character_id: str, runtime_character_id: str, expected_sheet_id: str) -> dict[str, Any]:
-    raw = path.read_text(encoding="utf-8")
-    rows: dict[str, int] = {}
-    for line in raw.splitlines():
-        if not line.strip().startswith("|"):
-            continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) < 2:
-            continue
-        label = cells[0]
-        value = re.search(r"\*\*(\d+)\*\*", cells[1])
-        if not value:
-            continue
-        number = int(value.group(1))
-        if "HP 上限" in label or "生命点 HP 上限" in label:
-            rows["hp_max"] = number
-        elif "Hope 上限" in label:
-            rows["hope_max"] = number
-        elif "Stress 上限" in label:
-            rows["stress_max"] = number
-        elif "Armor Slots" in label or "护甲格" in label:
-            rows["armor_slots"] = number
-        elif "重度" in label and "Major" in label:
-            rows["major_threshold"] = number
-        elif "严重" in label and "Severe" in label:
-            rows["severe_threshold"] = number
-        elif "Evasion" in label or "闪避值" in label:
-            rows["evasion"] = number
-    sheet = re.search(r"(?im)^>\s*Sheet ID:\s*`?([^`\s]+)", raw)
-    if not sheet:
-        sheet = re.search(r"(?im)^>\s*Sheet ID：\s*`?([^`\s]+)", raw)
-    if not sheet:
-        raise ValueError(f"{path.name}: Sheet ID is missing")
-    if sheet.group(1) != expected_sheet_id:
-        raise ValueError(f"{path.name}: Sheet ID differs from the Preflight Manifest")
-    section_match = re.search(r"(?s)### 创建时资源快照[^\n]*\n(.*?)(?=\n## |\Z)", raw)
-    section = section_match.group(1) if section_match else ""
-    def resource(pattern: str) -> tuple[int, int]:
-        match = re.search(pattern, section)
-        if not match:
-            raise ValueError(f"{path.name}: initial resource row is missing: {pattern}")
-        return int(match.group(1)), int(match.group(2))
-    hp_now, hp_card_max = resource(r"(?m)^-\s*HP[：:]\s*(\d+)\s*/\s*(\d+)")
-    hope, hope_max = resource(r"(?m)^-\s*Hope[：:]\s*(\d+)\s*/\s*(\d+)")
-    stress, stress_max = resource(r"(?m)^-\s*Stress[：:]\s*(\d+)\s*/\s*(\d+)")
-    armor_available, armor_total = resource(r"(?m)^-\s*Armor Slots[：:]\s*(\d+)\s*/\s*(\d+)")
-    for field, value in (("hp_max", hp_card_max), ("hope_max", hope_max), ("stress_max", stress_max), ("armor_slots", armor_total)):
-        if rows.get(field) != value:
-            raise ValueError(f"{path.name}: resource snapshot conflicts with stat table for {field}")
-    for field in ("major_threshold", "severe_threshold"):
-        if field not in rows:
-            raise ValueError(f"{path.name}: {field} is missing")
-    return {"character_id": character_id, "display_name": {"anya_lowen": "艾妮娅·洛温", "lisette_veylan": "莉赛特·维兰"}.get(character_id, character_id), "runtime_character_id": runtime_character_id,
-            "source_sheet_id": sheet.group(1), "source_path": str(path),
-            "source_sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
-            "hp_marked": hp_card_max - hp_now, "hp_max": hp_card_max,
-            "hope": hope, "hope_max": hope_max, "stress": stress, "stress_max": stress_max,
-            "armor_slots": armor_total, "armor_slots_marked": armor_total - armor_available,
-            "major_threshold": rows["major_threshold"], "severe_threshold": rows["severe_threshold"],
-            "evasion": rows.get("evasion")}
 
 
 def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dry_run: bool = False) -> dict[str, Any]:
