@@ -10,7 +10,6 @@
 ## 待激活 Campaign
 - [扎法｜三角机构新战役](./Triangle_Agency_Zafa/README.md) — Triangle Agency 中文 v22；《泉源永恒》已备团，现有任务初始化与场次检查记录齐备，尚未呈现开场。
 - [Twin Lakes｜双湖区冒险（CA01_Zaf）](./CA01_Zaf/README.md) — Cairn 2e；人物卡与 EBB 模组资料已恢复；Campaign 为 candidate_setup，activation pending，尚未开始。
-- [Lauren Cheng｜L3 同行特工](./Triangle_Agency_Lauren_Cheng/README.md) — Triangle Agency 中文 v22；角色基础档案已建立，Campaign 为 candidate_setup，尚未开始。
 - [灰栅事务所｜独立暗夜刀锋战役](../Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW/README.md) — 开团准备，以本战役自己的状态、开场核验和机会池为准。
 
 ## Candidate 隔离验证桌
@@ -19,6 +18,8 @@
 - [奥兰单人预演](./TEST_ONLY_Blades_Orlan_Solo_Preflight/README.md) — 独立暗夜刀锋开团验证档案。
 
 ## 约定
+- Workbench 通过 [战役清单](./CAMPAIGN_CATALOG.json) 登记可选目录。新战役登记为 `campaign`，验证桌登记为 `test`。
+- 左上角菜单的「战役管理」可标记结束。结束时间保存在本地工作台，同一台服务端的电脑和手机共用该状态。战役档案库可查看资料、打开相关会话或恢复战役。
 - 在 Workbench 绑定战役后，清单的 `lookup_sections` 可按名称或别名找到准确章节。正式开场和自动换场仍由该战役的运行门禁授权。目前只有《未竟之旅》配置了正式开场和现场场景装配。
 - 正式战役可以跨模组延续，但默认不能跨规则系统。
 - 新建 Campaign 时先建立 SYSTEM_BINDING，再建立人物卡与模组资料。

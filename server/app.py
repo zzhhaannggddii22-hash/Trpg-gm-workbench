@@ -12,7 +12,7 @@ import sqlite3
 import sys
 import threading
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 import time
 import uuid
 from typing import Any
@@ -21,11 +21,12 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from pydantic import ValidationError
 
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import l3_npc, workspace_views
+from server import campaign_world, diagnostics, l3_npc, scene_continuity, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -84,7 +85,19 @@ def _warn_gm_context_size(scope: str, chars: int, threshold: int, *, session_id:
         log.warning("gm_context_size_warning scope=%s session_id=%s chars=%s threshold=%s",
                     scope, session_id, chars, threshold)
 
-app = FastAPI(title=APP_NAME, version="0.8.24-dev")
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    with ExitStack() as cleanup:
+        application.state.gm_diagnostics = None
+        application.state.gm_diagnostics_detailed = os.getenv("GM_TEST_DIAGNOSTICS") == "1"
+        try:
+            application.state.gm_diagnostics = cleanup.enter_context(diagnostics.server_logging(APP_ROOT / "logs"))
+        except (OSError, RuntimeError) as exc:
+            log.warning("gm_diagnostics_unavailable error_type=%s", type(exc).__name__)
+        yield
+
+
+app = FastAPI(title=APP_NAME, version="0.8.24-dev", lifespan=lifespan)
 DATA_DIR = APP_ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "trpg_agent.db"
@@ -119,6 +132,8 @@ def db_connect():
 
 def init_db():
     with db_connect() as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
+            campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS conversations (
             id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL)""")
@@ -325,28 +340,151 @@ def _world_fact_items(raw: Any) -> list[tuple[str, Any, str]]:
     )).casefold()) for key, value in entries]
 
 
-def _world_fact_reference(key: str, value: Any) -> dict[str, Any]:
+def _world_fact_reference(key: str, value: Any, successors: dict[str, list[str]],
+                          *, full: bool = False) -> dict[str, Any]:
     chars = len(value) if isinstance(value, str) else len(json.dumps(value, ensure_ascii=False))
-    if chars > 800:
-        return {"key": key, "chars": chars, "read_with": "inspect_session.fact_key"}
-    return {"key": key, "value": value}
+    result = {"key": key}
+    if key in successors:
+        result["superseded_by"] = successors[key]
+    if full or chars <= 800:
+        result["value"] = value
+    else:
+        result.update(chars=chars, read_with="inspect_session.fact_key")
+    return result
 
 
-def _world_facts_for_turn(raw: Any, query: str, anchors: list[str]) -> dict[str, Any]:
+def _world_fact_successors(items: list[tuple[str, Any, str]]) -> dict[str, list[str]]:
+    by_key = {key: value for key, value, _ in items}
+    previous = {}
+    for key, value, _ in items:
+        if not isinstance(value, dict):
+            continue
+        older = value.get("supersedes")
+        if not isinstance(older, str) or older == key or older not in by_key:
+            continue
+        old_value = by_key[older]
+        old_entity = old_value.get("entity_id") if isinstance(old_value, dict) else None
+        if old_entity and value.get("entity_id") and old_entity != value["entity_id"]:
+            continue
+        previous[key] = older
+    checked = set()
+    cyclic = set()
+    for key in previous:
+        chain = set()
+        current = key
+        while current in previous and current not in checked and current not in chain:
+            chain.add(current)
+            current = previous[current]
+        if current in chain:
+            cyclic.add(current)
+            older = previous[current]
+            while older != current:
+                cyclic.add(older)
+                older = previous[older]
+        checked.update(chain)
+    # Invalid cyclic links leave the affected facts independently retrievable.
+    successors = {}
+    for newer, older in previous.items():
+        if newer not in cyclic and older not in cyclic:
+            successors.setdefault(older, []).append(newer)
+    return successors
+
+
+def _world_fact_names(binding: dict[str, Any], items: list[tuple[str, Any, str]]) -> dict[str, set[str]]:
+    names = {}
+    campaign_id = binding.get("campaign_id")
+    if isinstance(campaign_id, str) and campaign_id and campaign_id not in {".", ".."} and not re.search(r"[/\\:]", campaign_id):
+        try:
+            root = _campaign_root().resolve()
+            folder = (root / campaign_id).resolve()
+            if folder == root or not folder.is_relative_to(root):
+                raise ValueError("Invalid Campaign folder")
+            manifest = _safe_campaign_source(folder, "PREFLIGHT_RUNTIME_MANIFEST.json")
+            data = json.loads(manifest.read_bytes())
+            if isinstance(data, dict) and data.get("campaign_id") == campaign_id:
+                names = {key: {name.strip().casefold() for name in (key, entry["name"], *entry["aliases"])}
+                         for key, entry in _live_campaign_entries(data).items()}
+        except (OSError, ValueError):
+            pass
+    for _, value, _ in items:
+        entity_id = value.get("entity_id") if isinstance(value, dict) else None
+        if isinstance(entity_id, str) and entity_id:
+            entity_names = names.setdefault(entity_id, {entity_id.casefold()})
+            aliases = value.get("aliases")
+            if isinstance(aliases, list):
+                entity_names.update(alias.strip().casefold() for alias in aliases if isinstance(alias, str) and alias.strip())
+    return names
+
+
+def _matched_world_fact_names(names: dict[str, set[str]], query: str) -> dict[str, set[str]]:
+    owners: dict[str, set[str]] = {}
+    for entity_id, aliases in names.items():
+        for alias in aliases:
+            owners.setdefault(alias, set()).add(entity_id)
+    matched = {}
+    for alias, ids in owners.items():
+        if len(ids) != 1:
+            continue
+        pattern = r"(?<![a-z0-9_.-])" + re.escape(alias) + r"(?![a-z0-9_.-])" if alias.isascii() else re.escape(alias)
+        if re.search(pattern, query):
+            entity_id = next(iter(ids))
+            matched[entity_id] = {name for name in names[entity_id] if owners[name] == {entity_id}}
+    return matched
+
+
+def _world_fact_entity_match(value: Any, text: str, matched: dict[str, set[str]]) -> bool:
+    entity_id = value.get("entity_id") if isinstance(value, dict) else None
+    if isinstance(entity_id, str) and entity_id:
+        return entity_id in matched
+    return any(name in text for aliases in matched.values() for name in aliases)
+
+
+def _runtime_fact_records(state: dict[str, Any]) -> Any:
+    legacy = state.get("world_facts")
+    world = state.get(campaign_world.STATE_KEY)
+    locations = state.get(scene_continuity.STATE_KEY)
+    if not world and not locations:
+        return legacy
+    records = {key: value for key, value, _ in _world_fact_items(legacy)}
+    locations = scene_continuity.last_locations(state)
+    for npc_id, location in locations.items():
+        records[f"campaign_world.npcs.{npc_id}"] = {"entity_id": npc_id, "last_confirmed_location": location}
+    for key, item in campaign_world.records(world or {}):
+        if key.startswith("npcs."):
+            npc_id = key.removeprefix("npcs.")
+            item = {**item, "entity_id": npc_id, "aliases": [item["name"]]}
+            if npc_id in locations:
+                item["last_confirmed_location"] = locations[npc_id]
+        records["campaign_world." + key] = item
+    return records
+
+
+def _world_facts_for_turn(raw: Any, query: str, anchors: list[str],
+                          binding: dict[str, Any]) -> dict[str, Any]:
     items = _world_fact_items(raw)
-    words = re.findall(r"[a-z0-9_.-]{3,}|[\u3400-\u9fff]{2,}", query[:500].casefold())
+    successors = _world_fact_successors(items)
+    names = _world_fact_names(binding, items)
+    query = query[:500].casefold()
+    matched_names = _matched_world_fact_names(names, query)
+    words = re.findall(r"[a-z0-9_.-]{3,}|[\u3400-\u9fff]{2,}", query)
     terms = {word for word in words if word.isascii() or len(word) == 2}
     terms.update(word[i:i + 3] for word in words if not word.isascii() for i in range(len(word) - 2))
     anchor_terms = {anchor.casefold() for anchor in anchors if isinstance(anchor, str) and len(anchor) >= 2}
     scored = []
-    for index, (_, _, text) in enumerate(items):
+    eligible = []
+    for index, (key, value, text) in enumerate(items):
+        if key in successors:
+            continue
+        eligible.append(index)
         score = sum(3 for term in anchor_terms if term in text) + sum(term in text for term in terms)
+        if _world_fact_entity_match(value, text, matched_names):
+            score += 8
         if score:
             scored.append((score, index))
     chosen = [index for _, index in sorted(scored, reverse=True)[:4]]
-    chosen += [index for index in range(max(0, len(items) - 2), len(items)) if index not in chosen]
-    return {"total": len(items), "selected": [_world_fact_reference(*items[index][:2]) for index in chosen],
-            "lookup": "inspect_session: fact_query 查关键词，fact_key 读原记录。"}
+    chosen += [index for index in eligible[-2:] if index not in chosen]
+    return {"total": len(items), "selected": [_world_fact_reference(*items[index][:2], successors) for index in chosen],
+            "lookup": "inspect_session: fact_query 查名称、别名或关键词，fact_key 读原记录。带 superseded_by 的记录用于追溯。"}
 
 
 def _local_system_brief(relative: str, label: str) -> tuple[str, list[dict[str, Any]]]:
@@ -765,13 +903,38 @@ def _campaign_system(folder: Path) -> tuple[str, str]:
     return system_id, name or binding.get("ruleset_name") or binding.get("ruleset") or system_id
 
 
+def _campaign_catalog(root: Path) -> dict[str, str] | None:
+    path = root / "CAMPAIGN_CATALOG.json"
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(catalog, dict) or any(kind not in ("campaign", "test") for kind in catalog.values()):
+            raise ValueError("invalid catalog entries")
+        return catalog
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="战役目录清单无法读取，请检查 CAMPAIGN_CATALOG.json。") from exc
+
+
+def _campaign_documents(folder: Path) -> list[Path]:
+    root = folder.resolve()
+    return sorted(path for path in folder.rglob("*")
+                  if path.suffix.lower() in CAMPAIGN_DOC_SUFFIXES and path.is_file()
+                  and not any(part.startswith(".") or part == "__pycache__"
+                              for part in path.relative_to(folder).parts)
+                  and path.resolve().is_relative_to(root))
+
+
 def _discover_campaigns() -> list[dict[str, Any]]:
     root = _campaign_root()
     if not root.is_dir():
         return []
+    catalog = _campaign_catalog(root)
     campaigns = []
     for folder in sorted(root.iterdir()):
-        if not folder.is_dir() or folder.name.startswith("."):
+        if (not folder.is_dir() or folder.name.startswith(".")
+                or not folder.resolve().is_relative_to(root.resolve())
+                or (catalog is not None and folder.name not in catalog)):
             continue
         readme = folder / "README.md"
         if not readme.is_file():
@@ -781,12 +944,11 @@ def _discover_campaigns() -> list[dict[str, Any]]:
         except (OSError, UnicodeError):
             continue
         title = next((line.lstrip("# ").strip() for line in raw.splitlines() if line.startswith("#")), folder.name)
-        files = [str(x.relative_to(root.parent)).replace("\\", "/") for x in folder.rglob("*")
-                 if x.is_file() and x.suffix.lower() in CAMPAIGN_DOC_SUFFIXES
-                 and not any(part.startswith(".") or part in {".git", "__pycache__"} for part in x.parts)]
+        files = [path.relative_to(root.parent).as_posix() for path in _campaign_documents(folder)]
         system_id, system_name = _campaign_system(folder)
         campaigns.append({"id": folder.name, "title": title, "path": f"Campaigns/{folder.name}",
                           "system_id": system_id, "system_name": system_name,
+                          "kind": catalog[folder.name] if catalog is not None else "campaign",
                           "file_count": len(files), "files": files[:80]})
     return campaigns
 
@@ -802,8 +964,7 @@ def _load_campaign_bundle(campaign_id: str, include_entries: bool = True) -> tup
     # The preparation stage needs the two entry files. Active play uses the Session,
     # and can request a targeted read of Campaign documents when needed.
     entry_paths = {"README.md", "CAMPAIGN_STATE.md"} if include_entries else set()
-    files = [x for x in folder.rglob("*") if x.is_file() and x.suffix.lower() in CAMPAIGN_DOC_SUFFIXES
-             and not any(part.startswith(".") or part in {".git", "__pycache__"} for part in x.parts)]
+    files = _campaign_documents(folder)
     files.sort(key=lambda x: (0 if str(x.relative_to(folder)).replace("\\", "/") in entry_paths else 1, str(x)))
     sections, sources, total = [], [], 0
     for path in files:
@@ -1145,7 +1306,10 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     # Player-authored workspace notes are a private annotation layer, not GM knowledge.
     # Keep them in SQLite and archives, but never inject them into the model's Session state.
     context_state_projection = {key: value for key, value in state.items() if key != "player_notes"}
-    if "world_facts" in context_state_projection and not authoring:
+    context_state_projection.pop(scene_continuity.STATE_KEY, None)
+    context_state_projection.pop(campaign_world.STATE_KEY, None)
+    runtime_records = _runtime_fact_records(state)
+    if runtime_records and not authoring:
         active_scene = state.get("campaign_play") or {}
         anchors = [source["name"] for source in sources if source.get("load_reason") in {
             "manifest_live_location_section", "manifest_live_cast_section",
@@ -1155,8 +1319,13 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             if isinstance(active_scene.get("cast_ids"), list):
                 anchors.extend(active_scene["cast_ids"])
         context_state_projection["world_facts"] = _world_facts_for_turn(
-            state["world_facts"], _last_user_message_text(messages), anchors,
+            runtime_records, _last_user_message_text(messages), anchors, binding if session["mode"] == "campaign" else {},
         )
+        if state.get(campaign_world.STATE_KEY) or state.get(scene_continuity.STATE_KEY):
+            context_state_projection["world_facts"]["campaign_world_roles"] = (
+                "npcs 是当前人物状态，events 是已发生历史，consequences 的 resolved_by 为空表示待结算。"
+                "检索到历史事件或备团内容时，以当前场景、在场名单、最近确认位置和更正记录为准。"
+            )
     if live_play:
         quick_state = context_state_projection.get("quick_resource_state")
         if isinstance(quick_state, dict):
@@ -1299,7 +1468,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "state_revision": session["state_revision"], "scene_anchor": session["scene_anchor"],
         "summary_present": bool(session["summary_text"]),
         "workflow_only_request": workflow_only,
-        "world_facts_available": bool(state.get("world_facts")) and not authoring,
+        "world_facts_available": bool(runtime_records) and not authoring,
         "context_route": {**context_route, "bound_system_id": bound_system_id},
         "sources": sources, "source_chars": sum(x.get("chars", 0) for x in sources),
         "context_blocks": context_blocks,
@@ -1684,10 +1853,17 @@ GM_TOOL_SCHEMAS = [
     {"type": "function", "name": "inspect_campaign_binding", "description": "只读核验正式战役绑定及启动资料可用性。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "read_campaign_source", "description": "读取绑定战役资料。用相对路径或回执路径，填 section 读指定章节。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。"}, "section": {"type": "string", "maxLength": 120}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，沿用 section。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "stage_campaign_scene",
-     "description": "确认实际抵达或人物登离场后登记场景和完整在场名单。用已登记 ID，未登记场景用 null。本轮成功时生效。",
+     "description": "任何已发生的换景或登记 NPC 登离场都须先调用。分别交代队伍和 NPC 如何移动。最终叙事原样包含每段依据。读到人物资料、点名或看到远处的人均不构成到场。",
      "parameters": {"type": "object", "properties": {"scene_id": {"type": ["string", "null"]},
-                    "cast_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 30}},
-                    "required": ["scene_id", "cast_ids"], "additionalProperties": False}},
+                    "location_name": {"type": "string", "description": "scene_id 为 null 时填写未登记地点的固定称呼。"},
+                    "cast_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 30},
+                    "movement": {"type": "object", "description": "键为 party（队伍换景时）或 NPC ID（换景后每位在场者、同地登离场者）。",
+                        "additionalProperties": {"type": "object", "properties": {
+                            "from_location": {"type": ["string", "null"], "description": "上次确认的地点 ID 或固定称呼，未知填 null。"},
+                            "excerpt": {"type": "string", "minLength": 4, "maxLength": 280,
+                                        "description": "本轮实际移动、抵达或离场的玩家可见原文，交代怎么发生。"}
+                        }, "required": ["from_location", "excerpt"], "additionalProperties": False}}},
+                    "required": ["scene_id", "cast_ids", "movement"], "additionalProperties": False}},
     {"type": "function", "name": "stage_session_handoff",
      "description": "保存本场的后台交接，按真实进展、未决行动、潜在方向及后续检索词记录。潜在方向仍待玩家选择。每个字段可为空列表。",
      "parameters": {"type": "object", "properties": {
@@ -1793,17 +1969,28 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                     raise ValueError("fact_query 须为 2–120 字符，且不能同时传 fact_key。")
             elif fact_offset or not isinstance(fact_key, str) or not fact_key:
                 raise ValueError("传有效的 fact_key 读取原记录，fact_offset 只用于 fact_query。")
-            items = _world_fact_items(get_session_state(dict(row)).get("world_facts"))
+            items = _world_fact_items(_runtime_fact_records(get_session_state(dict(row))))
+            successors = _world_fact_successors(items)
             if fact_key is not None:
                 for key, value, _ in items:
                     if key == fact_key:
-                        return {"world_fact": {"key": key, "value": value}, "state_revision": row["state_revision"]}
+                        return {"world_fact": _world_fact_reference(key, value, successors, full=True),
+                                "state_revision": row["state_revision"]}
                 raise ValueError("当前状态中没有该世界事实。")
-            terms_to_match = fact_query.casefold().split()
+            binding = json.loads(row["binding_json"]) if row["mode"] == "campaign" else {}
+            names = _world_fact_names(binding, items)
+            normalized_query = fact_query.strip().casefold()
+            matched_names = _matched_world_fact_names(names, normalized_query)
+            if any(normalized_query in aliases for aliases in matched_names.values()):
+                terms_to_match = [(normalized_query, matched_names)]
+            else:
+                terms_to_match = [(term, _matched_world_fact_names(names, term)) for term in normalized_query.split()]
             matches = [(key, value) for key, value, text in reversed(items)
-                       if all(term in text for term in terms_to_match)]
+                       if all(term in text or _world_fact_entity_match(value, text, matched)
+                              for term, matched in terms_to_match)]
+            matches.sort(key=lambda fact: fact[0] in successors)
             return {
-                "world_fact_matches": [_world_fact_reference(key, value)
+                "world_fact_matches": [_world_fact_reference(key, value, successors)
                                        for key, value in matches[fact_offset:fact_offset + 6]],
                 "next_fact_offset": fact_offset + 6 if fact_offset + 6 < len(matches) else None,
                 "state_revision": row["state_revision"],
@@ -1856,6 +2043,10 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
         patch = event_payload.get("patch")
         if isinstance(patch, dict) and "world_facts" in patch:
             event_payload["patch"] = {key: value for key, value in patch.items() if key != "world_facts"}
+        if event["event_type"] == "campaign_world_changed":
+            event_payload = {"reason": event_payload["reason"]}
+        if event["event_type"] == "campaign_scene_changed" and "before" in event_payload:
+            event_payload = {key: event_payload[key] for key in ("before", "after", "turn_id")}
         if event["event_type"] in {"player_input", "assistant_narration"}:
             content = str(event_payload.get("content", ""))
             if event["event_type"] == "assistant_narration":
@@ -1873,8 +2064,11 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
     state = json.loads(row["state_json"] or "{}")
     if isinstance(state, dict):
         state.pop("player_notes", None)
-        if "world_facts" in state:
-            state["world_facts"] = {"total": len(_world_fact_items(state["world_facts"])),
+        facts = _runtime_fact_records(state)
+        state.pop(campaign_world.STATE_KEY, None)
+        state.pop(scene_continuity.STATE_KEY, None)
+        if facts:
+            state["world_facts"] = {"total": len(_world_fact_items(facts)),
                                    "lookup": "inspect_session.fact_query / fact_key"}
     return {"session_id": session_id, "mode": row["mode"], "binding": binding,
             "scene_anchor": row["scene_anchor"], "state": state,
@@ -2132,14 +2326,21 @@ def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]
     return entries
 
 
-def _campaign_scene_state(scene_id: Any, cast_ids: Any, entries: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def _campaign_scene_state(scene_id: Any, cast_ids: Any, entries: dict[str, dict[str, Any]],
+                          location_name: Any = None) -> dict[str, Any]:
     if scene_id is not None and (not isinstance(scene_id, str) or entries.get(scene_id, {}).get("kind") != "scene"):
         raise ValueError("场景 ID 未在当前战役登记")
     if not isinstance(cast_ids, list) or len(cast_ids) > 30 or any(
         not isinstance(entry_id, str) or entries.get(entry_id, {}).get("kind") != "npc" for entry_id in cast_ids
     ) or len(set(cast_ids)) != len(cast_ids):
         raise ValueError("在场名单必须使用当前战役登记的唯一 NPC ID")
-    return {"scene_id": scene_id, "cast_ids": cast_ids}
+    result = {"scene_id": scene_id, "cast_ids": cast_ids}
+    if location_name is not None:
+        if (scene_id is not None or not isinstance(location_name, str)
+                or not 1 <= len(location_name.strip()) <= 100 or location_name.strip() in entries):
+            raise ValueError("未登记地点需要独立、稳定且简短的称呼")
+        result["location_name"] = location_name.strip()
+    return result
 
 
 def _matched_campaign_entries(entries: dict[str, dict[str, Any]], query: str) -> list[dict[str, Any]]:
@@ -2815,7 +3016,8 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
     elif "opening_scene_id" in data:
         active = state.get("campaign_play") or {}
         if active:
-            active = _campaign_scene_state(active.get("scene_id"), active.get("cast_ids"), entries)
+            active = _campaign_scene_state(active.get("scene_id"), active.get("cast_ids"), entries,
+                                           active.get("location_name"))
         matches = _matched_campaign_entries(entries, query)
         active_ids = {active.get("scene_id"), *active.get("cast_ids", [])}
         if reference:
@@ -2827,6 +3029,9 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
         ][:3]
         live_scene = {"current": active, "candidates": candidates,
                       "manifest_sha256": hashlib.sha256(raw_manifest).hexdigest(), "opening": opening}
+        known_locations = scene_continuity.last_locations(state)
+        relevant_npcs = set(active.get("cast_ids", [])) | {entry["id"] for entry in matches if entry["kind"] == "npc"}
+        last_seen = {npc: known_locations[npc] for npc in sorted(relevant_npcs) if npc in known_locations}
         if opening:
             locations = []
             cast = [entries[entry_id] for entry_id in data.get("opening_cast_ids", [])]
@@ -2861,7 +3066,12 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
                         "source": "local", "loaded": True, "excerpt_only": True,
                         "truncated": reference["truncated"], "load_reason": "manifest_explicit_lookup"})
     if live_scene and not opening:
-        blocks.append("\n\n确认实际到达或人物登离场后再登记。NPC 只使用自身已知信息，按实际披露称呼。")
+        blocks.append("\n\n当前在场名单与最后确认地点来自本桌状态。NPC 不随队伍自动移动。"
+                      "地点或登记 NPC 的在场名单有变化时，先用 stage_campaign_scene 登记，"
+                      "最终叙事原样保留移动或登离场的依据。留在原地、观察远处、问路和查资料不更改位置。"
+                      "NPC 只使用自身已知信息，按实际披露称呼。")
+        if last_seen:
+            blocks.append("\n本轮相关 NPC 的最后确认地点（仅 GM）：" + json.dumps(last_seen, ensure_ascii=False))
         if candidates:
             blocks.append("\n以下为查阅候选，需核实同名对象。候选与 ID 仅供 GM。\n"
                           + json.dumps(candidates, ensure_ascii=False))
@@ -3451,7 +3661,10 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
     async with client.stream("POST", url, headers=headers, json=body) as response:
         if response.status_code >= 400:
             error = (await response.aread()).decode("utf-8", errors="replace")
-            raise RuntimeError(f"上游流式请求失败（HTTP {response.status_code}）：{error[:1200]}")
+            raise diagnostics.UpstreamFailure(
+                f"上游流式请求失败（HTTP {response.status_code}）：{error[:1200]}",
+                reason="upstream_http_error", http_status=response.status_code,
+            )
 
         event_data: list[str] = []
 
@@ -3477,9 +3690,11 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
                     response_payload = obj.get("response") or obj
                 elif event_type == "response.failed":
                     detail = (obj.get("response") or {}).get("error") or obj.get("error") or obj
-                    raise RuntimeError(f"上游生成失败：{str(detail)[:1200]}")
+                    raise diagnostics.UpstreamFailure(f"上游生成失败：{str(detail)[:1200]}", reason="upstream_generation_failed")
                 elif event_type == "error":
-                    raise RuntimeError(f"上游生成失败：{str(obj.get('error') or obj)[:1200]}")
+                    raise diagnostics.UpstreamFailure(
+                        f"上游生成失败：{str(obj.get('error') or obj)[:1200]}", reason="upstream_generation_failed",
+                    )
                 return
 
             chat_payload["id"] = obj.get("id") or chat_payload["id"]
@@ -3514,7 +3729,9 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
 
     if UPSTREAM_API_MODE == "responses":
         if response_payload is None:
-            raise RuntimeError("中转站流式响应未包含 response.completed 事件")
+            raise diagnostics.UpstreamFailure(
+                "中转站流式响应未包含 response.completed 事件", reason="upstream_stream_incomplete",
+            )
         return response_payload
     chat_payload["choices"][0]["message"]["content"] = "".join(chat_content)
     chat_payload["choices"][0]["message"]["tool_calls"] = [chat_calls[i] for i in sorted(chat_calls)]
@@ -3533,7 +3750,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     request_text = _last_user_message_text(messages)
     test_start = _is_test_start_request(request_text)
     with db_connect() as conn:
-        session_row = conn.execute("SELECT mode,binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        session_row = conn.execute("SELECT mode,binding_json,state_json,state_revision FROM gm_sessions WHERE id=?",
+                                   (session_id,)).fetchone()
     campaign_mode = bool(session_row and session_row["mode"] == "campaign")
     session_binding = json.loads(session_row["binding_json"] or "{}") if session_row else {}
     preflight_request = campaign_mode and _is_simple_preflight_request(request_text)
@@ -3686,7 +3904,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
     if (context_inspector or {}).get("world_facts_available"):
         tool_schemas = [
-            {**tool, "description": tool["description"] + " 用 fact_query 查世界事实，fact_key 读原记录。",
+            {**tool, "description": tool["description"] + " 用 fact_query 查世界事实（可用别名）；fact_key 读原记录。superseded_by 表示该条已被替代。",
              "parameters": {**tool["parameters"], "properties": {**tool["parameters"]["properties"],
                  "fact_query": {"type": "string", "minLength": 2, "maxLength": 120},
                  "fact_key": {"type": "string"},
@@ -3715,6 +3933,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     )
     l3_audit = {"batch_count": 0, "elapsed_ms": 0.0, "workers": []}
     scene_update = None
+    scene_rejected = False
     session_handoff = None
     ready_to_narrate = False
     dialogue_prefix = ""
@@ -3769,7 +3988,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             finish_live_turn = live_campaign_turn and (round_no == round_limit or ready_to_narrate or direct_dialogue)
             round_tools = [] if finish_live_turn else [
                 tool for tool in tool_schemas
-                if not (live_campaign_turn and round_no == 2) or tool["name"] in followup_lookup_tools
+                if not (live_campaign_turn and round_no == 2)
+                or tool["name"] in followup_lookup_tools | {"stage_campaign_scene"}
             ]
             already_consulted = {worker["actor_id"] for worker in l3_audit["workers"]}
             remaining_actors = [actor_id for actor_id in l3_actor_ids if actor_id not in already_consulted]
@@ -3777,7 +3997,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             reacting_to = [worker["actor_id"] for worker in l3_audit["workers"] if worker["status"] == "ok"]
             dialogue_available = (round_no == 0 and not context_route.get("needs_system_rules")
                                   and bool(live_scene and live_scene["current"].get("cast_ids")))
-            if (not finish_live_turn and not dialogue_attempted and round_no < 2 and not scene_update and remaining_slots > 0
+            if (not finish_live_turn and not dialogue_attempted and round_no < 2 and not scene_update and not scene_rejected and remaining_slots > 0
                     and (l3_audit["batch_count"] == 0 or (l3_audit["batch_count"] == 1 and reacting_to))):
                 round_tools.append(l3_npc.tool_schema(remaining_actors, reacting_to, remaining_slots, dialogue_available))
             round_tool_names = {tool["name"] for tool in round_tools}
@@ -3800,7 +4020,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             streamed_text = ""
             if stream_callback:
                 payload, streamed_text = await stream_final(
-                    url, body, finish_live_turn and not (test_start or save_request or dialogue_prefix))
+                    url, body, finish_live_turn and not (test_start or save_request or dialogue_prefix or scene_update or scene_rejected))
                 call_latencies_ms.append(round((time.perf_counter() - call_started) * 1000, 2))
             else:
                 response = await client.post(url, headers=headers, json=body)
@@ -3809,11 +4029,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     log.error("gm_upstream_error status=%s request_chars=%s request_bytes=%s response=%s",
                               response.status_code, request_chars, request_bytes, response.text[:1600])
                     if response.status_code == 413:
-                        raise RuntimeError(
+                        raise diagnostics.UpstreamFailure(
                             f"上游拒绝过大的 GM 请求（HTTP 413）；本次请求约 {request_bytes} bytes / "
-                            f"{request_chars} chars。请检查中转站请求体限制。"
+                            f"{request_chars} chars。请检查中转站请求体限制。",
+                            reason="upstream_http_error", http_status=response.status_code,
                         )
-                    raise RuntimeError(f"上游工具调用请求失败（HTTP {response.status_code}）：{response.text[:1200]}")
+                    raise diagnostics.UpstreamFailure(
+                        f"上游工具调用请求失败（HTTP {response.status_code}）：{response.text[:1200]}",
+                        reason="upstream_http_error", http_status=response.status_code,
+                    )
                 payload = response.json()
             record_provider(payload)
             calls = _responses_tool_calls(payload) if UPSTREAM_API_MODE == "responses" else _chat_tool_calls(payload)
@@ -3825,7 +4049,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     text_out = "本场已保存。下次发送「初始化会话」，核对目前的进展再继续。"
                 if streamed_text:
                     text_out = text_out if text_out.startswith(streamed_text) else streamed_text
-                if stream_callback and text_out and not save_request:
+                scene_continuity.check_delivery(text_out, scene_update, scene_rejected)
+                if stream_callback and text_out and not save_request and not scene_update:
                     remainder = text_out[len(streamed_text):]
                     if remainder:
                         await stream_callback(("\n\n" if dialogue_prefix else "") + remainder)
@@ -3856,6 +4081,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if finish_live_turn or round_no >= round_limit or total_tool_calls + len(calls) > call_limit:
                 if save_request:
                     raise RuntimeError("本次 Session 交接未完成，请重试保存。")
+                if any(call.get("name") == "stage_campaign_scene" for call in calls):
+                    scene_rejected = True
                 trace.append({"status": "iteration_limit", "count": len(calls)})
                 if UPSTREAM_API_MODE == "responses":
                     for call in calls:
@@ -3881,11 +4108,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 final_response = await _stream_upstream_json(client, final_url, headers, final_body, discard_delta) if stream_callback else await client.post(final_url, headers=headers, json=final_body)
                 call_latencies_ms.append(round((time.perf_counter() - final_started) * 1000, 2))
                 if not stream_callback and final_response.status_code >= 400:
-                    raise RuntimeError(f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）")
+                    raise diagnostics.UpstreamFailure(
+                        f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）",
+                        reason="upstream_http_error", http_status=final_response.status_code,
+                    )
                 final_payload = final_response if stream_callback else final_response.json()
                 record_provider(final_payload)
                 final_text = extract_response_text(final_payload) if UPSTREAM_API_MODE == "responses" else str((final_payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
-                if stream_callback and final_text:
+                scene_continuity.check_delivery(final_text, scene_update, scene_rejected)
+                if stream_callback and final_text and not scene_update:
                     await stream_callback(("\n\n" if dialogue_prefix else "") + final_text)
                 if dialogue_prefix:
                     final_text = dialogue_prefix + ("\n\n" + final_text if final_text else "")
@@ -4013,8 +4244,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     )
                         elif call.get("name") == "stage_campaign_scene":
                             args = call.get("arguments")
-                            if not isinstance(args, dict) or set(args) != {"scene_id", "cast_ids"}:
-                                raise ValueError("需要 scene_id 和 cast_ids")
+                            required = {"scene_id", "cast_ids", "movement"}
+                            if (not isinstance(args, dict) or not required <= args.keys() <= required | {"location_name"}
+                                    or (args["scene_id"] is None and not args.get("location_name"))):
+                                raise ValueError("需要 scene_id、cast_ids 和 movement。未登记地点还需要 location_name。")
+                            if scene_update or dialogue_prefix:
+                                raise ValueError("本轮已有场景变更或已呈现 L3 对话。请在下一轮处理新的移动。")
                             campaign_root = _campaign_root().resolve()
                             root = (campaign_root / session_binding["campaign_id"]).resolve()
                             if root == campaign_root or not root.is_relative_to(campaign_root):
@@ -4023,7 +4258,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             if hashlib.sha256(raw_manifest).hexdigest() != live_scene["manifest_sha256"]:
                                 raise ValueError("战役清单已更新，请重新读取本轮场景")
                             live_entries = _live_campaign_entries(json.loads(raw_manifest))
-                            proposed_scene = _campaign_scene_state(args["scene_id"], args["cast_ids"], live_entries)
+                            proposed_scene = _campaign_scene_state(
+                                args["scene_id"], args["cast_ids"], live_entries, args.get("location_name"))
+                            state_at_turn = get_session_state(dict(session_row))
+                            known_locations = scene_continuity.last_locations(state_at_turn)
+                            locations_after, evidence = scene_continuity.validate_transition(
+                                live_scene["current"], proposed_scene, known_locations, args["movement"])
                             new_ids = set(proposed_scene["cast_ids"]) - set(live_scene["current"].get("cast_ids", []))
                             if proposed_scene["scene_id"] is not None and proposed_scene["scene_id"] != live_scene["current"].get("scene_id"):
                                 new_ids.add(proposed_scene["scene_id"])
@@ -4031,8 +4271,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 entry = live_entries[entry_id]
                                 _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
                                                             access_mode="live_context", exact_heading=True)
-                            staged_scene = proposed_scene
-                            result = {"staged": True}
+                            staged_scene = {
+                                "before": live_scene["current"], "after": proposed_scene,
+                                "locations_before": state_at_turn.get(scene_continuity.STATE_KEY),
+                                "locations_after": locations_after, "evidence": evidence,
+                                "binding": session_row["binding_json"],
+                                "revision": (context_inspector or {}).get("state_revision"),
+                            }
+                            result = {"staged": True, "instruction": "最终叙事原样包含每段移动或登离场依据。"}
                         elif lookup_task is not None and call.get("name") in followup_lookup_tools:
                             result = (await lookup_task)[call_index]
                         else:
@@ -4046,9 +4292,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         result = {"error": str(exc)}
                         status = "rejected"
                 result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
-                if staged_scene is not None and status == "executed":
-                    scene_update = {"before": live_scene["current"], "after": staged_scene,
-                                    "binding": session_row["binding_json"]}
+                if call.get("name") == "stage_campaign_scene":
+                    scene_rejected = status != "executed"
+                    if staged_scene is not None:
+                        scene_update = staged_scene
                 previous_tool_output_chars = tool_output_chars
                 tool_output_chars += len(result_json)
                 if previous_tool_output_chars <= output_warning_threshold:
@@ -4714,9 +4961,91 @@ async def append_message(conversation_id: str, request: Request, authorization: 
 async def gm_campaigns(authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     local_ok = _campaign_root().is_dir()
-    campaigns = _discover_campaigns()
+    with db_connect() as conn:
+        archived_ids = {row["campaign_id"] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
+    available = [campaign for campaign in _discover_campaigns() if campaign["id"] not in archived_ids]
     warning = None if local_ok else f"本地 Campaign 目录不存在：{_campaign_root()}；正式战役列表暂不可用。"
-    return {"campaigns": campaigns, "source": "local", "warning": warning}
+    return {"campaigns": [campaign for campaign in available if campaign["kind"] == "campaign"],
+            "test_campaigns": [campaign for campaign in available if campaign["kind"] == "test"],
+            "source": "local", "warning": warning}
+
+
+@app.get("/api/gm/campaign-management")
+async def gm_campaign_management(authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    with db_connect() as conn:
+        ended = {row["campaign_id"]: row["ended_at"] for row in
+                 conn.execute("SELECT campaign_id, ended_at FROM campaign_archives")}
+    active, archived = [], []
+    for campaign in _discover_campaigns():
+        item = {key: campaign[key] for key in ("id", "title", "system_name", "kind")}
+        ended_at = ended.pop(campaign["id"], None)
+        if ended_at:
+            archived.append({**item, "ended_at": ended_at})
+        else:
+            active.append(item)
+    archived.extend({"id": campaign_id, "title": campaign_id, "ended_at": ended_at}
+                    for campaign_id, ended_at in ended.items())
+    archived.sort(key=lambda campaign: campaign["ended_at"], reverse=True)
+    return {"active": active, "archived": archived}
+
+
+@app.patch("/api/gm/campaigns/{campaign_id}/archive")
+async def set_campaign_archive(campaign_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict) or type(body.get("ended")) is not bool:
+        raise HTTPException(status_code=400, detail="请指定有效的战役结束状态。")
+    ended = body["ended"]
+    if ended and not any(campaign["id"] == campaign_id for campaign in _discover_campaigns()):
+        raise HTTPException(status_code=404, detail="找不到此战役。")
+    with db_connect() as conn:
+        if ended:
+            conn.execute("INSERT INTO campaign_archives (campaign_id, ended_at) VALUES (?, ?) "
+                         "ON CONFLICT(campaign_id) DO NOTHING", (campaign_id, now_iso()))
+        else:
+            conn.execute("DELETE FROM campaign_archives WHERE campaign_id=?", (campaign_id,))
+    return {"ended": ended}
+
+
+@app.get("/api/gm/campaigns/{campaign_id}/archive")
+async def gm_campaign_archive(campaign_id: str, path: str | None = None,
+                              authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    with db_connect() as conn:
+        if not conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="档案库中没有此战役。")
+        conversations = [dict(row) for row in conn.execute(
+            "SELECT c.id, c.title FROM conversations c JOIN gm_sessions s ON s.conversation_id=c.id "
+            "WHERE s.mode='campaign' AND json_extract(s.binding_json,'$.campaign_id')=? ORDER BY c.updated_at DESC",
+            (campaign_id,))] if path is None else []
+
+    root = _campaign_root().resolve()
+    folder = root / campaign_id
+    if (folder.parent != root or folder.name.startswith(".") or "\\" in campaign_id
+            or not folder.resolve().is_relative_to(root)):
+        raise HTTPException(status_code=404, detail="找不到战役资料目录。")
+    if path is None:
+        return {"files": [file.relative_to(folder).as_posix() for file in _campaign_documents(folder)],
+                "conversations": conversations}
+
+    if any(part.startswith(".") or part == "__pycache__" for part in path.replace("\\", "/").split("/")):
+        raise HTTPException(status_code=404, detail="找不到此档案文件。")
+    try:
+        source = _safe_campaign_source(folder, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="找不到此档案文件。") from exc
+    if source.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES:
+        raise HTTPException(status_code=404, detail="找不到此档案文件。")
+    try:
+        with source.open(encoding="utf-8") as stream:
+            content = stream.read(200_001)
+    except (OSError, UnicodeError) as exc:
+        raise HTTPException(status_code=503, detail="此档案文件无法读取。") from exc
+    return {"content": content[:200_000], "truncated": len(content) > 200_000}
 
 
 @app.post("/api/gm/sessions/{session_id}/campaign-bind")
@@ -4741,6 +5070,8 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
             return {"bound": True, "campaign": campaign, "status": current.get("status", "preparation"),
                     "sources": current.get("sources", []), "title": conn.execute(
                         "SELECT title FROM conversations WHERE id=?", (row["conversation_id"],)).fetchone()["title"]}
+        if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+            raise HTTPException(status_code=409, detail="此战役已结束。请先在战役档案库恢复战役。")
         sibling_bindings = conn.execute(
             "SELECT binding_json FROM gm_sessions WHERE mode='campaign' AND json_extract(binding_json,'$.campaign_id')=?",
             (campaign_id,),
@@ -4758,8 +5089,9 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
         conn.execute("UPDATE conversations SET title=?,updated_at=? WHERE id=?",
                      (title, now_iso(), row["conversation_id"]))
         state = get_session_state(dict(row))
-        cleared_scene = state.pop("campaign_play", None) is not None
-        revision = int(row["state_revision"]) + int(cleared_scene)
+        cleared_scene = state.pop(scene_continuity.SCENE_KEY, None) is not None
+        cleared_locations = state.pop(scene_continuity.STATE_KEY, None) is not None
+        revision = int(row["state_revision"]) + int(cleared_scene or cleared_locations)
         conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=?,state_revision=?,updated_at=? WHERE id=?",
                      (json.dumps(binding, ensure_ascii=False), json.dumps(state, ensure_ascii=False),
                       revision, now_iso(), session_id))
@@ -5395,23 +5727,107 @@ async def patch_gm_session_state(session_id: str, request: Request, authorizatio
     body = await request.json()
     expected_revision = body.get("expected_revision")
     patch = body.get("state")
-    if not isinstance(expected_revision, int) or not isinstance(patch, dict):
+    if type(expected_revision) is not int or not isinstance(patch, dict):
         raise HTTPException(status_code=400, detail="expected_revision and object state are required")
     with db_connect() as conn:
-        row = conn.execute("SELECT state_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT mode,state_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="GM session not found")
         if row["state_revision"] != expected_revision:
             raise HTTPException(status_code=409, detail="stale state revision")
+        if row["mode"] == "campaign" and patch.keys() & {scene_continuity.SCENE_KEY, scene_continuity.STATE_KEY}:
+            raise HTTPException(status_code=400, detail="请通过战役运行流程变更场景和 NPC 位置。")
         current = json.loads(row["state_json"] or "{}")
-        current.update(patch)
+        event_type = "system_applied"
+        payload = {"patch": patch}
+        if campaign_world.STATE_KEY in patch:
+            if row["mode"] != "campaign" or len(patch) != 1:
+                raise HTTPException(status_code=400, detail="请在战役会话中单独提交世界状态更新。")
+            try:
+                update = campaign_world.WorldUpdate.model_validate(patch[campaign_world.STATE_KEY])
+                before = current.get(campaign_world.STATE_KEY)
+                after = campaign_world.apply_update(before, update)
+            except ValidationError as exc:
+                raise HTTPException(status_code=422, detail=exc.errors(include_context=False, include_input=False)) from exc
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            event_type = "campaign_world_changed"
+            payload = {"reason": update.reason, "initialized": before is None, "previous_records": {
+                group: {key: (before or {}).get(group, {}).get(key) for key in getattr(update, group)}
+                for group in ("npcs", "events", "consequences")
+            }}
+            current[campaign_world.STATE_KEY] = after
+        else:
+            current.update(patch)
         revision = expected_revision + 1
+        stamp = now_iso()
         conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
-                     (json.dumps(current, ensure_ascii=False), revision, now_iso(), session_id))
+                     (json.dumps(current, ensure_ascii=False), revision, stamp, session_id))
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
-                     "VALUES(?,?,?,?,?,?,?)", (session_id, "system_applied", "local_api", "user_approved",
-                     json.dumps({"patch": patch}, ensure_ascii=False), revision, now_iso()))
+                     "VALUES(?,?,?,?,?,?,?)", (session_id, event_type, "local_api", "user_approved",
+                     json.dumps(payload, ensure_ascii=False), revision, stamp))
     return {"state": current, "state_revision": revision}
+
+
+@app.post("/api/gm/sessions/{session_id}/state/rollback")
+async def rollback_campaign_state(session_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    body = await request.json()
+    expected = body.get("expected_revision") if isinstance(body, dict) else None
+    reason = body.get("reason") if isinstance(body, dict) else None
+    if type(expected) is not int or not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 350:
+        raise HTTPException(status_code=400, detail="需要当前版本号和简短的回滚原因。")
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT mode,state_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="GM session not found")
+        if row["mode"] != "campaign" or row["state_revision"] != expected:
+            raise HTTPException(status_code=409, detail="回滚需要当前战役版本，请刷新后重试。")
+        event = conn.execute(
+            "SELECT id,event_type,payload_json FROM gm_events WHERE session_id=? AND state_revision=? "
+            "AND event_type IN ('campaign_world_changed','campaign_scene_changed') ORDER BY id DESC LIMIT 1",
+            (session_id, expected),
+        ).fetchone()
+        if not event or conn.execute(
+            "SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing' LIMIT 1", (session_id,),
+        ).fetchone():
+            raise HTTPException(status_code=409, detail="当前版本没有可回滚的更新，或仍有回合正在处理。")
+        state = get_session_state(dict(row))
+        payload = json.loads(event["payload_json"])
+        if event["event_type"] == "campaign_scene_changed":
+            if "before" not in payload or conn.execute(
+                "SELECT COUNT(*) FROM gm_events WHERE session_id=? AND id>? AND event_type='assistant_narration'",
+                (session_id, event["id"]),
+            ).fetchone()[0] != 1:
+                raise HTTPException(status_code=409, detail="此场景变更缺少可恢复快照，或之后已有新的叙事。")
+            for key, previous in (("campaign_play", payload["before"]),
+                                  (scene_continuity.STATE_KEY, payload["locations_before"])):
+                if previous:
+                    state[key] = previous
+                else:
+                    state.pop(key, None)
+        elif payload["initialized"]:
+            state.pop(campaign_world.STATE_KEY, None)
+        else:
+            world = state[campaign_world.STATE_KEY]
+            for group, records in payload["previous_records"].items():
+                for key, previous in records.items():
+                    if previous is None:
+                        world[group].pop(key, None)
+                    else:
+                        world[group][key] = previous
+        revision, stamp = expected + 1, now_iso()
+        state["campaign_state_correction"] = {"revision": revision, "reverted_revision": expected,
+                                              "reason": reason.strip(), "type": event["event_type"]}
+        conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                     (json.dumps(state, ensure_ascii=False), revision, stamp, session_id))
+        conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
+                     "VALUES(?,?,?,?,?,?,?)", (session_id, "campaign_state_rolled_back", "local_api", "user_approved",
+                     json.dumps({"reverted_event_id": event["id"], "reason": reason.strip()}, ensure_ascii=False),
+                     revision, stamp))
+    return {"state": state, "state_revision": revision}
 
 
 @app.post("/api/gm/proposals/{proposal_id}/approve")
@@ -5807,16 +6223,23 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
             trace["session_saved"] = True
         if scene_update:
             state = json.loads(revision_row["state_json"] or "{}")
-            if revision_row["binding_json"] != scene_update["binding"] or (state.get("campaign_play") or {}) != scene_update["before"]:
+            if (current_revision != scene_update["revision"] or revision_row["binding_json"] != scene_update["binding"]
+                    or (state.get("campaign_play") or {}) != scene_update["before"]
+                    or state.get(scene_continuity.STATE_KEY) != scene_update["locations_before"]):
                 raise HTTPException(status_code=409, detail="战役绑定或当前场景已更新，请重试本轮。")
             if scene_update["after"] != scene_update["before"]:
                 state["campaign_play"] = scene_update["after"]
+                state[scene_continuity.STATE_KEY] = scene_update["locations_after"]
                 current_revision += 1
                 conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
                              (json.dumps(state, ensure_ascii=False), current_revision, stamp, session_id))
                 conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                              "VALUES(?,?,?,?,?,?,?,?)", (session_id, "campaign_scene_changed", "gm", "confirmed_turn",
-                             json.dumps(state["campaign_play"], ensure_ascii=False), current_revision, f"{request_key}:scene", stamp))
+                             json.dumps({"before": scene_update["before"], "after": state["campaign_play"],
+                                         "locations_before": scene_update["locations_before"],
+                                         "locations_after": scene_update["locations_after"],
+                                         "evidence": scene_update["evidence"], "turn_id": turn_id}, ensure_ascii=False),
+                             current_revision, f"{request_key}:scene", stamp))
                 trace["campaign_scene_changed"] = True
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                      "VALUES(?,?,?,?,?,?,?,?)",
@@ -5900,8 +6323,20 @@ async def chat_completions(request: Request, authorization: str | None = Header(
     request_id = "chatcmpl-" + uuid.uuid4().hex[:16]
     started = time.perf_counter()
     if gm_mode and session_id:
+        diagnostic_queue = getattr(request.app.state, "gm_diagnostics", None)
+        turn_diagnostic = None
+        if diagnostic_queue is not None:
+            detailed = request.app.state.gm_diagnostics_detailed
+            turn_diagnostic = diagnostics.TurnDiagnostics(
+                diagnostic_queue, turn["id"], request_id, request_started,
+                context_build_ms=context_build_ms, stream=bool(body.get("stream", False)), detailed=detailed)
+            if replay:
+                turn_diagnostic.event("gm_turn_replayed", elapsed_ms=diagnostics.elapsed_ms(request_started))
+            elif detailed:
+                turn_diagnostic.event("gm_turn_started")
         if not body.get("stream", False):
             if not replay:
+                diagnostic_stage = "orchestration"
                 try:
                     orchestration_started = time.perf_counter()
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key,
@@ -5916,8 +6351,13 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "assembled_input_chars": trace.get("assembled_input_chars", sum(len(str(m.get("content", ""))) for m in messages)),
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "delivery_mode": "buffered_after_generation"}
+                    if turn_diagnostic:
+                        diagnostic_stage = "save"
+                        save_started = time.perf_counter()
                     result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
                 except Exception as exc:
+                    if turn_diagnostic:
+                        turn_diagnostic.failed(exc, diagnostic_stage)
                     with db_connect() as conn:
                         conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=?,updated_at=? WHERE id=?",
                                      (str(exc)[:1500], now_iso(), turn["id"]))
@@ -5925,6 +6365,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     if isinstance(exc, HTTPException):
                         raise
                     raise HTTPException(status_code=502, detail=f"GM orchestration failed: {str(exc)[:1500]}") from exc
+                if turn_diagnostic:
+                    turn_diagnostic.completed(trace, save_started)
             return JSONResponse(result)
 
         if replay:
@@ -5953,6 +6395,7 @@ async def chat_completions(request: Request, authorization: str | None = Header(
         async def gm_stream():
             yield "data: " + json.dumps(sse_chunk("", HOST_MODEL, request_id, role=True), ensure_ascii=False) + "\n\n"
             async def produce_turn():
+                diagnostic_stage = "orchestration"
                 try:
                     orchestration_started = time.perf_counter()
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key, stream_callback=enqueue_delta,
@@ -5967,17 +6410,25 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "assembled_input_chars": trace.get("assembled_input_chars", sum(len(str(m.get("content", ""))) for m in messages)),
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "first_text_ms": first_text_ms,
-                             "delivery_mode": "stream_during_final_round"}
+                             "delivery_mode": "buffered_until_scene_commit" if "_scene_update" in trace else "stream_during_final_round"}
+                    if turn_diagnostic:
+                        diagnostic_stage = "save"
+                        save_started = time.perf_counter()
                     result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
-                    if result["trpg_runtime"].get("session_saved"):
+                    if result["trpg_runtime"].get("session_saved") or "_scene_update" in trace:
                         await enqueue_delta(answer)
                     log.info("gm_request_ok rounds=%s tool_calls=%s elapsed=%.3f replay=False", trace.get("rounds"), len(trace.get("tool_calls", [])), time.perf_counter()-started)
                 except Exception as exc:
+                    if turn_diagnostic:
+                        turn_diagnostic.failed(exc, diagnostic_stage)
                     with db_connect() as conn:
                         conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=?,updated_at=? WHERE id=?",
                                      (str(exc)[:1500], now_iso(), turn["id"]))
                     log.exception("gm_orchestration_error")
                     await event_queue.put(("error", str(exc)[:1500]))
+                else:
+                    if turn_diagnostic:
+                        turn_diagnostic.completed(trace, save_started, first_text_ms)
                 finally:
                     await event_queue.put(("end", None))
 

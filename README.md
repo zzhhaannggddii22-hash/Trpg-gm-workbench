@@ -47,6 +47,7 @@
 - 在原对话继续，或导入归档到新对话。发送「初始化会话」核对最后实际呈现、当前状态和战役事实，并按本场可能涉及的内容查阅相关章节。检查完成后继续行动。
 - 战役清单的 `gm_preflight_read` 定义首次开团装入的章节。可用 `gm_preflight_resume_read` 定义续接范围，当前场景和在场人物按运行状态补入。中后期内容可登记到 `lookup_sections`，用名称或别名找到原文章节。游玩时明确请求「查看〈章节名或别名〉」，命中唯一可读章节时会在本轮首包交给 GM 核对，玩家可知范围依本桌的披露条件。
 - 会话状态中的 `world_facts` 完整保存在原状态和归档中。GM 每轮优先收到与场景、人物或发言相关的事实，并带少量近期记录。更早或较长的事实可用 `inspect_session` 的 `fact_query` 查关键词，再用 `fact_key` 读取完整记录。
+- 给新世界事实使用稳定键。记录可包含 `entity_id`、`text`、`aliases`，并可在更新时用 `supersedes` 指向被替代的事实键，两条记录都留在 `world_facts`。普通回合选取当前记录，追溯时可按别名或事实键读取标注了替代关系的历史。战役实体可沿用清单中已有的名称和别名。
 
 归档 API：
 - `GET /api/conversations/{conversation_id}/archive`
@@ -166,6 +167,20 @@ GM_SUMMARY_KEEP=16
 ```
 
 在 `logs/server.log` 搜索 `gm_context_size_warning` 或 `gm_upstream_request_size_warning` 可查看超限范围、字符数与阈值。上游请求告警还记录 UTF-8 字节数。旧 `.env` 缺少新增 GM 参数时会使用默认值。密钥不得提交 GitHub，也不要发到聊天里。
+
+### GM 回合诊断日志
+
+日常用 `start.bat` 启动，每次 GM 回合请求自动记录一条摘要。成功记录包含上下文装配、模型调用次数与合计耗时、服务端首段正文时间及保存耗时。失败记录包含阶段、已耗时间与异常类型。按窗口中的 `turn_id` 查找同一回合，`attempt_id` 区分首次执行、重试与回放。首段正文时间从服务端收到请求开始计时，浏览器和网络传输耗时需另测。
+
+需要查看每次模型调用的大小和耗时时，可关闭当前服务，再用 `start-diagnostics.bat` 启动。详细模式也会在回合开始时写一条记录。
+
+诊断事件由后台线程写入控制台和 `logs/gm-diagnostics.jsonl`，约 2 MB 轮转，保留 3 份备份。队列积压时可能丢弃诊断事件。导出文件只含回合与尝试编号、阶段、计数、时间和错误类型等元数据。
+
+随时可以双击 `export-diagnostics.bat`，将 `logs` 下新生成的 `gm-diagnostics-export-*.json` 附到聊天中，并注明大概时间。默认导出最近 200 条。要只导出某个回合，在工作台根目录运行以下命令，将 `TURN_ID` 换成对应编号。
+
+```powershell
+.\.venv\Scripts\python.exe -m server.diagnostics --turn-id TURN_ID
+```
 
 ## GM 知识读取（v0.8.1-dev 更新）
 

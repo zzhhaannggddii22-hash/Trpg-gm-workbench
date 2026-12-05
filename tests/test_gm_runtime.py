@@ -96,6 +96,21 @@ def test_world_facts_use_a_small_turn_projection_and_can_be_recovered():
     assert state["world_facts"] == facts
 
 
+def test_world_fact_replacement_preserves_independent_records_and_ignores_invalid_links():
+    facts = {
+        "new": {"entity_id": "place.gate", "text": "城门已封闭。", "supersedes": "old"},
+        "old": {"entity_id": "place.gate", "text": "城门起初可通行。"},
+        "keeper": {"entity_id": "place.gate", "text": "城门由玛拉看守。"},
+        "mistake": {"entity_id": "place.harbor", "text": "港口封闭。", "supersedes": "keeper"},
+        "cycle-a": {"supersedes": "cycle-b"},
+        "cycle-b": {"supersedes": "cycle-a"},
+    }
+    assert appmod._world_fact_successors(appmod._world_fact_items(facts)) == {"old": ["new"]}
+    projected = appmod._world_facts_for_turn(facts, "城门", [], {})
+    assert {item["key"] for item in projected["selected"]} >= {"new", "keeper"}
+    assert "old" not in {item["key"] for item in projected["selected"]}
+
+
 def test_context_inspector_requires_existing_conversation_and_sources(monkeypatch, tmp_path):
     cid = make_conversation()
     root = tmp_path / 'Trpg-gm-workbench'
@@ -449,6 +464,99 @@ def test_gm_stream_uses_real_sse_frame_delimiters(monkeypatch, tmp_path):
     assert '\n\n' in r.text
     assert 'stream ' in r.text and 'answer' in r.text
     assert 'data: [DONE]\n\n' in r.text
+
+
+@pytest.mark.parametrize('detailed', [False, True])
+def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, detailed):
+    root = tmp_path / 'knowledge'
+    for relative in appmod.GM_FILES.values():
+        source = root / relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        write_gm_fixture(source, 'private GM source')
+    monkeypatch.setattr(appmod, 'APP_ROOT', tmp_path)
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'private relay key')
+    if detailed:
+        monkeypatch.setenv('GM_TEST_DIAGNOSTICS', '1')
+    else:
+        monkeypatch.delenv('GM_TEST_DIAGNOSTICS', raising=False)
+
+    calls = 0
+
+    async def fake_orchestration(*args, stream_callback=None, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise appmod.diagnostics.UpstreamFailure('private upstream body', reason='upstream_http_error', http_status=429)
+        await stream_callback('private assistant answer')
+        return 'private assistant answer', {'upstream_call_ms': [30], 'tool_calls': [],
+                                            'provider_requests': [{'request_bytes': 120, 'source': 'private'}]}
+
+    monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
+    cid = make_conversation()
+    saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                        json={'role': 'user', 'content': 'private player input'}).json()
+    headers = {**AUTH, 'X-TRPG-GM-Mode': 'true', 'X-Client-Turn-Key': str(saved['message_id'])}
+    body = {'conversation_id': cid, 'stream': True, 'messages': []}
+    with TestClient(appmod.app) as running:
+        failed = running.post('/v1/chat/completions', headers=headers, json=body)
+        retried = running.post('/v1/chat/completions', headers=headers, json=body)
+        replayed = running.post('/v1/chat/completions', headers=headers, json=body)
+    turn_id = retried.headers['X-TRPG-Turn-ID']
+    assert failed.headers['X-TRPG-Turn-ID'] == replayed.headers['X-TRPG-Turn-ID'] == turn_id
+    assert 'private upstream body' in failed.text
+    assert all('private assistant answer' in response.text and 'data: [DONE]' in response.text
+               for response in (retried, replayed))
+    assert calls == 2
+    events = appmod.diagnostics.read_events(tmp_path / 'logs', turn_id, 100)
+    by_event = {event['event']: event for event in events}
+    assert len(events) == (5 if detailed else 3)
+    assert len({event['attempt_id'] for event in events}) == 3
+    assert by_event['gm_turn_failed']['stage'] == 'orchestration'
+    assert by_event['gm_turn_failed']['reason'] == 'upstream_http_error'
+    assert by_event['gm_turn_failed']['http_status'] == 429
+    completed = by_event['gm_turn_completed']
+    assert completed['first_text_ms'] >= 0
+    assert completed['context_build_ms'] >= 0
+    assert completed['upstream_calls'] == 1
+    assert completed['upstream_total_ms'] == 30
+    if detailed:
+        assert 'gm_turn_started' in by_event
+        assert completed['upstream_call_ms'] == [30]
+        assert completed['upstream_request_bytes'] == [120]
+    else:
+        assert 'gm_turn_started' not in by_event
+        assert 'upstream_call_ms' not in completed
+        assert 'upstream_request_bytes' not in completed
+    assert 'gm_turn_replayed' in by_event
+    assert 'private' not in json.dumps(events)
+
+
+@pytest.mark.parametrize(('status', 'body', 'reason'), [
+    (413, 'provider message', 'upstream_http_error'),
+    (429, 'provider message', 'upstream_http_error'),
+    (200, 'data: {"type":"response.failed","error":"provider message"}\n\n', 'upstream_generation_failed'),
+    (200, 'data: {"type":"response.output_text.delta","delta":"partial"}\n\n', 'upstream_stream_incomplete'),
+])
+def test_gm_upstream_stream_errors_have_fixed_diagnostic_reasons(monkeypatch, status, body, reason):
+    import asyncio
+    import httpx
+
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_MODE', 'responses')
+
+    async def read_stream():
+        async def discard_delta(_delta):
+            pass
+
+        transport = httpx.MockTransport(lambda request: httpx.Response(status, text=body))
+        async with httpx.AsyncClient(transport=transport) as upstream:
+            return await appmod._stream_upstream_json(upstream, 'https://relay.invalid/responses', {}, {}, discard_delta)
+
+    with pytest.raises(appmod.diagnostics.UpstreamFailure) as raised:
+        asyncio.run(read_stream())
+    assert raised.value.reason == reason
+    assert raised.value.http_status == (status if status >= 400 else None)
 
 
 def test_event_idempotency_prevents_duplicate_delivery():
@@ -1008,6 +1116,44 @@ def test_source_read_falls_back_to_github_only_after_local_failure(monkeypatch, 
     assert mode == 'github_fallback'
 
 
+def test_campaign_archive_filters_selection_and_preserves_existing_conversations(monkeypatch, tmp_path):
+    root = tmp_path / "Campaigns"
+    for name in ("Main", "Trial", "Npc"):
+        (root / name).mkdir(parents=True)
+        (root / name / "README.md").write_text(f"# {name}\n", encoding="utf-8")
+    (root / "CAMPAIGN_CATALOG.json").write_text('{"Main":"campaign","Trial":"test"}', encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: root)
+
+    picker_url = "/api/gm/campaigns"
+    archive_url = picker_url + "/Main/archive"
+    original = make_conversation()
+    sid = appmod.ensure_gm_session(original)["id"]
+    bind_url = f"/api/gm/sessions/{sid}/campaign-bind"
+    assert client.post(bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    listing = client.get(picker_url, headers=AUTH).json()
+    assert [campaign["id"] for campaign in listing["campaigns"]] == ["Main"]
+    assert [campaign["id"] for campaign in listing["test_campaigns"]] == ["Trial"]
+
+    assert client.patch(archive_url, headers=AUTH, json={"ended": True}).is_success
+    appmod.init_db()
+    assert client.get(picker_url, headers=AUTH).json()["campaigns"] == []
+    manager = client.get("/api/gm/campaign-management", headers=AUTH).json()
+    assert [campaign["id"] for campaign in manager["archived"]] == ["Main"]
+    archive = client.get(archive_url, headers=AUTH).json()
+    assert archive["files"] == ["README.md"]
+    assert [conversation["id"] for conversation in archive["conversations"]] == [original]
+    assert client.get(archive_url, headers=AUTH, params={"path": "README.md"}).json()["content"] == "# Main\n"
+    assert client.get(archive_url, headers=AUTH, params={"path": "../Trial/README.md"}).status_code == 404
+    assert client.post(bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    other = appmod.ensure_gm_session(make_conversation())["id"]
+    new_bind_url = f"/api/gm/sessions/{other}/campaign-bind"
+    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).status_code == 409
+
+    assert client.patch(archive_url, headers=AUTH, json={"ended": False}).is_success
+    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    assert client.get(archive_url, headers=AUTH).status_code == 404
+
+
 def test_campaign_discovery_and_binding_loads_readonly_campaign_sources(monkeypatch, tmp_path):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
@@ -1499,7 +1645,10 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
     ("NQB01_Runtime_Test", "受潮纸箱", "npc-zs"),
     ("TEST_ONLY_Blades_Orlan_Solo_Preflight", "单人桌协作", "test.solo_cooperation"),
     ("TEST_ONLY_Cairn_VR_Twin_Lakes", "时间循环", "location.deadmill"),
-    ("Triangle_Agency_Lauren_Cheng", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "Lauren Cheng", "npc.lauren_cheng"),
+    ("Triangle_Agency_Zafa", "程乐言的角色印象", "npc.lauren_impression"),
+    ("Triangle_Agency_Zafa", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "程乐言的独立行动", "npc.lauren_agency"),
     ("Triangle_Agency_Zafa", "晨会", "scene.springs_briefing"),
     ("Zarek", "奎妮", "npc-queenie"),
 ])
@@ -1599,6 +1748,19 @@ def test_explicit_campaign_lookup_keeps_ambiguous_and_restricted_sources_on_dema
         assert load(query) == ""
 
 
+def test_zafa_companion_is_listed_under_zafa_instead_of_as_a_campaign():
+    listing = client.get("/api/gm/campaigns", headers=AUTH)
+    assert listing.status_code == 200
+    campaigns = {campaign["id"]: campaign for campaign in listing.json()["campaigns"]}
+    assert "Triangle_Agency_Lauren_Cheng" not in campaigns
+    zafa = campaigns["Triangle_Agency_Zafa"]
+    assert zafa["system_id"] == "triangle_agency"
+    prefix = "Campaigns/Triangle_Agency_Zafa/人物档案/"
+    assert {prefix + name for name in (
+        "程乐言_同行特工人物卡.md", "Lauren_Cheng_正式人物卡.md", "Lauren_Cheng_GM_ONLY.md",
+    )} <= set(zafa["files"])
+
+
 def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
@@ -1623,7 +1785,8 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert extended["excerpt"].startswith("### 表达方式与现场演绎\n")
 
     recorded = []
-    scenario = {"target": None, "fail": False, "expected_state": before}
+    follow = "你沿石阶走到入口平台。艾妮娅跟着你爬上石阶。"
+    scenario = {"target": None, "fail": False, "expected_state": before, "answer": "你稳住了身形。"}
 
     async def upstream(_client, _url, **kwargs):
         body = kwargs["json"]
@@ -1634,7 +1797,7 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
         assert scene_state() == scenario["expected_state"]
         if scenario["fail"]:
             return appmod.httpx.Response(503, text="provider unavailable")
-        return appmod.httpx.Response(200, json={"output_text": "你稳住了身形。"})
+        return appmod.httpx.Response(200, json={"output_text": scenario["answer"]})
 
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
@@ -1661,7 +1824,17 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
     cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
     assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 800
-    scenario.update(target=after, fail=True)
+    scenario["target"] = {**after, "movement": {
+        "party": {"from_location": before["scene_id"], "excerpt": "你沿石阶走到入口平台。"},
+    }}
+    rejected, _ = send("我独自沿石阶走到入口平台。")
+    assert rejected.status_code == 502 and scene_state() == before
+    scenario["target"]["movement"]["npc.anya_lowen"] = {
+        "from_location": before["scene_id"], "excerpt": "艾妮娅跟着你爬上石阶。",
+    }
+    incomplete, _ = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
+    assert incomplete.status_code == 502 and scene_state() == before
+    scenario.update(fail=True, answer=follow)
     failed, retry_key = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
     assert failed.status_code == 502 and scene_state() == before
     scenario["fail"] = False
@@ -1670,6 +1843,11 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert success.json()["trpg_runtime"]["campaign_scene_changed"] is True
     assert "_scene_update" not in success.json()["trpg_runtime"]
     assert scene_state() == after
+    with appmod.db_connect() as db:
+        state = json.loads(db.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])
+        assert state["campaign_npc_locations"] == {
+            "npc.anya_lowen": after["scene_id"], "npc.lisette_veylan": before["scene_id"],
+        }
     upstream_calls = len(recorded)
     replay, _ = send(key=retry_key)
     assert replay.status_code == 200 and len(recorded) == upstream_calls
@@ -1684,8 +1862,10 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     with appmod.db_connect() as db:
         assert db.execute("SELECT COUNT(*) FROM gm_events WHERE session_id=? AND event_type='campaign_scene_changed'", (sid,)).fetchone()[0] == 1
 
-    improvised = {"scene_id": None, "cast_ids": []}
-    scenario["target"] = improvised
+    improvised = {"scene_id": None, "cast_ids": [], "location_name": "钟塔旁的小巷"}
+    scenario.update(target={**improvised, "movement": {
+        "party": {"from_location": after["scene_id"], "excerpt": "你从平台走下石阶，拐进钟塔旁的小巷。"},
+    }}, answer="你从平台走下石阶，拐进钟塔旁的小巷。")
     response, _ = send("我离开旧钟塔，走进没见过的小巷。")
     assert response.status_code == 200, response.text
     assert scene_state() == improvised
@@ -1693,6 +1873,90 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     response, _ = send("我观察巷子里有什么。")
     assert response.status_code == 200, response.text
     assert "## 10. 入口平台现场" not in recorded[-1]["input"][0]["content"]
+    session_url = f"/api/gm/sessions/{sid}"
+    revision = client.get(session_url, headers=AUTH).json()["session"]["state_revision"]
+    refused = client.post(session_url + "/state/rollback", headers=AUTH,
+                          json={"expected_revision": revision, "reason": "后续叙事已经发生"})
+    assert refused.status_code == 409 and scene_state() == improvised
+
+    scenario.update(target={**after, "cast_ids": [], "movement": {
+        "party": {"from_location": improvised["location_name"], "excerpt": "你折回钟塔的入口平台。"},
+    }}, answer="你折回钟塔的入口平台。")
+    response, _ = send("我折回钟塔的入口平台。")
+    assert response.status_code == 200, response.text
+    restored = client.post(session_url + "/state/rollback", headers=AUTH,
+                           json={"expected_revision": revision + 1, "reason": "玩家决定留在小巷"})
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["state_revision"] == revision + 2
+    assert scene_state() == improvised
+
+
+def test_campaign_world_records_validate_causes_and_rollback():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    assert client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                       json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).status_code == 200
+    url = f"/api/gm/sessions/{sid}/state"
+
+    def update(revision, **changes):
+        return client.patch(url, headers=AUTH, json={"expected_revision": revision, "state": {
+            "campaign_world": {"reason": "桌上已确认", **changes},
+        }})
+
+    npc = {"name": "艾妮娅", "goal": "守住村口", "activity": "巡逻", "relationships": {"pc": "信任"}}
+    action = {"kind": "player_action", "actors": ["pc"], "description": "玩家将地图交给艾妮娅"}
+    consequence = {"trigger": "map_given", "description": "巡逻队将在日落前检查市集入口", "due": "日落前"}
+    start = update(0, npcs={"npc.anya_lowen": npc}, events={"map_given": action},
+                   consequences={"patrol": consequence})
+    assert start.status_code == 200, start.text
+    assert update(0, npcs={"npc.anya_lowen": npc}).status_code == 409
+    assert update(1, events={"ghost": {**action, "causes": ["ghost"]}}).status_code == 422
+    assert update(1, events={"map_given": action}).status_code == 422
+    denied = update(1, consequences={"patrol": {**consequence, "resolved_by": "map_given"}})
+    assert denied.status_code == 422
+    resolved = update(1, npcs={"npc.anya_lowen": {**npc, "activity": "检查市集入口"}},
+                      events={"patrol_arrives": {"kind": "npc_action", "description": "巡逻队抵达",
+                                                 "causes": ["map_given"]}},
+                      consequences={"patrol": {**consequence, "resolved_by": "patrol_arrives"}})
+    assert resolved.status_code == 200, resolved.text
+    aliases = appmod.execute_gm_tool("inspect_session", {"fact_query": "亮丝带姑娘"}, sid)
+    assert any(item["key"] == "campaign_world.npcs.npc.anya_lowen" for item in aliases["world_fact_matches"])
+    result = appmod.execute_gm_tool("inspect_session", {"fact_key": "campaign_world.events.patrol_arrives"}, sid)
+    assert result["world_fact"]["value"]["causes"] == ["map_given"]
+    rollback = client.post(url + "/rollback", headers=AUTH,
+                           json={"expected_revision": 2, "reason": "更正巡逻队抵达时间"})
+    assert rollback.status_code == 200, rollback.text
+    restored = rollback.json()
+    assert restored["state_revision"] == 3
+    world = restored["state"]["campaign_world"]
+    assert world["npcs"]["npc.anya_lowen"]["activity"] == "巡逻"
+    assert world["consequences"]["patrol"]["resolved_by"] is None
+    assert list(world["events"]) == ["map_given"]
+    assert client.post(url + "/rollback", headers=AUTH,
+                       json={"expected_revision": 2, "reason": "重复请求"}).status_code == 409
+
+
+def test_village_gate_npc_stays_behind_without_independent_movement():
+    continuity = appmod.scene_continuity
+    before = {"scene_id": "village_gate", "cast_ids": ["keeper"]}
+    market = {"scene_id": "market", "cast_ids": []}
+    party = {"party": {"from_location": "village_gate", "excerpt": "你沿石板路走到市集。"}}
+    locations, _ = continuity.validate_transition(before, market, {"keeper": "village_gate"}, party)
+    assert locations["keeper"] == "village_gate"
+    arrival = {**market, "cast_ids": ["keeper"]}
+    with pytest.raises(ValueError, match="keeper"):
+        continuity.validate_transition(before, arrival, locations, party)
+    with pytest.raises(ValueError, match="village_gate"):
+        continuity.validate_transition(market, arrival, locations, {
+            "keeper": {"from_location": "market", "excerpt": "她推开了店门。"},
+        })
+    moved, staged = continuity.validate_transition(market, arrival, locations, {
+        "keeper": {"from_location": "village_gate", "excerpt": "她把门岗交给同伴，沿石板路赶了过来。"},
+    })
+    assert moved["keeper"] == "market"
+    with pytest.raises(RuntimeError, match="最终叙事缺少"):
+        continuity.check_delivery("她就在商贩旁边。", {"evidence": staged}, False)
+    continuity.check_delivery("市集上人声鼎沸。她把门岗交给同伴，沿石板路赶了过来。", {"evidence": staged}, False)
 
 
 def configure_test_l3_provider(monkeypatch, mode="responses"):
@@ -3345,6 +3609,19 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     response = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
                            json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
     assert response.is_success and appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    state = client.get(f"/api/gm/sessions/{sid}", headers=AUTH).json()["session"]
+    facts = {
+        "clock-route-open": {"entity_id": "scene.old_clock_tower", "text": "塔下旧路尚能通过。"},
+        "clock-route-closed": {"entity_id": "scene.old_clock_tower", "text": "塔下旧路已被积水封住。",
+                               "supersedes": "clock-route-open"},
+        "copper-key": {"entity_id": "item.copper_key", "text": "铜齿钥匙由旧渡口看守交出。", "aliases": ["小铜钥"]},
+        "watch": {"entity_id": "npc.anya_lowen", "text": "她答应在塔口守候。"},
+        "market": "商铺换了门板。",
+        "bell": "北门钟声改在黎明响起。",
+    }
+    patched = client.patch(f"/api/gm/sessions/{sid}/state", headers=AUTH,
+                           json={"expected_revision": state["state_revision"], "state": {"world_facts": facts}})
+    assert patched.is_success, patched.text
     handoff = {"confirmed_progress": ["已到达旧钟塔"], "pending_actions": ["仍待调查石道"],
                "possible_directions": ["候选：归途枢纽"], "retrieval_queries": ["主线推进"]}
     sent = []
@@ -3388,8 +3665,22 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     resumed_prompt = sent[-1]["input"][0]["content"]
     assert "候选：归途枢纽" in resumed_prompt and "仍待调查石道" in resumed_prompt
     assert "### 旧钟塔地形摘编" in resumed_prompt and "## Runtime Opening Card" not in resumed_prompt
+    assert facts["clock-route-closed"]["text"] in resumed_prompt
+    assert facts["clock-route-open"]["text"] not in resumed_prompt
+
+    resumed_sid = appmod.ensure_gm_session(continued)["id"]
+    hits = appmod.execute_gm_tool("inspect_session", {"fact_query": "旧钟塔"}, resumed_sid)["world_fact_matches"]
+    assert [hit["key"] for hit in hits] == ["clock-route-closed", "clock-route-open"]
+    assert hits[-1]["superseded_by"] == ["clock-route-closed"]
+    previous = appmod.execute_gm_tool("inspect_session", {"fact_key": "clock-route-open"}, resumed_sid)["world_fact"]
+    assert previous == hits[-1] and previous["value"] == facts["clock-route-open"]
+    npc_hits = appmod.execute_gm_tool("inspect_session", {"fact_query": "亮丝带姑娘"}, resumed_sid)
+    assert [item["key"] for item in npc_hits["world_fact_matches"]] == ["watch"]
+    key_hits = appmod.execute_gm_tool("inspect_session", {"fact_query": "小铜钥 旧渡口"}, resumed_sid)
+    assert [item["key"] for item in key_hits["world_fact_matches"]] == ["copper-key"]
     expected_tool = {}
-    live = turn(continued, "我抬灯照一下墙边。")
+    live = turn(continued, "我记得小铜钥是谁给我的？")
     assert live.is_success, live.text
     assert all(tool["name"] != "complete_gm_preflight" for tool in sent[-1]["tools"])
     assert "候选：归途枢纽" not in sent[-1]["input"][0]["content"]
+    assert facts["copper-key"]["text"] in sent[-1]["input"][0]["content"]
