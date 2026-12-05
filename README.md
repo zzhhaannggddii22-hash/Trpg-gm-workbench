@@ -2,6 +2,10 @@
 
 个人使用的轻量 TRPG GM 工作台。Windows 电脑运行后端、模型代理、GM 资料与 SQLite；网页客户端可在电脑和手机浏览器访问，手机通过同一局域网连接电脑服务端，不需要安装原生 App。
 
+## ChatGPT 与 Codex 工作流
+
+[按任务选择入口](knowledge/Trpg-gm-workbench/GM_Training/README.md#模组设计备团与现场运行)。Codex 在仓库项目里可用 [项目 Skills](.agents/skills)。在 ChatGPT 中，把对应工作流的 GitHub 链接和当次任务一起发给助手。
+
 ## 网页客户端与手机浏览器
 
 网页客户端使用原生 HTML / CSS / JavaScript，不需要安装独立 App 或额外前端运行时。手机与电脑访问的是同一套服务端和会话数据。

@@ -1458,9 +1458,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         )
     if authoring:
         system_prefix = (
-            "当前任务是桌外设计或备团。沿本轮装配的 Skill 写可交付资料，"
-            "用绑定规则和原文核对事实，区分开局条件、候选路径和既成事件。"
-            "用已有 Campaign 资料和章节登记交付，现场开局与状态更新留给运行流程。"
+            "当前任务是桌外工作。按本轮装配的 Skill 交付，"
+            "只在任务需要时查绑定规则、原文或指定战役资料。"
+            "候选、草稿和建卡选择保留在本次交付中，现场开局与状态更新留给运行流程。"
         )
     if binding_conflict:
         system_prefix += "\n" + binding_conflict + " 暂缓依赖系统规则的裁定，照常处理可独立确认的现场事实。\n"
@@ -1671,8 +1671,10 @@ GM_ROUTED_FILES = {
     "运行与纠错": "GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md",
     "交接": "GM_Training/13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md",
     "备团复核": "GM_Training/12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md",
+    "模组检索与选本": "GM_Training/MODULE_SELECTION_SKILL.md",
     "模组设计": "GM_Training/MODULE_DESIGN_SKILL.md",
     "备团": "GM_Training/SESSION_PREP_SKILL.md",
+    "人物卡制作": "GM_Training/CHARACTER_CREATION_SKILL.md",
     "模组资料": "GM_Training/09_MODULE_FOLDER_STANDARD.md",
     "结团结算": "GM_Training/MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md",
     "叙事复盘": "GM_Training/QUALITY_ASSURANCE_AND_NARRATIVE_RUNTIME_QA.md",
@@ -1688,11 +1690,14 @@ SHARED_KNOWLEDGE_DOCS = frozenset({
     "PROJECT_PURPOSE.md", "PROJECT_STRUCTURE.md", "DEVELOPMENT_WORKFLOW.md",
     "CAPABILITY_TRANSFER.md", "ISSUE_TRACKING.md",
 })
-AUTHORING_PROFILES = frozenset({"module_selection", "design", "prep"})
+AUTHORING_PROFILES = frozenset({"module_selection", "design", "prep", "character_creation"})
 GM_STRUCTURED_TURNS = os.getenv("GM_STRUCTURED_TURNS", "true").lower() in {"1", "true", "yes", "on"}
 LIVE_CAMPAIGN_PROFILES = frozenset({"scene", "character_scene", "rules", "rules_scene", "rules_character"})
 AUTHORING_METHOD_PATHS = frozenset({
-    *(GM_ROUTED_FILES[label].casefold() for label in ("模组设计", "备团", "备团复核")),
+    *(GM_ROUTED_FILES[label].casefold()
+      for label in ("模组检索与选本", "模组设计", "备团", "备团复核", "人物卡制作")),
+    "gm_training/11_module_design_and_improvisation_review_template.md",
+    "gm_training/templates/11_module_design_and_improvisation_review_template.md",
     "gm_training/advanced_model_prep_qa_protocol.md",
     "systems/blades_in_the_dark/score_design_skill.md",
     "systems/blades_in_the_dark/score_module_reference.md",
@@ -3528,8 +3533,8 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
 
     explicit_task = re.sub(r"^(?:(?:请|麻烦|帮我|我们|现在|先|正式|做一次|进行)\s*)+", "", text.strip())
     authoring_task = re.sub(r"^继续\s*", "", explicit_task)
-    if re.match(r"(?:选本|(?:选用|挑选|寻找|找|推荐|选)(?:一个|一份|一部|一场|合适的)?\s*模组)", authoring_task):
-        return {"profile": "module_selection", "selected_sources": ["模组设计"],
+    if re.match(r"(?:选本|模组(?:检索|推荐)|(?:选用|挑选|寻找|找|推荐|选)(?:一个|一份|一部|一场|合适的)?\s*模组)", authoring_task):
+        return {"profile": "module_selection", "selected_sources": ["模组检索与选本"],
                 "reason": "桌外选用模组，核对版本、来源与桌面体验。", "needs_system_rules": False, "system_rules_kind": None}
     if re.match(r"(?i)(?:模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)(?:一个新的|一个|一份|一场|本次|这次|本桌|这个|一段|新)?\s*(?:模组|遭遇|score))", authoring_task):
         return {"profile": "design", "selected_sources": ["模组设计"],
@@ -3541,6 +3546,11 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
             selected.append("备团复核")
         return {"profile": "prep", "selected_sources": selected,
                 "reason": "准备可调用的战役和 Session 资料。", "needs_system_rules": False, "system_rules_kind": None}
+    if re.match(
+        r"(?:建卡|车卡|验卡|角色创建|(?:制作|创建|重做|核验)(?:一张|新的)?(?:人物卡|角色卡))", authoring_task
+    ):
+        return {"profile": "character_creation", "selected_sources": ["人物卡制作"],
+                "reason": "桌外创建或核验人物卡。", "needs_system_rules": False, "system_rules_kind": None}
     procedure_routes = (
         ("resume", r"续团|跨会话|恢复(?:会话|战役|进度)|(?:生成|查看|核对)?交接(?:包|记录|说明)?", ["会话恢复", "运行与纠错"]),
         ("repair", r"修复(?:状态冲突|存档|错误记录)|核对(?:运行状态|状态冲突)|处理(?:剧透|证据污染)", ["运行与纠错", "会话恢复"]),

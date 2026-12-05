@@ -1,6 +1,6 @@
 # GM 工作流程与开团前检查
 
-> 本文件是 Campaign/Module/Session 的通用工作流权威：负责准备、Preflight、场次运行衔接和 Session 收束。GM 现场综合编排见 [主 Skill](./SKILL.md)；运行门禁与状态执行见 [Runtime](./07_RUNTIME_CONTROL_PROTOCOL.md)；模组结构、Prep QA、Handoff 与结团分别委托对应专项规范。
+> 本文件负责 Preflight、场次运行衔接和 Session 收束。GM 现场编排见[主 Skill](./SKILL.md)，运行门禁与状态执行见 [Runtime](./07_RUNTIME_CONTROL_PROTOCOL.md)。备团从[独立入口](./SESSION_PREP_SKILL.md)开始。
 
 ## 运行摘编
 
@@ -41,7 +41,6 @@ Preflight 是开团的第一步。绑定战役后可发送 `Preflight` 或「初
 
 审计只检查会影响本次任务和直接依赖的字段，不逐项证明所有资料完美。
 
-- 人物卡逐项建档期间只核对当前选择；完成后再对资格、资源基线和受影响关联项做一次定向收尾，不在每个小步骤后全审。
 - 未命名人物、未定门牌、未来 Loadout、尚未揭晓的真相和明确留待游戏内发展的关系，不自动成为开局阻塞项。
 - 写入后的读回只确认本次写入结果，不自动触发整份文件或相关目录全面审计。
 - 新 Campaign/新系统绑定、版本/结构变化、关键状态冲突、高影响裁定或用户明确要求全面审计时，才扩大范围；其他情形使用定向核验。
@@ -169,11 +168,7 @@ NPC 知识、动机、行动能力和离场连续性按 [Character Simulation](.
 
 ## B6. 模组独立文件夹、备团联动与名称索引标准（新团自动调用）
 
-新模组准备时按需调用三份专项规范：
-- [09 模组文件夹标准](./09_MODULE_FOLDER_STANDARD.md)：模组目录、名称索引、来源/权限分层与运行归档。
-- [12 模组备团设计与二次审核](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md)：调查链、NPC/环境因果审查与可选 Prep QA。
-- [13 备团—带团联动与交接](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)：备团产物、运行索引、Prep QA/Preflight 阶段边界与交接。
-Prep QA 可选，但若执行必须在该模组第一次 Preflight 前完成；第一次 Preflight 执行后，QA 窗口关闭。Preflight 每次新对话/新 Session 执行，不依赖 QA。目录、检查项和交付门禁以专项规范为准。
+现场按本场交接及已登记的名称索引查找当前场景和人物。名称及路径核验按下列约定执行。
 
 ### 文件夹结构
 
@@ -182,14 +177,6 @@ Prep QA 可选，但若执行必须在该模组第一次 Preflight 前完成；�
 ### 名称双语与唯一身份
 
 实体规范 ID、别名映射、中英文展示和固定素材权限按 [09 模组文件夹标准 §4](./09_MODULE_FOLDER_STANDARD.md#4-名称索引规范)。不得在工作流中维护第二份名称索引。
-
-### 自动备团工作流
-
-桌外备团从 [备团 Skill](./SESSION_PREP_SKILL.md) 进入，新增设计和二次审核按实际需要分派。新模组正式开场仍须完成 §A Preflight 与用户授权。
-
-### 质量门槛
-
-备团是否 READY、文件是否建立/读回、玩家侧是否隔离，按 09、12、13 的各自完成标准；不能用本节的引用或口头确认代替真实交付证据。
 
 ## E. Skill 调用与重复读取控制
 
@@ -236,11 +223,7 @@ Module 结团触发、身份、资源/奖励/成长核验、PREPARE/APPLY/RECONC
 
 ## G. 模组备团设计与二次审核（新模组自动执行）
 
-新模组必须完成 [09 §11 强制备团闭环](./09_MODULE_FOLDER_STANDARD.md#11-强制备团闭环建立审查压力测试修订复审归档)：建立 → 审查 → 压力测试 → 修订 → 复审 → 运行化交接。此闭环是备团完成标准。
-
-是否另行执行 [12 Prep QA](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md) 为可选决策。若启动，必须在第一次 Preflight 前完成；第一次 Preflight 后关闭 QA 窗口，不补做/重开。Prep QA 的审查内容、模型边界和完成标准均由 12 定义。
-
-[13 Handoff](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md) 负责把备团成果转化为现场可调用入口与连续性种子。现场按玩家实际路线响应，不为满足备团流程强推预案内容。实桌出现长调查链持续无回报时按运行和复盘流程记录影响，交给下一次桌外备团处理。
+备团闭环与可选 Prep QA 的时序见[备团 Skill](./SESSION_PREP_SKILL.md#3-备团验收与交付)。
 
 ## 2026-11-24 补充｜Preflight 快慢路径与可选 Prep QA
 

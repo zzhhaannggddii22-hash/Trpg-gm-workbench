@@ -3623,7 +3623,7 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
     assert inspector["context_route"]["profile"] == "preflight"
     assert inspector["workflow_only_request"] is True
     assert "快速初始化本场会话" in prompt
-    assert not any(source["path"].endswith(("MODULE_DESIGN_SKILL.md", "SESSION_PREP_SKILL.md")) and source["loaded"]
+    assert not any(source["path"].casefold() in appmod.AUTHORING_METHOD_PATHS and source["loaded"]
                    for source in inspector["sources"])
     assert "CUSTOM_CAMPAIGN_CANON_FACT" in prompt
     assert "CUSTOM_CAMPAIGN_PREP_FACT" in prompt
@@ -3645,7 +3645,9 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
 
 @pytest.mark.parametrize(("request_text", "profile", "entry"), [
     ("请设计一个遭遇", "design", "MODULE_DESIGN_SKILL.md"),
-    ("帮我找一个模组", "module_selection", "MODULE_DESIGN_SKILL.md"),
+    ("帮我找一个模组", "module_selection", "MODULE_SELECTION_SKILL.md"),
+    ("请制作一张人物卡", "character_creation", "CHARACTER_CREATION_SKILL.md"),
+    ("建卡", "character_creation", "CHARACTER_CREATION_SKILL.md"),
     ("请备团", "prep", "SESSION_PREP_SKILL.md"),
     ("开始备团", "prep", "SESSION_PREP_SKILL.md"),
     ("准备本场", "prep", "SESSION_PREP_SKILL.md"),
@@ -3658,13 +3660,17 @@ def test_authoring_loads_its_entry_and_keeps_runtime_skills_out(request_text, pr
     assert inspector["context_route"]["profile"] == profile
     assert f"GM_Training/{entry}" in loaded
     assert loaded.isdisjoint(appmod.GM_FILES.values())
-    assert "当前任务是桌外设计或备团" in messages[0]["content"]
+    if profile != "prep":
+        assert {path for path in loaded if path.casefold() in appmod.AUTHORING_METHOD_PATHS} == {f"GM_Training/{entry}"}
+    assert "当前任务是桌外工作" in messages[0]["content"]
 
 
 def test_live_and_authoring_reference_tools_follow_the_current_phase():
     sid = appmod.ensure_gm_session(make_conversation())["id"]
     design = "GM_Training/MODULE_DESIGN_SKILL.md"
     prep = "GM_Training/SESSION_PREP_SKILL.md"
+    selection = "GM_Training/MODULE_SELECTION_SKILL.md"
+    creation = "GM_Training/CHARACTER_CREATION_SKILL.md"
     runtime = appmod.GM_FILES["主 GM Skill（现场运行）"]
     blades = "Systems/Blades_in_the_Dark"
     score_template = f"{blades}/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/SCORE_PREP_TEMPLATE.md"
@@ -3673,18 +3679,21 @@ def test_live_and_authoring_reference_tools_follow_the_current_phase():
         return appmod.execute_gm_tool("read_knowledge_source", {"path": path}, sid, authoring=authoring)
 
     assert read(runtime)["view"] == "brief"
-    assert read(design, authoring=True)["view"] == read(prep, authoring=True)["view"] == "brief"
-    for path in (design, prep, score_template):
+    for path in (design, prep, selection, creation):
+        assert read(path, authoring=True)["view"] == "brief"
+    for path in (design, prep, selection, creation, score_template):
         with pytest.raises(ValueError, match="当前任务阶段"):
             read(path)
     for path in (runtime, f"{blades}/RUNTIME_PROTOCOL.md"):
         with pytest.raises(ValueError, match="当前任务阶段"):
             read(path, authoring=True)
 
-    query = {"query": "MODULE_DESIGN_SKILL.md"}
-    assert not any(hit["path"] == design for hit in appmod.execute_gm_tool("search_knowledge", query, sid)["results"])
-    matches = appmod.execute_gm_tool("search_knowledge", query, sid, authoring=True)["results"]
-    assert any(hit["path"] == design for hit in matches)
+    for path in (design, prep, selection, creation):
+        query = {"query": Path(path).name, "scope": "gm"}
+        live_matches = appmod.execute_gm_tool("search_knowledge", query, sid)["results"]
+        assert all(hit["path"] != path for hit in live_matches)
+        authoring_matches = appmod.execute_gm_tool("search_knowledge", query, sid, authoring=True)["results"]
+        assert any(hit["path"] == path for hit in authoring_matches)
 
 
 @pytest.mark.parametrize("authoring", [False, True])

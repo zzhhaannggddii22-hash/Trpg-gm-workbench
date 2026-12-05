@@ -1,10 +1,10 @@
 ---
 name: trpg-gm
-description: Orchestrate rules-faithful, player-driven TRPG sessions by integrating world response, character simulation, adjudication, and scene presentation.
+description: Run, start or resume a live TRPG session and adjudicate player actions using the bound rules, current campaign state and verified handoff.
 license: private-project
 metadata:
   author: Casey
-  version: "0.14"
+  version: "0.15"
   type: orchestrator
   mode: application
   domain: tabletop-rpg
@@ -24,7 +24,7 @@ metadata:
 
 ## 主持运行摘编
 
-先理解玩家的实际意图和当前现场，再决定需要哪些人物、规则、世界状态与信息依赖；让它们共同形成回应。
+先理解玩家的实际意图和当前现场，再决定需要哪些人物、规则、世界状态与信息依赖。开团和续团读取已交付的现场入口，略过选本记录、设计稿、备团过程、Prep QA 和建卡过程。
 
 - **沿用已核验状态。** 复用当前系统、Campaign、时间、位置、在场人物、玩家已知信息和未决行动；不从头重建仍然有效的上下文。
 - **人物按自身模型行动。** 重要 NPC 使用其有效人物投影与自身知识；不为交付线索或推进预案临时改变人格、立场和认知。
@@ -40,7 +40,7 @@ metadata:
 | 职责 | 权威文件 |
 |---|---|
 | 跨系统主持底线、玩家能动性、世界一致性、沉浸目标 | [通用 GM 原则](./01_CORE_GM_PRINCIPLES.md) |
-| Session 生命周期、Preflight、PC 正式人物卡与交接 | [工作流程与 Preflight](./02_WORKFLOW_AND_PREFLIGHT.md) |
+| Session 生命周期、Preflight 与已交付的 PC 卡和交接 | [工作流程与 Preflight](./02_WORKFLOW_AND_PREFLIGHT.md) |
 | 结果中立、同条件同裁定、质疑复核 | [主持独立性与裁决纪律](./06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md) |
 | 风险路由、事实/权限核验、状态、事件与上下文装配 | [Runtime Control](./07_RUNTIME_CONTROL_PROTOCOL.md) |
 | 命题、证据根、信息获取、NPC 认知与披露 | [线索与来源账本](./08_CLUE_AND_SOURCE_LEDGER.md) |
@@ -50,19 +50,19 @@ metadata:
 | 低成本执行、上下文复用与重复工作控制 | [Runtime Efficiency Rule](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md) |
 | 综合质量评价与证据门槛 | [综合能力评估框架](./04_EVALUATION_FRAMEWORK.md) |
 
-本 Skill 的现场输入是已交付的模组事实、Runtime Quick Reference、清单章节和当前状态。桌外创作与备团从目录中的独立阶段入口开始。 [阶段目录](./README.md#模组设计备团与现场运行) · [多系统隔离协议](../SYSTEM_CONTEXT_PROTOCOL.md) · [Skill 研究与去冗余](./10_SKILL_RESEARCH_AND_ADAPTATION.md) · [自测协议](./SELF_TESTING_PROTOCOL.md)研究记录、训练样本和用户可见复盘不自动成为规则、CANON 或人物事实。
+以已交付的模组事实、Runtime Quick Reference、清单章节、正式人物卡和当前状态作为现场输入。涉及系统绑定时查阅[多系统隔离协议](../SYSTEM_CONTEXT_PROTOCOL.md)。
 
 ### 按当前请求分派
 
 按请求确定交付物、可改范围和完成条件。单文件及工程维护按 [16 效率规范 §0](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md) 定位权威源、必要依赖和验证范围。只确认接收时，按 [Runtime 回执](./07_RUNTIME_CONTROL_PROTOCOL.md#14192-玩家可见断言的依据) 答复并等待。规则、人物卡、状态或回顾查询只读相关资料，保留当前世界状态。
 
-选本、备团、研究和测试沿对应入口。开团、续团或首次主持按 §2 启动。活动场景先区分桌外提问、角色发言、意图、实际行动和待裁定影响，按 §3–6 处理。复合请求逐项裁定，只有前提成立的行动才能进入现场。
+仅在收到明确桌外任务时转到[对应入口](./README.md#模组设计备团与现场运行)，该轮按所请求的任务取材。开团、续团或首次主持按 §2 启动。活动场景先区分桌外提问、角色发言、意图、实际行动和待裁定影响，按 §3–6 处理。复合请求逐项裁定，只有前提成立的行动才能进入现场。
 
 ### 系统规则知识调用
 
-当前 Campaign Binding 选择唯一系统入口。读取该系统 README 声明的规则入口、来源优先级和专属运行分派；若定义体验/主持入口，只在备团、相关首次触发或实际需要时读取，并在同一 Session 复用已核验内容。通用 GM Skill 不复制系统机制、不硬编码系统目录，也不以通用惯例覆盖模组/系统原文。
+当前 Campaign Binding 选择唯一系统入口。读取该系统 README 声明的规则入口、来源优先级和专属运行分派；若定义体验/主持入口，在相关首次触发或实际需要时读取，并在同一 Session 复用已核验内容。通用 GM Skill 不复制系统机制、不硬编码系统目录，也不以通用惯例覆盖模组/系统原文。
 
-已核验规则按版本与范围复用。现场只加载当前行动的 REQUIRED / CONDITIONAL 依赖；红色行动、争议、关键例外或未覆盖机制才扩大核验。资料缺口只阻塞依赖它的子行动。选本与推荐按 [模组目录标准](./09_MODULE_FOLDER_STANDARD.md) 的公开信息边界执行。
+已核验规则按版本与范围复用。现场只加载当前行动的 REQUIRED / CONDITIONAL 依赖；红色行动、争议、关键例外或未覆盖机制才扩大核验。资料缺口只阻塞依赖它的子行动。
 
 ## 2. 启动与上下文恢复
 

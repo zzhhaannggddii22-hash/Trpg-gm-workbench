@@ -7,11 +7,17 @@
 
 | 阶段 | 阅读入口 | 交给下一阶段 |
 |---|---|---|
-| 设计或选用模组 | [模组设计 Skill](./MODULE_DESIGN_SKILL.md)，Blades 设计采用系统补充。战役也可直接准备本场内容。 | 选定的原作，或可玩的局势、来源、选择和结果边界。 |
+| 找模组、选本 | [模组检索与选本](./MODULE_SELECTION_SKILL.md) | 带来源的无剧透候选、适配成本和选定作品。 |
+| 原创或实质改编 | [模组与遭遇设计](./MODULE_DESIGN_SKILL.md)，Blades 采用系统补充。 | 可玩的局势、来源、选择和结果边界。 |
 | 备团 | [备团 Skill](./SESSION_PREP_SKILL.md)，沿现有目录、QA 和交接契约。 | Runtime Quick Reference、场景和人物原文章节、初始状态及可验证的登记清单。 |
-| 开团 | 先按 [Preflight](./02_WORKFLOW_AND_PREFLIGHT.md#a-开团前恢复权威上下文) 初始化本场会话，再由用户授权 [开始运行](./SKILL.md)。 | 实际发生的事件、呈现和状态。中断时保存检查点与最后呈现，后续 Session 从该处继续。 |
+| 制作或核验人物卡 | [人物卡制作](./CHARACTER_CREATION_SKILL.md) | 符合规则的角色数据、资源初值和待确认选择。 |
+| 开团或续团 | 先按 [Preflight](./02_WORKFLOW_AND_PREFLIGHT.md#a-开团前恢复权威上下文) 初始化本场会话，再由用户授权 [开始运行](./SKILL.md)。 | 实际发生的事件、呈现和状态。中断时保存检查点与最后呈现，后续 Session 从该处继续。 |
 
 战役可以直接包含多个 Session，也可以按模组组织多个 Session。按实际使用的层级维护状态和资料。 [模组目录标准](./09_MODULE_FOLDER_STANDARD.md)
+
+ChatGPT 可直接指定上表中的工作流链接。Codex 在仓库项目中可调用 `$trpg-module-selection`、`$trpg-module-design`、`$trpg-session-prep`、`$trpg-character-creation` 或 `$trpg-gm`。
+
+开团和续团以已交付的资料、角色卡与正式检查点为依据。若同一聊天已放入完整设计草稿或选本讨论，可用新聊天并给出交接入口，避免把早先消息带进现场。
 
 ## 1. 首要入口
 

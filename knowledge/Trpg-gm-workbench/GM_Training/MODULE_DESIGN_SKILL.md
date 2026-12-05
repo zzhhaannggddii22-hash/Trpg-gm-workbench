@@ -7,9 +7,11 @@ description: Design or materially adapt an original tabletop RPG module, encount
 
 ## 运行摘编
 
-选用现成模组时，先核对系统版本、来源、适用范围及桌面体验，再把选定作品交给备团。创作或实质改编时，从机会种子出发，用目标、因果、行动者、杠杆、压力和结果边界组织可玩的局势，检验预案之外的行动。
+从机会种子出发，用目标、因果、行动者、杠杆、压力和结果边界组织可玩的局势，检验预案之外的行动。
 
 ## 1. 适用范围
+
+寻找已有作品时使用[模组检索与选本](./MODULE_SELECTION_SKILL.md)。
 
 用于设计原创或改编模组、调查段落、场景和遭遇。输入包括当前系统版本、原作与 Campaign CANON、体验目标、队伍规模和玩家选定的方向。原作已有内容时先保留事实、条件和结局边界，明确区分 SOURCE、TABLE CANON、GM ADAPTATION、GM INFERENCE 与 UNKNOWN。规则与数值回到绑定系统；Blades 的阶段、术语与设定见 [Score 设计](../Systems/Blades_in_the_Dark/SCORE_DESIGN_SKILL.md)。
 

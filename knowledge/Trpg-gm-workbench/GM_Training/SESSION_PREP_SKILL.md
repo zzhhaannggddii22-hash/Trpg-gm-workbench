@@ -11,6 +11,8 @@ description: Prepare a tabletop Campaign, module, or Session from selected sourc
 
 ## 1. 输入与分派
 
+已有明确战役与本场目标时可直接备团。需要找本或制作正式人物卡时，按对应任务进入[模组检索与选本](./MODULE_SELECTION_SKILL.md)或[人物卡制作](./CHARACTER_CREATION_SKILL.md)。
+
 确认本次范围、资料许可、系统精确版本、授权改编、玩家人数和当前正式角色。采用模组时整理原作和已完成设计。战役直接组织 Session 时，以本场目标和最新战役状态备团，成果登记在战役现有入口。遇到影响选择、因果或收束的设计缺口时，调用 [模组与遭遇设计](./MODULE_DESIGN_SKILL.md)。已绑定系统的规则与批准适配可用于核验。
 
 ## 2. 形成可跑材料
@@ -22,4 +24,4 @@ description: Prepare a tabletop Campaign, module, or Session from selected sourc
 
 ## 3. 备团验收与交付
 
-审查、试走并复核本次材料，确认运行入口能定位场景、人物、线索、风险和真实初值。采用独立模组时按 09 完成模组备团闭环，按实际风险在首次 Preflight 前完成可选 Prep QA。交付最小现场摘编、权威原文入口、未决项和版本，并依据可回读证据标记备团完成。 [模组标准](./09_MODULE_FOLDER_STANDARD.md) · [Prep QA](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md) · [交接验收](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)
+审查、试走并复核本次材料，确认运行入口能定位场景、人物、线索、风险和真实初值。采用独立模组时按 09 完成模组备团闭环。按实际风险决定是否另行执行 Prep QA，若执行须在该模组首次 Preflight 前完成。交付最小现场摘编、权威原文入口、未决项和版本，并依据可回读证据标记备团完成。 [模组标准](./09_MODULE_FOLDER_STANDARD.md) · [Prep QA](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md) · [交接验收](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)
