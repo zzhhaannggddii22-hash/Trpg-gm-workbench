@@ -4147,7 +4147,7 @@ def test_structured_turn_resume_keeps_only_unsettled_actions():
     resumed.check("我掷出 8 和 5", pending, [])
     assert [item.quote for item in resumed.actions] == ["翻窗"]
 
-def test_retrieval_assist_runs_in_background_and_indexes_verified_aliases(monkeypatch, tmp_path):
+def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch, tmp_path):
     import asyncio
 
     assist = appmod.retrieval_assist
@@ -4169,49 +4169,53 @@ def test_retrieval_assist_runs_in_background_and_indexes_verified_aliases(monkey
     }, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(appmod, "_campaign_root", lambda: campaign.parent)
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path)
-    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
     binding = {"campaign_id": campaign.name, "status": "active"}
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), sid))
     snapshot = appmod._retrieval_snapshot(sid)
 
+    model_calls = []
+
+    async def choose(candidates, **kwargs):
+        model_calls.append([item.heading for item in candidates])
+        assert model_calls[-1] == ["## 索道"]
+        return {0: ("坐吊篮",)}
+
+    monkeypatch.setattr(appmod.workspace_views, "recap_configured", lambda: True)
+    monkeypatch.setattr(assist, "generate_aliases", choose)
+
     async def use_cache():
-        started = asyncio.Event()
-        release = asyncio.Event()
-        calls = []
-
-        async def choose(candidates, hint):
-            calls.append(hint)
-            assert [candidate.heading for candidate in candidates] == ["## 索道"]
-            started.set()
-            await release.wait()
-            return {0: ("坐吊篮",)}
-
         args = (sid, "你看到一座索道。", False, appmod._retrieval_snapshot,
-                appmod._retrieval_catalog, appmod._prepare_retrieval_sources, choose)
+                appmod._retrieval_catalog, appmod._prepare_retrieval_sources)
         cache.offer(*args)
         assert cache.hits(sid, snapshot, "索道") == []
-        await asyncio.wait_for(started.wait(), 3)
-        assert cache.hits(sid, snapshot, "坐吊篮") == []
+        await asyncio.wait_for(cache.tasks[sid], 3)
         assert "先拉两下铃绳" in cache.hits(sid, snapshot, "查看索道")[0].excerpt
-
-        release.set()
-        await cache.tasks[sid]
-        cache.offer(*args)
-        await cache.tasks[sid]
-        assert calls == ["你看到一座索道。"]
+        assert cache.hits(sid, snapshot, "坐吊篮") == []
 
     asyncio.run(use_cache())
-    [item] = appmod._retrieval_hits(sid, "我想坐吊篮过去")
+    assert model_calls == []
+    batch_path = f"/api/gm/workspace/{cid}/retrieval-aliases"
+    result = client.post(batch_path, headers=AUTH, json={"topic": "索道"})
+    assert result.status_code == 200, result.text
+    assert result.json() == {"processed": 1, "aliases": 1, "remaining": 0}
+    assert client.post(batch_path, headers=AUTH, json={}).json()["processed"] == 0
+    assert model_calls == [["## 索道"]]
+
+    # A different session and an empty process cache still find the saved index.
+    monkeypatch.setattr(appmod, "_RETRIEVAL_ASSIST", assist.Cache())
+    new_session = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), new_session))
+    [item] = appmod._retrieval_hits(new_session, "我想坐吊篮过去")
     assert item.metadata["read_path"] == "guide.md"
-    alias_results = appmod._search_knowledge("坐吊篮", session_id=sid)["results"]
+    alias_results = appmod._search_knowledge("坐吊篮", session_id=new_session)["results"]
     assert alias_results[0]["match"] == "assistant_alias"
     assert "先拉两下铃绳" in alias_results[0]["excerpt"]
 
-    new_scene = (*snapshot[:-1], {"location_name": "山顶", "cast_ids": []})
-    assert cache.hits(sid, new_scene, "坐吊篮") == []
-    assert cache.hits(sid, new_scene, "坐吊篮", aliases_only=True)
     source_path.write_text("## 索道\n已封闭。", encoding="utf-8")
-    assert cache.hits(sid, snapshot, "坐吊篮") == []
-    assert cache.hits(sid, snapshot, "坐吊篮", aliases_only=True) == []
-
+    assert appmod._retrieval_hits(new_session, "坐吊篮") == []
+    assert client.post(batch_path, headers=AUTH, json={}).json()["processed"] == 1
+    assert "已封闭" in appmod._retrieval_hits(new_session, "坐吊篮")[0].excerpt
