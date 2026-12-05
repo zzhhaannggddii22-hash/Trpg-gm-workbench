@@ -117,6 +117,19 @@ def test_blades_search_uses_first_column_and_keeps_variants_explicit():
     assert any("DEEP_CUTS_" in hit["path"] for hit in optional)
 
 
+def test_cairn_rules_find_player_procedures_and_serve_lessons():
+    for filename in ("cairn-lessons.js", "cairn-tables.js"):
+        assert client.get(f"/{filename}").is_success
+    endpoint = f"{BASE}/rules/cairn/search"
+    response = client.get(endpoint, headers=AUTH, params={"q": "幕间研究没有知识来源时怎么办？"})
+    assert response.is_success
+    assert any(hit["path"].endswith("/PLAYER_DESK_NOTES.md") and "里程碑" in hit["excerpt"]
+               for hit in response.json()["results"])
+    response = client.get(endpoint, headers=AUTH, params={"q": "伤害恰好归零会留下伤疤吗？"})
+    assert response.is_success
+    assert any("Scars" in hit["title"] or "伤疤" in hit["title"] for hit in response.json()["results"])
+
+
 def test_campaign_cards_share_the_rules_pool_and_survive_deletion():
     assert client.get(f"{BASE}/rules").status_code == 401
     campaign = client.post(f"{BASE}/campaigns", headers=AUTH,

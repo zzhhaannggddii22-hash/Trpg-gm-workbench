@@ -6335,6 +6335,8 @@ async def trpg_workspace_script():
 @app.get("/daggerheart-domain-names.js")
 @app.get("/blades-lessons.js")
 @app.get("/blades-tables.js")
+@app.get("/cairn-lessons.js")
+@app.get("/cairn-tables.js")
 @app.get("/rules-desk.css")
 @app.get("/workbench-library.js")
 @app.get("/workbench-library.css")

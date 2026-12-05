@@ -2,6 +2,7 @@ import * as mothership from './mothership-lessons.js';
 import * as triangle from './triangle-lessons.js';
 import * as daggerheart from './daggerheart-lessons.js';
 import * as blades from './blades-lessons.js';
+import * as cairn from './cairn-lessons.js';
 import {classes as daggerheartClasses, classSource, subclassNames} from './daggerheart-classes.js';
 import {bindDomains} from './daggerheart-domains.js';
 
@@ -29,6 +30,12 @@ const systems = {
     root: '/api/workbench/rules/blades_in_the_dark',
     topics: ['情势与效果', '行动骰', '抵抗与压力', '切入', '闪回', '休整', '盯迫', '团伙成长'],
     prompt: '例如：行动掷出 4/5，抵抗后果后，还能保留已经取得的成果吗？',
+  },
+  cairn: {
+    ...cairn, name: 'Cairn', version: '第二版', book: 'Cairn 2e',
+    root: '/api/workbench/rules/cairn',
+    topics: ['属性豁免', '攻击与护甲', '伤疤', '库存与疲劳', '地城事件', '荒野旅行', '法术书', '休整'],
+    prompt: '例如，3 HP 的角色受了 4 点伤害，去掉 1 点护甲后怎么结算？',
   },
 };
 let activeDesk;
@@ -615,6 +622,20 @@ function quiz(lesson, lessonId) {
 }
 
 const labs = {
+  cairnDamage: {
+    title: '从护甲到伤疤或重伤',
+    fields: [['当前 HP', 0, 12, 3], ['当前 STR', 1, 18, 10], ['伤害骰', 1, 12, 4], ['护甲', 0, 3, 1]],
+    result(hp, strength, roll, armor) {
+      const damage = Math.max(0, roll - armor);
+      const remaining = Math.max(0, hp - damage);
+      const overflow = Math.max(0, damage - hp);
+      let result = '没有伤疤或重伤豁免';
+      if (overflow >= strength) result = 'STR 降至 0 · 死亡';
+      else if (overflow) result = '以 STR ' + (strength - overflow) + ' 作重伤豁免';
+      else if (damage && !remaining) result = '查伤疤表第 ' + damage + ' 条';
+      return ['减甲后伤害 · ' + damage, '剩余 HP · ' + remaining, result];
+    },
+  },
   bladesAction: {
     title: '行动骰练习',
     fields: [['骰池', 0, 3, 2], ['第一骰', 1, 6, 5], ['第二骰', 1, 6, 3], ['第三骰', 1, 6, 6]],

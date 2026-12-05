@@ -109,7 +109,24 @@ BLADES_TOPICS = (
     ("深切", "威胁骰", "刀锋", "deep cuts", "threat roll"),
 )
 
-SYSTEM_TOPICS = {"daggerheart": DAGGERHEART_TOPICS, "blades_in_the_dark": BLADES_TOPICS}
+CAIRN_TOPICS = (
+    ("豁免", "检定", "对抗", "save", "d20"),
+    ("庇护", "防护", "护甲", "伤害", "hp", "armor", "damage"),
+    ("重伤", "致命伤", "关键伤害", "critical damage"),
+    ("伤疤", "伤痕", "恰好归零", "scars"),
+    ("负重", "库存", "背包", "占格", "inventory", "bulky", "petty"),
+    ("疲劳", "匮乏", "休息", "治疗", "恢复", "fatigue", "deprived", "recovery"),
+    ("反应", "士气", "雇工", "reaction", "morale", "hireling"),
+    ("光源", "火把", "灯油", "黑暗", "恐慌", "light", "torch", "panic"),
+    ("地城", "地牢", "陷阱", "搜查", "dungeon", "trap"),
+    ("野外", "荒野", "迷路", "赶路", "扎营", "天气", "wilderness", "watch"),
+    ("法术书", "卷轴", "遗物", "施法", "spellbook", "scroll", "relic"),
+    ("幕间", "休整", "里程碑", "成长", "训练", "downtime", "growth", "milestone"),
+)
+
+SYSTEM_TOPICS = {
+    "daggerheart": DAGGERHEART_TOPICS, "blades_in_the_dark": BLADES_TOPICS, "cairn": CAIRN_TOPICS,
+}
 
 
 def _query_terms(query, mothership, topics=None):
