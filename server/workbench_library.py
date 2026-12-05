@@ -21,6 +21,31 @@ RULE_NAMES = {
 }
 RULE_SUFFIXES = {".md", ".txt", ".pdf"}
 TRIANGLE_PLAYER_REFERENCE = "Rule_Reference/Player_Desk"
+BLADES_CORE_REFERENCES = {
+    "CORE_RULES_RUNTIME.md", "CORE_RULE_INDEX.md", "PLAYBOOKS_AND_CREW_REFERENCE.md",
+    "CREW_CLAIMS_AND_STARTUP_REFERENCE.md", "STANDARD_ITEMS_AND_LOAD_REFERENCE.md", "ARCANE_AND_CRAFTING_RUNTIME.md",
+    "DOSKVOL_DISTRICTS_REFERENCE.md", "DOSKVOL_FACTIONS_REFERENCE.md", "GLOSSARY.md",
+}
+BLADES_OPTIONAL_REFERENCES = {
+    ("deep cuts", "deep-cuts", "威胁骰", "刀锋值", "威胁检定"): {
+        "DEEP_CUTS_V1_RUNTIME.md", "DEEP_CUTS_RULES_COMPENDIUM.md",
+    },
+    ("红水之城", "red waters"): {"RED_WATERS_CITY_RUNTIME.md"},
+    ("义警", "vigilantes"): {"VIGILANTES_PLAYSET_RUNTIME.md"},
+    ("利维坦之歌", "leviathan song"): {"LEVIATHAN_SONG_RUNTIME.md"},
+}
+
+
+def rule_search_options(system_id, query):
+    topics = rules_desk.SYSTEM_TOPICS.get(system_id)
+    if system_id != "blades_in_the_dark":
+        return {"topics": topics}
+    text = query.casefold()
+    filenames = set(BLADES_CORE_REFERENCES)
+    for aliases, references in BLADES_OPTIONAL_REFERENCES.items():
+        if any(alias in text for alias in aliases):
+            filenames.update(references)
+    return {"topics": topics, "filenames": filenames}
 
 
 def player_rule_roots(rule):
@@ -316,7 +341,7 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
             return {"results": public + matches, "playwall_source_ready": ready}
         return {"results": rules_desk.search(
             player_rule_roots(rule), q, mothership=system_id == "mothership",
-            topics=rules_desk.DAGGERHEART_TOPICS if system_id == "daggerheart" else None,
+            **rule_search_options(system_id, q),
         )}
 
     @router.post("/rules/{system_id}/ask")
@@ -335,8 +360,26 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         return await rules_desk.ask(
             player_rule_roots(rule), body.question, extract_response, system_name=rule["name"],
             mothership=system_id == "mothership",
-            topics=rules_desk.DAGGERHEART_TOPICS if system_id == "daggerheart" else None,
+            version_hint=("默认使用中文 V1.3 核心规则。只有问题点名扩展时才解释相应模块，"
+                          "并明确标明扩展及启用条件。"
+                          if system_id == "blades_in_the_dark" else ""),
+            **rule_search_options(system_id, body.question),
         )
+
+    @router.get("/rules/daggerheart/domains")
+    def daggerheart_domains():
+        for folder in require_rule("daggerheart")["folders"]:
+            path = folder / "Reference_Data" / "Core_Set" / "domain_cards.json"
+            if not path.resolve().is_relative_to(folder.resolve()):
+                continue
+            try:
+                cards = json.loads(path.read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(cards, list) and cards and all(isinstance(card, dict) and
+                all(key in card for key in ("domain", "level", "name", "recall", "text", "type")) for card in cards):
+                return {"cards": cards}
+        raise HTTPException(503, "本地核心领域卡资料暂时不可用。")
 
     @router.get("/rules/{system_id}/cards")
     def list_cards(system_id: str):

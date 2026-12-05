@@ -97,6 +97,26 @@ def test_daggerheart_chinese_question_finds_rest_sources():
     assert any("长休" in hit["excerpt"] and "短休" in hit["excerpt"] for hit in response.json()["results"])
 
 
+def test_daggerheart_domain_browser_uses_core_cards():
+    endpoint = f"{BASE}/rules/daggerheart/domains"
+    assert client.get(endpoint).status_code == 401
+    response = client.get(endpoint, headers=AUTH)
+    assert response.is_success
+    cards = response.json()["cards"]
+    assert len(cards) == 189 and len({card["domain"] for card in cards}) == 9
+    assert all(card["domain"] != "Dread" for card in cards)
+    assert any(card["name"] == "Rune Ward" and str(card["recall"]) == "0" and card["text"] for card in cards)
+
+
+def test_blades_search_uses_first_column_and_keeps_variants_explicit():
+    endpoint = f"{BASE}/rules/blades_in_the_dark/search"
+    hits = client.get(endpoint, headers=AUTH, params={"q": "抵抗掷骰用了哪些行动点？"}).json()["results"]
+    assert any("首列" in hit["excerpt"] for hit in hits)
+    assert all("DEEP_CUTS_" not in hit["path"] for hit in hits)
+    optional = client.get(endpoint, headers=AUTH, params={"q": "Deep Cuts 威胁骰"}).json()["results"]
+    assert any("DEEP_CUTS_" in hit["path"] for hit in optional)
+
+
 def test_campaign_cards_share_the_rules_pool_and_survive_deletion():
     assert client.get(f"{BASE}/rules").status_code == 401
     campaign = client.post(f"{BASE}/campaigns", headers=AUTH,

@@ -134,7 +134,7 @@ export const lessons = [
     quiz: ['重度阈值 8、严重 16，来袭伤害 8，使用一槽护甲。标几格生命？', ['0', '1', '2'], 1, '达到重度阈值，护甲降为轻度。'],
   },
   {
-    title: '领域卡｜配置、宝库与施法', pages: '领域卡与施法', source: core, tables: ['domains', 'loadout'],
+    title: '领域卡｜配置、宝库与施法', pages: '领域卡与施法', source: core, tables: ['domains', 'loadout'], domainLink: true,
     opening: '在备战时安排哪些领域卡随时可用，临场再衡量把宝库卡召回的成本。',
     scene: '我要用的法术在宝库里，配置已经满了，现在怎么办？',
     answer: '按那张牌的召回费用付压力，并把一张配置里的领域卡移入宝库腾位置。休整时通常能免费重新配置。',

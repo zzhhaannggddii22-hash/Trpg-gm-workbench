@@ -56,7 +56,7 @@
 **触发**：某个具体后果已经发生或即将落到 PC 身上，玩家决定承受还是抵抗。常规时点是 GM 宣布行动后果之后；若敌人/危险在 PC 行动前就拥有压倒性优势（例如剑术高手先一步缴械），GM 可以先宣布该后果并要求 Resistance，再让 PC 继续行动。Resistance 不能在尚无具体威胁/后果时预先掷。
 
 - 由 Consequence 类型确定属性组：Insight、Prowess 或 Resolve。
-- 骰池等于该属性组内所有 Action dots 的总数。
+- 骰池等于该属性组首列已标记的点数，即组内有至少 1 点的行动种类数。同一行动的第二点及以后不增加骰池。
 - Stress 成本 = 6 - 最高骰结果；Critical 抵抗清除 1 Stress。
 - 抵抗总会有效：GM 根据情境决定完全避免后果，或降低其严重程度。
 - 同一个 Consequence 只能抵抗一次；多个独立后果可分别抵抗。
@@ -79,7 +79,7 @@
 | Prowess | Finesse、Prowl、Skirmish、Wreck |
 | Resolve | Attune、Command、Consort、Sway |
 
-Resistance Roll 使用属性组骰池，即该组内所有 Action dots 的总和；普通 Action Roll 仍只使用玩家选择的单一 Action rating。选择哪一组由后果性质决定：
+Resistance Roll 使用属性组首列点数。例如潜行 2 点、交手 1 点，其余身手行动 0 点，身手抵抗为 2d。普通 Action Roll 使用所选的单一行动评级。选择哪一组由后果性质决定：
 - **Insight**：因欺骗、误判或理解问题造成的后果；
 - **Prowess**：因身体劳累、受伤或身体危险造成的后果；
 - **Resolve**：因心理压力、恐惧或意志力考验造成的后果。
@@ -92,7 +92,7 @@ Resistance Roll 使用属性组骰池，即该组内所有 Action dots 的总和
 | Prowess | Finesse、Prowl、Skirmish、Wreck |
 | Resolve | Attune、Command、Consort、Sway |
 
-Resistance Roll 使用属性组骰池，即该组内所有 Action dots 的总和；普通 Action Roll 仍只使用玩家选择的单一 Action rating。
+Resistance Roll 按该组首列已标记的行动数构建骰池。普通 Action Roll 按所选行动评级构建骰池。来源：[官方 SRD · Actions & Attributes](https://bladesinthedark.com/actions-attributes)。
 
 ## 3. Action Roll（行动骰）
 

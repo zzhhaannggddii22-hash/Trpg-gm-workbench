@@ -14,7 +14,7 @@ export const subclassNames = {
 
 export const classes = [
   {
-    name: '吟游诗人', english: 'Bard', domains: '风雅 Grace／典籍 Codex', evasion: 10, hp: 5, trait: '风度',
+    name: '吟游诗人', english: 'Bard', domains: '优雅 Grace／典籍 Codex', evasion: 10, hp: 5, trait: '风度',
     role: '用表演和言语建立队伍优势。适合喜欢协作、谈判，也愿意在关键时刻主动改变敌人难度的玩家。',
     feature: '鼓舞（Rally）每场可用一次，给你和每位盟友各一枚鼓舞骰。1 级用 d6，5 级升至 d8。使用者可将骰面加入自己的行动、反应或伤害掷骰，或清同等压力。场次结束清除未用的骰子。',
     hope: 'Make a Scene · 花 3 希望，使近距离内一个目标暂时分心，其难度降低 2。让队友先确认能否趁这个窗口进攻。',
@@ -36,7 +36,7 @@ export const classes = [
     ],
   },
   {
-    name: '守护者', english: 'Guardian', domains: '勇气 Valor／刀锋 Blade', evasion: 9, hp: 7, trait: '无',
+    name: '守护者', english: 'Guardian', domains: '勇气 Valor／利刃 Blade', evasion: 9, hp: 7, trait: '无',
     role: '站在威胁和盟友之间，用护甲、位置和强韧撑起前线。',
     feature: '势不可挡（Unstoppable）使用一枚会随着造成伤害而增长的骰子。开启时先记初始骰面。期间物理伤害降档、伤害掷骰增加骰面值，并抵御束缚和脆弱。骰面增长超过上限时退出，5 级升级骰子。',
     hope: 'Frontline Tank · 花 3 希望清除 2 个护甲槽标记。',
@@ -47,7 +47,7 @@ export const classes = [
     ],
   },
   {
-    name: '游侠', english: 'Ranger', domains: '骨骼 Bone／贤者 Sage', evasion: 12, hp: 6, trait: '敏捷',
+    name: '游侠', english: 'Ranger', domains: '骸骨 Bone／贤者 Sage', evasion: 12, hp: 6, trait: '敏捷',
     role: '追踪一个关键目标，或和训练有素的伴兽一起控场。',
     feature: '猎手专注（Ranger’s Focus）花 1 希望攻击，命中才标记专注目标。你知道它的方向，对它造成伤害会令它标压力，攻击失手时可以结束专注以重掷二元骰。',
     hope: 'Hold Them Off · 武器攻击成功时花 3 希望，将同一个攻击掷骰用于射程内另外两个敌人。',
@@ -58,7 +58,7 @@ export const classes = [
     ],
   },
   {
-    name: '游荡者', english: 'Rogue', domains: '午夜 Midnight／风雅 Grace', evasion: 12, hp: 6, trait: '灵巧',
+    name: '游荡者', english: 'Rogue', domains: '午夜 Midnight／优雅 Grace', evasion: 12, hp: 6, trait: '灵巧',
     role: '利用遮蔽、队友的位置和人脉，在潜入、社交与突袭之间切换。',
     feature: '隐蔽（Cloaked）取代普通隐藏，敌人移动到通常能看到你的地方时，静止的你仍可保持隐蔽。攻击或移动结束时落在敌人视线内会结束隐蔽。偷袭命中时，处于隐蔽或目标有你的盟友在其近战范围内，就按位阶加等量 d6 伤害。',
     hope: 'Rogue’s Dodge · 花 3 希望获得 +2 闪避，直到下一次被成功攻击，或持续到下次休息。',
@@ -91,7 +91,7 @@ export const classes = [
     ],
   },
   {
-    name: '战士', english: 'Warrior', domains: '刀锋 Blade／骨骼 Bone', evasion: 11, hp: 6, trait: '无',
+    name: '战士', english: 'Warrior', domains: '利刃 Blade／骸骨 Bone', evasion: 11, hp: 6, trait: '无',
     role: '靠武器和站位封住敌人的路线，同时保留灵活的兵器选择。',
     feature: '敌人在你的近战范围内试图离开时，可做借机攻击的反应，按成功或关键成功选阻止移动、武器伤害或跟上。Combat Training 让你装备武器时忽略负重限制，并让物理伤害掷骰加上等级。',
     hope: 'No Mercy · 花 3 希望，直到下次休息前，攻击掷骰获得 +1。',
