@@ -730,7 +730,8 @@ def _load_campaign_bundle(campaign_id: str, include_entries: bool = True) -> tup
         raise HTTPException(status_code=503, detail="Campaign README.md is missing or unreadable")
     return "\n\n".join(sections), sources
 
-def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
+                     force_opening: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     _resolve_workbench_path()
     session = ensure_gm_session(conversation_id)
     messages = [{**item, "content": _narration_only(item["content"])}
@@ -754,7 +755,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
     if session["mode"] == "campaign" and binding.get("campaign_id"):
         last_user_text = _last_user_message_text(messages)
         opening_request = (
-            (_explicit_start_authorized(messages) and campaign_status != "active")
+            force_opening
+            or (_explicit_start_authorized(messages) and campaign_status != "active")
             or (campaign_status == "active" and _is_opening_restart_request(last_user_text))
         )
         workflow_only = preflight_only or (
@@ -2870,7 +2872,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 return answer, failed_trace
             if conversation_id and original_history is not None:
                 refresh_started = time.perf_counter()
-                messages, refreshed_inspector = build_gm_context(conversation_id, original_history)
+                messages, refreshed_inspector = build_gm_context(
+                    conversation_id, original_history, force_opening=True
+                )
                 context_inspector = refreshed_inspector
                 context_refresh_ms = round((time.perf_counter() - refresh_started) * 1000, 2)
                 effective_input_chars = int(refreshed_inspector.get("assembled_prompt_chars", 0))
