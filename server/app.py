@@ -3072,10 +3072,10 @@ async def import_conversation_archive(request: Request,
 
                 event_base_id = int(conn.execute("SELECT COALESCE(MAX(id),0) FROM gm_events").fetchone()[0])
                 for event_index, item in enumerate(rows_by_table["gm_events"]):
-                    old_event_id = str(item.get("id") or "")
+                    if item.get("id") is not None:
+                        mappings["events"][str(item["id"])] = str(event_base_id + event_index + 1)
+                for event_index, item in enumerate(rows_by_table["gm_events"]):
                     new_event_id = event_base_id + event_index + 1
-                    if old_event_id:
-                        mappings["events"][old_event_id] = str(new_event_id)
                     try:
                         payload = json.loads(item.get("payload_json") or "{}")
                     except (TypeError, json.JSONDecodeError):
