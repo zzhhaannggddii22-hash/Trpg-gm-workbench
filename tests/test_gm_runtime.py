@@ -337,7 +337,7 @@ def test_gm_source_soft_budget_warns_without_truncating(monkeypatch, tmp_path):
     root = tmp_path / 'workbench'
     runtime = root / appmod.GM_FILES['GM Runtime Context']
     runtime.parent.mkdir(parents=True, exist_ok=True)
-    runtime.write_text('# Runtime\\n' + ('x' * 100), encoding='utf-8')
+    runtime.write_text('# Runtime\n' + ('x' * 100), encoding='utf-8')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
     monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 50)
@@ -353,13 +353,13 @@ def test_gm_source_hard_budget_defers_optional_sections_with_warning(monkeypatch
     root = tmp_path / 'workbench'
     runtime = root / appmod.GM_FILES['GM Runtime Context']
     runtime.parent.mkdir(parents=True, exist_ok=True)
-    runtime.write_text('# Runtime\\n' + ('r' * 100), encoding='utf-8')
+    runtime.write_text('# Runtime\n' + ('r' * 100), encoding='utf-8')
     fairness = root / appmod.GM_FILES['公正裁决']
     fairness.parent.mkdir(parents=True, exist_ok=True)
-    fairness.write_text('# Fairness\\n\\n## 运行摘编\\n公平约束。', encoding='utf-8')
+    fairness.write_text('# Fairness\n\n## 运行摘编\n公平约束。', encoding='utf-8')
     evidence = root / appmod.GM_ROUTED_FILES['证据与知情']
     evidence.parent.mkdir(parents=True, exist_ok=True)
-    evidence.write_text('## 运行摘编\\n' + ('证据账本规则。' * 150), encoding='utf-8')
+    evidence.write_text('## 运行摘编\n' + ('证据账本规则。' * 150), encoding='utf-8')
 
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
@@ -385,9 +385,9 @@ def test_preflight_always_loads_fairness_runtime_brief(monkeypatch, tmp_path):
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
         if relative.endswith('06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md'):
-            p.write_text('# Fairness\\n\\n## 运行摘编\\nPreflight 公平裁定基线。', encoding='utf-8')
+            p.write_text('# Fairness\n\n## 运行摘编\nPreflight 公平裁定基线。', encoding='utf-8')
         else:
-            write_gm_fixture(p, '# GM source\\n\\n## Core section\\n测试内容。')
+            write_gm_fixture(p, '# GM source\n\n## Core section\n测试内容。')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
