@@ -4,6 +4,13 @@
   "system_id": "triangle_agency",
   "lookup_sections": [
     {
+      "id": "npc.catherine",
+      "name": "凯瑟琳现场演绎",
+      "path": "人物档案/凯瑟琳_长期人物档案.md",
+      "section": "## 凯瑟琳现场演绎摘编",
+      "aliases": ["凯瑟琳", "Catherine"]
+    },
+    {
       "id": "scene.trains_briefing",
       "name": "Blame It on the Trains 任务前简报",
       "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",

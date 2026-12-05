@@ -4,6 +4,13 @@
   "system_id": "cairn",
   "lookup_sections": [
     {
+      "id": "npc.jubilo",
+      "name": "茱比洛现场演绎",
+      "path": "人物档案/茱比洛_Jubilo.md",
+      "section": "## 茱比洛现场演绎摘编",
+      "aliases": ["茱比洛", "Jubilo"]
+    },
+    {
       "id": "scene.ebb_start",
       "name": "EBB 开场委托",
       "path": "MODULES/EBB_Escape_to_Blackboot_Bog/PLAYER_START.md",
