@@ -8469,7 +8469,7 @@ async def bind_daggerheart_test_session(session_id: str, authorization: str | No
         if existing:
             if existing["system_id"] != "daggerheart":
                 raise HTTPException(status_code=409, detail="Session is already bound to another system")
-            if existing["runtime_source_revision"] != module._workbench_source_revision:
+            if not roll_workflow.compatible_daggerheart_checkpoint(module, existing["runtime_source_revision"]):
                 raise HTTPException(status_code=409, detail="Daggerheart Runtime source changed; explicit checkpoint migration is required")
             return {"bound": True, "system_id": "daggerheart", "ruleset_version": "Chinese 1.3",
                     "runtime_source_revision": module._workbench_source_revision, "already_bound": True}
@@ -8550,7 +8550,7 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
             raise HTTPException(status_code=409, detail="Operation ID was already used by a failed operation")
         if int(state_row["state_revision"]) != expected_revision:
             raise HTTPException(status_code=409, detail="stale Daggerheart state revision")
-        if state_row["runtime_source_revision"] != module._workbench_source_revision:
+        if not roll_workflow.compatible_daggerheart_checkpoint(module, state_row["runtime_source_revision"]):
             raise HTTPException(status_code=409, detail="Daggerheart Runtime source revision mismatch; do not load this checkpoint with a different adapter/core pair")
         if conn.execute("SELECT 1 FROM gm_operation_receipts WHERE session_id=? AND status='executing' "
                         "AND turn_id IS NULL LIMIT 1", (session_id,)).fetchone():

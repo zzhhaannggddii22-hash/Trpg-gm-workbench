@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from server.roll_workflow import DaggerheartAction, OperationId, RollRequest, project_player_card
+from server.roll_workflow import DaggerheartAction, OperationId, RollRequest, compatible_daggerheart_checkpoint, project_player_card
 from server.roll_narration import TURN_PREFIX
 
 
@@ -123,7 +123,7 @@ def create_router(check_auth, db_connect, run_operation, load_runtime, narrator)
         state["runtime_snapshot"] = json.loads(table["runtime_snapshot_json"])
         damage_id = result["resolution"]["damage_id"]
         module = load_runtime()
-        if table["runtime_source_revision"] != module._workbench_source_revision:
+        if not compatible_daggerheart_checkpoint(module, table["runtime_source_revision"]):
             raise HTTPException(409, "Runtime 版本已变，请核对测试桌")
         choices = []
         target = state["damage_targets"]["test_pc"]

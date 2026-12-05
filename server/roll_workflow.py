@@ -369,6 +369,16 @@ def project_triangle_player_view(data):
             "system_id": "triangle_agency"}
 
 
+def compatible_daggerheart_checkpoint(module, revision):
+    # The assist correction leaves the persisted Runtime format unchanged.
+    return revision == module._workbench_source_revision or revision in {
+        "6bee6b4e6bf8d0c5ae7cbde1e009ba0ca22d9eb48243483a22093625aa4fb816",
+        "4883d7889c6af655bf67be55e4afe12b21479d34a484cbc58a0cc26a601a02e8",
+        "7b967597ade32ec712705b90c8d784b9d357a1816885e0933b059366a5faaa98",
+        "da9d1a9c85b88a517ca45cd474fe34150c9723de45917135dd6b2f7ef2c50d19",
+    }
+
+
 def add_daggerheart_damage_comparison(result, module, operation, inputs):
     """Add comparison for player targets using the exact operation checkpoint."""
     card = result.get("damage_card") or result.get("player_card") or {}

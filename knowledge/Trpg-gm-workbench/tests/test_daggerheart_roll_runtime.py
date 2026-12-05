@@ -230,13 +230,13 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(rt.characters["pc"].hope, 2)
         self.assertEqual(rt.gm.fear, 0)
 
-    def test_29_one_help_source_cancels_one_disadvantage_source(self):
+    def test_29_help_die_is_separate_from_situational_disadvantage(self):
         rt = self.make_runtime(helpers={"ally": 2})
         self.draft(rt, disadvantage_sources=["bad footing"], help_character_ids=["ally"])
         result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "advantage": 5, "help": [4]})
-        self.assertEqual(result["total"], 12)
-        self.assertIsNone(result["dice"]["selected_bonus_die"])
-        self.assertEqual(result["dice"]["disadvantage_penalty"], 0)
+        self.assertEqual(result["total"], 11)
+        self.assertEqual(result["dice"]["selected_bonus_die"], 4)
+        self.assertEqual(result["dice"]["disadvantage_penalty"], 5)
 
     def test_30_help_dice_compete_with_actor_advantage(self):
         rt = self.make_runtime(helpers={"ally": 2})
@@ -586,20 +586,20 @@ class DaggerheartRollRuntimeTests(unittest.TestCase):
         self.assertEqual(target.hp_marked, 0)
         self.assertEqual(rt.damage_targets["enemy"].hp_marked, 2)
 
-    def test_62_two_help_sources_overcome_one_disadvantage_and_take_highest(self):
+    def test_62_two_help_sources_take_highest_alongside_disadvantage(self):
         rt = self.make_runtime(helpers={"ally-a": 2, "ally-b": 2})
         self.draft(rt, disadvantage_sources=["bad footing"], help_character_ids=["ally-a", "ally-b"])
-        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "help": [2, 6]})
-        self.assertEqual(result["total"], 18)
+        result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "advantage": 3, "help": [2, 6]})
+        self.assertEqual(result["total"], 15)
         self.assertEqual(result["dice"]["selected_bonus_die"], 6)
-        self.assertEqual(result["dice"]["disadvantage_penalty"], 0)
+        self.assertEqual(result["dice"]["disadvantage_penalty"], 3)
 
-    def test_63_help_sources_do_not_stack_with_remaining_disadvantage(self):
+    def test_63_help_still_counts_with_multiple_disadvantage_sources(self):
         rt = self.make_runtime(helpers={"ally": 2})
         self.draft(rt, disadvantage_sources=["darkness", "bad footing"], help_character_ids=["ally"])
         result = rt.roll("roll-1", dice={"hope": 8, "fear": 2, "advantage": 5, "help": [6]})
-        self.assertEqual(result["total"], 7)
-        self.assertIsNone(result["dice"]["selected_bonus_die"])
+        self.assertEqual(result["total"], 13)
+        self.assertEqual(result["dice"]["selected_bonus_die"], 6)
         self.assertEqual(result["dice"]["disadvantage_penalty"], 5)
 
     def test_64_only_one_armor_slot_can_be_marked_per_incoming_attack(self):
