@@ -238,6 +238,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-note-form .field label{font-size:11px}
 .workspace-note-status{font-size:11px;color:var(--muted);min-height:18px}
 
+
+.workspace-map-surface{position:relative;min-height:320px;aspect-ratio:16/9;max-height:520px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background-color:var(--panel);background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:8.333% 12.5%}
+.workspace-map-marker{position:absolute;transform:translate(-50%,-50%);max-width:140px;padding:5px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px;box-shadow:0 3px 12px rgba(0,0,0,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workspace-map-marker:before{content:"•";color:var(--accent);margin-right:4px}
+.workspace-map-marker:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:680px){.workspace-map-surface{min-height:250px;aspect-ratio:4/3}.workspace-map-marker{max-width:96px;padding:4px 6px;font-size:9px}}
+
 </style></head><body>
 
 <div class="shell">
