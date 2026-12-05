@@ -678,7 +678,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
         {"name": "Campaign 与人物资料", "priority": 100, "chars": len(campaign_source_bundle), "loaded": bool(campaign_source_bundle)},
         {"name": "系统规则资料", "priority": 110, "chars": len(system_rules_bundle), "loaded": bool(system_rules_bundle)},
         {"name": "本轮开场 GM_ONLY 资料", "priority": 120, "chars": len(opening_section), "loaded": bool(opening_section)},
-        {"name": "GM 核心规范", "priority": 90, "chars": len(gm_bundle), "budget_chars": core_budget, "loaded": bool(gm_bundle)},
+        {"name": "GM 核心规范", "priority": 90, "chars": len(gm_bundle), "budget_chars": core_budget,
+         "soft_limit_chars": gm_source_limit, "hard_available_chars": max(0, available - latest_user_chars),
+         "budget_mode": "soft_target_with_priority_deferral", "loaded": bool(gm_bundle)},
         {"name": "近期对话", "priority": 80, "chars": recent_chars, "budget_chars": GM_RECENT_CONTEXT_MAX_CHARS, "loaded": bool(recent)},
         {"name": "历史摘要", "priority": 20, "chars": len(summary_block), "loaded": bool(summary_block)},
     ]
@@ -698,6 +700,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                            "gm_sources_chars": gm_source_limit,
                            "gm_sources_soft_limit_chars": gm_source_limit,
                            "gm_sources_loaded_chars": len(gm_bundle),
+                           "gm_sources_budget_mode": "soft_target_with_priority_deferral",
                            "campaign_chars": GM_CAMPAIGN_CONTEXT_MAX_CHARS,
                            "recent_chars": GM_RECENT_CONTEXT_MAX_CHARS},
         "context_warnings": gm_budget_warnings,
@@ -1674,8 +1677,8 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
             reason = "本轮同时涉及规则裁定和现场行动。"
         else:
             profile = "rules"
-            selected = ["GM Runtime Context"]
-            reason = "本轮需要规则或资源裁定；仅装入相应系统规则章节。"
+            selected = ["GM Runtime Context", "公正裁决"]
+            reason = "本轮需要规则或资源裁定；装入公平裁定基线和相应系统规则章节。"
         selected = selected + ["掷骰路由", "系统隔离"]
         system_rules_kind = "roll" if roll_intent else ("resource" if resource_intent else "general")
         return {"profile": profile, "selected_sources": selected, "reason": reason,
