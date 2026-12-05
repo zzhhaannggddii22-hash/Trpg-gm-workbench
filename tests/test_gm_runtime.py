@@ -1780,3 +1780,54 @@ def test_trpg_workspace_note_validation_rejects_empty_required_fields_and_oversi
     })
     assert oversized.status_code == 400
 
+def test_trpg_workspace_public_map_marker_projection_and_structured_roll_cards_are_sanitized():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    sid = session['id']
+    stamp = appmod.now_iso()
+    public_state = {
+        'player_visible': {
+            'world': {
+                'location': '灰桥港',
+                'map': {
+                    'title': '灰桥港周边',
+                    'description': '已探索的公开区域',
+                    'grid_size': 10,
+                    'markers': [
+                        {'id': 'm1', 'name': '旧灯塔', 'category': '地点',
+                         'x': 23.5, 'y': 61, 'notes': '灯塔停止运转'},
+                        {'id': 'bad', 'name': '越界标记', 'x': 120, 'y': 5},
+                        {'id': 'secret', 'name': '隐藏地点', 'x': 10, 'y': 10,
+                         'gm_secret': 'never returned'},
+                    ],
+                    'gm_secret': 'never returned',
+                },
+            }
+        }
+    }
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET state_json=? WHERE id=?",
+                     (json.dumps(public_state, ensure_ascii=False), sid))
+        conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (sid, 'system_operation', 'gm_runtime', 'daggerheart_runtime',
+             json.dumps({'operation': 'quick_roll',
+                         'player_card': {'result': '成功', 'total': 14, 'difficulty': 12,
+                                         'summary': '你成功翻越了断桥。'},
+                         'host_events': [{'gm_secret': 'hidden'}]}, ensure_ascii=False),
+             0, stamp))
+
+    response = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data['map']['title'] == '灰桥港周边'
+    assert len(data['map']['markers']) == 2
+    assert all(0 <= marker['x'] <= 100 and 0 <= marker['y'] <= 100 for marker in data['map']['markers'])
+    assert all('gm_secret' not in marker for marker in data['map']['markers'])
+    assert 'gm_secret' not in data['map']
+    assert len(data['rolls']) == 1
+    assert data['rolls'][0]['card']['result'] == '成功'
+    assert data['rolls'][0]['card']['total'] == 14
+    assert 'host_events' not in data['rolls'][0]
+
