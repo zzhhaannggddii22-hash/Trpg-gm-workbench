@@ -96,6 +96,21 @@ def test_world_facts_use_a_small_turn_projection_and_can_be_recovered():
     assert state["world_facts"] == facts
 
 
+def test_world_fact_replacement_preserves_independent_records_and_ignores_invalid_links():
+    facts = {
+        "new": {"entity_id": "place.gate", "text": "城门已封闭。", "supersedes": "old"},
+        "old": {"entity_id": "place.gate", "text": "城门起初可通行。"},
+        "keeper": {"entity_id": "place.gate", "text": "城门由玛拉看守。"},
+        "mistake": {"entity_id": "place.harbor", "text": "港口封闭。", "supersedes": "keeper"},
+        "cycle-a": {"supersedes": "cycle-b"},
+        "cycle-b": {"supersedes": "cycle-a"},
+    }
+    assert appmod._world_fact_successors(appmod._world_fact_items(facts)) == {"old": ["new"]}
+    projected = appmod._world_facts_for_turn(facts, "城门", [], {})
+    assert {item["key"] for item in projected["selected"]} >= {"new", "keeper"}
+    assert "old" not in {item["key"] for item in projected["selected"]}
+
+
 def test_context_inspector_requires_existing_conversation_and_sources(monkeypatch, tmp_path):
     cid = make_conversation()
     root = tmp_path / 'Trpg-gm-workbench'
@@ -3434,6 +3449,19 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     response = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
                            json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
     assert response.is_success and appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    state = client.get(f"/api/gm/sessions/{sid}", headers=AUTH).json()["session"]
+    facts = {
+        "clock-route-open": {"entity_id": "scene.old_clock_tower", "text": "塔下旧路尚能通过。"},
+        "clock-route-closed": {"entity_id": "scene.old_clock_tower", "text": "塔下旧路已被积水封住。",
+                               "supersedes": "clock-route-open"},
+        "copper-key": {"entity_id": "item.copper_key", "text": "铜齿钥匙由旧渡口看守交出。", "aliases": ["小铜钥"]},
+        "watch": {"entity_id": "npc.anya_lowen", "text": "她答应在塔口守候。"},
+        "market": "商铺换了门板。",
+        "bell": "北门钟声改在黎明响起。",
+    }
+    patched = client.patch(f"/api/gm/sessions/{sid}/state", headers=AUTH,
+                           json={"expected_revision": state["state_revision"], "state": {"world_facts": facts}})
+    assert patched.is_success, patched.text
     handoff = {"confirmed_progress": ["已到达旧钟塔"], "pending_actions": ["仍待调查石道"],
                "possible_directions": ["候选：归途枢纽"], "retrieval_queries": ["主线推进"]}
     sent = []
@@ -3477,8 +3505,22 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     resumed_prompt = sent[-1]["input"][0]["content"]
     assert "候选：归途枢纽" in resumed_prompt and "仍待调查石道" in resumed_prompt
     assert "### 旧钟塔地形摘编" in resumed_prompt and "## Runtime Opening Card" not in resumed_prompt
+    assert facts["clock-route-closed"]["text"] in resumed_prompt
+    assert facts["clock-route-open"]["text"] not in resumed_prompt
+
+    resumed_sid = appmod.ensure_gm_session(continued)["id"]
+    hits = appmod.execute_gm_tool("inspect_session", {"fact_query": "旧钟塔"}, resumed_sid)["world_fact_matches"]
+    assert [hit["key"] for hit in hits] == ["clock-route-closed", "clock-route-open"]
+    assert hits[-1]["superseded_by"] == ["clock-route-closed"]
+    previous = appmod.execute_gm_tool("inspect_session", {"fact_key": "clock-route-open"}, resumed_sid)["world_fact"]
+    assert previous == hits[-1] and previous["value"] == facts["clock-route-open"]
+    npc_hits = appmod.execute_gm_tool("inspect_session", {"fact_query": "亮丝带姑娘"}, resumed_sid)
+    assert [item["key"] for item in npc_hits["world_fact_matches"]] == ["watch"]
+    key_hits = appmod.execute_gm_tool("inspect_session", {"fact_query": "小铜钥 旧渡口"}, resumed_sid)
+    assert [item["key"] for item in key_hits["world_fact_matches"]] == ["copper-key"]
     expected_tool = {}
-    live = turn(continued, "我抬灯照一下墙边。")
+    live = turn(continued, "我记得小铜钥是谁给我的？")
     assert live.is_success, live.text
     assert all(tool["name"] != "complete_gm_preflight" for tool in sent[-1]["tools"])
     assert "候选：归途枢纽" not in sent[-1]["input"][0]["content"]
+    assert facts["copper-key"]["text"] in sent[-1]["input"][0]["content"]
