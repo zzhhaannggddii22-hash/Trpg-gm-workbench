@@ -149,7 +149,7 @@
 
 ## 2026-11-24｜Handoff 与运行检查点一致性补充
 
-Handoff 是恢复入口，不是独立权威状态。系统/规则版本、Campaign/Module/Run、活动分支、Runtime 检查点、最后已呈现/已回应、待回应行动、未合并事件、保存状态和授权范围应能定位到各自权威字段。发生冲突时按 [Runtime §13](./07_RUNTIME_CONTROL_PROTOCOL.md#13-运行连续性与上下文恢复锚点) 回查；关键字段缺失或旧存档未迁移时走完整 Preflight，不以 Handoff 文本补齐事实。已结案 Handoff 标记 RETIRED / CLOSED，不作为 CONTINUE 指令；发现 T0 按 Runtime §14.1 处置。
+Handoff 是恢复入口，不是独立权威状态。系统/规则版本、Campaign/Module/Run、活动分支、Runtime 检查点、最后已呈现/已回应、待回应行动、未合并事件、保存状态和授权范围应能定位到各自权威字段。发生冲突时按 [Runtime §13](./07_RUNTIME_CONTROL_PROTOCOL.md#13-运行连续性与上下文恢复锚点) 回查；关键字段缺失或旧存档未迁移时走完整 Preflight，不以 Handoff 文本补齐事实。已结案 Handoff 标记 RETIRED / CLOSED，不作为 CONTINUE 指令；发现 T0 进入 [Runtime §14.1](./07_RUNTIME_CONTROL_PROTOCOL.md#141-唯一事故处置路径)。
 
 ## 12. 备团与战役入口的原子化交接（2026-11-27）
 
