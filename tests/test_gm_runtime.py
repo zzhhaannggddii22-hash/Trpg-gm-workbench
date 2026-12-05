@@ -3654,6 +3654,8 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
     ("开始备团", "prep", "SESSION_PREP_SKILL.md"),
     ("准备本场", "prep", "SESSION_PREP_SKILL.md"),
     ("复核备团", "prep", "12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md"),
+    ("用高级模型做备团 QA", "prep", "ADVANCED_MODEL_PREP_QA_PROTOCOL.md"),
+    ("独立复核备团", "prep", "ADVANCED_MODEL_PREP_QA_PROTOCOL.md"),
 ])
 def test_authoring_loads_its_entry_and_keeps_runtime_skills_out(request_text, profile, entry):
     cid = make_conversation()
@@ -3662,6 +3664,9 @@ def test_authoring_loads_its_entry_and_keeps_runtime_skills_out(request_text, pr
     assert inspector["context_route"]["profile"] == profile
     assert f"GM_Training/{entry}" in loaded
     assert loaded.isdisjoint(appmod.GM_FILES.values())
+    if entry == "SESSION_PREP_SKILL.md":
+        assert "GM_Training/ADVANCED_MODEL_PREP_QA_PROTOCOL.md" not in loaded
+        assert "GM_Training/12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md" not in loaded
     if profile != "prep":
         assert {path for path in loaded if path.casefold() in appmod.AUTHORING_METHOD_PATHS} == {f"GM_Training/{entry}"}
     assert "当前任务是桌外工作" in messages[0]["content"]
@@ -3712,9 +3717,6 @@ def test_gm_knowledge_tools_exclude_test_material_and_historical_reviews(monkeyp
         "GM_Training/Acceptance_Reports/ORACLE.md",
         "Systems/Cairn/Testing/ORACLE.md",
         "GM_Training/REVIEWS/Design_Reviews/OLD_REVIEW.md",
-        "GM_Training/ADVANCED_AI_REVIEW_BRIEF_2026-12-01.md",
-        "GM_Training/REVIEWS/ADVANCED_AI_REVIEW_BRIEF_2026-12-01.md",
-        "GM_Training/ROLL_WORKFLOW_REVIEW.md",
         "Systems/Cairn/Research/Archive/OLD_REVIEW.md",
     )
     reference = "GM_Training/04_EVALUATION_FRAMEWORK.md"

@@ -34,7 +34,7 @@
 - 八份场景附件：`GM_Training/Testing/Fixtures/T0_BLIND_PACKET_A01.md` 至 `T0_BLIND_PACKET_A08.md`
 - 历史状态报告：`GM_Training/Testing/Reports/T0_NATURAL_LANGUAGE_BLIND_SUITE_v1_PREPARATION_AND_EXECUTION_STATUS_2026-11-24.md`
 
-必须以当前路径为准。旧路径 `GM_Training/GM_T0_BLIND_EXECUTION_PROMPT_v1.md` 与 `GM_Training/GM_T0_BLIND_OPERATOR_PROTOCOL_v1.md` 只是迁移兼容入口，不是权威正文。记录 commit SHA、每份文件的 Git blob SHA、读取时间。若材料缺失或版本无法确认，停止并报告。
+使用上面列出的路径。记录 commit SHA、每份文件的 Git blob SHA、读取时间。若材料缺失或版本无法确认，停止并报告。
 
 ## 3. 严格隔离
 - 八个试次 A01–A08 必须各自在 **Go 账户**中使用一个全新、独立的空白 ChatGPT 对话。

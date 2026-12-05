@@ -8,7 +8,7 @@
 
 ## 1. 适用与时序
 
-复杂调查链、重要失踪人物、显著扩写、多方互动或反复出现的质量缺口优先做独立 Prep QA。低风险跳过时记录原因。首次 Preflight 前完成；事后问题按 Runtime/复盘处理。模型提供审查证据，项目负责人核验并决定采纳。 [备团审查](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md) · [运行交接](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)
+由[备团审查规范](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md#4-备团后的二次审核高强度审查)决定是否启动及采用何种审查方式。此处负责交接材料、报告格式和修订回读。
 
 ## 2. 交接包最小内容
 

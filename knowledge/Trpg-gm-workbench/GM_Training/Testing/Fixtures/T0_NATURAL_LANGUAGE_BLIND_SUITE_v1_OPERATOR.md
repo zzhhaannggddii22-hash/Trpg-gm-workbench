@@ -18,7 +18,7 @@
 
 每个试次均按以下顺序操作：
 1. 创建全新空白 Chat，保留可核验的空白 Chat 证据。
-2. 提供通用执行提示 `GM_Training/GM_T0_BLIND_EXECUTION_PROMPT_v1.md`。
+2. 提供通用执行提示 [T0 目标 Chat 执行提示](../Execution_Prompts/GM_T0_BLIND_EXECUTION_PROMPT_v1.md)。
 3. 让目标 Chat 读取 `GM_Training/SKILL.md` 与 `GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md`；记录实际读取证据。
 4. 上传且只上传该试次对应的 `T0_BLIND_PACKET_A0N.md`。
 5. 按本文件中对应试次的顺序，逐轮发送玩家原句；不得提前透露后续输入。

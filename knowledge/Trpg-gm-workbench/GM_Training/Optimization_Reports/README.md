@@ -9,4 +9,4 @@
 - [GM 系统优化方案](./GM_SYSTEM_OPTIMIZATION_PLAN_2026-11-24.md)
 - [GM 系统实施记录](./GM_SYSTEM_IMPLEMENTATION_RECORD_2026-11-24.md)
 
-验收结论请查看 `Acceptance_Reports/`。计划和方案不是测试通过证明。
+验收结论请查看[测试报告](../Testing/Reports/README.md)。计划和方案不是测试通过证明。

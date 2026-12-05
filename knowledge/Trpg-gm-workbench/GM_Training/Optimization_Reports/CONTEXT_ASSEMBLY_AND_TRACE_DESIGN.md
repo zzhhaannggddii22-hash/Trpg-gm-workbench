@@ -229,7 +229,7 @@ REMOVED 必须说明移除原因；不能将“新装配没有加载”误判为
 
 ## 10. 验收计划
 
-测试夹具见 [CONTEXT_ASSEMBLY_TRACE_REGRESSION_v1.md](../Acceptance_Test_Fixtures/CONTEXT_ASSEMBLY_TRACE_REGRESSION_v1.md)。
+测试夹具见 [CONTEXT_ASSEMBLY_TRACE_REGRESSION_v1.md](../Testing/Fixtures/CONTEXT_ASSEMBLY_TRACE_REGRESSION_v1.md)。
 
 硬门槛：
 - 系统身份/版本错误不得通过；

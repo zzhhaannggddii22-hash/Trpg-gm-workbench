@@ -64,7 +64,7 @@
 
 冷恢复由新进程执行：读取 PREPARE 与两个目标，按 batch_id、event_id、event_revision_id、payload_fingerprint 核验身份；只补齐缺失的争议/审计 marker，不重放领域事件。每个场景再执行一次恢复，检查幂等性。
 
-结果：三种场景均 PASS。恢复后 Runtime/Log 各恰有一条对应 marker；checkpoint 保持原 revision；领域状态未改变；event 仍未应用；批次保持 INCOMPLETE，分支保持 DISPUTED，can_advance=false。详见 [P1-0R 故障注入报告](../Acceptance_Reports/GM_RUNTIME_P1_0R_FAULT_INJECTION_REPORT_2026-11-25.md) 与 [可重复执行脚本](../Acceptance_Test_Fixtures/P1_0R/p1_0r_fault_harness.py)。
+结果：三种场景均 PASS。恢复后 Runtime/Log 各恰有一条对应 marker；checkpoint 保持原 revision；领域状态未改变；event 仍未应用；批次保持 INCOMPLETE，分支保持 DISPUTED，can_advance=false。详见 [P1-0R 故障注入报告](../Testing/Reports/GM_RUNTIME_P1_0R_FAULT_INJECTION_REPORT_2026-11-25.md) 与 [可重复执行脚本](../Acceptance_Test_Fixtures/P1_0R/p1_0r_fault_harness.py)。
 
 证据边界：这是本机隔离文件系统/进程崩溃模型的协议测试，不是 ChatGPT 产品端或 GitHub Connector 底层存储的故障注入；不覆盖并发写入、持续性磁盘不可写、主机级断电、文件系统损坏或真实宿主持久化语义。上述项目留待地基质量阶段处理。
 

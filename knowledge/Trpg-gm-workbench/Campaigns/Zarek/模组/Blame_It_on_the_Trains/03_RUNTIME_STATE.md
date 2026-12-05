@@ -47,7 +47,7 @@ Current known carry-over facts are not a substitute for Preflight reconciliation
 
 ## 4. Runtime checkpoint contract
 
-The first real Session checkpoint must instantiate the common `GM_Training/RUNTIME_STATE_TEMPLATE.md` contract and fill, where applicable:
+The first real Session checkpoint must instantiate the common `GM_Training/Templates/RUNTIME_STATE_TEMPLATE.md` contract and fill, where applicable:
 
 ```yaml
 active_system:

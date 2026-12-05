@@ -1747,6 +1747,7 @@ GM_ROUTED_FILES = {
     "运行与纠错": "GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md",
     "交接": "GM_Training/13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md",
     "备团复核": "GM_Training/12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md",
+    "独立备团复核": "GM_Training/ADVANCED_MODEL_PREP_QA_PROTOCOL.md",
     "模组检索与选本": "GM_Training/MODULE_SELECTION_SKILL.md",
     "模组设计": "GM_Training/MODULE_DESIGN_SKILL.md",
     "备团": "GM_Training/SESSION_PREP_SKILL.md",
@@ -1778,10 +1779,8 @@ AUTHORING_SKILL_LABELS = frozenset(heading.removeprefix("## ") for heading in AU
 GM_STRUCTURED_TURNS = os.getenv("GM_STRUCTURED_TURNS", "true").lower() in {"1", "true", "yes", "on"}
 LIVE_CAMPAIGN_PROFILES = frozenset({"scene", "character_scene", "rules", "rules_scene", "rules_character"})
 AUTHORING_METHOD_PATHS = frozenset({
-    *(GM_ROUTED_FILES[label].casefold() for label in AUTHORING_SKILL_LABELS | {"备团复核"}),
-    "gm_training/11_module_design_and_improvisation_review_template.md",
+    *(GM_ROUTED_FILES[label].casefold() for label in AUTHORING_SKILL_LABELS | {"备团复核", "独立备团复核"}),
     "gm_training/templates/11_module_design_and_improvisation_review_template.md",
-    "gm_training/advanced_model_prep_qa_protocol.md",
     "systems/blades_in_the_dark/score_design_skill.md",
     "systems/blades_in_the_dark/score_module_reference.md",
     "systems/blades_in_the_dark/score_design_lab.md",
@@ -1799,12 +1798,6 @@ def _knowledge_matches_phase(relative: str, authoring: bool) -> bool:
         "gm_training/testing/", "gm_training/acceptance_test_fixtures/", "gm_training/acceptance_reports/",
         "gm_training/reviews/design_reviews/",
     )) or (path.startswith("systems/") and ("/testing/" in path or "/research/archive/" in path)):
-        return False
-    if path in {
-        "gm_training/advanced_ai_review_brief_2026-12-01.md",
-        "gm_training/reviews/advanced_ai_review_brief_2026-12-01.md",
-        "gm_training/roll_workflow_review.md",
-    }:
         return False
     if authoring:
         return path not in RUNTIME_SKILL_PATHS and not (
@@ -3664,14 +3657,20 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     if re.match(r"(?i)(?:\$trpg-module-design\b|模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)[^。！？\n]{0,24}(?:模组|遭遇|score))", authoring_task):
         return {"profile": "design", "selected_sources": ["模组设计"],
                 "reason": "桌外模组或遭遇创作。", "needs_system_rules": False, "system_rules_kind": None}
-    prep_review = re.match(r"(?:备团(?:复核|复审|审核|QA)|(?:检查|复核|审核|复审)备团)", authoring_task, re.I)
-    if prep_review or re.match(
+    independent_prep_review = re.match(
+        r"(?:(?:用|请)?(?:独立|高级)模型[：: ]*|独立)(?:做|执行|进行)?[ ]*(?:备团[ ]*(?:复核|复审|审核|QA)|Prep[ ]+QA|(?:复核|复审|审核)备团)",
+        authoring_task, re.I,
+    )
+    prep_review = re.match(r"(?:备团[ ]*(?:复核|复审|审核|QA)|(?:检查|复核|审核|复审)备团)", authoring_task, re.I)
+    if independent_prep_review or prep_review or re.match(
         r"(?:\$trpg-session-prep\b|(?:开始)?备团|为[^。！？\n]{1,24}备团|模组备团|"
         r"准备(?:本场|(?:新)?模组)|新模组|验收准备)", authoring_task
     ):
         selected = ["备团"]
-        if prep_review:
+        if prep_review or independent_prep_review:
             selected.append("备团复核")
+        if independent_prep_review:
+            selected.append("独立备团复核")
         return {"profile": "prep", "selected_sources": selected,
                 "reason": "准备可调用的战役和 Session 资料。", "needs_system_rules": False, "system_rules_kind": None}
     if re.match(

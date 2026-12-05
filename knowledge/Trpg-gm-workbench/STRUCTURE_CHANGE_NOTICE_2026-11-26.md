@@ -15,9 +15,8 @@
 
 ## 兼容与保留
 
-- 根目录的 P0/P1/T0 提示词文件仅作为旧路径兼容入口；权威正文在 `Testing/Execution_Prompts/`。
-- `GM_SYSTEM_ACCEPTANCE_PROMPT.md` 已归档到 `Testing/Execution_Prompts/Historical/`，不属于默认执行入口。
-- 旧的 `Acceptance_Test_Fixtures/`、`Acceptance_Reports/` 和旧执行提示目录暂保留为兼容副本/历史入口；新文档与新工作流应只链接 `Testing/`。
+- 执行提示词与操作者协议从 [Testing/Execution_Prompts](GM_Training/Testing/Execution_Prompts/README.md) 进入。一次性验收委托收录于其 `Historical/` 子目录。
+- 旧报告目录和已迁移资料的跳转页已清理。历史证据中绑定提交的路径按该提交读取，新流程使用 `Testing/` 下的入口。
 - L3 NPC 与 Narrative Runtime 两套单会话夹具因 START 文件绑定固定 Fixture ref、固定根目录和被测 commit，继续保留在 `Acceptance_Test_Fixtures/` 原路径。不得仅凭目录迁移改写其 ref 或内部路径。
 - `P1_0R/p1_0r_fault_harness.py` 继续保留在原路径，作为独立脚本例外；Testing Fixtures 索引链接到它。
 - NQB 评分标准本体仍在 `GM_Training/NARRATIVE_QUALITY_BASELINE.md`；只迁移执行包和运行记录。
