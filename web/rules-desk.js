@@ -1,7 +1,9 @@
 import * as mothership from './mothership-lessons.js';
 import * as triangle from './triangle-lessons.js';
 import * as daggerheart from './daggerheart-lessons.js';
+import * as blades from './blades-lessons.js';
 import {classes as daggerheartClasses, classSource, subclassNames} from './daggerheart-classes.js';
+import {bindDomains} from './daggerheart-domains.js';
 
 const systems = {
   mothership: {
@@ -20,13 +22,21 @@ const systems = {
     root: '/api/workbench/rules/daggerheart',
     topics: ['二元骰', '希望与恐惧', '反应掷骰', '护甲', '休整', '领域卡', '升级', '死亡行动'],
     prompt: '例如：阈值是 8/16，受到 16 点伤害，花一格护甲后标几格生命？',
+    referenceLinks: [['中文 HTML SRD', daggerheart.guide], ['英文 SRD 2.0', 'https://www.daggerheart.com/srd/']],
+  },
+  blades_in_the_dark: {
+    ...blades, name: '暗夜刀锋', version: '中文 V1.3 · 核心', book: '暗夜刀锋',
+    root: '/api/workbench/rules/blades_in_the_dark',
+    topics: ['情势与效果', '行动骰', '抵抗与压力', '切入', '闪回', '休整', '盯迫', '团伙成长'],
+    prompt: '例如：行动掷出 4/5，抵抗后果后，还能保留已经取得的成果吗？',
   },
 };
 let activeDesk;
 
 function createDesk(id) {
 const {guide, playerAids, playerSheet, wardenScreen, lessons, coreLessonCount, ruleTables,
-  name, version, book, root, topics, prompt, archiveSource, onlineReference, classProfiles} = systems[id];
+  name, version, book, root, topics, prompt, archiveSource, onlineReference, classProfiles, referenceLinks, tableLinks} = systems[id];
+const hasDomains = id === 'daggerheart';
 const progressKey = 'trpg-' + id + '-lesson-progress';
 const lifecycle = new AbortController();
 const desk = document.createElement('section');
@@ -45,6 +55,7 @@ desk.innerHTML = `
 
     <button type="button" role="tab" id="rules-tables-tab" aria-controls="rules-tables" aria-selected="false" tabindex="-1">表格</button>
     ${classProfiles ? '<button type="button" role="tab" id="rules-classes-tab" aria-controls="rules-classes" aria-selected="false" tabindex="-1">职业</button>' : ''}
+    ${hasDomains ? '<button type="button" role="tab" id="rules-domains-tab" aria-controls="rules-domains" aria-selected="false" tabindex="-1">领域</button>' : ''}
     ${archiveSource ? '<button type="button" role="tab" id="rules-playwall-tab" aria-controls="rules-playwall" aria-selected="false" tabindex="-1">Playwall</button>' : ''}
   </div>
   ${archiveSource ? `<div class="rules-playwall-scope"><label>查阅范围 <select data-playwall-scope><option value="">独立查阅</option></select></label></div>` : ''}
@@ -101,6 +112,7 @@ desk.innerHTML = `
     <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
   </div>
   ${classProfiles ? '<section class="rules-panel rules-classes" id="rules-classes" role="tabpanel" aria-labelledby="rules-classes-tab" hidden></section>' : ''}
+  ${hasDomains ? '<section class="rules-panel rules-classes" id="rules-domains" role="tabpanel" aria-labelledby="rules-domains-tab" hidden></section>' : ''}
   ${archiveSource ? `<section class="rules-panel rules-playwall-archive" id="rules-playwall" role="tabpanel" aria-labelledby="rules-playwall-tab" hidden>
     <header class="rules-playwall-intro">
       <h3>Playwall 档案</h3>
@@ -174,6 +186,7 @@ function showTab(tab, focus = false) {
   if (focus) tab.focus();
   if (tab.id === 'rules-ask-tab') refreshConfig();
   if (tab.id === 'rules-playwall-tab') playwall.refresh();
+  if (tab.id === 'rules-domains-tab') openDomains();
 }
 
 for (const [index, tab] of tabs.entries()) {
@@ -333,7 +346,7 @@ function renderTableSourcesIndex() {
     list.append(item);
   }
   const links = make('div', '', 'rules-lesson-sources');
-  if (onlineReference) links.append(tableLink('中文 HTML SRD', guide), tableLink('英文 SRD 2.0', 'https://www.daggerheart.com/srd/'));
+  if (referenceLinks) links.append(...referenceLinks.map(([label, url]) => tableLink(label, url)));
   else if (archiveSource) links.append(make('span', '来源为中文 v22 主规则书。'));
   else links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
   tableIndex.append(list, links);
@@ -390,7 +403,7 @@ function sourceCard(source, expand = false) {
   result.append(make('div', source.excerpt, 'rules-excerpt'));
   if (archiveSource || onlineReference) {
     const links = make('div', '', 'rules-lesson-sources');
-    const tableTests = onlineReference ? [
+    const tableTests = tableLinks || (onlineReference ? [
       [/动作掷骰|二元骰|关键成功|DH-ACTION/i, ['roll']],
       [/希望|恐惧|聚焦|HOPE-FEAR/i, ['resources']],
       [/反应掷骰|协作|接力|GROUP|REACTION/i, ['cooperation']],
@@ -401,7 +414,7 @@ function sourceCard(source, expand = false) {
       [/请求机构|默认失败/, ['agency']], [/力竭|混沌|素质保证/, ['results', 'qa', 'triscendence']],
       [/人寿保单|伤害/, ['harm', 'loose']], [/工作生活|Playwall/i, ['time']],
       [/冲突/, ['conflict']], [/ARC|异常能力/, ['arc']],
-    ];
+    ]);
     for (const [test, ids] of tableTests) if (test.test(source.title)) addTableShortcuts(links, ids);
     if (links.childElementCount) result.append(links);
   }
@@ -602,6 +615,27 @@ function quiz(lesson, lessonId) {
 }
 
 const labs = {
+  bladesAction: {
+    title: '行动骰练习',
+    fields: [['骰池', 0, 3, 2], ['第一骰', 1, 6, 5], ['第二骰', 1, 6, 3], ['第三骰', 1, 6, 6]],
+    result(pool, ...dice) {
+      const rolled = dice.slice(0, pool || 2);
+      const value = pool ? Math.max(...rolled) : Math.min(...rolled);
+      const outcome = pool && rolled.filter(die => die === 6).length >= 2 ? '关键成功，通常提高效果' :
+        value === 6 ? '成功' : value >= 4 ? '达成目标并有后果' : '通常未达成，由情势决定后果';
+      return [pool ? '取最高骰 · ' + value : '零骰取低 · ' + value, outcome];
+    },
+  },
+  bladesResistance: {
+    title: '抵抗压力练习',
+    fields: [['骰池', 0, 3, 2], ['第一骰', 1, 6, 5], ['第二骰', 1, 6, 3], ['第三骰', 1, 6, 6]],
+    result(pool, ...dice) {
+      const rolled = dice.slice(0, pool || 2);
+      const value = pool ? Math.max(...rolled) : Math.min(...rolled);
+      const critical = pool && rolled.filter(die => die === 6).length >= 2;
+      return ['后果减轻或避免', critical ? '清除 1 压力' : '承受压力 · ' + (6 - value)];
+    },
+  },
   duality: {
     title: '二元骰练习',
     fields: [['希望骰', 1, 12, 4], ['恐惧骰', 1, 12, 9], ['总修正', -3, 8, 2], ['难度', 5, 30, 15]],
@@ -738,6 +772,12 @@ function renderLesson(index, focus = false) {
     link.onclick = () => showTab(find('#rules-classes-tab'), true);
     sources.append(link);
   }
+  if (lesson.domainLink) {
+    const link = make('button', '查阅核心领域卡', 'ghost');
+    link.type = 'button';
+    link.onclick = () => showTab(find('#rules-domains-tab'), true);
+    sources.append(link);
+  }
   details.append(sources);
   const opening = make('p', lesson.opening, 'rules-lesson-opening');
   destination.replaceChildren(title, opening, exchange, flow, teaching, details);
@@ -783,6 +823,17 @@ function renderClasses() {
     const body = make('div', '', 'rules-class-body');
     body.append(make('p', profile.role), make('p', '施法属性 · ' + profile.trait),
       tableLink('职业卡面', classSource + '#section-' + profile.english.toLowerCase()));
+    const domainLinks = make('div', '', 'rules-lesson-sources');
+    for (const label of profile.domains.split('／')) {
+      const link = make('button', label, 'ghost');
+      link.type = 'button';
+      link.onclick = () => {
+        showTab(find('#rules-domains-tab'), true);
+        openDomains(label.split(' ').at(-1));
+      };
+      domainLinks.append(link);
+    }
+    body.append(domainLinks);
     for (const [heading, value] of [['职业特性', profile.feature], ['希望特性', profile.hope], ['上桌示例', profile.example]]) {
       body.append(make('h4', heading), make('p', value));
     }
@@ -812,6 +863,8 @@ function renderClasses() {
   });
 }
 
+const openDomains = hasDomains ?
+  bindDomains(find('#rules-domains'), () => request(root + '/domains'), {make, tableLink, profiles: classProfiles}) : null;
 if (classProfiles) renderClasses();
 
 function scopeParameter() {
@@ -1048,6 +1101,7 @@ return {
       find('#rules-learn').hidden = true;
       find('[data-reset-progress]').hidden = true;
       if (active.id === 'rules-ask-tab') refreshConfig();
+      if (active.id === 'rules-domains-tab') openDomains();
     }
   },
   dispose() {

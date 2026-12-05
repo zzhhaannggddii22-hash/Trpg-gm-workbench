@@ -108,7 +108,7 @@ def read(conn, session_id, campaign_id):
     return list(reversed(current.values()))
 
 
-def _search_terms(text):
+def search_terms(text):
     words = re.findall(r"[a-z0-9]{3,}|[\u3400-\u9fff]+", text)
     terms = {word for word in words if word.isascii()}
     terms.update(word[i:i + 3] for word in words if not word.isascii() for i in range(len(word) - 2))
@@ -128,14 +128,14 @@ def matching_entries(entries, query, scene="", *, limit=4):
         return [item for item in entries if item["kind"] == kind
                 and (not open_only or item["status"] in {"open", "waiting"})][:limit]
 
-    terms = _search_terms(query)
+    terms = search_terms(query)
     ranked = []
     for item in entries:
         title = _key(item)[1]
         excerpt = unicodedata.normalize("NFKC", item["excerpt"]).casefold()
         exact_title = int(len(title) >= 2 and title in query)
-        title_matches = len(terms & _search_terms(title))
-        excerpt_matches = len(terms & _search_terms(excerpt))
+        title_matches = len(terms & search_terms(title))
+        excerpt_matches = len(terms & search_terms(excerpt))
         scene_match = int(len(scene) >= 2 and (scene in title or scene in excerpt))
         if exact_title or title_matches or excerpt_matches or scene_match:
             ranked.append(((exact_title, title_matches, excerpt_matches, scene_match), item))

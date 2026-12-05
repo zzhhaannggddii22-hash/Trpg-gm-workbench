@@ -1,6 +1,12 @@
 .workbench-nav { display: flex; flex: 1; flex-direction: column; gap: 5px; min-height: 0; padding: 0 12px 12px; }
 .workbench-nav-item, .conversation-folder > summary { border: 0; border-radius: 9px; background: transparent; color: var(--text); width: 100%; min-height: 42px; padding: 11px 13px; text-align: left; cursor: pointer; font-size: 14px; font-weight: 650; }
-.workbench-nav-item:hover, .conversation-folder > summary:hover { background: var(--panel2); }
+.workbench-nav-item {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel2) 68%, var(--panel));
+}
+.conversation-folder > summary:hover, .workbench-nav-item:hover { background: var(--panel2); }
+.workbench-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.workbench-nav-item[aria-current="page"] { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
 .conversation-folder { min-height: 0; }
 .conversation-folder[open] { display: flex; flex-direction: column; }
 .conversation-folder > summary { flex: none; display: block; }
@@ -113,7 +119,7 @@
   .library-book:hover, .library-campaign-card:hover { transform: none; }
 }
 
-.library-tabs .library-teaching-tab { margin-inline-start: auto; }
+.library-tabs .library-trailing-tab { margin-inline-start: auto; }
 .rules-desk .rules-tabs[hidden] { display: none; }
 
 .library-character-card { min-height: 104px; border-inline-start: 2px solid var(--accent); align-content: start; }

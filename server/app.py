@@ -29,7 +29,7 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
-    l3_combat, l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
+    l3_combat, l3_npc, limited_resources, npc_memory, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
     scene_continuity, session_cards, workbench_library, workspace_views, world_simulation,
 )
 
@@ -65,6 +65,7 @@ if GM_REASONING_EFFORT not in {"", "low", "medium", "high", "xhigh", "max"}:
     raise ValueError("GM_REASONING_EFFORT must be blank, low, medium, high, xhigh or max")
 GM_TOOL_MAX_ROUNDS = max(1, min(8, int(os.getenv("GM_TOOL_MAX_ROUNDS", "6"))))
 GM_L3_NPC_ENABLED = os.getenv("GM_L3_NPC_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+GM_L3_LEAN_FIRST_REQUEST = os.getenv("GM_L3_LEAN_FIRST_REQUEST", "true").strip().lower() in {"1", "true", "yes", "on"}
 GM_L3_NPC_TIMEOUT_SECONDS = max(1.0, min(120.0, float(os.getenv("GM_L3_NPC_TIMEOUT_SECONDS", "25"))))
 GM_L3_TACTICAL_TIMEOUT_SECONDS = max(1.0, min(
     GM_L3_NPC_TIMEOUT_SECONDS, float(os.getenv("GM_L3_TACTICAL_TIMEOUT_SECONDS", "18")),
@@ -2324,7 +2325,7 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                                   (session_id, query)).fetchall()
         elif include_events:
             events = conn.execute(event_columns +
-                                  " AND event_type NOT IN ('tool_observation','player_note_saved','player_note_deleted') "
+                                  " AND event_type NOT IN ('tool_observation','player_note_saved','player_note_deleted','npc_experience_recorded') "
                                   "ORDER BY id DESC LIMIT 12", (session_id,)).fetchall()
         else:
             events = []
@@ -3986,6 +3987,7 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
             active = _campaign_scene_state(active.get("scene_id"), active.get("cast_ids"), entries,
                                            active.get("location_name"))
         matches = _matched_campaign_entries(entries, query)
+        matching_ids = {entry["id"] for entry in matches}
         active_ids = {active.get("scene_id"), *active.get("cast_ids", [])}
         if reference:
             active_ids.add(lookup["id"])
@@ -4012,15 +4014,16 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
             cast = [entries[entry_id] for entry_id in data.get("opening_cast_ids", [])]
         elif active:
             locations = [entries[active["scene_id"]]] if active["scene_id"] is not None else []
-            matching_ids = {entry["id"] for entry in matches}
             cast = [entries[entry_id] for entry_id in sorted(active["cast_ids"], key=lambda eid: eid not in matching_ids)]
+            with db_connect() as conn:
+                profiles = workbench_library.loaded_profiles(conn, campaign_id)
+            live_scene["memory_actor_ids"] = [
+                entry["id"] for entry in cast if "l3_agent" in entry or entry["id"] in profiles
+            ]
             if GM_L3_NPC_ENABLED:
-                with db_connect() as conn:
-                    profiles = workbench_library.loaded_profiles(conn, campaign_id)
                 live_scene["l3_actor_ids"] = [
-                    entry_id for entry_id in active["cast_ids"]
-                    if ("l3_agent" in entries[entry_id] or entry_id in profiles)
-                    and l3_npc.configured_provider(entries[entry_id].get("l3_agent", {}).get("provider"))
+                    entry_id for entry_id in live_scene["memory_actor_ids"]
+                    if l3_npc.configured_provider(entries[entry_id].get("l3_agent", {}).get("provider"))
                 ]
                 live_scene["l3_tactical_actions"] = {
                     entry_id: tuple(entries[entry_id]["l3_agent"]["tactical_actions"])
@@ -4055,6 +4058,18 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
                       "NPC 只使用自身已知信息，按实际披露称呼。")
         if last_seen:
             blocks.append("\n本轮相关 NPC 的最后确认地点（仅 GM）：" + json.dumps(last_seen, ensure_ascii=False))
+        memory_actors = set(live_scene.get("memory_actor_ids", ()))
+        named_actors = [entry for entry in cast if entry["id"] in memory_actors and entry["id"] in matching_ids]
+        if named_actors:
+            with db_connect() as conn:
+                memories = {
+                    entry["name"]: recalls for entry in named_actors[:2]
+                    if (recalls := npc_memory.recall(
+                        conn, session_id, entry["id"], query, scene_continuity.location(active), max_chars=300,
+                    ))
+                }
+            if memories:
+                blocks.append("\n人物亲历，仅由对应角色记得：" + json.dumps(memories, ensure_ascii=False))
         if candidates:
             blocks.append("\n以下为查阅候选，需核实同名对象。候选与 ID 仅供 GM。\n"
                           + json.dumps(candidates, ensure_ascii=False))
@@ -4238,6 +4253,12 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
             context["scene"] = entries[scene["scene_id"]]["name"]
         if not dialogue_order and coordination:
             context["coordination"] = coordination
+        with db_connect() as conn:
+            memories = npc_memory.recall(
+                conn, session_id, actor_id, f"{actor['decision']}\n{actor['observation']}", location,
+            )
+        if memories:
+            context["recalled_experiences"] = memories
         if reason:
             context.pop("combat")
             context["unavailable_action"] = {"action": directive["action"], "reason": reason}
@@ -4653,6 +4674,7 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
         if getattr(adapter_module, "CAMPAIGN_CHECK", None):
             state["preflight_receipt"]["campaign_check"] = True
         current_binding["status"] = "active"
+        limited_resources.start_session(conn, session_id, now_iso())
         new_revision = int(current["state_revision"]) + 1
         stamp = now_iso()
         conn.execute(
@@ -5303,6 +5325,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 else tool for tool in tool_schemas]
     l3_actor_ids = (live_scene.get("l3_actor_ids", [])
                     if live_campaign_turn and live_scene and not context_route.get("casual_dialogue") else [])
+    memory_actor_ids = live_scene.get("memory_actor_ids", ()) if structured and live_scene else ()
     direct_dialogue = (
         live_campaign_turn and not structured and context_route.get("casual_dialogue")
         and bool(live_scene and live_scene["current"].get("cast_ids"))
@@ -5333,6 +5356,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         bool(tactical_actions and structured and not live_scene["opening"])
         and session_binding.get("system_id") == "daggerheart"
         and bool(quick_resources.get("active"))
+    )
+    known_combat_targets = l3_combat.known_targets(quick_resources, combat_location)
+    current_battlefield = l3_combat.battlefield(quick_resources, combat_location)
+    lean_first_request = bool(
+        GM_L3_LEAN_FIRST_REQUEST and tactical_available and not (required_this_turn or pending or confirmed_check or tracked)
+        and l3_npc.COMBAT_TERMS.search(request_text)
+        and any(target in request_text or (current_battlefield.get(target, {}).get("name")
+                    and current_battlefield[target]["name"] in request_text) for target in known_combat_targets)
     )
     if tactical_available and l3_npc.COMBAT_TERMS.search(request_text):
         history.append({"role": "system", "content": (
@@ -5484,15 +5515,19 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     if simulation_snapshots:
                         plan_tool = world_simulation.with_turn_input(plan_tool, nested=True)
                     round_tools.append(campaign_journal.with_known_entries(
-                        gm_turn.with_combat_followup(plan_tool, combat_followup, battlefield=battlefield_available), tracked))
+                        gm_turn.live_tool(
+                            plan_tool, combat_followup=combat_followup, battlefield=battlefield_available,
+                            memory_actors=memory_actor_ids,
+                        ), tracked))
                     terminal_tool = gm_turn.PLAN
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
                     finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
                     if simulation_snapshots:
                         finish_tool = world_simulation.with_turn_input(finish_tool)
                     round_tools.append(campaign_journal.with_known_entries(
-                        gm_turn.with_combat_followup(
-                            finish_tool, combat_followup, battlefield=battlefield_available or bool(staged_combat),
+                        gm_turn.live_tool(
+                            finish_tool, combat_followup=combat_followup, battlefield=battlefield_available or bool(staged_combat),
+                            memory_actors=memory_actor_ids,
                         ), tracked))
                     terminal_tool = gm_turn.FINISH
                 # Protect the final decision slot from repeated optional lookups on source-critical turns.
@@ -5506,6 +5541,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         round_tools.append(background_work.DISPATCH_TOOL)
                     if ready_background_ids and round_no < round_limit:
                         round_tools.append(background_work.ready_tool(ready_background_ids))
+            if lean_first_request and round_no == 0:
+                round_tools = [tool for tool in round_tools if tool["name"] in {
+                    gm_turn.PLAN, l3_npc.TOOL_NAME, "search_knowledge", "read_campaign_source",
+                }]
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -5830,6 +5869,21 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 }
                                 if combat_receipt:
                                     decision["npc_combat"] = combat_receipt
+                                memory_cast = set(memory_actor_ids)
+                                if scene_update:
+                                    memory_cast.intersection_update(scene_update["after"].get("cast_ids", ()))
+                                narration = [item.narration for item in outcome.actions]
+                                if outcome.narration:
+                                    narration.append(outcome.narration)
+                                memories = npc_memory.from_narration(
+                                    outcome.npc_memories, "\n\n".join(narration), memory_cast, combat_location,
+                                )
+                                if combat_receipt:
+                                    npc_memory.add_combat_experiences(
+                                        memories, combat_receipt["results"], combat_location, l3_combat.ACTION_NAMES,
+                                    )
+                                if memories:
+                                    decision["npc_memories"] = memories
                             plan = proposed
                             result = {"accepted": True}
                         elif call.get("name") == background_work.DISPATCH:
@@ -5959,6 +6013,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     "用可感知的地形、声音或光线把动作连起来，写清谁先动、另一人看到什么才跟上。"
                                     "保留 Agent 已成立且有个性的原话和贴着原话的小动作，不转述成战术汇报。"
                                     "战斗自然交回玩家时，把开放式问句写在正文。需要玩家确认明确选项时用 pause 提交原因和问题。"
+                                    "有值得以后接续的目击、交代或承诺时，通过 npc_memories 按实际知情者登记。"
                                     "主持端会从已采纳回执在末尾生成战斗结算，正文省略骰式、难度表与资源账。"
                                 )
                             if valid_opening:
@@ -6273,6 +6328,10 @@ async def trpg_workspace_script():
 @app.get("/daggerheart-classes.js")
 @app.get("/daggerheart-tables.js")
 @app.get("/daggerheart-lookup-tables.js")
+@app.get("/daggerheart-domains.js")
+@app.get("/daggerheart-domain-names.js")
+@app.get("/blades-lessons.js")
+@app.get("/blades-tables.js")
 @app.get("/rules-desk.css")
 @app.get("/workbench-library.js")
 @app.get("/workbench-library.css")
@@ -6512,6 +6571,7 @@ async def continue_campaign_session(conversation_id: str, request: Request,
             "runtime_source_revision,state_revision,?,? FROM gm_system_states WHERE session_id=?",
             (new_session, source["id"], new_session, stamp, stamp, source["id"]),
         )
+        limited_resources.continue_session(conn, source["id"], new_session, stamp, lambda: uuid.uuid4().hex)
         receipt = {field: handoff[field] for field in (
             "campaign_id", "scene", "confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries",
         ) if field in handoff}
@@ -6528,6 +6588,7 @@ async def continue_campaign_session(conversation_id: str, request: Request,
             [(new_session, name, json.dumps(payload, ensure_ascii=False), source["state_revision"], event_key, stamp)
              for name, payload, event_key in events],
         )
+        npc_memory.carry_forward(conn, source["id"], new_session, saved["id"], source["state_revision"])
     return {"conversation_id": new_conversation, "needs_preflight": True}
 
 
@@ -6779,6 +6840,7 @@ def _archive_remap_value(value: Any, mappings: dict[str, dict[str, str]], key: s
             "summary_through_message_id": "messages", "event_id": "events",
             "source_event_max_id": "events",
             "decision_id": "events",
+            "invalidated_decisions_from": "events",
         }.get(key)
         if mapping_name:
             return int(mappings.get(mapping_name, {}).get(str(value), value))
@@ -7078,7 +7140,7 @@ async def import_conversation_archive(request: Request,
 
                 for item in rows_by_table["gm_workspace_notes"]:
                     note_type = str(item.get("note_type") or "")
-                    if note_type not in {"npc", "world", "notebook"}:
+                    if note_type not in {"npc", "world", "notebook", "resource"}:
                         raise HTTPException(status_code=400, detail="Archive workspace note has an invalid note_type")
                     try:
                         note_data = json.loads(item.get("note_json") or "{}")
@@ -7556,6 +7618,9 @@ async def read_trpg_workspace(conversation_id: str,
             "SELECT id,note_type,note_json,created_at,updated_at FROM gm_workspace_notes "
             "WHERE session_id=? ORDER BY created_at,id LIMIT 400", (session["id"],)
         ).fetchall()
+        campaign_id = json.loads(row["binding_json"]).get("campaign_id") if row and row["mode"] == "campaign" else None
+        defaults = limited_resources.templates(campaign_id, _campaign_root()) if campaign_id else {}
+        counters = limited_resources.read(conn, session["id"], defaults)
         recap = _workspace_recap(conn, conversation_id, session["id"])
         journal = campaign_journal.read(
             conn, session["id"], json.loads(row["binding_json"]).get("campaign_id")
@@ -7807,6 +7872,7 @@ async def read_trpg_workspace(conversation_id: str,
             "gm": gm_resources,
         },
         "characters": character_rows,
+        "limited_resources": counters,
         "npcs": npcs,
         "world": safe_world,
         "milestones": milestones,
@@ -7825,6 +7891,22 @@ async def read_trpg_workspace(conversation_id: str,
         },
     }
 
+
+
+@app.post("/api/gm/workspace/{conversation_id}/resources")
+def mutate_limited_resources(conversation_id: str, body: limited_resources.Change,
+                             authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session["id"],)).fetchone()
+        if row is None:
+            raise HTTPException(404, "找不到会话。")
+        campaign_id = json.loads(row["binding_json"]).get("campaign_id") if row["mode"] == "campaign" else None
+        defaults = limited_resources.templates(campaign_id, _campaign_root()) if campaign_id else {}
+        limited_resources.change(conn, row, defaults, body, now_iso(), lambda: uuid.uuid4().hex)
+    return {"updated": True}
 
 
 @app.get("/api/gm/workspace/{conversation_id}/character-sheets")
@@ -8886,12 +8968,16 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                          current_revision, f"{request_key}:check:{item['action']}", stamp),
                     )
             receipt = {key: decision[key] for key in ("plan", "outcome", "pending")}
-            conn.execute(
+            receipt["outcome"].pop("npc_memories", None)
+            decision_id = conn.execute(
                 "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                 "VALUES(?,?,?,?,?,?,?,?)",
                 (session_id, gm_turn.EVENT, "gm", "model_adjudication", json.dumps(receipt, ensure_ascii=False),
                  current_revision, f"{request_key}:decision", stamp),
-            )
+            ).lastrowid
+            if decision.get("npc_memories"):
+                npc_memory.commit(conn, session_id, decision["npc_memories"], decision_id,
+                                  assistant_message_id, current_revision, stamp)
             trace["gm_turn_status"] = decision["outcome"]["wait"] or "resolved"
         if session_handoff is not None:
             conn.execute(

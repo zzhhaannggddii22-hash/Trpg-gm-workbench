@@ -91,6 +91,27 @@ DAGGERHEART_TOPICS = (
 )
 
 
+BLADES_TOPICS = (
+    ("行动骰", "行动掷骰", "零骰", "0d", "action roll"),
+    ("情势", "局势", "受控", "危急", "绝境", "position"),
+    ("效果", "规模", "品质", "效力", "effect"),
+    ("抵抗", "抗拒", "压力", "创伤", "resistance", "stress", "trauma"),
+    ("后果", "伤害", "护甲", "consequence", "harm", "armor"),
+    ("时钟", "进度钟", "长期项目", "clock", "long-term project"),
+    ("差事", "案件", "切入", "参案", "接战", "介入", "engagement", "score"),
+    ("闪回", "追叙", "倒叙", "flashback"),
+    ("协助", "保护", "铺垫", "团队行动", "assist", "group action"),
+    ("休整", "恢复", "治疗", "downtime", "recover"),
+    ("恶习", "沉溺", "放纵", "vice", "overindulge"),
+    ("盯迫", "热度", "通缉", "heat", "wanted"), ("纠葛", "纠缠", "entanglements"),
+    ("团伙", "帮派", "派系", "势力", "crew", "faction"),
+    ("负载", "装备", "load"), ("工艺", "制作", "仪式", "crafting", "ritual"),
+    ("深切", "威胁骰", "刀锋", "deep cuts", "threat roll"),
+)
+
+SYSTEM_TOPICS = {"daggerheart": DAGGERHEART_TOPICS, "blades_in_the_dark": BLADES_TOPICS}
+
+
 def _query_terms(query, mothership, topics=None):
     query = query.strip().casefold()
     terms = set(re.findall(r"[a-z0-9]+|[\u3400-\u9fff]+", query))
@@ -103,7 +124,7 @@ def _query_terms(query, mothership, topics=None):
 
 
 def search(roots: list[Path], query: str, limit: int = 12, *, mothership: bool = True, topics=None,
-           source_prefix="Rule_Reference") -> list[dict]:
+           source_prefix="Rule_Reference", filenames=None) -> list[dict]:
     phrase, terms = _query_terms(query, mothership, topics)
     if not terms:
         return []
@@ -112,6 +133,8 @@ def search(roots: list[Path], query: str, limit: int = 12, *, mothership: bool =
         root = directory.resolve()
         for file in sorted(root.rglob("*")):
             if file.suffix.lower() not in {".md", ".txt"} or not file.is_file():
+                continue
+            if filenames is not None and file.name not in filenames:
                 continue
             relative = file.relative_to(root)
             key = relative.as_posix().casefold()
@@ -164,12 +187,12 @@ def configuration_status():
 
 
 async def ask(roots, question, extract_response_text, *, system_name="母舰 1E", mothership=True, topics=None,
-              source_prefix="Rule_Reference", public_only=False):
+              source_prefix="Rule_Reference", public_only=False, filenames=None, version_hint=""):
     base, mode, model, key = _settings()
     if not (base and model and key and mode in {"chat_completions", "responses"}):
         raise HTTPException(503, "请在服务端 .env 中配置规则问答的地址、模型与密钥。")
     sources = await run_in_threadpool(search, roots, question, 5, mothership=mothership, topics=topics,
-                                      source_prefix=source_prefix)
+                                      source_prefix=source_prefix, filenames=filenames)
     unavailable = {"answer": f"{system_name} 的本地规则资料不足以核实这个问题。可换个关键词查找，或核对本桌使用的规则原文。",
                    "sources": []}
     if not sources:
@@ -178,7 +201,7 @@ async def ask(roots, question, extract_response_text, *, system_name="母舰 1E"
     audience = "只解释随附的公开规则。Playwall 文档的标题、代码和具体效果超出回答范围。" if public_only else ""
     return await answer_from_sources(
         question, sources, extract_response_text,
-        f"你是{system_name}规则速答。只回答证据能确认的规则，区分规则条件和例外。" + audience,
+        f"你是{system_name}规则速答。只回答证据能确认的规则，区分规则条件和例外。" + audience + version_hint,
         unavailable,
     )
 

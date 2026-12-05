@@ -54,7 +54,7 @@
   function tabs(target, label, entries, selected = entries[0][0], activate = () => {}) {
     const bar = element('nav', '', 'library-tabs sheet-choices');
     bar.setAttribute('aria-label', label);
-    for (const [index, [title, panel]] of entries.entries()) {
+    for (const [index, [title, panel, trailing]] of entries.entries()) {
       const button = action(title, () => {
         entries.forEach(([, item], position) => {
           item.hidden = position !== index;
@@ -62,7 +62,7 @@
         });
         activate(title);
       }, 'ghost');
-      if (title === '教学') button.classList.add('library-teaching-tab');
+      if (trailing) button.classList.add('library-trailing-tab');
       button.setAttribute('aria-pressed', String(title === selected));
       panel.hidden = title !== selected;
       bar.append(button);
@@ -234,7 +234,8 @@
       breadcrumb('规则书架', () => dependencies.navigate('rules'));
       const overview = element('div', '', 'library-details');
       const lookup = element('div', '', 'library-content');
-      const teaching = ['mothership', 'triangle_agency', 'daggerheart'].includes(id) ? element('div', '', 'library-content') : null;
+      const teaching = ['mothership', 'triangle_agency', 'daggerheart', 'blades_in_the_dark'].includes(id)
+        ? element('div', '', 'library-content') : null;
       if (!teaching) {
         const search = input('', 300);
         search.type = 'search';
@@ -278,7 +279,7 @@
         ...(file.readable ? [action('阅读', () => readDocument(rule, file.path))] : [])));
       const references = section('已装载资料', ...(documents.length ? documents : [element('p', '暂无可列出的规则资料。')]));
       const entries = [['概览', overview], ['查阅规则', lookup], ['本地资料', references]];
-      if (teaching) entries.push(['教学', teaching]);
+      if (teaching) entries.push(['教学', teaching, true]);
       const activate = tabs(content, '规则详情', entries, selected, name => {
         const panel = name === '查阅规则' ? lookup : name === '教学' ? teaching : null;
         if (!teaching || !panel) return;
@@ -476,6 +477,7 @@
         'library-meta'));
       const overview = element('div', '', 'library-content');
       const materials = element('div', '', 'library-content');
+      const conversationPanel = element('div', '', 'library-content');
       if (campaign.summary) {
         const summary = element('div', '', 'library-document bubble');
         dependencies.renderMarkdown(summary, campaign.summary);
@@ -528,20 +530,23 @@
         const cast = otherCast.map(actor => row(actor.name, actor.builtin_l3 ? '清单已登记 L3' : '清单人物'));
         people.append(section('其他现场人物', ...cast));
       }
-      if (campaign.conversations.length) {
-        const conversations = campaign.conversations.map(chat => row(chat.title, chat.archived_at ? '已归档' : '', action('打开', () =>
-          dependencies.openConversation(chat.id))));
-        materials.append(section('战役对话', ...conversations));
-      }
+      const conversations = campaign.conversations.map(chat => row(chat.title, chat.archived_at ? '已归档' : '',
+        action('打开', () => dependencies.openConversation(chat.id))));
+      conversationPanel.append(section('战役对话',
+        ...(conversations.length ? conversations : [element('p', '暂无战役对话。')])));
       if (campaign.files?.length) {
         const files = element('details', '', 'library-files');
+        files.open = true;
         files.append(element('summary', '战役资料（' + campaign.file_count + '）'));
         for (const file of campaign.files) files.append(element('p', file));
         materials.append(files);
+      } else {
+        materials.append(section('战役资料', element('p', '暂无战役资料。')));
       }
       if (!overview.children.length) overview.append(element('p', '暂无战役简介。'));
-      if (!materials.children.length) materials.append(element('p', '暂无战役资料或对话。'));
-      tabs(content, '战役详情', [['概览', overview], ['人物', people], ['资料与对话', materials]], tab);
+      tabs(content, '战役详情', [
+        ['概览', overview], ['人物', people], ['对话', conversationPanel], ['资料', materials, true],
+      ], tab);
     });
   }
 

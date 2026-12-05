@@ -4272,6 +4272,81 @@ def test_structured_turn_delegates_only_substantial_l3_work(monkeypatch, action,
     assert workers == ([actor] if focus else [])
 
 
+def test_npc_experiences_recall_only_for_witness_and_survive_save(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    configure_test_l3_provider(monkeypatch)
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).raise_for_status()
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    anya, lisette = "npc.anya_lowen", "npc.lisette_veylan"
+    whisper = "你贴着艾妮娅的耳朵说：「只有你知道，门闩下藏着铜钥匙。」莉赛特站在听不见的远处。"
+    evidence = "门闩下藏着铜钥匙。"
+    recalls = [{"kind": "observation", "excerpt": evidence}]
+    calls = []
+    workers = {}
+
+    async def upstream(_client, url, **kwargs):
+        body = kwargs["json"]
+        if url.startswith("https://npc-relay.invalid/"):
+            context = json.loads(body["input"][1]["content"])
+            workers[context["actor_id"]] = context.get("recalled_experiences", [])
+            return appmod.httpx.Response(200, json={"output_text": '{"performance":"她把灯举高。"}'},
+                                         request=appmod.httpx.Request("POST", url))
+        calls.append(body)
+        if len(calls) == 1:
+            replies = [(appmod.gm_turn.PLAN, {
+                "intent": "action", "goal": "低声告知艾妮娅", "npc_ids": [], "actions": [{"quote": whisper}],
+                "outcome": {"scene_changed": False, "actions": [
+                    {"action": 1, "outcome": "completed", "narration": whisper, "ruling": "距离足够"},
+                ], "npc_memories": [
+                    {"actor_ids": [anya, "npc.offstage"], "kind": "observation", "excerpt": evidence},
+                    {"actor_ids": [lisette], "kind": "observation", "excerpt": "莉赛特拿到了那枚铜钥匙。"},
+                ]},
+            })]
+        elif len(calls) == 2:
+            replies = [(appmod.gm_turn.PLAN, {
+                "intent": "continue_scene", "goal": "看两人各自如何决定", "npc_ids": [anya, lisette], "actions": [],
+            }), (appmod.l3_npc.TOOL_NAME, {"actors": [
+                {"actor_id": actor, "focus": "choice", "decision": "是否寻找门闩", "observation": "门口看得到门闩"}
+                for actor in (anya, lisette)
+            ]})]
+        else:
+            replies = [(appmod.gm_turn.FINISH, {
+                "scene_changed": False, "actions": [], "narration": "两人先把灯举高。",
+            })]
+        return appmod.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": f"mem-{len(calls)}-{index}", "name": name,
+             "arguments": json.dumps(args)} for index, (name, args) in enumerate(replies)
+        ]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    for key, content in (("whisper", whisper), ("recall", "让她们各自决定要不要去看看那道门闩。")):
+        client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                    json={"role": "user", "content": content}).raise_for_status()
+        response = client.post("/v1/chat/completions", headers={
+            **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": key,
+        }, json={"conversation_id": cid, "messages": []})
+        assert response.is_success, response.text
+    assert workers == {anya: recalls, lisette: []}
+    continued_session = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as conn:
+        row, = appmod.npc_memory.read(conn, sid)
+        memory = json.loads(row["payload_json"])
+        stop = conn.execute("SELECT MAX(id)+1 FROM gm_events").fetchone()[0]
+        appmod.npc_memory.carry_forward(conn, sid, continued_session, stop, 0)
+        assert appmod.npc_memory.recall(conn, continued_session, anya, evidence) == recalls
+        conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
+                     "VALUES(?, 'campaign_state_rolled_back','local_api','user_approved',?,0,?)",
+                     (sid, json.dumps({"invalidated_decisions_from": memory["decision_id"]}), appmod.now_iso()))
+        assert appmod.npc_memory.recall(conn, sid, anya, evidence) == []
+
+
 def test_prechecked_npc_dependency_does_not_call_either_worker(monkeypatch):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)

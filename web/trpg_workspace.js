@@ -193,6 +193,7 @@
     if (state.view === "resources") {
       renderGmResources(content);
       renderCharacters(content);
+      renderLimitedResources(content);
     }
     else if (state.view === "sheets" || state.view === "sheetPreview") renderSheets(content);
     else if (state.view === "notebook") {
@@ -334,6 +335,145 @@
     container.append(grid);
   }
 
+  const resourceRecovery = {session: "每场开始", long_rest: "长休", manual: "手动补充"};
+
+  function resourceButton(label, run, style = "ghost") {
+    const button = node("button", style, label);
+    button.type = "button";
+    button.onclick = run;
+    return button;
+  }
+
+  function renderLimitedResources(container) {
+    const section = node("section", "workspace-limited-resources");
+    const header = node("div", "workspace-card-head");
+    const heading = node("h3", "", "限次能力与物品");
+    const actions = node("div", "workspace-resource-actions");
+    const list = node("div", "workspace-resource-list");
+    const status = node("p", "workspace-muted");
+    status.setAttribute("role", "status");
+    const counters = state.data.limited_resources || [];
+    const revision = state.data.session.workspace_revision;
+    const conversation = state.conversationId;
+
+    async function change(action, counter, counterId) {
+      section.querySelectorAll("button").forEach(button => {
+        if (!button.disabled) button.dataset.resourceEnabled = "";
+        button.disabled = true;
+      });
+      status.textContent = "正在保存…";
+      try {
+        const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversation) + "/resources", {
+          method: "POST",
+          headers: {...authHeaders(), "Content-Type": "application/json"},
+          body: JSON.stringify({action, expected_revision: revision, counter, counter_id: counterId})
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(Array.isArray(result.detail) ? "请检查名称、归属与次数。" : result.detail || "资源保存失败。");
+        }
+        if (state.conversationId === conversation) await refresh();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        section.querySelectorAll("[data-resource-enabled]").forEach(button => {
+          delete button.dataset.resourceEnabled;
+          button.disabled = false;
+        });
+      }
+    }
+
+    function edit(counter) {
+      section.querySelector("form")?.remove();
+      const form = node("form", "workspace-limited-form");
+      const fields = {};
+      const spec = [
+        ["name", "资源名称", "text", counter?.name],
+        ["owner", "角色或归属", "text", counter?.owner || state.data.characters?.find(item => item.role === "player")?.name],
+        ["kind", "类型", {ability:"能力", item:"物品"}, counter?.kind],
+        ["recovery", "恢复条件", resourceRecovery, counter?.recovery],
+        ["maximum", "次数上限", "number", counter?.maximum ?? 1],
+        ["remaining", "剩余次数", "number", counter?.remaining ?? 1],
+        ["detail", "规则备注", "text", counter?.detail],
+      ];
+      for (const [key, title, type, value] of spec) {
+        const label = node("label", "field", title);
+        const input = node(typeof type === "object" ? "select" : "input");
+        input.setAttribute("aria-label", title);
+        if (typeof type === "object") {
+          for (const [id, text] of Object.entries(type)) {
+            const option = node("option", "", text);
+            option.value = id;
+            input.append(option);
+          }
+          if (value) input.value = value;
+        } else {
+          input.type = type;
+          input.value = value ?? "";
+          input.required = key !== "detail";
+          if (type === "number") {
+            input.min = key === "maximum" ? 1 : 0;
+            input.max = 999;
+          } else {
+            input.maxLength = key === "detail" ? 400 : 100;
+          }
+        }
+        fields[key] = input;
+        label.append(input);
+        form.append(label);
+      }
+      const footer = node("div", "workspace-resource-actions");
+      const save = node("button", "primary", "保存");
+      save.type = "submit";
+      footer.append(save, resourceButton("取消", () => form.remove()));
+      form.append(footer);
+      form.onsubmit = event => {
+        event.preventDefault();
+        fields.remaining.setCustomValidity("");
+        if (fields.remaining.valueAsNumber > fields.maximum.valueAsNumber) {
+          fields.remaining.setCustomValidity("剩余次数不能超过上限。");
+          fields.remaining.reportValidity();
+          return;
+        }
+        const payload = Object.fromEntries(Object.entries(fields).map(([key, input]) =>
+          [key, input.type === "number" ? input.valueAsNumber : input.value.trim()]));
+        change("save", payload, counter?.id);
+      };
+      form.oninput = () => fields.remaining.setCustomValidity("");
+      header.after(form);
+      fields.name.focus();
+    }
+
+    actions.append(resourceButton("添加资源", () => edit(), "primary"));
+    if (counters.some(item => item.recovery === "long_rest")) {
+      const rest = resourceButton("完成长休", () => change("long_rest"));
+      rest.disabled = !counters.some(item => item.recovery === "long_rest" && item.remaining < item.maximum);
+      actions.append(rest);
+    }
+    header.append(heading, actions);
+    section.append(header, status, list);
+    if (!counters.length) list.append(node("p", "workspace-muted", "还没有限次资源。"));
+    for (const counter of counters) {
+      const card = node("article", "workspace-card");
+      resource(card, counter.name, counter.remaining, counter.maximum);
+      card.append(node("p", "workspace-muted",
+        [counter.owner, counter.kind === "ability" ? "能力" : "物品", resourceRecovery[counter.recovery]].join(" · ")));
+      if (counter.detail) card.append(node("p", "workspace-card-copy", counter.detail));
+      const controls = node("div", "workspace-resource-actions");
+      const use = resourceButton("消耗 1 次", () => change("save", {...counter, remaining:counter.remaining - 1}, counter.id));
+      const refill = resourceButton("补满", () => change("save", {...counter, remaining:counter.maximum}, counter.id));
+      use.disabled = counter.remaining === 0;
+      refill.disabled = counter.remaining === counter.maximum;
+      controls.append(use, refill, resourceButton("编辑", () => edit(counter)));
+      if (!counter.preset) controls.append(resourceButton("删除", () => {
+        if (window.confirm("删除「" + counter.name + "」的次数记录？")) change("delete", null, counter.id);
+      }, "ghost danger"));
+      card.append(controls);
+      list.append(card);
+    }
+    container.append(section);
+  }
+
   function renderChoiceBar(label, choices, selected, select) {
     const bar = node("div", "sheet-choices");
     bar.setAttribute("role", "group");
@@ -383,7 +523,7 @@
       container.querySelectorAll('.sheet-choices button')[index]?.focus();
     }));
     const sheet = sheets[state.selectedSheet];
-    const publicInfo = state.view === "sheets" ? state.data.npcs?.find(npc => npc.name === sheet.name) : null;
+    const publicInfo = state.view === "sheets" ? state.data.npcs?.find(npc => npc.name === sheet.name) : sheet.public_info;
     renderSheet(container, sheet, sheetData.system_id, renderMarkdown, publicInfo, state.sheetGroup,
       group => { state.sheetGroup = group; return render(); });
   }

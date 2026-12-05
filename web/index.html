@@ -208,8 +208,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-entry-group h4{margin:0 0 8px;color:var(--muted);font-size:13px}
 .sheet-ability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:9px;margin-block:8px}
 .sheet-ability{display:grid;align-content:start;gap:6px;border-inline-start:2px solid color-mix(in srgb,var(--accent) 58%,var(--line));background:var(--panel)}
-.sheet-ability+.sheet-ability{margin-top:0}
+.sheet-ability-grid>.sheet-ability+.sheet-ability{margin-top:0}
 .sheet-ability-copy{font-weight:400}
+.sheet-ability-copy>:first-child{margin-top:0}
+.sheet-ability-copy>:last-child{margin-bottom:0}
+.workspace-limited-resources{display:grid;gap:12px;margin-top:16px}
+.workspace-limited-resources h3{margin:0}
+.workspace-limited-resources>p:empty{display:none}
+.workspace-resource-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.workspace-resource-actions button{font-size:13px}
+.workspace-limited-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.workspace-limited-form select{min-width:0;padding:9px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.workspace-limited-form>.workspace-resource-actions{grid-column:1/-1}
 .sheet-entry[data-equipment] h4{padding-bottom:8px;border-bottom:1px solid var(--line)}
 .sheet-entry[data-equipment] .sheet-entry-facts .sheet-stat{background:var(--panel)}
 .sheet-entry-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:7px;margin:0}
@@ -589,7 +599,11 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 .search-assist-source strong{color:var(--text)}
 .search-assist-source button{justify-self:start;padding:4px 8px;font-size:12px}
 .search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
-</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=46"><link rel="stylesheet" href="/rules-desk.css"><link rel="stylesheet" href="/workbench-library.css?v=2"></head><body>
+.search-options{align-items:center}
+.search-assist-toggle{margin-inline-start:auto;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;border-radius:999px;color:var(--accent2);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.search-assist-toggle:hover,.search-options .search-assist-toggle[aria-pressed="true"]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 23%,var(--panel))}
+.search-assist-icon{font-size:.9em;color:var(--accent2)}
+</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=46"><link rel="stylesheet" href="/rules-desk.css"><link rel="stylesheet" href="/workbench-library.css?v=3"></head><body>
 
 <div class="shell">
 
@@ -805,7 +819,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <div id="rollPreviewContent"></div>
  </div>
 </dialog>
-<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索对话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><div class="search-scope" role="group" aria-label="搜索范围"><button id="searchCurrentScope" type="button" aria-pressed="true">本场</button><button id="searchCampaignScope" type="button" aria-pressed="false">本战役</button><button id="searchAssistMode" type="button" aria-pressed="false">AI 辅助</button></div><div class="search-scope search-query"><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" maxlength="160" autocomplete="off"><button id="searchAssistSubmit" class="primary" type="button" hidden>查找</button></div></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
+<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索对话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><div class="search-scope search-options" role="group" aria-label="搜索范围和方式"><button id="searchCurrentScope" type="button" aria-pressed="true">本场</button><button id="searchCampaignScope" type="button" aria-pressed="false">本战役</button><button id="searchAssistMode" class="search-assist-toggle" type="button" aria-pressed="false"><span class="search-assist-icon" aria-hidden="true">✦</span>AI 辅助</button></div><div class="search-scope search-query"><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" maxlength="160" autocomplete="off"><button id="searchAssistSubmit" class="primary" type="button" hidden>查找</button></div></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
 <dialog class="dialog" id="renameDialog">
   <div class="dialog-head"><span>重命名对话</span><button class="ghost" id="closeRename" aria-label="关闭">✕</button></div>
   <div class="dialog-body"><div class="field"><label for="renameInput">对话名称</label><input id="renameInput" type="text" maxlength="100" autocomplete="off"></div></div>
@@ -2781,4 +2795,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=45"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=2"></script></body></html>
+</script><script src="/trpg-workspace.js?v=46"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=3"></script></body></html>
