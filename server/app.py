@@ -1,3 +1,4 @@
+from bisect import bisect_right
 import json
 import asyncio
 import base64
@@ -771,16 +772,74 @@ _HISTORY_EVIDENCE = re.compile(
 )
 
 
+def _shorten_narration(content: str, message_id: int, requested_savings: int) -> str:
+    # Keep offsets into the original so surviving paragraphs and dialogue keep their formatting.
+    boundaries = [0, *(match.end() for match in _HISTORY_SENTENCE_BREAK.finditer(content)), len(content)]
+    boundaries = [offset for index, offset in enumerate(boundaries) if not index or offset != boundaries[index - 1]]
+    last = len(boundaries) - 2
+    if last < 2:
+        return content
+    protected = {0, last}
+    quote_depth = 0
+    ascii_quote = False
+    seen_sentences = set()
+    for number in range(last + 1):
+        sentence = content[boundaries[number]:boundaries[number + 1]]
+        canonical_text = sentence.strip()
+        # Preserve each distinct beat before dropping a repetition. Wording alone cannot
+        # tell whether an unquoted observation establishes geometry, a clue, or a mannerism.
+        if canonical_text and canonical_text not in seen_sentences:
+            protected.add(number)
+            seen_sentences.add(canonical_text)
+        if quote_depth or ascii_quote or _HISTORY_EVIDENCE.search(sentence):
+            protected.update(range(max(0, number - 1), min(last, number + 1) + 1))
+        quote_depth = max(0, quote_depth + sum(sentence.count(c) for c in "“「『")
+                          - sum(sentence.count(c) for c in "”」』"))
+        if sentence.count('"') % 2:
+            ascii_quote = not ascii_quote
+
+    label = f"［此前 GM 发言摘录 · 原消息 #{message_id}］\n"
+    omission = "\n［中间叙述省略］\n"
+    ordered = sorted(protected)
+    gaps = [(start + 1, end) for start, end in zip(ordered, ordered[1:]) if end > start + 1]
+    gaps.sort(key=lambda gap: boundaries[gap[1]] - boundaries[gap[0]], reverse=True)
+    remaining = requested_savings + len(label)
+    cuts = []
+    for start, end in gaps:
+        if remaining <= 0:
+            break
+        start_offset = boundaries[start]
+        end_limit = start_offset + len(omission) + remaining
+        # Pick a sentence boundary that can meet the target without a large extra cut.
+        cut = bisect_right(boundaries, end_limit, start + 1, end + 1) - 1
+        if cut < end and boundaries[cut + 1] <= end_limit + 64:
+            cut += 1
+        removed = boundaries[cut] - start_offset - len(omission)
+        if removed > 0:
+            cuts.append((start_offset, boundaries[cut]))
+            remaining -= removed
+    if requested_savings - remaining < min(requested_savings, 64):
+        return content
+    pieces = [label]
+    cursor = 0
+    for start, end in sorted(cuts):
+        pieces.extend((content[cursor:start], omission))
+        cursor = end
+    pieces.append(content[cursor:])
+    return "".join(pieces)
+
+
 def _compact_recent_dialogue(recent: list[dict[str, Any]], sources: list[dict[str, Any]],
                              session: dict[str, Any]) -> tuple[list[dict[str, Any]], list[int]]:
-    """Extract original sentences from long past GM replies while preserving player messages."""
+    """Shorten the longest eligible GM replies first, keeping the soft limit on dialogue."""
     remaining = sum(len(item["content"]) for item in recent) - GM_RECENT_CONTEXT_MAX_CHARS
     compacted_ids = []
     if remaining <= 0 or not any(item.get("message_id") for item in sources):
         return recent, compacted_ids
     with db_connect() as conn:
         after_id, after_timestamp = _history_scope(conn, session)
-    for index, (item, source) in enumerate(zip(recent, sources)):
+    candidates = sorted(enumerate(zip(recent, sources)), key=lambda entry: -len(entry[1][0]["content"]))
+    for index, (item, source) in candidates:
         if remaining <= 0:
             break
         message_id = source.get("message_id")
@@ -789,52 +848,12 @@ def _compact_recent_dialogue(recent: list[dict[str, Any]], sources: list[dict[st
                 or re.search(r"(?m)^\s*(?:```|~~~|\||[-*+]\s|\d+[.)]\s)", content)
                 or message_id <= after_id or source.get("created_at", "") <= after_timestamp):
             continue
-        sentences = [part.strip() for part in _HISTORY_SENTENCE_BREAK.split(content) if part.strip()]
-        last = len(sentences) - 1
-        if last < 2:
-            continue
-        protected = {0, last}
-        quote_depth = 0
-        ascii_quote = False
-        for number, sentence in enumerate(sentences):
-            if quote_depth or ascii_quote or _HISTORY_EVIDENCE.search(sentence):
-                protected.update(range(max(0, number - 1), min(last, number + 1) + 1))
-            quote_depth = max(0, quote_depth + sum(sentence.count(c) for c in "“「『")
-                              - sum(sentence.count(c) for c in "”」』"))
-            if sentence.count('"') % 2:
-                ascii_quote = not ascii_quote
-        label = f"［此前 GM 发言摘录 · 原消息 #{message_id}］"
-        omission = "［中间叙述省略］"
-        # Use spare space for additional recent detail. Reserve room for an omission marker
-        # next to each added sentence so it cannot consume the requested savings.
-        kept_text = {sentences[number] for number in protected}
-        selected = sorted(protected)
-        gaps = sum(end > start + 1 for start, end in zip(selected, selected[1:]))
-        excerpt_size = len(label) + sum(len(sentences[number]) + 1 for number in selected) + gaps * (len(omission) + 1)
-        spare = len(content) - max(remaining, 256) - excerpt_size
-        for number in range(last - 1, 0, -1):
-            if spare <= 0:
-                break
-            sentence = sentences[number]
-            cost = len(sentence) + len(omission) + 2
-            if number not in protected and sentence not in kept_text and cost <= spare:
-                protected.add(number)
-                kept_text.add(sentence)
-                spare -= cost
-        excerpts = []
-        previous = -1
-        for number in sorted(protected):
-            if excerpts and number > previous + 1:
-                excerpts.append(omission)
-            excerpts.append(sentences[number])
-            previous = number
-        excerpt = "\n".join([label, *excerpts])
-        saved = len(content) - len(excerpt)
-        if saved >= 256:
+        excerpt = _shorten_narration(content, message_id, remaining)
+        if excerpt != content:
             recent[index] = {**item, "content": excerpt}
             compacted_ids.append(message_id)
-            remaining -= saved
-    return recent, compacted_ids
+            remaining -= len(content) - len(excerpt)
+    return recent, sorted(compacted_ids)
 
 
 def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
@@ -1470,9 +1489,13 @@ def build_gm_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 GM_TOOL_SCHEMAS = [
     {"type": "function", "name": "inspect_session",
-     "description": "用 query 按人名、物件名或短原话查找本桌历史。用 message_id 展开某条原发言及相邻对话；长消息用 offset 分页。两者都省略时查看状态和近期事件。人物陈述可能有误。只读。",
+     "description": "用 query 按短原话查本桌历史。命中太多时用 terms 同时限定人名、地点或约定；用 next_before_message_id 续查更早的命中。用 message_id 展开原发言，offset 续读。省略搜索和消息编号时查看状态。只读。",
      "parameters": {"type": "object", "properties": {
          "query": {"type": "string", "minLength": 2, "maxLength": 80},
+         "terms": {"type": "array", "minItems": 2, "maxItems": 4,
+                   "items": {"type": "string", "minLength": 2, "maxLength": 80},
+                   "description": "用两到四个原文短词，要求同一条消息命中全部词。与 query 二选一。"},
+         "before_message_id": {"type": "integer", "minimum": 1, "description": "续查更早命中时传 next_before_message_id。"},
          "message_id": {"type": "integer", "minimum": 1},
          "offset": {"type": "integer", "minimum": 0, "description": "仅与 message_id 一起用。默认从开头，续读传 next_offset。"},
      }, "additionalProperties": False}},
@@ -1542,11 +1565,24 @@ def _read_history_message(conn: sqlite3.Connection, session: sqlite3.Row, throug
 
 def _session_snapshot(session_id: str, query: str | None = None, *,
                       message_id: int | None = None, offset: int = 0,
+                      terms: list[str] | None = None, before_message_id: int | None = None,
                       history_through_message_id: int | None = None) -> dict[str, Any]:
     if query is not None:
         if not isinstance(query, str) or not 2 <= len(query.strip()) <= 80:
             raise ValueError("query must be 2-80 characters")
         query = query.strip()
+    if terms is not None:
+        if (query is not None or message_id is not None or not isinstance(terms, list) or not 2 <= len(terms) <= 4
+                or any(not isinstance(term, str) or not 2 <= len(term.strip()) <= 80 for term in terms)):
+            raise ValueError("terms requires two to four short strings without query or message_id")
+        terms = list(dict.fromkeys(term.strip() for term in terms))
+        if len(terms) < 2 or history_through_message_id is None:
+            raise ValueError("terms requires distinct words and a current GM turn")
+    if before_message_id is not None and (
+        type(before_message_id) is not int or not 1 <= before_message_id <= 2**63 - 1
+        or (not query and not terms) or history_through_message_id is None
+    ):
+        raise ValueError("before_message_id requires a valid message ID and a current history search")
     if message_id is not None:
         if query is not None or type(message_id) is not int or not 1 <= message_id <= 2**63 - 1:
             raise ValueError("message_id must be a positive message ID, without query")
@@ -1560,28 +1596,35 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
             raise ValueError("session not found")
         if message_id is not None:
             return _read_history_message(conn, row, history_through_message_id, message_id, offset)
-        if query and history_through_message_id is not None:
+        if (query or terms) and history_through_message_id is not None:
             after_id, after_timestamp = _history_scope(conn, row)
+            search_terms = terms or [query]
+            through_id = min(history_through_message_id, before_message_id or history_through_message_id)
             matches = []
+            next_before = None
             rows = conn.execute(
                 "SELECT id,role,content,created_at FROM messages "
                 "WHERE conversation_id=? AND id>? AND id<? AND role IN ('user','assistant') "
-                "AND created_at>? AND instr(content,?)>0 ORDER BY id DESC",
-                (row["conversation_id"], after_id, history_through_message_id, after_timestamp, query),
+                "AND created_at>?" + " AND instr(content,?)>0" * len(search_terms) + " ORDER BY id DESC",
+                (row["conversation_id"], after_id, through_id, after_timestamp, *search_terms),
             )
             for message in rows:
                 content = _history_message_content(message)
-                index = content.find(query)
-                if index < 0:
+                positions = [(content.find(term), len(term)) for term in search_terms]
+                if any(index < 0 for index, _ in positions):
                     continue
+                if len(matches) == 5:
+                    next_before = matches[-1]["message_id"]
+                    break
+                index, length = min(positions)
                 start = max(0, index - 180)
+                end = min(start + 600, max(index + length + 340, max(i + size for i, size in positions)))
                 matches.append({"message_id": message["id"], "role": message["role"], "offset": start,
                                 "created_at": message["created_at"],
-                                "excerpt": content[start:index + len(query) + 340]})
-                if len(matches) == 5:
-                    break
+                                "excerpt": content[start:end]})
             return {"session_id": session_id, "source": "conversation_messages",
-                    "authority": "historical_dialogue", "history_matches": list(reversed(matches))}
+                    "authority": "historical_dialogue", "history_matches": list(reversed(matches)),
+                    "next_before_message_id": next_before}
         event_columns = ("SELECT id,event_type,actor,provenance,payload_json,state_revision "
                          "FROM gm_events WHERE session_id=?")
         if query:
@@ -2868,12 +2911,13 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
     if not isinstance(arguments, dict):
         raise ValueError("tool arguments must be an object")
     if name == "inspect_session":
-        if set(arguments) - {"query", "message_id", "offset"}:
-            raise ValueError("inspect_session accepts only query, message_id and offset")
+        if set(arguments) - {"query", "message_id", "offset", "terms", "before_message_id"}:
+            raise ValueError("inspect_session received unknown arguments")
         if "offset" in arguments and arguments.get("message_id") is None:
             raise ValueError("offset requires message_id")
         return _session_snapshot(session_id, arguments.get("query"),
                                  message_id=arguments.get("message_id"), offset=arguments.get("offset", 0),
+                                 terms=arguments.get("terms"), before_message_id=arguments.get("before_message_id"),
                                  history_through_message_id=history_through_message_id)
     if name == "initialize_campaign_quick_state":
         if arguments:

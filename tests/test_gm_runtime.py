@@ -289,6 +289,38 @@ def test_gm_history_recall_respects_campaign_binding_with_same_second_messages(m
     assert focused['neighbors'] == []
 
 
+def test_history_search_can_narrow_and_page_past_frequent_matches():
+    cid = make_conversation()
+    other = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    with appmod.db_connect() as conn:
+        def save(conversation_id, role, content):
+            return conn.execute(
+                "INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+                (conversation_id, role, content, appmod.now_iso()),
+            ).lastrowid
+
+        original = save(cid, "assistant", "米拉约定子夜在井门碰面。")
+        save(other, "assistant", "米拉在另一张桌的井门。")
+        for i in range(7):
+            save(cid, "assistant", f"市民{i}经过井门。")
+        through = save(cid, "user", "问问米拉和井门的事。")
+
+    def search(arguments):
+        return appmod.execute_gm_tool("inspect_session", arguments, sid, history_through_message_id=through)
+
+    first = search({"query": "井门"})
+    assert len(first["history_matches"]) == 5
+    assert original not in [match["message_id"] for match in first["history_matches"]]
+    next_page = search({"query": "井门", "before_message_id": first["next_before_message_id"]})
+    assert len(next_page["history_matches"]) == 3
+    assert next_page["history_matches"][0]["message_id"] == original
+    assert not next_page["next_before_message_id"]
+    narrowed = search({"terms": ["井门", "米拉"]})
+    assert [match["message_id"] for match in narrowed["history_matches"]] == [original]
+    assert narrowed["history_matches"][0]["excerpt"] == "米拉约定子夜在井门碰面。"
+
+
 def test_chat_completions_tool_loop_uses_valid_tool_message_order(monkeypatch):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
@@ -1219,6 +1251,34 @@ def test_context_threshold_warns_without_cutting_dialogue_or_summary(monkeypatch
     assert "scope=recent_dialogue" in caplog.text
     assert "scope=assembled_context" in caplog.text
     assert "历史摘要正文" not in caplog.text
+
+
+def test_modest_history_overflow_keeps_shorter_scene_and_trims_only_the_excess(monkeypatch):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    opening = "雨停了。\n\n钟楼在街对面，桥面比石阶低一级。\n\n" + "潮气沿着墙面散开。" * 125
+    unique_beat = "灯座旁垂着半条蓝丝带，漆面浮着一圈灰。"
+    longest = ("石门在左。\n\n" + "绳影在墙上缓缓摇晃。" * 40 + unique_beat
+               + "绳影在墙上缓缓摇晃。" * 460 + "\n\n米拉承诺天亮前会来。")
+    with appmod.db_connect() as conn:
+        ids = [conn.execute(
+            "INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+            (cid, role, content, appmod.now_iso()),
+        ).lastrowid for role, content in (
+            ("assistant", opening), ("user", "我留在桥头。"), ("assistant", longest), ("user", "我原地等。"),
+        )]
+    messages, has_older = appmod._load_server_owned_history(cid, ids[-1])
+    original_chars = sum(len(item["content"]) for item in messages)
+    threshold = original_chars - 800
+    monkeypatch.setattr(appmod, "GM_RECENT_CONTEXT_MAX_CHARS", threshold)
+    assembled, inspector = appmod.build_gm_context(cid, messages, history_has_older=has_older)
+    assert assembled[1]["content"] == opening
+    assert assembled[-1]["content"] == messages[-1]["content"]
+    assert unique_beat in assembled[3]["content"]
+    assert "米拉承诺天亮前会来。" in assembled[3]["content"]
+    recent = next(block for block in inspector["context_blocks"] if block["name"] == "近期对话")
+    assert recent["history_message_ids"] == [ids[2]]
+    assert threshold - 64 <= recent["chars"] <= threshold
 
 
 def test_gm_compacts_recent_narration_and_reads_the_original_with_neighbors(monkeypatch):
