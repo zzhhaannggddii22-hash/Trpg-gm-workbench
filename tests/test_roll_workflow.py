@@ -80,7 +80,8 @@ def test_real_runtime_receipt_workspace_and_retry(table, monkeypatch):
     assert "host_events" not in workspace.json()["events"][0]["payload"]
     recent, original = [item["view"] for item in workspace.json()["rolls"]]
     assert {"label": "难度", "value": 10} in recent["metrics"]
-    assert original["dice"] == [{"label": "希望骰", "raw": 10}, {"label": "恐惧骰", "raw": 3}]
+    assert original["dice"] == [{"label": "希望骰", "raw": 10, "sides": 12, "tone": "hope"},
+                                {"label": "恐惧骰", "raw": 3, "sides": 12, "tone": "fear"}]
     assert {"label": "公式", "value": "10 + 3 + 1"} in original["details"]
     readback = client.get(base + "/rolls/shared-roll-1?details=true", headers=AUTH).json()
     assert readback == {**receipt, "view": original}
@@ -137,12 +138,14 @@ def test_partial_legacy_record():
 
 
 def test_player_can_open_and_roll_the_same_card_after_refresh(table, monkeypatch):
-    client, _, base = table
+    client, conversation, base = table
     bind(client, base)
     runtime = server._load_daggerheart_runtime_module()
     faces = iter([10, 3])
     monkeypatch.setitem(runtime.DaggerheartRollRuntime.roll.__globals__, "_die", lambda _: next(faces))
     endpoint = base + "/rolls/player"
+    messages = f"/api/conversations/{conversation}/messages"
+    prompt = client.post(messages, headers=AUTH, json={"role": "assistant", "content": "做一次敏捷检定。"}).json()
     offer = client.post(endpoint + "/offer", headers=AUTH, json=ROLL)
     assert offer.is_success, offer.text
     pending = offer.json()
@@ -154,6 +157,7 @@ def test_player_can_open_and_roll_the_same_card_after_refresh(table, monkeypatch
     assert client.post(endpoint + "/offer", headers=AUTH, json=other).status_code == 409
     command = {"revision": pending["revision"], "choice": "roll"}
     path = f"{endpoint}/{pending['id']}/choose"
+    client.post(messages, headers=AUTH, json={"role": "user", "content": "我来掷骰。"})
     final = client.post(path, headers=AUTH, json=command)
     assert final.is_success, final.text
     assert final.json()["view"]["metrics"] == [{"label": "总值", "value": 14}]
@@ -161,11 +165,19 @@ def test_player_can_open_and_roll_the_same_card_after_refresh(table, monkeypatch
     assert final.json()["choices"] == []
     assert client.post(path, headers=AUTH, json=command).json() == {**final.json(), "status": "replayed"}
     assert client.get(endpoint + "/current", headers=AUTH).json()["id"] == pending["id"]
+    conversation_view = client.get(f"/api/conversations/{conversation}", headers=AUTH)
+    assert "912" not in conversation_view.text
+    assert "runtime_snapshot" not in conversation_view.text
+    cards = conversation_view.json()["checks"]["cards"]
+    assert len(cards) == 1
+    assert cards[0]["id"] == pending["id"]
+    assert cards[0]["message_id"] == prompt["message_id"]
+    assert cards[0]["view"] == final.json()["view"]
 
 
 @pytest.mark.parametrize("choice,hp,armor", [("accept_damage", 3, 0), ("mark_armor", 2, 1)])
 def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, armor):
-    client, _, base = table
+    client, conversation, base = table
     bind(client, base)
     runtime = server._load_daggerheart_runtime_module()
     monkeypatch.setitem(runtime.DaggerheartRollRuntime.roll.__globals__, "_die",
@@ -193,6 +205,11 @@ def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, ar
     assert state["state_revision"] == 2
     assert state["damage_targets"]["test_pc"]["hp_marked"] == hp
     assert state["damage_targets"]["test_pc"]["armor_slots_marked"] == armor
+    cards = client.get(f"/api/conversations/{conversation}", headers=AUTH).json()["checks"]["cards"]
+    assert len(cards) == 1
+    assert cards[0]["view"]["outcome"] == "命中"
+    assert [die["raw"] for die in cards[0]["damage"]["dice"]] == [8, 8]
+    assert cards[0]["damage"] == response.json()["view"]
 
 
 def test_triangle_fixture_preserves_dice_positions_and_choice():

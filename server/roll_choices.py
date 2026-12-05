@@ -45,6 +45,51 @@ def _display(offer, row, *, choices=(), use_damage=False):
     return {"id": offer, "revision": row["state_revision"], "view": view, "choices": list(choices)}
 
 
+def conversation_rolls(conn, conversation_id):
+    """Read public roll views in message order, keeping each offer in its initial position."""
+    session = conn.execute(
+        "SELECT s.id,s.mode,r.state_revision FROM gm_sessions s "
+        "LEFT JOIN gm_system_states r ON r.session_id=s.id WHERE s.conversation_id=?", (conversation_id,),
+    ).fetchone()
+    if not session:
+        return None
+    events = conn.execute(
+        "SELECT id,payload_json,state_revision,created_at FROM gm_events "
+        "WHERE session_id=? AND event_type='system_operation' ORDER BY id", (session["id"],),
+    )
+    cards = {}
+    for event in events:
+        try:
+            payload = json.loads(event["payload_json"])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        operation_id = payload.get("operation_id")
+        operation = payload.get("operation")
+        key = f"event-{event['id']}"
+        parent = None
+        if isinstance(operation_id, str):
+            if ((operation == "prepare_roll" and operation_id.startswith("offer-"))
+                    or (operation == "resolve_adversary_attack" and operation_id.startswith("damage-example-"))):
+                key = operation_id
+            elif operation in ("confirm_roll", "apply_damage") and operation_id.startswith("player-choice-"):
+                prefix = "offer-" if operation == "confirm_roll" else "damage-example-"
+                parent = cards.get(prefix + operation_id.removeprefix("player-choice-"))
+        view = project_player_card(payload.get("player_card"))
+        damage = project_player_card(payload.get("damage_card"))
+        if parent and view:
+            if operation == "confirm_roll":
+                parent["view"] = view
+            else:
+                parent["damage"] = view
+            parent["revision"] = event["state_revision"]
+        elif view or damage:
+            cards[key] = {"id": key, "message_id": payload.get("message_id"), "created_at": event["created_at"],
+                          "revision": event["state_revision"], "view": view, "damage": damage}
+    return {**dict(session), "cards": list(cards.values())}
+
+
 def create_router(check_auth, db_connect, run_operation, load_runtime):
     router = APIRouter(prefix="/api/gm/sessions/{session_id}/rolls/player")
 

@@ -92,19 +92,22 @@ def _daggerheart_view(data):
         for i, group in enumerate(_items(data.get("dice")), 1):
             group = _object(group)
             faces = [str(face) for face in _items(group.get("dice")) if type(face) is int]
-            if faces:
-                dice.append({"label": f"伤害骰组 {i}", "raw": "、".join(faces)})
+            for face in faces:
+                dice.append({"label": f"伤害骰组 {i}", "raw": int(face), "sides": group.get("sides")})
         details.extend([("伤害类型", selection.get("damage_type_label")),
                         ("固定修正", selection.get("flat_modifier")), ("暴击加值", selection.get("critical_bonus"))])
     else:
         faces = _object(data.get("dice"))
-        for label, face in (("希望骰", faces.get("hope")), ("恐惧骰", faces.get("fear")),
-                            (faces.get("situational_die_type") or "情境骰", faces.get("situational_die"))):
+        for label, face, sides, tone in (
+            ("希望骰", faces.get("hope"), 12, "hope"),
+            ("恐惧骰", faces.get("fear"), 12, "fear"),
+            (faces.get("situational_die_type") or "情境骰", faces.get("situational_die"), 6, "neutral"),
+        ):
             if type(face) is int:
-                dice.append({"label": label, "raw": face})
+                dice.append({"label": label, "raw": face, "sides": sides, "tone": tone})
         for i, face in enumerate(_items(faces.get("help")), 1):
             if type(face) is int:
-                dice.append({"label": f"协助骰 {i}", "raw": face})
+                dice.append({"label": f"协助骰 {i}", "raw": face, "sides": 6})
         details.extend([("采用的加值骰", faces.get("selected_bonus_die")),
                         ("劣势扣值", faces.get("disadvantage_penalty")),
                         ("经历希望花费", delta.get("experience_hope_cost"))])
@@ -123,12 +126,16 @@ def _daggerheart_view(data):
 def _daggerheart_attack_view(data):
     choices = _object(data.get("choices"))
     dice = _object(data.get("dice"))
+    faces = _items(dice.get("d20"))
+    selected = dice.get("selected_d20")
+    used = faces.index(selected) if selected in faces else -1
     return _view(data.get("headline"), data.get("result"),
                  "resolved" if dice else "declared",
                  (("攻击总值", choices.get("total")),),
                  (("采用的骰面", dice.get("selected_d20")), ("攻击修正", choices.get("attack_modifier"))),
-                 [{"label": f"攻击骰 {i}", "raw": face}
-                  for i, face in enumerate(_items(dice.get("d20")), 1) if type(face) is int],
+                 [{"label": f"攻击骰 {i + 1}", "raw": face, "sides": 20,
+                   "used": i == used if len(faces) > 1 else None}
+                  for i, face in enumerate(faces) if type(face) is int],
                  notice=data.get("pending_notice"))
 
 

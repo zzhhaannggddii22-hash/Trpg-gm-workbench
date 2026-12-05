@@ -330,7 +330,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-map-marker:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:680px){.workspace-map-surface{min-height:250px;aspect-ratio:4/3}.workspace-map-marker{max-width:96px;padding:4px 6px;font-size:9px}}
 
-</style></head><body>
+</style><link rel="stylesheet" href="/trpg-roll-chat.css"></head><body>
 
 <div class="shell">
 
@@ -346,11 +346,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <button class="ghost" id="sheetsBtn" type="button" aria-haspopup="dialog">任务卡</button>
   <button class="ghost" id="searchThisSession" type="button">搜索</button>
   <button class="ghost" id="workspaceBtn" type="button" aria-haspopup="dialog">其他信息</button>
+  <button class="ghost" id="chatRollToggle" type="button" aria-controls="chatRollTools" aria-expanded="false" hidden>检定</button>
 </div>
 
 <section class="chat" id="chat"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></section>
 
-<div class="composer-wrap"><div class="composer-inner"><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><div class="composer-format" role="group" aria-label="消息排版">
+<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><div class="composer-format" role="group" aria-label="消息排版">
 <button class="ghost" type="button" data-format="heading" title="标题">H</button>
 <button class="ghost" type="button" data-format="bold" title="粗体"><strong>B</strong></button>
 <button class="ghost" type="button" data-format="italic" title="斜体"><em>I</em></button>
@@ -446,6 +447,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="dialog-foot"><button id="cancelRename" type="button">取消</button><button class="primary" id="saveRename" type="button">保存名称</button></div>
 </dialog>
 
+<script src="/trpg-rolls.js"></script>
+<script src="/trpg-roll-chat.js"></script>
 <script>
 
 (()=>{
@@ -571,7 +574,47 @@ function renderMessage(role,text,typing=false,meta={}){
  actions.append(copy);
  wrap.append(actions);chat.append(wrap);scroll();return bubble
 }
-function renderConversationMessages(messages){const chat=$('chat');chat.innerHTML='';let previousDay='';messages.forEach((message,index)=>{const stamp=message.created_at||'';const date=stamp?new Date(stamp):null;const day=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString():'';if(day&&day!==previousDay){const divider=document.createElement('div');divider.className='date-divider';divider.textContent=day;chat.append(divider);previousDay=day}renderMessage(message.role,message.content,false,{id:message.id,index,created_at:stamp})});if(!messages.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>'}
+let chatRenderVersion = 0;
+function renderConversationMessages(messages, checks) {
+ const chat=$('chat');
+ const id=currentId;
+ const version=++chatRenderVersion;
+ chat.replaceChildren();
+ const rolls=window.TrpgRollChat.create(id,checks,{
+  headers:auth,
+  refresh:()=>refreshConversationView(id),
+  isCurrent:()=>currentId===id&&version===chatRenderVersion,
+  scroll,showError:err
+ });
+ const cards=checks?.cards||[];
+ let nextCard=0,previousDay='';
+ messages.forEach((message,index)=>{
+  while(nextCard<cards.length){
+   const card=cards[nextCard];
+   const isEarlier=card.message_id==null
+    ? card.created_at<message.created_at
+    : card.message_id<message.id;
+   if(!isEarlier)break;
+   chat.append(rolls.render(card));
+   nextCard++;
+  }
+  const stamp=message.created_at||'';
+  const date=stamp?new Date(stamp):null;
+  const day=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString():'';
+  if(day&&day!==previousDay){
+   const divider=document.createElement('div');
+   divider.className='date-divider';
+   divider.textContent=day;
+   chat.append(divider);
+   previousDay=day;
+  }
+  renderMessage(message.role,message.content,false,{id:message.id,index,created_at:stamp});
+ });
+ while(nextCard<cards.length)chat.append(rolls.render(cards[nextCard++]));
+ if(!messages.length&&!cards.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';
+ rolls.mountControls($('chatRollTools'),$('chatRollToggle'));
+ rolls.mountChoices();
+}
 async function copyPlainText(text,container=document.body){
  let copied=false;
  try{
@@ -666,6 +709,7 @@ async function openConversation(id){
  if(currentId&&currentId!==id)saveDraft();
  saveReadingPosition();
  const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
+ $('chatRollToggle').hidden=true;$('chatRollTools').hidden=true;
  clearTurnRecovery();
  $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取会话状态…';
  $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';
@@ -683,7 +727,7 @@ async function openConversation(id){
    $('modePill').textContent=mode==='campaign'?'CAMPAIGN · '+(binding.campaign_title||binding.campaign_id||'PREP'):mode==='daggerheart_test'?'DAGGERHEART TEST':'GM SANDBOX'
   }
   $('currentTitle').textContent=r.conversation.title;
-  renderConversationMessages(r.messages);
+  renderConversationMessages(r.messages,r.checks||gm?.session);
   restoreDraft(id);
   renderList((await api('/api/conversations')).data);
   if(seq===openSequence){
@@ -703,7 +747,7 @@ async function refreshConversationView(conversationId){
  if(seq!==openSequence||currentId!==conversationId)return;
  const previousTop=$('chat').scrollTop;const wasNear=nearBottom();
  history=r.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
- renderConversationMessages(r.messages);
+ renderConversationMessages(r.messages,r.checks);
  if(wasNear){shouldAutoScroll=true;scroll(true)}
  else{shouldAutoScroll=false;$('chat').scrollTop=Math.min(previousTop,Math.max(0,$('chat').scrollHeight-$('chat').clientHeight));updateJumpLatest()}
 }
@@ -804,7 +848,7 @@ async function retryPersistedGmTurn(conversationId,key){
   const messages=loaded.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
   const lastUser=[...loaded.messages].reverse().find(m=>m.role==='user');
   if(!lastUser||String(lastUser.id)!==String(key))throw Error('会话最新玩家消息已变化。请刷新会话后再决定是否重试。');
-  if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages);scroll(true)}
+ if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages,loaded.checks);scroll(true)}
   const requestMessages=messages.map(m=>({role:m.role,content:m.content}));
   const bubble=currentId===conversationId?renderMessage('assistant','',true):null;
   const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},signal:retryController.signal,body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
@@ -1364,4 +1408,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-rolls.js"></script><script src="/trpg-workspace.js"></script></body></html>
+</script><script src="/trpg-workspace.js"></script></body></html>

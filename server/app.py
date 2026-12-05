@@ -3664,6 +3664,16 @@ async def trpg_rolls_script():
     return FileResponse(WEB_DIR / "trpg_rolls.js", media_type="application/javascript; charset=utf-8")
 
 
+@app.get("/trpg-roll-chat.js")
+async def trpg_roll_chat_script():
+    return FileResponse(WEB_DIR / "trpg_roll_chat.js", media_type="application/javascript; charset=utf-8")
+
+
+@app.get("/trpg-roll-chat.css")
+async def trpg_roll_chat_style():
+    return FileResponse(WEB_DIR / "trpg_roll_chat.css", media_type="text/css")
+
+
 @app.get("/manifest.webmanifest")
 async def web_manifest():
     return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
@@ -3724,7 +3734,8 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
                             (conversation_id,)).fetchall()
         conversation = dict(conv)
         workspace_views.apply_legacy_campaign_titles(conn, [conversation], _campaign_root, _campaign_system)
-    return {"conversation": conversation, "messages": [dict(row) for row in rows]}
+        checks = roll_choices.conversation_rolls(conn, conversation_id)
+    return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks}
 
 
 ARCHIVE_FORMAT = "trpg-gm-conversation-archive"
@@ -5081,10 +5092,14 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
                 raise RuntimeError("System state changed before Runtime commit")
             conn.execute("UPDATE gm_operation_receipts SET status='completed',result_json=? WHERE operation_id=?",
                          (json.dumps(result, ensure_ascii=False), receipt_id))
+            message_id = conn.execute(
+                "SELECT MAX(m.id) FROM messages m JOIN gm_sessions s ON s.conversation_id=m.conversation_id "
+                "WHERE s.id=?", (session_id,),
+            ).fetchone()[0] or 0
             conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                          "VALUES(?,?,?,?,?,?,?,?)",
                          (session_id, "system_operation", "gm_runtime", "daggerheart_runtime",
-                          json.dumps({"operation_id": operation_id, "operation": operation,
+                          json.dumps({"operation_id": operation_id, "operation": operation, "message_id": message_id,
                                       "player_card": result.get("player_card"), "damage_card": result.get("damage_card"),
                                       "host_events": result.get("host_events", [])}, ensure_ascii=False),
                           next_revision, f"daggerheart:{receipt_id}", now_iso()))
