@@ -223,6 +223,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  .workspace-head-actions button{padding:6px 8px}
 }
 
+
+.workspace-note-list{display:grid;gap:9px}
+.workspace-note-card{border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--panel2);display:grid;gap:6px}
+.workspace-note-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.workspace-note-head strong{font-size:12px}
+.workspace-note-tag{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:3px 7px;border-radius:20px}
+.workspace-note-actions{display:flex;gap:6px}
+.workspace-note-actions button,.workspace-add-note{font-size:11px;padding:6px 9px}
+.workspace-add-note{align-self:flex-start}
+.workspace-note-form{display:grid;gap:10px}
+.workspace-note-form .field{margin:0}
+.workspace-note-form textarea{min-height:86px;resize:vertical}
+.workspace-note-form .field label{font-size:11px}
+.workspace-note-status{font-size:11px;color:var(--muted);min-height:18px}
+
 </style></head><body>
 
 <div class="shell">
@@ -271,6 +286,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <div class="error" id="campaignError"></div>
   </div>
   <div class="dialog-foot"><button id="cancelCampaign" type="button">取消</button><button class="primary" id="confirmCampaign" type="button" disabled>绑定并核验</button></div>
+</dialog>
+
+
+<dialog class="dialog workspace-dialog" id="workspaceNoteDialog">
+  <div class="dialog-head"><span id="workspaceNoteTitle">新增记录</span><button class="ghost" id="workspaceNoteClose" aria-label="关闭">✕</button></div>
+  <div class="dialog-body">
+    <input id="workspaceNoteId" type="hidden">
+    <select id="workspaceNoteType" hidden><option value="npc">NPC</option><option value="world">世界</option></select>
+    <div class="workspace-note-form">
+      <div id="workspaceNpcFields">
+        <div class="field"><label for="workspaceNpcName">人物名称</label><input id="workspaceNpcName" maxlength="160" placeholder="例如：伊芙"></div>
+        <div class="field"><label for="workspaceNpcRole">身份 / 角色</label><input id="workspaceNpcRole" maxlength="160" placeholder="例如：站务员"></div>
+        <div class="field"><label for="workspaceNpcStatus">当前状态</label><input id="workspaceNpcStatus" maxlength="160" placeholder="例如：警惕、受伤、失联"></div>
+        <div class="field"><label for="workspaceNpcLocation">所在地点</label><input id="workspaceNpcLocation" maxlength="160"></div>
+        <div class="field"><label for="workspaceNpcRelationship">与队伍的关系</label><input id="workspaceNpcRelationship" maxlength="160"></div>
+        <div class="field"><label for="workspaceNpcDescription">已知情况</label><textarea id="workspaceNpcDescription" maxlength="4000"></textarea></div>
+        <div class="field"><label for="workspaceNpcNotes">个人备注</label><textarea id="workspaceNpcNotes" maxlength="4000"></textarea></div>
+      </div>
+      <div id="workspaceWorldFields" hidden>
+        <div class="field"><label for="workspaceWorldTitle">记录标题</label><input id="workspaceWorldTitle" maxlength="160" placeholder="例如：北岸旧车站"></div>
+        <div class="field"><label for="workspaceWorldCategory">分类</label><input id="workspaceWorldCategory" maxlength="160" placeholder="地点、线索、势力、任务…"></div>
+        <div class="field"><label for="workspaceWorldBody">记录内容</label><textarea id="workspaceWorldBody" maxlength="4000"></textarea></div>
+        <div class="field"><label for="workspaceWorldTags">标签（逗号分隔）</label><input id="workspaceWorldTags" maxlength="500"></div>
+      </div>
+      <div class="workspace-note-status" id="workspaceNoteStatus"></div>
+    </div>
+  </div>
+  <div class="dialog-foot"><button id="workspaceNoteCancel" type="button">取消</button><button class="primary" id="workspaceNoteSave" type="button">保存记录</button></div>
 </dialog>
 
 <dialog class="dialog workspace-dialog" id="workspaceDialog">
