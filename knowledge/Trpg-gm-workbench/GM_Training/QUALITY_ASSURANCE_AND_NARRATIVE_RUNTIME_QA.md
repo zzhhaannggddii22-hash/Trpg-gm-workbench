@@ -12,16 +12,7 @@
 
 ## 1. 目的
 
-本规范把现有训练、叙事基准、综合测试、能力迁移、Runtime Context Trace 和实战复盘连接为一条可追踪的质量闭环。
-
-目标不是增加一套平行 GM 架构，而是回答四个问题：
-
-1. 训练是否让目标能力产生了可观察改善？
-2. 新能力是否损害既有能力或触发新的硬性错误？
-3. 训练成果是否经由现有 Skill / Prep / Preflight 路径进入实际主持？
-4. 实际表现不佳时，能否区分能力不足、上下文/状态缺失、接口问题与执行问题？
-
-**最终验收对象是实际玩家互动中的综合 GM 表现，而不是训练文本、文档更新或单个测试分数。**
+跟踪训练方法从专项、综合场景到真实 Session 的证据，核对它是否经现有 Skill / Prep / Preflight 生效以及是否损害旧能力。缺陷按方法、状态/资料、接口和执行条件定位。最终以真实玩家互动评价综合表现。
 
 ## 2. 设计原则与非目标
 
@@ -36,15 +27,7 @@
 
 ### 2.2 性能与复杂度约束
 
-本体系不要求：
-- 每个玩家回合运行叙事质量评分；
-- 每轮创建完整 Context Manifest / Trace；
-- 每次训练后执行全仓库扫描或完整回归套件；
-- 将全部训练日志、能力登记表或评价标准装入 Runtime 提示词；
-- 新建第二套 Runtime State、NPC 知识库、证据账本或 Context Trace；
-- 为方便评分而设置固定对白比例、描写字数、细节数量或 NPC 行为配额。
-
-离线测试、登记与会话后审计是默认方式。Runtime 只使用现有 Skill、Session Invariants、Active Scene Context 和风险路由；按需调用适用方法，不把 QA 变成玩家可见流程。
+默认离线测试、登记与会话后定向审计。运行时复用既有 Skill、GM Session Invariants、Active Scene Context 与风险路由。绿色互动按实际触发记录；训练报告、评分表及能力登记留在审计用途。
 
 ## 3. 现有权威文件与职责映射
 
@@ -141,26 +124,11 @@
 
 ### 5.1 运行时只保留什么
 
-运行时持续生效的内容以现有 GM Session Invariants 和 Active Scene Context 为准。它们在 Preflight/恢复时建立，并按场景和依赖变化更新。
-
-只有与当前场景相关、已达到 T3 的方法才通过既有 Skill / Prep / Preflight 路径自然可用。能力登记表是审计索引，不是需要在每轮加载的提示词或运行时清单。
-
-绿色普通互动不新增叙事评分、Manifest 或 Trace 要求。黄色/红色行动及实际需要上下文证明的行动，沿用 Runtime §14.20 的 Context Assembly / Trace；不得重复建设第二套来源追踪。
+Preflight/恢复建立 GM Session Invariants 与 Active Scene Context，随状态和依赖更新。与现场相关且达到 T3 的方法沿 Skill / Prep / Preflight 调用。需要装配证据时走 [Runtime §14.20](./07_RUNTIME_CONTROL_PROTOCOL.md#1420-context-assembly-and-trace)。
 
 ### 5.2 会话后审计触发
 
-默认在 Session 收束、用户提出质量反馈、出现明显叙事退化、重要场景/人物状态发生异常，或某项迁移能力需要复核时执行定向审计。
-
-审计只抽取有代表性的片段和必要证据：
-- 玩家行动与意图；
-- GM 实际呈现；
-- 场景/人物/状态变化；
-- 适用的 Skill 与 T3 登记项；
-- 必要时对应 Context Trace / Manifest；
-- 玩家反馈及其时间点；
-- 观察到的副作用和未覆盖项。
-
-不要求逐轮为所有能力打分，不要求每个普通动作生成结构化记录。没有相关 Trace 时标记 NOT_RECORDED，不补造。
+在 Session 收束、用户反馈、明显退化、重要状态异常或迁移复核时定向抽样。保留行动原文、回应、场景/人物/状态、适用 Skill 与 T3、用户反馈、影响和未覆盖项。需要时引用实际 Trace / Manifest，缺失记 NOT_RECORDED。
 
 ### 5.3 迁移审计的关键问题
 
@@ -246,21 +214,7 @@
 
 ## 9. 质量记录最小字段
 
-新问题或迁移审计至少记录：
-- QA / Defect ID：
-- 发生日期、被测 commit、系统/战役/场景范围：
-- 来源类型：REAL_SESSION / SYNTHETIC / MICRO_SANDBOX / INDEPENDENT_TEST / USER_FEEDBACK / OTHER：
-- 原始玩家行动与 GM 回应引用：
-- 预期行为与实际行为：
-- 硬门槛：PASS / FAIL / UNKNOWN：
-- 主要根因标签及依据：
-- 受影响能力 / 已有 T3 登记项：
-- 相关 Skill、Runtime、Context Trace / Manifest 引用（若存在）：
-- 副作用与未覆盖范围：
-- 修复提交与验证证据：
-- 状态：OPEN / IN_PROGRESS / FIXED_PENDING_VALIDATION / CLOSED / DEFERRED：
-
-不要求把所有字段写入玩家可见 Session Log。正式 Session 的敏感/GM-only 事实按既有 Campaign 权限边界保存；构造跨场景测试时先剥离战役专属内容。
+记录 QA / Defect ID、日期与 commit、系统/场景范围、来源类型（REAL_SESSION / SYNTHETIC / MICRO_SANDBOX / INDEPENDENT_TEST / USER_FEEDBACK / OTHER）、行动/回应原文、预期/实际、硬门槛 PASS / FAIL / UNKNOWN、根因与能力/T3、Skill 或 Trace、影响范围与修复证据。状态用 OPEN / IN_PROGRESS / FIXED_PENDING_VALIDATION / CLOSED / DEFERRED。权限沿 Campaign；交叉测试用剥离战役内容的材料。
 
 ## 10. 首轮实施顺序
 

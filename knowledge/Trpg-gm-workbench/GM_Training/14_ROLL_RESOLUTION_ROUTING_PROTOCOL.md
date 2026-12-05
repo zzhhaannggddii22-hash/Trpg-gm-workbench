@@ -11,9 +11,7 @@
 
 ## 1. 职责
 
-本协议只负责：核验当前 Campaign 系统绑定；区分玩家提问、行动意图、已承诺行动和系统规定的掷骰发起权；把机制路由到当前系统专属索引与完整原文；保留玩家选择；将结果交给现有 Runtime 的事件、资源和玩家投影流程。
-
-本协议不建立第二套规则库、状态账本、事件日志、资源流水或 Manifest。它不得规定所有系统的骰型、骰数、成功阈值、修正、行动经济、资源或结果等级；不得把任何系统的机制复制进通用 Skill；不得跨系统填补规则缺口。
+核验系统锁、输入语义和发起权。定位当前系统的完整规则与已批准适配，交还玩家选择，沿现有事件、资源与投影流程交付。骰型、阈值、成本和结算属于系统专属规则。
 
 ## 2. 调用顺序
 
@@ -32,11 +30,7 @@
 
 ## 3. 发起权与执行者
 
-- `roll_initiator` 由当前系统规则决定。
-- `roll_executor` 默认助手，除非用户明确说自己掷骰。
-- 助手代掷不代表可以替玩家决定是否采用方案、花费资源、选择骰位或接受结果。
-- 不得把 GM 代掷误称为玩家发起，也不得把模型生成数字伪称为外部随机源。
-- 优先使用当前环境可调用、可说明的工具级 CSPRNG，并记录为对应工具来源。若当前环境没有可用工具级随机源，仍按用户已设定的默认偏好由助手掷骰，明确标记 `MODEL_GENERATED` 并披露其可审计性限制；不得伪称外部随机源。用户明确说自己掷骰时才改为玩家报告骰面。
+当前系统决定 `roll_initiator`。`roll_executor` 默认助手，用户明确自掷时记录玩家报告。代掷按已获得的方案与资源选择执行。优先使用可定位的工具级 CSPRNG；无可用随机工具且系统允许时，按既定偏好标记 `MODEL_GENERATED` 并说明可审计性。系统专属执行限制优先。
 
 ## 4. 系统专属路由契约
 
@@ -46,7 +40,7 @@
 
 ### Daggerheart Runtime 路由
 
-当 Campaign Binding 的 `system_id` 为 Daggerheart 时，按 `Systems/Daggerheart/Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md` 调用聊天宿主流程。通用协议只负责发起权、玩家意图分类、系统绑定与输出权限；Duality Dice、Attack / Damage、Adversary d20、Fear 成本和 Armor Slot 顺序均由 Daggerheart 专属规则与 Runtime 处理。不得将其他系统的骰型或资源规则带入。
+Daggerheart 按当前绑定的快速路径与例外条件分派。命中例外才走 [聊天调用](../Systems/Daggerheart/Runtime/CHAT_RUNTIME_CALL_PROTOCOL.md)。Duality、Attack / Damage、敌方 d20、Fear 与 Armor Slot 顺序按中文版 1.3 的规则与适用执行入口。
 
 ## 5. 资源与投影
 

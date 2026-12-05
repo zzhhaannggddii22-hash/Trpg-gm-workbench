@@ -132,7 +132,7 @@ class RepositoryChecks(unittest.TestCase):
         self.assertEqual(resume(active, close["active_system"]), "CONTINUE")
 
     def test_RT11_current_schema_requires_manifest(self):
-        state = read(GM + "RUNTIME_STATE_TEMPLATE.md")
+        state = read(GM + "Templates/RUNTIME_STATE_TEMPLATE.md")
         runtime = read(GM + "07_RUNTIME_CONTROL_PROTOCOL.md")
         self.assertNotIn("applied_event_ids 或 reconciliation manifest", state)
         for field in ("prepare_manifest_ref", "previous_published_checkpoint_ref",

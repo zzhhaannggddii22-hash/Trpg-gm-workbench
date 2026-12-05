@@ -115,6 +115,8 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id TEXT NOT NULL,
             role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL,
             FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_messages_conversation_id "
+                     "ON messages(conversation_id, id)")
         conn.execute("""CREATE TABLE IF NOT EXISTS gm_sessions (
             id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL UNIQUE,
             mode TEXT NOT NULL DEFAULT 'sandbox', binding_json TEXT NOT NULL DEFAULT '{}',
@@ -733,7 +735,8 @@ def _load_campaign_bundle(campaign_id: str, include_entries: bool = True) -> tup
     return "\n\n".join(sections), sources
 
 def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
-                     force_opening: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+                     force_opening: bool = False,
+                     history_has_older: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     _resolve_workbench_path()
     session = ensure_gm_session(conversation_id)
     messages = [{**item, "content": _narration_only(item["content"])}
@@ -1068,7 +1071,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                            "campaign_chars": GM_CAMPAIGN_CONTEXT_MAX_CHARS,
                            "recent_chars": GM_RECENT_CONTEXT_MAX_CHARS},
         "context_warnings": gm_budget_warnings,
-        "history_truncated": len(messages) > len(recent) or recent_chars < original_recent_chars,
+        "history_truncated": history_has_older or len(messages) > len(recent) or recent_chars < original_recent_chars,
+        "history_has_older": history_has_older,
         "summary_kind": "deterministic_excerpt_not_canon" if session.get("summary_text") else None,
         "assembled_at": now_iso(),
     }
@@ -1468,7 +1472,7 @@ def build_gm_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{"role": "system", "content": system_prompt}] + responses_input(messages)
 
 GM_TOOL_SCHEMAS = [
-    {"type": "function", "name": "inspect_session", "description": "查找最近对话之外确实缺失的本桌事件；用 query 指定较早的台词、承诺或行动。首包已提供当前状态和最近对话。只读。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 80}}, "additionalProperties": False}},
+    {"type": "function", "name": "inspect_session", "description": "用 query 按人名、物件名或短原话查找较早的本桌对话片段，附原消息编号、说话方及时间。片段可供核对已说的话；人物陈述可能有误。省略 query 查看当前状态和近期事件。只读。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 80}}, "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_preflight", "description": "一次性读取当前 Campaign 的精简 Preflight Manifest，返回必要文件存在性、Session 状态、检查点 Revision/角色绑定/动态资源摘要；只读，不初始化资源、不进入场景。Campaign 模式下先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "complete_gm_preflight", "description": "完成真实 GM Preflight 后提交准备结论。必须先恢复并核对本次已经装配的 Campaign、角色、场景、NPC、系统规则和信息边界。Engineering Preflight 已由服务端通过后，提交 READY / READY_WITH_LIMITS / BLOCKED；不代表授权开始。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_binding", "description": "核验当前会话是否真正绑定正式战役、战役资料是否仍可读取，以及 Preflight 所需文件是否存在。只读。遇到战役状态疑问时先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
@@ -1479,7 +1483,8 @@ GM_TOOL_SCHEMAS = [
 ]
 
 
-def _session_snapshot(session_id: str, query: str | None = None) -> dict[str, Any]:
+def _session_snapshot(session_id: str, query: str | None = None, *,
+                      history_through_message_id: int | None = None) -> dict[str, Any]:
     if query is not None:
         if not isinstance(query, str) or not 2 <= len(query.strip()) <= 80:
             raise ValueError("query must be 2-80 characters")
@@ -1488,6 +1493,42 @@ def _session_snapshot(session_id: str, query: str | None = None) -> dict[str, An
         row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise ValueError("session not found")
+        if query and history_through_message_id is not None:
+            after_id = 0
+            after_timestamp = ""
+            if row["mode"] == "campaign":
+                campaign_start = conn.execute(
+                    "SELECT created_at,payload_json FROM gm_events WHERE session_id=? AND event_type='campaign_bound' "
+                    "ORDER BY id DESC LIMIT 1",
+                    (session_id,),
+                ).fetchone()
+                if campaign_start:
+                    boundary = json.loads(campaign_start["payload_json"]).get("history_after_message_id")
+                    if isinstance(boundary, int):
+                        after_id = boundary
+                    else:
+                        after_timestamp = campaign_start["created_at"]
+            matches = []
+            rows = conn.execute(
+                "SELECT id,role,content,created_at FROM messages "
+                "WHERE conversation_id=? AND id>? AND id<? AND role IN ('user','assistant') "
+                "AND created_at>? AND instr(content,?)>0 ORDER BY id DESC",
+                (row["conversation_id"], after_id, history_through_message_id, after_timestamp, query),
+            )
+            for message in rows:
+                content = message["content"]
+                if message["role"] == "assistant":
+                    content = _narration_only(content)
+                index = content.find(query)
+                if index < 0:
+                    continue
+                matches.append({"message_id": message["id"], "role": message["role"],
+                                "created_at": message["created_at"],
+                                "excerpt": content[max(0, index - 180):index + len(query) + 340]})
+                if len(matches) == 5:
+                    break
+            return {"session_id": session_id, "source": "conversation_messages",
+                    "authority": "historical_dialogue", "history_matches": list(reversed(matches))}
         event_columns = ("SELECT id,event_type,actor,provenance,payload_json,state_revision "
                          "FROM gm_events WHERE session_id=?")
         if query:
@@ -2622,13 +2663,16 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
             "quick_resource_state": snapshot,
             "notice": "活动运行状态已由当前系统适配器初始化；Campaign 文件与跨会话检查点未修改。"}
 
-def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, request_key: str = "", start_authorized: bool = False) -> dict[str, Any]:
+def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, request_key: str = "",
+                    start_authorized: bool = False, *,
+                    history_through_message_id: int | None = None) -> dict[str, Any]:
     if not isinstance(arguments, dict):
         raise ValueError("tool arguments must be an object")
     if name == "inspect_session":
         if set(arguments) - {"query"}:
             raise ValueError("inspect_session accepts only query")
-        return _session_snapshot(session_id, arguments.get("query"))
+        return _session_snapshot(session_id, arguments.get("query"),
+                                 history_through_message_id=history_through_message_id)
     if name == "initialize_campaign_quick_state":
         if arguments:
             raise ValueError("initialize_campaign_quick_state takes no arguments")
@@ -2794,7 +2838,8 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
 async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, request_key: str = "", stream_callback=None,
                                conversation_id: str | None = None,
                                original_history: list[dict[str, Any]] | None = None,
-                               context_inspector: dict[str, Any] | None = None) -> tuple[str, dict[str, Any]]:
+                               context_inspector: dict[str, Any] | None = None,
+                               history_through_message_id: int | None = None) -> tuple[str, dict[str, Any]]:
     """Run backend-owned Campaign gates before the provider-controlled narrative/tool loop."""
     workflow_gate = None
     context_refresh_ms = 0.0
@@ -2897,7 +2942,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if conversation_id and original_history is not None:
                 refresh_started = time.perf_counter()
                 messages, refreshed_inspector = build_gm_context(
-                    conversation_id, original_history, force_opening=True
+                    conversation_id, original_history, force_opening=True,
+                    history_has_older=bool((context_inspector or {}).get("history_has_older")),
                 )
                 context_inspector = refreshed_inspector
                 context_refresh_ms = round((time.perf_counter() - refresh_started) * 1000, 2)
@@ -2964,6 +3010,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         if not provider_requests and context_inspector:
             entry["sources"] = context_inspector["sources"]
             entry["context_blocks"] = context_inspector["context_blocks"]
+            entry["history_has_older"] = bool(context_inspector.get("history_has_older"))
             entry["context_route"] = context_inspector["context_route"]
         provider_requests.append(entry)
         return len(serialized), size
@@ -3100,7 +3147,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     seen.add(key)
                     try:
                         stable_tool_key = f"{request_key}:tool:{round_no}:{call_index}:{call.get('name')}:{hashlib.sha256(json.dumps(call.get('arguments') or {}, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]}" if request_key else ""
-                        result = execute_gm_tool(call.get("name"), call.get("arguments"), session_id, stable_tool_key, _explicit_start_authorized(messages))
+                        result = execute_gm_tool(
+                            call.get("name"), call.get("arguments"), session_id, stable_tool_key,
+                            _explicit_start_authorized(messages),
+                            history_through_message_id=history_through_message_id,
+                        )
                         status = "rejected" if "error" in result else "executed"
                     except Exception as exc:
                         result = {"error": str(exc)}
@@ -3140,6 +3191,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             tool_trace[field] = result[field]
                 if call.get("name") == "search_knowledge" and isinstance(result, dict):
                     tool_trace["result_paths"] = [item.get("path") for item in result.get("results", []) if item.get("path")]
+                if "history_matches" in result:
+                    tool_trace["history_message_ids"] = [item["message_id"] for item in result["history_matches"]]
                 trace.append(tool_trace)
                 append_gm_event(session_id, "tool_observation", "runtime", "tool_result",
                                 tool_trace,
@@ -3162,31 +3215,49 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     raise RuntimeError("GM tool loop ended without a final response")
 
 
-def update_deterministic_summary(conversation_id: str, session_id: str) -> None:
+def update_deterministic_summary(conversation_id: str, session_id: str,
+                                 through_message_id: int | None = None) -> None:
     """Bound history with a clearly-labelled extract; never promote model-written summaries to canon."""
     with db_connect() as conn:
-        count = conn.execute("SELECT COUNT(*) FROM messages WHERE conversation_id=?", (conversation_id,)).fetchone()[0]
-        if count < GM_SUMMARY_TRIGGER:
+        # Serialize the cursor read and write so simultaneous completions cannot replay a batch.
+        conn.execute("BEGIN IMMEDIATE")
+        prior = conn.execute(
+            "SELECT summary_text,summary_through_message_id FROM gm_sessions WHERE id=? AND conversation_id=?",
+            (session_id, conversation_id),
+        ).fetchone()
+        if not prior:
             return
-        rows = conn.execute("SELECT id,role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT ?",
-                            (conversation_id, GM_SUMMARY_KEEP)).fetchall()
-        oldest_kept = min((r["id"] for r in rows), default=0)
-        prior = conn.execute("SELECT summary_text,summary_through_message_id FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        if through_message_id is None:
+            through_message_id = conn.execute("SELECT MAX(id) FROM messages WHERE conversation_id=?",
+                                              (conversation_id,)).fetchone()[0]
+        keep = max(GM_SUMMARY_KEEP, GM_RECENT_MESSAGES)
+        minimum = max(GM_SUMMARY_TRIGGER, keep + 1)
+        tail = conn.execute(
+            "SELECT id FROM messages WHERE conversation_id=? AND id<=? AND role IN ('user','assistant') "
+            "ORDER BY id DESC LIMIT ?",
+            (conversation_id, through_message_id, minimum),
+        ).fetchall()
+        if len(tail) < minimum:
+            return
+        oldest_kept = tail[keep - 1]["id"]
         prior_through = int(prior["summary_through_message_id"] or 0)
-        old_rows = conn.execute("SELECT id,role,content FROM messages WHERE conversation_id=? AND id>? AND id<? ORDER BY id DESC LIMIT 40",
-                                (conversation_id, prior_through, oldest_kept)).fetchall()
+        old_rows = conn.execute(
+            "SELECT id,role,content FROM messages WHERE conversation_id=? AND id>? AND id<? "
+            "AND role IN ('user','assistant') ORDER BY id ASC LIMIT 40",
+            (conversation_id, prior_through, oldest_kept),
+        ).fetchall()
+        if not old_rows:
+            return
         excerpts = []
-        for r in reversed(old_rows):
+        for r in old_rows:
             content = str(r["content"])
             if r["role"] == "assistant":
                 content = _narration_only(content)
             text_value = " ".join(content.split())[:220]
             if text_value:
                 excerpts.append(f"[{r['role']}] {text_value}")
-        if not excerpts:
-            return
-        summary = (str(prior["summary_text"] or "") + "\\n" + "\\n".join(excerpts))[-9000:]
-        through_id = max((r["id"] for r in old_rows), default=0)
+        summary = "\n".join(filter(None, [prior["summary_text"], *excerpts]))[-9000:]
+        through_id = old_rows[-1]["id"]
         conn.execute("UPDATE gm_sessions SET summary_text=?,summary_through_message_id=?,updated_at=? WHERE id=?",
                      (summary, through_id, now_iso(), session_id))
         conn.execute("INSERT INTO gm_summaries(session_id,through_message_id,summary_text,summary_kind,created_at) VALUES(?,?,?,?,?)",
@@ -3298,7 +3369,8 @@ ARCHIVE_MAX_IMPORT_BYTES = 64 * 1024 * 1024
 def _archive_remap_value(value: Any, mappings: dict[str, dict[str, str]], key: str = "") -> Any:
     """Remap linked IDs in archived JSON payloads without rewriting ordinary narrative text."""
     if isinstance(value, list):
-        return [_archive_remap_value(item, mappings, key) for item in value]
+        item_key = "message_id" if key == "history_message_ids" else key
+        return [_archive_remap_value(item, mappings, item_key) for item in value]
     if isinstance(value, dict):
         return {name: _archive_remap_value(item, mappings, name) for name, item in value.items()}
     if isinstance(value, str):
@@ -3314,6 +3386,7 @@ def _archive_remap_value(value: Any, mappings: dict[str, dict[str, str]], key: s
     if isinstance(value, int) and not isinstance(value, bool):
         mapping_name = {
             "message_id": "messages", "through_message_id": "messages",
+            "history_after_message_id": "messages",
             "summary_through_message_id": "messages", "event_id": "events",
             "source_event_max_id": "events",
         }.get(key)
@@ -3745,6 +3818,7 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
     # Validate and preload sources before mutating the session binding.
     _, sources = _load_campaign_bundle(campaign_id)
     with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="GM session not found")
@@ -3752,9 +3826,12 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
                    "source": "local", "status": "preparation", "sources": sources}
         conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,updated_at=? WHERE id=?",
                      (json.dumps(binding, ensure_ascii=False), now_iso(), session_id))
+        history_after_message_id = conn.execute("SELECT MAX(id) FROM messages WHERE conversation_id=?",
+                                                (row["conversation_id"],)).fetchone()[0] or 0
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
                      "VALUES(?,?,?,?,?,?,?)", (session_id, "campaign_bound", "player", "local_campaign_files",
                      json.dumps({"campaign_id": campaign_id, "campaign_title": campaign["title"],
+                                 "history_after_message_id": history_after_message_id,
                                  "source_count": sum(1 for x in sources if x.get("loaded"))}, ensure_ascii=False),
                      row["state_revision"], now_iso()))
     return {"bound": True, "campaign": campaign, "status": "preparation", "sources": sources,
@@ -4567,12 +4644,10 @@ async def inspect_gm_context(conversation_id: str, include_prompt: bool = False,
         user_row = conn.execute("SELECT id FROM messages WHERE conversation_id=? AND role='user' ORDER BY id DESC LIMIT 1",
                                 (conversation_id,)).fetchone()
         through_id = int(user_row["id"]) if user_row else 0
-        rows = conn.execute("SELECT role,content FROM messages WHERE conversation_id=? AND id<=? ORDER BY id DESC LIMIT ?",
-                            (conversation_id, through_id, GM_RECENT_MESSAGES)).fetchall() if through_id else []
         turn_row = conn.execute("SELECT status,request_json,response_json FROM gm_turns WHERE conversation_id=? ORDER BY created_at DESC LIMIT 1",
                                 (conversation_id,)).fetchone()
-    messages = [{"role": r["role"], "content": r["content"]} for r in reversed(rows)]
-    assembled_messages, inspector = build_gm_context(conversation_id, messages)
+    messages, history_has_older = _load_server_owned_history(conversation_id, through_id)
+    assembled_messages, inspector = build_gm_context(conversation_id, messages, history_has_older=history_has_older)
     if include_prompt:
         turn_trace = None
         if turn_row:
@@ -4616,15 +4691,16 @@ async def models(authorization: str | None = Header(default=None)):
     }
 
 
-def _load_server_owned_history(conversation_id: str, through_message_id: int) -> list[dict[str, str]]:
-    """Load trusted conversation history from SQLite; never accept client-authored history as authority."""
+def _load_server_owned_history(conversation_id: str, through_message_id: int) -> tuple[list[dict[str, str]], bool]:
+    """Read only the prompt's recent dialogue window, plus one row to detect older history."""
     with db_connect() as conn:
         rows = conn.execute(
-            "SELECT id,role,content FROM messages WHERE conversation_id=? AND id<=? "
-            "AND role IN ('user','assistant') ORDER BY id ASC",
-            (conversation_id, through_message_id),
+            "SELECT role,content FROM messages WHERE conversation_id=? AND id<=? "
+            "AND role IN ('user','assistant') ORDER BY id DESC LIMIT ?",
+            (conversation_id, through_message_id, GM_RECENT_MESSAGES + 1),
         ).fetchall()
-    return [{"role": row["role"], "content": row["content"]} for row in rows]
+    recent = [{"role": row["role"], "content": row["content"]} for row in reversed(rows[:GM_RECENT_MESSAGES])]
+    return recent, len(rows) > GM_RECENT_MESSAGES
 
 
 def _claim_gm_turn(conversation_id: str, session_id: str, client_turn_key: str,
@@ -4672,8 +4748,10 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
         if row["status"] == "completed":
             existing = conn.execute("SELECT response_json FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
             return json.loads(existing["response_json"])
-        conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
-                     (conversation_id, "assistant", answer, stamp))
+        assistant_message_id = conn.execute(
+            "INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+            (conversation_id, "assistant", answer, stamp),
+        ).lastrowid
         revision_row = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         current_revision = int(revision_row["state_revision"]) if revision_row else 0
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
@@ -4686,6 +4764,10 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
         conn.execute("UPDATE gm_turns SET status='completed',response_json=?,updated_at=? WHERE id=?",
                      (encoded, stamp, turn_id))
         conn.execute("UPDATE conversations SET updated_at=? WHERE id=?", (stamp, conversation_id))
+    try:
+        update_deterministic_summary(conversation_id, session_id, assistant_message_id)
+    except Exception:
+        log.exception("gm_history_summary_update_failed")
     return response
 
 
@@ -4729,13 +4811,13 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     raise HTTPException(status_code=409, detail="No persisted user message found for this GM turn")
                 through_message_id = int(user_row["id"])
                 client_turn_key = f"message:{through_message_id}"
-        server_history = _load_server_owned_history(conversation_id, through_message_id)
+        server_history, history_has_older = _load_server_owned_history(conversation_id, through_message_id)
         if not server_history or server_history[-1]["role"] != "user":
             raise HTTPException(status_code=409, detail="The latest persisted message is not a user turn")
         if not _is_simple_preflight_request(_last_user_message_text(server_history)):
             require_upstream()
         context_started = time.perf_counter()
-        messages, gm_inspector = build_gm_context(conversation_id, server_history)
+        messages, gm_inspector = build_gm_context(conversation_id, server_history, history_has_older=history_has_older)
         context_build_ms = round((time.perf_counter() - context_started) * 1000, 2)
         request_key = f"{conversation_id}:{client_turn_key}"
         turn, replay = _claim_gm_turn(conversation_id, session_id, client_turn_key,
@@ -4759,7 +4841,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     orchestration_started = time.perf_counter()
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key,
                                                                conversation_id=conversation_id, original_history=server_history,
-                                                               context_inspector=gm_inspector)
+                                                                context_inspector=gm_inspector,
+                                                                history_through_message_id=through_message_id)
                     orchestration_ms = round((time.perf_counter() - orchestration_started) * 1000, 2)
                     trace = {**trace, "context_build_ms": context_build_ms,
                              "orchestration_ms": orchestration_ms,
@@ -4777,7 +4860,6 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     if isinstance(exc, HTTPException):
                         raise
                     raise HTTPException(status_code=502, detail=f"GM orchestration failed: {str(exc)[:1500]}") from exc
-                update_deterministic_summary(conversation_id, session_id)
             return JSONResponse(result)
 
         if replay:
@@ -4805,7 +4887,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     orchestration_started = time.perf_counter()
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key, stream_callback=enqueue_delta,
                                                                           conversation_id=conversation_id, original_history=server_history,
-                                                                          context_inspector=gm_inspector)
+                                                                           context_inspector=gm_inspector,
+                                                                           history_through_message_id=through_message_id)
                     orchestration_ms = round((time.perf_counter() - orchestration_started) * 1000, 2)
                     trace = {**trace, "context_build_ms": context_build_ms,
                              "orchestration_ms": orchestration_ms,
@@ -4815,7 +4898,6 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "delivery_mode": "stream_after_final_round"}
                     _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
-                    update_deterministic_summary(conversation_id, session_id)
                     log.info("gm_request_ok rounds=%s tool_calls=%s elapsed=%.3f replay=False", trace.get("rounds"), len(trace.get("tool_calls", [])), time.perf_counter()-started)
                 except Exception as exc:
                     with db_connect() as conn:
