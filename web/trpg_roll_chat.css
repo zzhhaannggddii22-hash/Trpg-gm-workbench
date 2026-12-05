@@ -38,11 +38,34 @@
   --result-light: #643039;
 }
 .chat-check.chat-critical-failure {
-  --result-accent: #ffaea9;
-  --result-edge: #c1787b;
-  --result-panel: #4b2029;
-  --result-band: #5b2631;
-  --result-light: #853645;
+  --roll-ink: #fff2f2;
+  --roll-muted: #e1bfc4;
+  --result-accent: #ffb5bf;
+  --result-edge: #a74452;
+  background: linear-gradient(125deg, #370f18, #100b10 60%, #09090d);
+}
+.chat-check.chat-critical-failure .chat-check-status-row {
+  background: repeating-linear-gradient(135deg, #f1717a13 0 1px, transparent 1px 10px),
+    linear-gradient(108deg, #4f1320, #13080d 78%);
+}
+.chat-check.chat-critical-failure .chat-dice-tray {
+  border-color: #793443;
+  background: radial-gradient(ellipse at 50% 38%, #37151e, #08080d 78%);
+}
+.chat-critical-failure .chat-die.die-used {
+  --die-line: #ff9baa;
+  --die-scene: #702030;
+  --die-glow: #ff4e6a8a;
+}
+.chat-critical-failure .chat-die.die-used .chat-die-mark { color: #ffcad1; }
+.chat-panic-status {
+  padding: 2px 7px;
+  border: 1px solid #cf6675;
+  border-radius: 5px;
+  color: #ffd6dc;
+  background: #501824;
+  font-size: 12px;
+  font-weight: 700;
 }
 .chat-check[data-verdict="critical"] {
   --result-accent: #ffe4a0;
@@ -72,28 +95,53 @@
 .chat-check[data-system="daggerheart"] .chat-dice-tray { background: #111a28; }
 .chat-check[data-system="daggerheart"] .chat-die[data-tone="hope"] .chat-die-label { color: #ffdfa1; }
 .chat-check[data-system="daggerheart"] .chat-die[data-tone="fear"] .chat-die-label { color: #e3c0ff; }
-.chat-check.chat-check-double {
+.chat-check:is(.chat-check-double, .chat-blades-critical) {
   --result-accent: #fff0b3;
   background: radial-gradient(ellipse at 15% 8%, #5b431a 0, transparent 67%), #1d1714;
   box-shadow: inset 0 0 22px #e8aa3530, 0 0 20px #eeb8523b;
 }
-.chat-check.chat-check-double .chat-check-status-row {
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-check-status-row {
   border-color: #ce9b48;
   background: linear-gradient(103deg, #5c3c14, #261c15);
 }
-.chat-check-double .chat-check-verdict { text-shadow: 0 0 12px #f0bd58a0; }
-.chat-check-double .chat-check-qualifier { color: #ffeac0; background: #5b3c18; }
-.chat-check[data-system="daggerheart"].chat-check-double .chat-dice-tray {
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-check-verdict { text-shadow: 0 0 12px #f0bd58a0; }
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-check-qualifier {
+  color: #ffeac0; background: #5b3c18;
+}
+.chat-blades-critical .chat-check-qualifier {
+  border: 1px solid #b78845; border-radius: 5px; padding: 2px 7px;
+}
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-dice-tray {
   position: relative; border-color: #84612f;
   background: radial-gradient(ellipse at center, #543918, #1a1716 77%);
 }
-.chat-check-double .chat-dice-tray::before,
-.chat-check-double .chat-dice-tray::after {
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-dice-tray::before,
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-dice-tray::after {
   content: "✦"; position: absolute; color: #ffe8a4;
   text-shadow: 0 0 14px #ffbb40; pointer-events: none;
 }
-.chat-check-double .chat-dice-tray::before { left: 12%; top: 22%; font-size: 20px; }
-.chat-check-double .chat-dice-tray::after { right: 12%; bottom: 23%; font-size: 15px; }
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-dice-tray::before { left: 12%; top: 12%; font-size: 20px; }
+.chat-check:is(.chat-check-double, .chat-blades-critical) .chat-dice-tray::after { right: 12%; bottom: 12%; font-size: 15px; }
+.chat-blades-critical .chat-die.die-used {
+  --die-line: #ffe9a7;
+  --die-scene: #926322;
+  --die-glow: #ffd26aac;
+}
+.chat-check[data-system="cairn"] .chat-dice-tray {
+  border-color: #566252;
+  background: radial-gradient(ellipse at 50% 38%, #303e30, #172018 78%);
+}
+.chat-check[data-system="cairn"] .chat-die.die-used {
+  --die-line: #efce95;
+  --die-scene: #79633d;
+  --die-glow: #ddbd7275;
+}
+.chat-check[data-system="cairn"][data-verdict="warning"] {
+  --result-accent: #ffdb96;
+  --result-edge: #926643;
+  --result-panel: #382817;
+  --result-band: #492f17;
+}
 .chat-damage-thresholds {
   display: grid; gap: 7px; padding: 9px 11px 11px;
   border: 1px solid #485163; background: #111822; border-radius: 9px;
@@ -245,6 +293,13 @@
 }
 .chat-roll-damage-steps dt { color: #c6cede; font-size: 12px; }
 .chat-roll-damage-steps dd { margin: 2px 0 0; color: #edf1fa; font-weight: 700; }
+.chat-roll-damage-steps > .chat-roll-damage-total {
+  background: #28362b; border-color: #788f69;
+}
+.chat-roll-damage-steps > .chat-roll-damage-scar {
+  background: #422e17; border-color: #9e7446;
+}
+.chat-roll-damage-total dd, .chat-roll-damage-scar dd { color: #ffe3ae; font-size: 1.15em; }
 .chat-die-shape::before { z-index: -2; inset: 0; background: var(--die-line); }
 .chat-die-shape::after {
   z-index: -1;

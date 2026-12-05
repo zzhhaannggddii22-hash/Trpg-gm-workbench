@@ -2,7 +2,7 @@
   const { input, operationId, renderDetails, request } = window.TrpgRolls;
   const reveals = new Set();
   const expanded = new Map();
-  const verdictIcons = { success: "✓", failure: "×", critical: "✦", fumble: "×" };
+  const verdictIcons = { success: "✓", failure: "×", critical: "✦", fumble: "×", warning: "!" };
 
   function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -31,7 +31,9 @@
 
   function bladesVerdict(faces, rating) {
     const face = rating ? Math.max(...faces) : Math.min(...faces);
-    if (rating && faces.filter(value => value === 6).length >= 2) return { tone: "critical", label: "大成功" };
+    if (rating && faces.filter(value => value === 6).length >= 2) {
+      return { tone: "critical", label: "大成功", qualifier: "多枚 6 · 效果提升" };
+    }
     if (face === 6) return { tone: "success", label: "成功" };
     if (face >= 4) return { tone: "success", label: "部分成功", qualifier: "行动有后果" };
     return { tone: "failure", label: "失败" };
@@ -85,6 +87,7 @@
     if (system === "mothership" && view.outcome === "关键失败") card.classList.add("chat-critical-failure");
     const double = duality && state === "critical";
     if (double) card.classList.add("chat-check-double");
+    if (system === "blades_in_the_dark" && state === "critical") card.classList.add("chat-blades-critical");
     const outcome = double ? "大成功" : verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
     const status = el("div", "chat-check-status-row");
     if (outcome != null) {
@@ -99,9 +102,14 @@
       const qualifier = double ? "双骰同点" : verdict?.qualifier;
       if (qualifier) {
         const chip = el("span", "chat-check-qualifier", qualifier);
+        if (system === "mothership" && view.outcome === "关键失败" && qualifier.includes("待掷惊恐")) {
+          const notes = qualifier.split(" · ").filter(note => note !== "待掷惊恐");
+          chip.textContent = notes.join(" · ");
+          copy.append(el("span", "chat-panic-status", "待掷惊恐"));
+        }
         if (duality && qualifier === "带恐惧") chip.dataset.tone = "fear";
         if (duality && qualifier === "带希望") chip.dataset.tone = "hope";
-        copy.append(chip);
+        if (chip.textContent) copy.append(chip);
       }
       result.append(copy);
       status.append(result);
@@ -134,6 +142,8 @@
       const steps = el("dl", "chat-roll-damage-steps");
       for (const step of view.damage_steps) {
         const field = el("div", "");
+        if (step.label === "有效伤害") field.classList.add("chat-roll-damage-total");
+        if (step.label === "伤疤查表") field.classList.add("chat-roll-damage-scar");
         field.append(el("dt", "", step.label), el("dd", "", step.value));
         steps.append(field);
       }
@@ -921,13 +931,13 @@
         desk.append(el("p", "roll-hint", "避开守桥人的视线，把面包送过河。"), options, output);
         const display = (faces, rating, canReroll) => {
           const face = rating ? Math.max(...faces) : Math.min(...faces);
-          const critical = rating && faces.filter(value => value === 6).length >= 2;
+          const verdict = bladesVerdict(faces, rating);
+          const critical = verdict.tone === "critical";
           const adopted = faces.indexOf(face);
           const used = critical ? faces.flatMap((value, index) => value === 6 ? [index + 1] : []) : [adopted + 1];
           output.replaceChildren(renderCheck({
             action: title + " · 潜行", phase: "resolved", system_id: system,
-            verdict: { ...bladesVerdict(faces, rating), qualifier: (rating ? "取最高" : "两骰取低")
-              + (face === 4 || face === 5 ? " · 行动有后果" : "") },
+            verdict: { ...verdict, qualifier: verdict.qualifier || (rating ? "取最高" : "两骰取低") },
             dice: bladesDice(faces, used),
           }, true));
           if (canReroll) {

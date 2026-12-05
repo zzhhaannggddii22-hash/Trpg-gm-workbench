@@ -136,7 +136,10 @@ def _project_direct_check(data, system):
                           "target_label": "新 STR" if len(dice) > 1 else "目标值", "target": threshold}
             qualifier = {1: "自然 1 自动成功", 20: "自然 20 自动失败"}.get(face)
         tone = {"豁免成功": "success", "豁免失败": "failure", "通过重伤豁免": "success",
-                "重伤豁免失败": "failure", "STR 归零，角色死亡": "failure"}.get(outcome)
+                "重伤豁免失败": "failure", "STR 归零，角色死亡": "failure",
+                "护甲吸收全部伤害": "success", "触发伤疤": "warning"}.get(outcome)
+        if outcome == "重伤豁免失败":
+            qualifier = " · ".join(filter(None, (qualifier, "一小时内须获救助")))
     view = _view(data.get("title"), outcome, "resolved", metrics, details, dice)
     view["system_id"] = system
     if comparison:
@@ -146,7 +149,14 @@ def _project_direct_check(data, system):
     if system == "cairn" and "减伤后" in values:
         damage_die = next((die for die in dice if die.get("used")), dice[0])
         stages = [("伤害骰", damage_die["raw"]), ("护甲", values["护甲"]), ("有效伤害", values["减伤后"])]
-        stages += [(label, values[label]) for label in ("当前 HP", "伤疤查表") if label in values]
+        if "当前 HP" in values:
+            stages.append(("当前 HP", values["当前 HP"]))
+        if "重伤豁免目标（新 STR）" in values:
+            stages.append(("当前 STR", values["重伤豁免目标（新 STR）"]))
+        elif outcome == "STR 归零，角色死亡":
+            stages.append(("当前 STR", 0))
+        if "伤疤查表" in values:
+            stages.append(("伤疤查表", values["伤疤查表"]))
         view["damage_steps"] = _fields(stages)
     return view
 
@@ -277,8 +287,11 @@ def project_player_card(card):
             "有待处理的威胁后果": ("威胁后果待处理", "neutral"),
         }.get(outcome, (outcome, "neutral"))
         if label:
+            qualifier = "多枚 6 · 效果提升" if tone == "critical" else (
+                outcome if label != outcome and tone != "neutral" else None
+            )
             view["verdict"] = {"label": label, "tone": tone,
-                               "qualifier": outcome if label != outcome and tone != "neutral" else None}
+                               "qualifier": qualifier}
         return {**view, "view_id": data["view_id"], "revision": data["revision"]}
     if card.get("component") == "DaggerheartAdversaryAttackCard":
         return _daggerheart_attack_view(data)
