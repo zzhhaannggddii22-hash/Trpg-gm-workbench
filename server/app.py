@@ -3701,7 +3701,7 @@ async def read_trpg_workspace(conversation_id: str,
 @app.post("/api/gm/workspace/{conversation_id}/notes")
 async def mutate_trpg_workspace_note(conversation_id: str, request: Request,
                                      authorization: str | None = Header(default=None)):
-    """Store player-authored annotations separately from Campaign canon and GM-only state."""
+    """Store player-authored annotations in a separate, independently versioned workspace table."""
     check_local_auth(authorization)
     body = await request.json()
     note_type = body.get("note_type")
@@ -3717,6 +3717,7 @@ async def mutate_trpg_workspace_note(conversation_id: str, request: Request,
         raise HTTPException(status_code=400, detail="expected_revision is required")
     if action == "save" and not isinstance(fields, dict):
         raise HTTPException(status_code=400, detail="fields must be an object")
+
     allowed = ({"name", "role", "status", "location", "relationship", "description", "last_seen", "notes"}
                if note_type == "npc" else {"title", "category", "body", "tags"})
     normalized = {}
@@ -3743,56 +3744,92 @@ async def mutate_trpg_workspace_note(conversation_id: str, request: Request,
     stamp = now_iso()
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute("SELECT state_json,state_revision FROM gm_sessions WHERE id=?",
-                           (session["id"],)).fetchone()
+        row = conn.execute(
+            "SELECT state_revision,workspace_revision FROM gm_sessions WHERE id=?",
+            (session["id"],)
+        ).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="GM session not found")
-        if int(row["state_revision"]) != expected_revision:
-            raise HTTPException(status_code=409, detail="stale state revision; refresh the workspace and retry")
-        state = json.loads(row["state_json"] or "{}")
-        player_notes = state.get("player_notes")
-        if not isinstance(player_notes, dict):
-            player_notes = {"npcs": [], "world": []}
-        bucket = "npcs" if note_type == "npc" else "world"
-        entries = player_notes.get(bucket)
-        if not isinstance(entries, list):
-            entries = []
-        existing = next((item for item in entries if isinstance(item, dict) and str(item.get("id")) == note_id), None) if note_id else None
+        current_workspace_revision = int(row["workspace_revision"] or 0)
+        if current_workspace_revision != expected_revision:
+            raise HTTPException(status_code=409, detail="stale workspace revision; refresh the workspace and retry")
+
+        existing = None
+        if note_id:
+            existing_row = conn.execute(
+                "SELECT * FROM gm_workspace_notes WHERE id=? AND session_id=? AND note_type=?",
+                (note_id, session["id"], note_type)
+            ).fetchone()
+            if existing_row:
+                try:
+                    existing_data = json.loads(existing_row["note_json"] or "{}")
+                except (TypeError, json.JSONDecodeError):
+                    existing_data = {}
+                if isinstance(existing_data, dict):
+                    existing = {
+                        "id": existing_row["id"], **existing_data,
+                        "created_at": existing_row["created_at"], "updated_at": existing_row["updated_at"],
+                    }
+
         if action == "delete":
             if not note_id or not existing:
                 raise HTTPException(status_code=404, detail="workspace note not found")
-            entries = [item for item in entries if not (isinstance(item, dict) and str(item.get("id")) == note_id)]
-            event_type = "player_note_deleted"
             title = str(existing.get("name") or existing.get("title") or "")[:120]
+            conn.execute(
+                "DELETE FROM gm_workspace_notes WHERE id=? AND session_id=? AND note_type=?",
+                (note_id, session["id"], note_type)
+            )
+            event_type = "player_note_deleted"
             result_note = None
         else:
             if note_id and not existing:
                 raise HTTPException(status_code=404, detail="workspace note not found")
             if existing:
                 result_note = {**existing, **normalized, "updated_at": stamp}
-                entries = [result_note if isinstance(item, dict) and str(item.get("id")) == note_id else item for item in entries]
+                result_note.pop("id", None)
+                conn.execute(
+                    "UPDATE gm_workspace_notes SET note_json=?,updated_at=? "
+                    "WHERE id=? AND session_id=? AND note_type=?",
+                    (json.dumps(result_note, ensure_ascii=False), stamp, note_id, session["id"], note_type)
+                )
+                result_note = {"id": note_id, **result_note}
             else:
                 note_id = uuid.uuid4().hex
                 result_note = {"id": note_id, **normalized, "created_at": stamp, "updated_at": stamp}
-                entries.append(result_note)
-            if len(entries) > 200:
-                raise HTTPException(status_code=409, detail="too many notes in this workspace section (limit 200)")
+                note_data = {key: value for key, value in result_note.items()
+                             if key not in {"id", "created_at", "updated_at"}}
+                count = conn.execute(
+                    "SELECT COUNT(*) FROM gm_workspace_notes WHERE session_id=? AND note_type=?",
+                    (session["id"], note_type)
+                ).fetchone()[0]
+                if int(count) >= 200:
+                    raise HTTPException(status_code=409, detail="too many notes in this workspace section (limit 200)")
+                conn.execute(
+                    "INSERT INTO gm_workspace_notes(id,session_id,note_type,note_json,created_at,updated_at) "
+                    "VALUES(?,?,?,?,?,?)",
+                    (note_id, session["id"], note_type,
+                     json.dumps(note_data, ensure_ascii=False), stamp, stamp)
+                )
             event_type = "player_note_saved"
             title = str(result_note.get("name") or result_note.get("title") or "")[:120]
-        player_notes[bucket] = entries
-        state["player_notes"] = player_notes
-        revision = int(row["state_revision"]) + 1
-        conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
-                     (json.dumps(state, ensure_ascii=False), revision, stamp, session["id"]))
+
+        workspace_revision = current_workspace_revision + 1
+        session_revision = int(row["state_revision"])
+        conn.execute(
+            "UPDATE gm_sessions SET workspace_revision=?,updated_at=? WHERE id=?",
+            (workspace_revision, stamp, session["id"])
+        )
         conn.execute(
             "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
             "VALUES(?,?,?,?,?,?,?)",
             (session["id"], event_type, "player", "user_authored_annotation",
              json.dumps({"note_type": note_type, "note_id": note_id, "title": title}, ensure_ascii=False),
-             revision, stamp))
+             session_revision, stamp)
+        )
     return {"saved": action == "save", "deleted": action == "delete",
-            "note": result_note, "state_revision": revision,
-            "notice": "这是玩家自行记录的观察/备忘，不会自动成为 Campaign CANON，也不会自动注入 GM 上下文。"}
+            "note": result_note, "workspace_revision": workspace_revision,
+            "session_state_revision": session_revision,
+            "notice": "这是玩家自行记录的观察/备忘，保存在独立工作区，不会修改 Session 正式状态、Campaign CANON 或 GM 上下文。"}
 
 
 @app.get("/api/gm/sessions/{session_id}")
