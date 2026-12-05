@@ -28,7 +28,7 @@ def test_live_gm_registers_only_delivered_evidence_and_links_it_after_archive(mo
         if structured:
             name = appmod.gm_turn.PLAN
             arguments = {"intent": "action", "goal": "查看石道", "npc_ids": [], "actions": [{"quote": "调查石道"}],
-                         "outcome": {"actions": [{"action": 1, "outcome": "completed", "narration": evidence,
+                         "outcome": {"scene_changed": False, "actions": [{"action": 1, "outcome": "completed", "narration": evidence,
                                                    "ruling": "询问看守"}], "journal": [task, clue]}}
         elif first:
             name, arguments = "stage_campaign_journal", {"entries": [task, clue]}

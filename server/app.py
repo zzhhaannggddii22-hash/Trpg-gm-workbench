@@ -1880,6 +1880,7 @@ GM_TOOL_SCHEMAS = [
                     "movement": {"type": "object", "description": "键为 party（队伍换景时）或 NPC ID（换景后每位在场者、同地登离场者）。",
                         "additionalProperties": {"type": "object", "properties": {
                             "from_location": {"type": ["string", "null"], "description": "上次确认的地点 ID 或固定称呼，未知填 null。"},
+                            "destination_id": {"type": "string", "description": "NPC 离场且已抵达另一登记地点时填写。"},
                             "excerpt": {"type": "string", "minLength": 4, "maxLength": 280,
                                         "description": "本轮实际移动、抵达或离场的玩家可见原文，交代怎么发生。"}
                         }, "required": ["from_location", "excerpt"], "additionalProperties": False}}},
@@ -2170,9 +2171,12 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
     rule_binding = {}
     active_ids = set()
     exact_ids = []
+    runtime_state = {}
+    current_npc = None
     if session_id:
         with db_connect() as conn:
-            row = conn.execute("SELECT mode,binding_json,state_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+            row = conn.execute("SELECT mode,binding_json,state_json,state_revision FROM gm_sessions WHERE id=?",
+                               (session_id,)).fetchone()
         if not row:
             raise ValueError("session not found")
         binding = json.loads(row["binding_json"] or "{}")
@@ -2186,7 +2190,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             candidate = (root / binding["campaign_id"]).resolve()
             if candidate != root and candidate.is_relative_to(root):
                 campaign_dir = candidate
-            state = get_session_state(dict(row)).get("campaign_play")
+            runtime_state = get_session_state(dict(row))
+            state = runtime_state.get("campaign_play")
             if isinstance(state, dict):
                 active = [state.get("scene_id")]
                 cast = state.get("cast_ids")
@@ -2208,6 +2213,13 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                 }
                 entries = _live_campaign_entries(manifest) if manifest.get("campaign_id") == binding["campaign_id"] else {}
                 direct = [entry for entry in entries.values() if exact_query in _campaign_entry_names(entry)]
+                scene = runtime_state.get("campaign_play")
+                if (not authoring and scope != "system" and isinstance(scene, dict) and scene
+                        and len(direct) == 1 and direct[0]["kind"] == "npc"):
+                    npc_id = direct[0]["id"]
+                    current_npc = {"entry_id": npc_id, "state_revision": row["state_revision"],
+                                   "in_scene": npc_id in active_ids,
+                                   "last_confirmed_location": scene_continuity.last_locations(runtime_state).get(npc_id)}
                 for entry in _matched_campaign_entries(entries, query) if scope != "system" else ():
                     exact = exact_query in _campaign_entry_names(entry)
                     for heading in entry["sections"]:
@@ -2232,6 +2244,7 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                     exact_hit = next((hit for hit in hits if hit["entry_id"] == direct[0]["id"]), None)
                     if exact_hit and exact_hit["kind"] == "reference":
                         return {"query": query, "results": [exact_hit], "source_mode": "local", "warnings": [],
+                                **({"current_npc": current_npc} if current_npc else {}),
                                 "notice": "已定位唯一登记章节。关键裁定请回读原文并核对适用范围。"}
             except (OSError, ValueError) as exc:
                 campaign_search_available = False
@@ -2365,6 +2378,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             "notice": "当前状态核对本桌记录，规则核对绑定版本和适用桌规，地点人物核对战役章节。证据冲突影响裁定时，回查原文再决定。"}
     if len(exact_ids) > 1:
         result["ambiguous_entry_ids"] = exact_ids
+    if campaign_search_available and current_npc:
+        result["current_npc"] = current_npc
     if scope == "system" and rule_binding.get("ruleset_version"):
         result["ruleset_version"] = rule_binding["ruleset_version"]
     return result
@@ -3889,9 +3904,13 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
 
 def _latest_gm_decision(conn, session_id):
     return conn.execute(
-        "SELECT id, payload_json, state_revision FROM gm_events WHERE session_id=? AND event_type=? "
-        "AND id > COALESCE((SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'), 0) "
-        "ORDER BY id DESC LIMIT 1",
+        "SELECT decision.id, decision.payload_json, decision.state_revision FROM gm_events AS decision "
+        "WHERE decision.session_id=? AND decision.event_type=? "
+        "AND decision.id > COALESCE((SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'), 0) "
+        "AND NOT EXISTS (SELECT 1 FROM gm_events AS rollback WHERE rollback.session_id=decision.session_id "
+        "AND rollback.event_type='campaign_state_rolled_back' AND decision.id < rollback.id "
+        "AND decision.id >= json_extract(rollback.payload_json,'$.invalidated_decisions_from')) "
+        "ORDER BY decision.id DESC LIMIT 1",
         (session_id, gm_turn.EVENT, session_id),
     ).fetchone()
 
@@ -4259,12 +4278,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 ))
             if structured:
                 round_tools = [tool for tool in round_tools if tool["name"] in followup_lookup_tools | {l3_npc.TOOL_NAME}
-                               or (tool["name"] == "stage_campaign_scene" and plan and plan.actions
+                               or (tool["name"] == "stage_campaign_scene" and plan
+                                   and plan.intent in ("action", "continue_scene")
                                    and not plan.wait and not remaining_actors)]
                 if plan is None:
-                    round_tools.append(campaign_journal.with_known_entries(gm_turn.PLAN_TOOL, tracked))
+                    plan_tool = gm_turn.SCENE_PLAN_TOOL if allow_scene_change else gm_turn.PLAN_TOOL
+                    round_tools.append(campaign_journal.with_known_entries(plan_tool, tracked))
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
-                    round_tools.append(campaign_journal.with_known_entries(gm_turn.FINISH_TOOL, tracked))
+                    finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
+                    round_tools.append(campaign_journal.with_known_entries(finish_tool, tracked))
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -4467,7 +4489,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 if len(calls) != 1:
                                     raise ValueError("请在依赖的工具返回结果后单独提交裁定。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
-                                if scene_update and not outcome.actions:
+                                changed_scene = bool(scene_update and scene_update["before"] != scene_update["after"])
+                                if allow_scene_change and outcome.scene_changed is None:
+                                    raise ValueError("提交 scene_changed，注明本轮场景或在场名单是否已变化。")
+                                if outcome.scene_changed is not None and outcome.scene_changed != changed_scene:
+                                    raise ValueError("scene_changed 须与本轮已校验的场景登记一致。")
+                                if scene_update and not outcome.actions and proposed.intent != "continue_scene":
                                     raise ValueError("换景须对应本轮已确认的行动。")
                                 if next_pending is None and pending and proposed.intent in ("question", "tentative") and not proposed.abandon_pending:
                                     next_pending = pending
@@ -4619,7 +4646,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             state_at_turn = get_session_state(dict(session_row))
                             known_locations = scene_continuity.last_locations(state_at_turn)
                             locations_after, evidence = scene_continuity.validate_transition(
-                                live_scene["current"], proposed_scene, known_locations, args["movement"])
+                                live_scene["current"], proposed_scene, known_locations, args["movement"],
+                                {entry_id for entry_id, entry in live_entries.items() if entry["kind"] == "scene"})
                             new_ids = set(proposed_scene["cast_ids"]) - set(live_scene["current"].get("cast_ids", []))
                             if proposed_scene["scene_id"] is not None and proposed_scene["scene_id"] != live_scene["current"].get("scene_id"):
                                 new_ids.add(proposed_scene["scene_id"])
@@ -6226,7 +6254,7 @@ async def rollback_campaign_state(session_id: str, request: Request, authorizati
         if row["mode"] != "campaign" or row["state_revision"] != expected:
             raise HTTPException(status_code=409, detail="回滚需要当前战役版本，请刷新后重试。")
         event = conn.execute(
-            "SELECT id,event_type,payload_json FROM gm_events WHERE session_id=? AND state_revision=? "
+            "SELECT id,event_type,payload_json,idempotency_key,provenance FROM gm_events WHERE session_id=? AND state_revision=? "
             "AND event_type IN ('campaign_world_changed','campaign_scene_changed') ORDER BY id DESC LIMIT 1",
             (session_id, expected),
         ).fetchone()
@@ -6265,13 +6293,22 @@ async def rollback_campaign_state(session_id: str, request: Request, authorizati
                         else:
                             world[group][key] = previous
         revision, stamp = expected + 1, now_iso()
+        correction = {"reverted_event_id": event["id"], "reason": reason.strip()}
+        if event["provenance"] == "confirmed_turn" and event["idempotency_key"]:
+            key = event["idempotency_key"].rsplit(":", 1)[0] + ":decision"
+            decision = conn.execute(
+                "SELECT id FROM gm_events WHERE session_id=? AND event_type=? AND idempotency_key=?",
+                (session_id, gm_turn.EVENT, key),
+            ).fetchone()
+            if decision:
+                correction["invalidated_decisions_from"] = decision["id"]
         state["campaign_state_correction"] = {"revision": revision, "reverted_revision": expected,
                                               "reason": reason.strip(), "type": event["event_type"]}
         conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
                      (json.dumps(state, ensure_ascii=False), revision, stamp, session_id))
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
                      "VALUES(?,?,?,?,?,?,?)", (session_id, "campaign_state_rolled_back", "local_api", "user_approved",
-                     json.dumps({"reverted_event_id": event["id"], "reason": reason.strip()}, ensure_ascii=False),
+                     json.dumps(correction, ensure_ascii=False),
                      revision, stamp))
     return {"state": state, "state_revision": revision}
 

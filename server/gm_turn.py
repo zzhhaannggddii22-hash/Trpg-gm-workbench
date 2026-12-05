@@ -1,5 +1,6 @@
 """Contracts for a live GM turn. The host validates order and commits the receipt."""
 
+from copy import deepcopy
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -104,6 +105,7 @@ class ResolvedAction(TurnModel):
 
 class Finish(TurnModel):
     actions: Annotated[list[ResolvedAction], Field(max_length=6)]
+    scene_changed: bool | None = Field(default=None, description="已发生换景或人物登离场填 true，先登记移动。现场不变填 false。")
     wait: Wait | None = None
     prompt: Prose | None = Field(default=None, description="告知玩家下一步的必要问题、所需骰面或待核依据。")
     narration: Prose | None = Field(default=None, description="无玩家行动时可用的玩家可见回应。")
@@ -215,3 +217,8 @@ PLAN_TOOL = tool(PLAN, TurnSubmission,
     "玩家在回答待续问题时用 resume 并保留原行动，明确改计划时用 abandon_pending。"
     + RESULT_INSTRUCTIONS)
 FINISH_TOOL = tool(FINISH, Finish, "提交玩家可见回合结果。" + RESULT_INSTRUCTIONS)
+
+SCENE_PLAN_TOOL = deepcopy(PLAN_TOOL)
+SCENE_FINISH_TOOL = deepcopy(FINISH_TOOL)
+for schema in (SCENE_PLAN_TOOL["parameters"]["$defs"]["Finish"], SCENE_FINISH_TOOL["parameters"]):
+    schema["required"].append("scene_changed")

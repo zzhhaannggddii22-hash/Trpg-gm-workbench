@@ -3869,7 +3869,7 @@ def test_structured_turn_call_count_and_replay(monkeypatch, protocol, refused, n
     second = {"action": 2, "outcome": "completed", "narration": "你翻过窗台。敏捷检定成功。",
               "ruling": "窗台狭窄，立足不稳", "world_change": "你翻过窗台。",
               "check": {"name": "敏捷", "rule": "动作检定", "result": "敏捷检定成功", "source": "gm_quick"}}
-    outcome = {"actions": [first, second] if refused else [first]}
+    outcome = {"actions": [first, second] if refused else [first], "scene_changed": False}
     rounds = [[(appmod.gm_turn.PLAN, {**plan, "outcome": outcome})]]
     if invalid_first:
         rounds.insert(0, [(appmod.gm_turn.PLAN, {**plan, "outcome": {"actions": [first, second]}})])
@@ -3951,7 +3951,8 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
     handoff = {"actors": [{"actor_id": actor, "focus": "choice", "decision": "要不要先休息",
                            "observation": "同伴询问她要不要先休息。"}]}
     performed = "艾妮娅点头，靠在石墙上。"
-    finish = {"actions": [{"action": 1, "outcome": "accepted", "narration": performed, "ruling": "人物自行决定"}]}
+    finish = {"actions": [{"action": 1, "outcome": "accepted", "narration": performed, "ruling": "人物自行决定"}],
+              "scene_changed": False}
     requests = []
     workers = []
 
@@ -3991,6 +3992,90 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
     assert result["choices"][0]["message"]["content"] == performed
     assert result["trpg_runtime"]["upstream_calls"] == len(requests) == 2
     assert workers == [actor]
+
+
+def test_structured_continuity_joins_scene_search_and_rollback(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", False)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    base = f"/api/gm/sessions/{sid}"
+    client.post(base + "/campaign-bind", headers=AUTH,
+                json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).raise_for_status()
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    old = "scene.old_clock_tower"
+    landing = "scene.clock_tower_landing"
+    anya = "npc.anya_lowen"
+    lisette = "npc.lisette_veylan"
+    arrival = "你独自沿石阶走上入口平台。"
+    first = {"action": 1, "outcome": "completed", "narration": arrival,
+             "ruling": "沿已经确认的通路移动", "world_change": arrival}
+    decision = {"actions": [first], "scene_changed": True, "wait": "choice", "prompt": "你要先问哪一位？"}
+    movement = {"scene_id": landing, "cast_ids": [],
+                "movement": {"party": {"from_location": old, "excerpt": arrival}}}
+    replies = [
+        (appmod.gm_turn.PLAN, {"intent": "action", "goal": "前往平台问路", "npc_ids": [],
+                             "actions": [{"quote": "独自走上入口平台"}, {"quote": "找人问路"}]}),
+        (appmod.gm_turn.FINISH, decision),
+        ("stage_campaign_scene", movement),
+        (appmod.gm_turn.FINISH, {**decision, "prompt": "你想先向谁打听？"}),
+    ]
+    requests = []
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        requests.append(body)
+        name, arguments = replies.pop(0)
+        assert name in {tool["name"] for tool in body["tools"]}
+        return appmod.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": f"scene-{len(requests)}",
+            "name": name, "arguments": json.dumps(arguments, ensure_ascii=False),
+        }]})
+
+    def play(text, key):
+        client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                    json={"role": "user", "content": text}).raise_for_status()
+        return client.post("/v1/chat/completions", json={"messages": [], "conversation_id": cid},
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": key})
+
+    def npc_location():
+        result = appmod.execute_gm_tool("search_knowledge", {"query": "亮丝带姑娘"}, sid)
+        return result["current_npc"]
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    moved = play("我独自走上入口平台，再找人问路。", "move")
+    assert moved.is_success, moved.text
+    assert moved.json()["trpg_runtime"]["tool_calls"][1]["status"] == "rejected"
+    away = npc_location()
+    assert away == {"entry_id": anya, "in_scene": False, "last_confirmed_location": old,
+                    "state_revision": away["state_revision"]}
+    with appmod.db_connect() as conn:
+        assert appmod._latest_gm_decision(conn, sid) is not None
+    rolled = client.post(base + "/state/rollback", headers=AUTH,
+                         json={"expected_revision": away["state_revision"], "reason": "留在钟塔入口"})
+    assert rolled.is_success, rolled.text
+    assert npc_location() == {**away, "in_scene": True, "state_revision": rolled.json()["state_revision"]}
+    with appmod.db_connect() as conn:
+        assert appmod._latest_gm_decision(conn, sid) is None
+
+    departure = "艾妮娅沿石阶走上入口平台，抵达后朝你挥手。"
+    replies.extend([
+        (appmod.gm_turn.PLAN, {"intent": "continue_scene", "goal": "原地等待", "npc_ids": [], "actions": []}),
+        ("stage_campaign_scene", {"scene_id": old, "cast_ids": [lisette],
+                                  "movement": {anya: {"from_location": old, "destination_id": landing,
+                                                      "excerpt": departure}}}),
+        (appmod.gm_turn.FINISH, {"actions": [], "scene_changed": True, "narration": departure}),
+    ])
+    stayed = play("我留在原地等候。", "wait")
+    assert stayed.is_success, stayed.text
+    assert stayed.json()["trpg_runtime"]["campaign_scene_changed"]
+    assert not npc_location()["in_scene"]
+    assert npc_location()["last_confirmed_location"] == landing
+    assert all("你要先问哪一位" not in item.get("content", "")
+               for item in requests[4]["input"] if item.get("role") == "system")
 
 
 def test_structured_turn_resume_keeps_only_unsettled_actions():
