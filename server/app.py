@@ -26,7 +26,7 @@ from pydantic import ValidationError
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import campaign_world, diagnostics, l3_npc, scene_continuity, workspace_views
+from server import campaign_world, diagnostics, l3_npc, roll_choices, roll_narration, roll_workflow, scene_continuity, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -4520,6 +4520,21 @@ async def trpg_workspace_script():
     return FileResponse(WEB_DIR / "trpg_workspace.js", media_type="application/javascript; charset=utf-8")
 
 
+@app.get("/trpg-rolls.js")
+async def trpg_rolls_script():
+    return FileResponse(WEB_DIR / "trpg_rolls.js", media_type="application/javascript; charset=utf-8")
+
+
+@app.get("/trpg-roll-chat.js")
+async def trpg_roll_chat_script():
+    return FileResponse(WEB_DIR / "trpg_roll_chat.js", media_type="application/javascript; charset=utf-8")
+
+
+@app.get("/trpg-roll-chat.css")
+async def trpg_roll_chat_style():
+    return FileResponse(WEB_DIR / "trpg_roll_chat.css", media_type="text/css")
+
+
 @app.get("/manifest.webmanifest")
 async def web_manifest():
     return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
@@ -4592,7 +4607,8 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
                             (conversation_id,)).fetchall()
         conversation = dict(conv)
         workspace_views.apply_legacy_campaign_titles(conn, [conversation], _campaign_root, _campaign_system)
-    return {"conversation": conversation, "messages": [dict(row) for row in rows]}
+        checks = roll_choices.conversation_rolls(conn, conversation_id)
+    return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks}
 
 
 ARCHIVE_FORMAT = "trpg-gm-conversation-archive"
@@ -5464,7 +5480,9 @@ async def read_trpg_workspace(conversation_id: str,
             card = payload.get("player_card")
             visible_payload = {
                 "operation": str(payload.get("operation") or "")[:80],
-                "player_card": card if isinstance(card, dict) else None,
+                "player_card": roll_workflow.legacy_player_card(card),
+                "roll_view": roll_workflow.project_player_card(card),
+                "damage_view": roll_workflow.project_player_card(payload.get("damage_card")),
             }
         elif event_type in {"player_note_saved", "player_note_deleted"}:
             visible_payload = {
@@ -5537,12 +5555,7 @@ async def read_trpg_workspace(conversation_id: str,
         "quests": quests,
         "player_notes": safe_player_notes,
         "events": visible_events,
-        "rolls": [{
-            "id": event["id"], "created_at": event["created_at"],
-            "operation": event["payload"].get("operation"),
-            "card": event["payload"].get("player_card"),
-        } for event in visible_events
-            if event["type"] == "system_operation" and isinstance(event["payload"].get("player_card"), dict)],
+        "rolls": roll_workflow.workspace_rolls(visible_events),
         "visibility": {
             "world_and_npcs": "player_visible_projection_only",
             "gm_only_campaign_sources": "never_exposed",
@@ -5998,10 +6011,12 @@ async def bind_daggerheart_test_session(session_id: str, authorization: str | No
         "characters": {"test_pc": {"character_id": "test_pc", "hope": 2, "stress": 0,
                                       "stress_max": 6, "vulnerable": False, "hope_max": 6}},
         "gm": {"fear": 0},
-        "damage_targets": {},
+        "damage_targets": {"test_pc": {"kind": "pc", "hp_marked": 0, "hp_max": 6,
+                                       "major_threshold": 7, "severe_threshold": 12, "armor_slots": 2}},
     }
     module = _DAGGERHEART_RUNTIME_MODULE
     with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         session = conn.execute("SELECT mode,binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not session:
             raise HTTPException(status_code=404, detail="GM session not found")
@@ -6046,7 +6061,12 @@ async def daggerheart_test_state(session_id: str, authorization: str | None = He
 async def execute_daggerheart_test_operation(session_id: str, request: Request,
                                              authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
-    body = await request.json()
+    return _execute_daggerheart_operation(session_id, await request.json())
+
+
+def _execute_daggerheart_operation(session_id: str, body: dict):
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Operation body must be an object")
     operation_id = body.get("operation_id")
     operation = body.get("operation")
     inputs = body.get("input", {})
@@ -6068,8 +6088,6 @@ async def execute_daggerheart_test_operation(session_id: str, request: Request,
                                  (session_id,)).fetchone()
         if not state_row:
             raise HTTPException(status_code=404, detail="Daggerheart test binding not found")
-        if state_row["runtime_source_revision"] != module._workbench_source_revision:
-            raise HTTPException(status_code=409, detail="Daggerheart Runtime source revision mismatch; do not load this checkpoint with a different adapter/core pair")
         receipt_id = f"{session_id}:{operation_id}"
         prior = conn.execute("SELECT status,result_json,request_hash FROM gm_operation_receipts WHERE operation_id=?", (receipt_id,)).fetchone()
         if prior:
@@ -6083,17 +6101,23 @@ async def execute_daggerheart_test_operation(session_id: str, request: Request,
             raise HTTPException(status_code=409, detail="Operation ID was already used by a failed operation")
         if int(state_row["state_revision"]) != expected_revision:
             raise HTTPException(status_code=409, detail="stale Daggerheart state revision")
+        if state_row["runtime_source_revision"] != module._workbench_source_revision:
+            raise HTTPException(status_code=409, detail="Daggerheart Runtime source revision mismatch; do not load this checkpoint with a different adapter/core pair")
+        if conn.execute("SELECT 1 FROM gm_operation_receipts WHERE session_id=? AND status='executing' "
+                        "AND turn_id IS NULL LIMIT 1", (session_id,)).fetchone():
+            raise HTTPException(status_code=409, detail="Another Runtime operation is executing; check its receipt first")
         conn.execute("INSERT INTO gm_operation_receipts(operation_id,session_id,turn_id,operation_type,request_hash,status,result_json,created_at) "
                      "VALUES(?,?,?,?,?,?,?,?)", (receipt_id, session_id, None, operation, request_hash, "executing", None, stamp))
         state = json.loads(state_row["state_json"])
         if state_row["runtime_snapshot_json"]:
             state["runtime_snapshot"] = json.loads(state_row["runtime_snapshot_json"])
         runtime_session_id = state_row["runtime_session_id"]
-        source_revision = state_row["runtime_source_revision"]
     runtime_request = {
         "schema": module.REQUEST_SCHEMA, "schema_version": module.SCHEMA_VERSION,
         "request_id": operation_id, "runtime_session_id": runtime_session_id,
         "operation": operation, "input": inputs, "state": state,
+        # SQLite owns the checkpoint across workers and after a failed Runtime call.
+        "reset_runtime_session": True,
         "response_mode": "checkpoint", "test_mode": False,
     }
     try:
@@ -6107,17 +6131,27 @@ async def execute_daggerheart_test_operation(session_id: str, request: Request,
         if not isinstance(new_state, dict) or not isinstance(runtime_snapshot, dict):
             raise RuntimeError("Daggerheart Runtime did not return a durable checkpoint")
         with db_connect() as conn:
-            current = conn.execute("SELECT state_revision FROM gm_system_states WHERE session_id=?", (session_id,)).fetchone()
-            next_revision = int(current["state_revision"]) + 1
-            conn.execute("UPDATE gm_system_states SET state_json=?,runtime_snapshot_json=?,state_revision=?,updated_at=? WHERE session_id=?",
-                         (json.dumps(new_state, ensure_ascii=False), json.dumps(runtime_snapshot, ensure_ascii=False), next_revision, now_iso(), session_id))
+            next_revision = expected_revision + 1
+            updated = conn.execute(
+                "UPDATE gm_system_states SET state_json=?,runtime_snapshot_json=?,state_revision=?,updated_at=? "
+                "WHERE session_id=? AND system_id='daggerheart' AND state_revision=?",
+                (json.dumps(new_state, ensure_ascii=False), json.dumps(runtime_snapshot, ensure_ascii=False),
+                 next_revision, now_iso(), session_id, expected_revision),
+            )
+            if updated.rowcount != 1:
+                raise RuntimeError("System state changed before Runtime commit")
             conn.execute("UPDATE gm_operation_receipts SET status='completed',result_json=? WHERE operation_id=?",
                          (json.dumps(result, ensure_ascii=False), receipt_id))
+            message_id = conn.execute(
+                "SELECT MAX(m.id) FROM messages m JOIN gm_sessions s ON s.conversation_id=m.conversation_id "
+                "WHERE s.id=?", (session_id,),
+            ).fetchone()[0] or 0
             conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                          "VALUES(?,?,?,?,?,?,?,?)",
                          (session_id, "system_operation", "gm_runtime", "daggerheart_runtime",
-                          json.dumps({"operation_id": operation_id, "operation": operation,
-                                      "player_card": result.get("player_card"), "host_events": result.get("host_events", [])}, ensure_ascii=False),
+                          json.dumps({"operation_id": operation_id, "operation": operation, "message_id": message_id,
+                                      "player_card": result.get("player_card"), "damage_card": result.get("damage_card"),
+                                      "host_events": result.get("host_events", [])}, ensure_ascii=False),
                           next_revision, f"daggerheart:{receipt_id}", now_iso()))
         return {"status": "completed", "operation_id": operation_id, **_daggerheart_player_projection(result)}
     except Exception as exc:
@@ -6125,6 +6159,9 @@ async def execute_daggerheart_test_operation(session_id: str, request: Request,
             conn.execute("UPDATE gm_operation_receipts SET status='indeterminate',result_json=? WHERE operation_id=?",
                          (json.dumps({"error": str(exc)[:1000]}, ensure_ascii=False), receipt_id))
         raise HTTPException(status_code=409, detail=f"Daggerheart operation paused; no automatic re-roll: {str(exc)[:1000]}")
+
+
+app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
 
 
 @app.get("/api/gm/turns/{conversation_id}/{client_turn_key}")
@@ -6332,6 +6369,19 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     except Exception:
         log.exception("gm_history_summary_update_failed")
     return response
+
+
+_ROLL_NARRATOR = roll_narration.RollNarrator(
+    lambda: db_connect(), _claim_gm_turn, _complete_gm_turn,
+    lambda *args: _stream_upstream_json(*args),
+    lambda: (UPSTREAM_BASE_URL, UPSTREAM_API_KEY, UPSTREAM_API_MODE, UPSTREAM_MODEL, GM_REASONING_EFFORT)
+    if UPSTREAM_BASE_URL and UPSTREAM_API_KEY else None,
+    now_iso,
+)
+app.include_router(roll_choices.create_router(
+    check_local_auth, lambda: db_connect(), _execute_daggerheart_operation,
+    _load_daggerheart_runtime_module, _ROLL_NARRATOR,
+))
 
 
 @app.post("/v1/chat/completions")

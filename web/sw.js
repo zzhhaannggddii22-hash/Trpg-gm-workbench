@@ -1,4 +1,4 @@
-const CACHE = 'trpg-gm-shell-v22';
+const CACHE = 'trpg-gm-shell-v24';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.ico', '/icons/32.png', '/icons/192.png', '/icons/512.png'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))));

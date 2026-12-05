@@ -1,0 +1,279 @@
+(() => {
+  const { input, operationId, renderDetails, request } = window.TrpgRolls;
+  const reveals = new Set();
+  const expanded = new Map();
+  const verdictIcons = { success: "✓", failure: "×", critical: "✦" };
+
+  function el(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text != null) element.textContent = text;
+    return element;
+  }
+
+  function button(text, action, primary = false) {
+    const control = el("button", primary ? "primary" : "ghost", text);
+    control.type = "button";
+    control.addEventListener("click", action);
+    return control;
+  }
+
+  function tray(dice, rolling = false) {
+    const list = el("ul", "chat-dice-tray");
+    list.setAttribute("aria-label", "骰盘");
+    for (const die of dice) {
+      const item = el("li", "chat-die");
+      item.dataset.tone = ["hope", "fear"].includes(die.tone) ? die.tone : "neutral";
+      item.classList.toggle("die-used", die.used === true);
+      item.classList.toggle("die-faded", die.used === false || die.removed === true);
+      const shape = el("span", "chat-die-shape");
+      const value = rolling ? "·" : die.removed ? die.raw : die.final ?? die.raw;
+      shape.append(el("b", "", value ?? "—"));
+      const label = [die.label, Number.isInteger(die.sides) ? "d" + die.sides : null].filter(Boolean).join(" · ");
+      item.append(shape, el("span", "chat-die-label", label));
+      if (die.used === true) item.append(el("span", "chat-die-mark", "采用"));
+      if (die.removed) item.append(el("span", "chat-die-mark", "已移除"));
+      if (rolling) shape.setAttribute("aria-hidden", "true");
+      list.append(item);
+    }
+    return list;
+  }
+
+  function renderCheck(view, reveal) {
+    const card = el("section", "chat-check");
+    card.classList.toggle("chat-check-reveal", reveal);
+    const header = el("header", "chat-check-head");
+    header.append(el("h3", "", view.action));
+    const trait = view.details?.find(field => field.label === "属性")?.value;
+    if (trait) header.append(el("span", "chat-check-trait", trait + "检定"));
+    card.append(header);
+
+    const metrics = view.metrics || [];
+    const tone = view.verdict?.tone;
+    const state = Object.hasOwn(verdictIcons, tone) ? tone : "neutral";
+    card.dataset.verdict = state;
+    const outcome = view.verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
+    const status = el("div", "chat-check-status-row");
+    if (outcome != null) {
+      const result = el("div", "chat-check-result");
+      if (state !== "neutral") {
+        const icon = el("span", "chat-check-icon", verdictIcons[state]);
+        icon.setAttribute("aria-hidden", "true");
+        result.append(icon);
+      }
+      const copy = el("div", "chat-check-result-copy");
+      copy.append(el("strong", "chat-check-verdict", outcome));
+      if (view.verdict?.qualifier) copy.append(el("span", "chat-check-qualifier", view.verdict.qualifier));
+      result.append(copy);
+      status.append(result);
+    }
+    const number = metrics.find(field => field.label === "总值" || field.label === "攻击总值");
+    const difficulty = metrics.find(field => field.label === "难度");
+    if (number) {
+      const score = el("div", "chat-check-score");
+      const label = view.kind === "damage" ? "伤害" : number.label;
+      score.append(el("span", "chat-check-metric-name", label), el("strong", "chat-check-total", number.value));
+      if (difficulty) score.append(el("span", "chat-check-difficulty", "难度 " + difficulty.value));
+      status.append(score);
+    } else if (difficulty) {
+      status.append(el("span", "chat-check-difficulty", "难度 " + difficulty.value));
+    }
+    if (status.childElementCount) card.append(status);
+    if (view.dice?.length) card.append(tray(view.dice));
+
+    const formula = view.details?.find(field => field.label === "公式")?.value;
+    const summary = [
+      formula != null ? "公式 " + formula : null,
+      ...metrics.filter(field => field !== number && field !== difficulty).map(field => field.label + " " + field.value),
+    ].filter(Boolean);
+    if (summary.length) card.append(el("p", "chat-check-formula", summary.join(" ／ ")));
+    if (view.resource_changes?.length) {
+      const resources = el("ul", "chat-check-resources");
+      for (const change of view.resource_changes) {
+        const delta = (change.delta > 0 ? "+" : "") + change.delta;
+        resources.append(el("li", "", change.label + " " + delta));
+      }
+      card.append(resources);
+    }
+    const details = renderDetails(view);
+    if (details) card.append(details);
+    return card;
+  }
+
+  function create(conversationId, checks, { headers, refresh, isCurrent, scroll, showError }) {
+    const sessionPath = checks && "/api/gm/sessions/" + encodeURIComponent(checks.id);
+    const playerPath = sessionPath && sessionPath + "/rolls/player";
+    const messages = new Map();
+    const timeline = checks?.cards ?? [];
+    let busy = false;
+
+    function render(entry) {
+      const wrapper = el("article", "msg chat-roll-message");
+      wrapper.dataset.rollId = entry.id;
+      messages.set(entry.id, { wrapper, entry });
+      const reveal = reveals.delete(entry.id);
+      wrapper.append(el("div", "who", "检定"));
+      for (const view of [entry.view, entry.damage]) {
+        if (view) wrapper.append(renderCheck(view, reveal));
+      }
+      return wrapper;
+    }
+
+    async function mutate(path, body, notice, applyResult) {
+      if (busy) return;
+      busy = true;
+      notice.textContent = "正在结算…";
+      try {
+        const updated = await request(path, headers, body);
+        if (isCurrent()) {
+          if (applyResult) {
+            applyResult(updated);
+            return;
+          }
+          if (path.endsWith("/damage-example")) reveals.add(updated.id);
+          await refresh();
+          if (document.body.dataset.conversationId === conversationId) scroll();
+        }
+      } catch (error) {
+        if (isCurrent()) {
+          await refresh().catch(() => {});
+          if (document.body.dataset.conversationId === conversationId) showError(error.message);
+        }
+      } finally {
+        busy = false;
+        notice.textContent = "";
+      }
+    }
+
+    function mountChoices() {
+      if (checks?.mode !== "daggerheart_test" || !timeline.length) return;
+      const latest = timeline[timeline.length - 1];
+      if (latest.revision !== checks.state_revision ||
+          (latest.view?.phase !== "declared" && latest.damage?.phase !== "rolled")) return;
+      request(playerPath + "/current", headers).then(current => {
+        if (!isCurrent() || !current?.choices?.length) return;
+        const match = messages.get(current.id);
+        if (!match?.wrapper.isConnected || match.entry.revision !== current.revision) return;
+        const target = match.wrapper.lastElementChild;
+        const controls = el("div", "chat-check-actions");
+        const notice = el("span", "chat-check-status");
+        notice.setAttribute("role", "status");
+        const buttons = current.choices.map(choice => button(choice.label, async () => {
+          if (busy) return;
+          for (const item of buttons) item.disabled = true;
+          let rolling;
+          if (choice.id === "roll") {
+            rolling = tray([{ label: "希望骰", sides: 12, tone: "hope" }, { label: "恐惧骰", sides: 12, tone: "fear" }], true);
+            rolling.classList.add("chat-dice-rolling");
+            target.insertBefore(rolling, controls);
+          }
+          await mutate(playerPath + "/" + encodeURIComponent(current.id) + "/choose", {
+            revision: current.revision, choice: choice.id,
+          }, notice, updated => {
+            target.replaceWith(renderCheck(updated.view, choice.id === "roll"));
+            checks.state_revision = updated.revision;
+            match.entry.narration = updated.narration;
+            mountNarration();
+            scroll();
+          });
+          rolling?.remove();
+          for (const item of buttons) item.disabled = false;
+        }, choice.id !== "accept_damage"));
+        controls.append(...buttons, notice);
+        target.append(controls);
+        scroll();
+      }).catch(() => {});
+    }
+
+    function mountNarration() {
+      for (const { wrapper, entry } of messages.values()) {
+        if (!entry.narration || entry.narration === "completed" || wrapper.dataset.hasNarration) continue;
+        wrapper.dataset.hasNarration = "true";
+        const block = el("div", "msg assistant roll-narration");
+        block.append(el("div", "who", "GM"));
+        const text = el("div", "bubble", entry.narration === "processing" ? "准备续叙…" : "GM 续叙未完成。");
+        block.append(text);
+        wrapper.after(block);
+        if (entry.narration !== "processing") continue;
+        const path = playerPath + "/" + encodeURIComponent(entry.id) + "/narration";
+        async function poll() {
+          if (!isCurrent() || !block.isConnected) return;
+          try {
+            const progress = await request(path, headers);
+            if (!isCurrent()) return;
+            if (progress.status === "completed") {
+              text.textContent = progress.text;
+              return;
+            }
+            if (progress.status !== "processing") {
+              text.textContent = "GM 续叙未完成。";
+              return;
+            }
+            if (progress.text) text.textContent = progress.text;
+            scroll();
+          } catch (_) {}
+          setTimeout(poll, 450);
+        }
+        poll();
+      }
+    }
+
+    function mountControls(host, toggle) {
+      const available = checks && ["sandbox", "daggerheart_test"].includes(checks.mode);
+      toggle.hidden = !available;
+      host.replaceChildren();
+      host.hidden = !available || !expanded.get(conversationId);
+      toggle.setAttribute("aria-expanded", String(!host.hidden));
+      toggle.onclick = () => {
+        host.hidden = !host.hidden;
+        expanded.set(conversationId, !host.hidden);
+        toggle.setAttribute("aria-expanded", String(!host.hidden));
+        if (!host.hidden) host.querySelector("input,button")?.focus();
+      };
+      if (!available) return;
+      const notice = el("span", "chat-check-status");
+      notice.setAttribute("role", "status");
+      if (checks.mode === "sandbox") {
+        host.append(button("启用匕首心测试桌", () =>
+          mutate(sessionPath + "/systems/daggerheart/test-bind", {}, notice), true), notice);
+        return;
+      }
+      const action = input("行动", { required: true, maxLength: 160, placeholder: "例如 翻过矮墙" });
+      const trait = input("属性", { required: true, maxLength: 160, value: "敏捷" });
+      const modifier = input("修正", { type: "number", min: -99, max: 99, value: 1, required: true });
+      const difficulty = input("难度", { type: "number", min: 0, max: 999, value: 12, required: true });
+      const visible = input("公开难度", { type: "checkbox" });
+      const form = el("form", "roll-form");
+      const fields = el("fieldset", "roll-fields");
+      const actions = el("div", "chat-check-actions");
+      const submit = el("button", "primary", "在聊天中发起检定");
+      submit.type = "submit";
+      const damage = button("试玩敌方攻击", async () => {
+        if (busy) return;
+        const body = { operation_id: operationId(), expected_state_revision: checks.state_revision };
+        expanded.set(conversationId, false);
+        await mutate(playerPath + "/damage-example", body, notice);
+      });
+      actions.append(submit, damage, notice);
+      fields.append(action.wrapper, trait.wrapper, modifier.wrapper, difficulty.wrapper, visible.wrapper);
+      form.append(fields, actions);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (busy) return;
+        const body = {
+          operation_id: operationId(), expected_state_revision: checks.state_revision,
+          action: action.field.value,
+          input: { trait: trait.field.value, modifier: modifier.field.valueAsNumber,
+                   difficulty: difficulty.field.valueAsNumber, show_difficulty: visible.field.checked },
+        };
+        expanded.set(conversationId, false);
+        await mutate(playerPath + "/offer", body, notice);
+      });
+      host.append(form);
+    }
+
+    return { render, mountChoices, mountControls, mountNarration };
+  }
+
+  window.TrpgRollChat = { create };
+})();

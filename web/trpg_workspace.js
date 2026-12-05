@@ -789,45 +789,11 @@
   }
 
   function renderRolls(container) {
-    const rolls = Array.isArray(state.data.rolls) ? state.data.rolls : [];
-    if (!rolls.length) {
-      empty(container, "当前没有结构化检定结果",
-        "系统 Runtime 返回的玩家可见结果会显示在这里。普通叙事里的骰子描述不会被自动解析成权威检定记录。");
-      return;
-    }
-    const list = node("div", "workspace-timeline");
-    rolls.forEach((roll) => {
-      const item = node("article", "workspace-event");
-      const head = node("div", "workspace-event-head");
-      head.append(node("strong", "", roll.operation || "系统检定"),
-        node("time", "", fmtDate(roll.created_at)));
-      item.append(head);
-      const card = roll.card && typeof roll.card === "object" ? roll.card : {};
-      const summary = card.summary || card.narrative || card.description || card.result_text;
-      if (typeof summary === "string" && summary) item.append(node("p", "", summary));
-      const fields = node("div", "workspace-chips");
-      const labels = {
-        result: "结果", outcome: "结局", total: "总值", difficulty: "难度",
-        success: "成功", hope: "希望", fear: "恐惧", damage: "伤害",
-        stress: "压力", target: "目标", action: "行动"
-      };
-      Object.entries(labels).forEach(([key, label]) => {
-        const value = card[key];
-        if (value !== null && value !== undefined && typeof value !== "object") chip(fields, label, value);
-      });
-      if (fields.childElementCount) item.append(fields);
-      const excluded = new Set(["summary", "narrative", "description", "result_text",
-        "result", "outcome", "total", "difficulty", "success", "hope", "fear",
-        "damage", "stress", "target", "action"]);
-      const extra = Object.entries(card).filter(([key]) => !excluded.has(key)).slice(0, 16);
-      if (extra.length) {
-        const details = node("div", "workspace-event-card");
-        details.textContent = extra.map(([key, value]) => key + "：" + safeSummary(value)).join("\n");
-        item.append(details);
-      }
-      list.append(item);
+    const conversationId = state.conversationId;
+    window.TrpgRolls.render(container, state.data, {
+      headers: authHeaders, refresh, formatDate: fmtDate,
+      isCurrent: () => state.conversationId === conversationId,
     });
-    container.append(list);
   }
 
   function renderRecap(container) {
