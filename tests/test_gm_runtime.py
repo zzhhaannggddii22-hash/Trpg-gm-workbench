@@ -1431,3 +1431,137 @@ def test_path_only_skill_read_uses_brief_but_full_and_section_are_available():
     assert not auto["truncated"] and len(auto["excerpt"]) < 1000
     assert whole["view"] == "full" and not whole["truncated"] and whole["chars"] > 12000
     assert section["view"] == "source" and section["excerpt"].startswith("### 9.5")
+
+
+def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overwriting_source():
+    cid = make_conversation()
+    saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                        json={'role': 'user', 'content': '找到旧档案中的线索'}).json()
+    source_message_id = saved['message_id']
+    session = appmod.ensure_gm_session(cid)
+    sid = session['id']
+    turn_id = 'archive-test-turn'
+    event_id = None
+    stamp = appmod.now_iso()
+    with appmod.db_connect() as conn:
+        cur = conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (sid, 'player_input', 'player', 'conversation_message',
+             json.dumps({'content': '找到旧档案中的线索', 'message_id': source_message_id}),
+             0, 'archive-test-event', stamp))
+        event_id = cur.lastrowid
+        conn.execute(
+            "INSERT INTO gm_summaries(session_id,through_message_id,summary_text,summary_kind,source_event_max_id,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (sid, source_message_id, '确定性旧档案摘录', 'deterministic_excerpt_not_canon', event_id, stamp))
+        conn.execute(
+            "INSERT INTO gm_proposals(id,session_id,proposal_json,reason,status,base_revision,request_key,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            ('archive-test-proposal', sid, json.dumps({'location': 'old station'}), '测试归档提案',
+             'approved', 0, 'archive-proposal-key', stamp))
+        conn.execute(
+            "INSERT INTO gm_turns(id,conversation_id,session_id,client_turn_key,status,request_json,response_json,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
+            (turn_id, cid, sid, str(source_message_id), 'completed',
+             json.dumps({'through_message_id': source_message_id, 'gm_mode': True}),
+             json.dumps({'choices': [{'message': {'content': '线索仍在。'}}],
+                         'trpg_runtime': {'turn_id': turn_id}}), stamp, stamp))
+        conn.execute(
+            "INSERT INTO gm_deliveries(turn_id,response_text,acknowledged,created_at) VALUES(?,?,?,?)",
+            (turn_id, '线索仍在。', 0, stamp))
+        conn.execute(
+            "INSERT INTO gm_operation_receipts(operation_id,session_id,turn_id,operation_type,request_hash,status,result_json,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            ('archive-test-operation', sid, turn_id, 'test_operation', 'stable-hash', 'completed',
+             json.dumps({'operation_id': 'archive-test-operation', 'turn_id': turn_id}), stamp))
+        conn.execute(
+            "INSERT INTO gm_system_states(session_id,system_id,ruleset_version,runtime_session_id,state_json,"
+            "runtime_snapshot_json,runtime_source_revision,state_revision,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (sid, 'test-system', '1.0', 'runtime-session-original', json.dumps({'resource': 2}),
+             json.dumps({'checkpoint': 7}), 'source-revision', 7, stamp, stamp))
+
+    exported = client.get(f'/api/conversations/{cid}/archive', headers=AUTH)
+    assert exported.status_code == 200
+    archive = exported.json()
+    assert archive['format'] == appmod.ARCHIVE_FORMAT
+    assert len(archive['messages']) == 1
+    assert archive['gm_turns'][0]['id'] == turn_id
+    assert archive['gm_system_states'][0]['state_revision'] == 7
+
+    imported = client.post('/api/conversations/import', headers=AUTH, json=archive)
+    assert imported.status_code == 200, imported.text
+    new_cid = imported.json()['conversation_id']
+    assert new_cid != cid
+    assert imported.json()['gm_session_restored'] is True
+
+    restored = client.get(f'/api/conversations/{new_cid}', headers=AUTH).json()
+    assert restored['messages'][0]['content'] == '找到旧档案中的线索'
+    new_session = appmod.ensure_gm_session(new_cid)
+    assert new_session['id'] != sid
+    assert new_session['mode'] == session['mode']
+    with appmod.db_connect() as conn:
+        restored_event = conn.execute(
+            "SELECT * FROM gm_events WHERE session_id=? AND event_type='player_input'", (new_session['id'],)
+        ).fetchone()
+        restored_summary = conn.execute(
+            "SELECT * FROM gm_summaries WHERE session_id=?", (new_session['id'],)
+        ).fetchone()
+        restored_proposal = conn.execute(
+            "SELECT * FROM gm_proposals WHERE session_id=?", (new_session['id'],)
+        ).fetchone()
+        restored_turn = conn.execute(
+            "SELECT * FROM gm_turns WHERE conversation_id=?", (new_cid,)
+        ).fetchone()
+        restored_delivery = conn.execute(
+            "SELECT * FROM gm_deliveries WHERE turn_id=?", (restored_turn['id'],)
+        ).fetchone()
+        restored_receipt = conn.execute(
+            "SELECT * FROM gm_operation_receipts WHERE session_id=?", (new_session['id'],)
+        ).fetchone()
+        restored_system = conn.execute(
+            "SELECT * FROM gm_system_states WHERE session_id=?", (new_session['id'],)
+        ).fetchone()
+        original_turn = conn.execute("SELECT status FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
+    assert restored_event['idempotency_key'].startswith('archive:')
+    assert json.loads(restored_event['payload_json'])['message_id'] == restored['messages'][0]['id']
+    assert restored_summary['through_message_id'] == restored['messages'][0]['id']
+    assert restored_proposal['id'] != 'archive-test-proposal'
+    assert restored_turn['id'] != turn_id
+    assert json.loads(restored_turn['request_json'])['through_message_id'] == restored['messages'][0]['id']
+    assert json.loads(restored_turn['response_json'])['trpg_runtime']['turn_id'] == restored_turn['id']
+    assert restored_delivery['turn_id'] == restored_turn['id']
+    assert restored_receipt['operation_id'] != 'archive-test-operation'
+    assert restored_receipt['turn_id'] == restored_turn['id']
+    assert restored_system['runtime_source_revision'] == 'source-revision'
+    assert original_turn['status'] == 'completed'
+
+
+def test_conversation_archive_import_rejects_unknown_format():
+    response = client.post('/api/conversations/import', headers=AUTH,
+                           json={'format': 'other', 'schema_version': 1})
+    assert response.status_code == 400
+
+
+def test_conversation_archive_marks_interrupted_processing_turn_retryable():
+    cid = make_conversation()
+    saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                        json={'role': 'user', 'content': '正在处理的行动'}).json()
+    session = appmod.ensure_gm_session(cid)
+    stamp = appmod.now_iso()
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "INSERT INTO gm_turns(id,conversation_id,session_id,client_turn_key,status,request_json,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            ('processing-turn', cid, session['id'], str(saved['message_id']), 'processing',
+             json.dumps({'through_message_id': saved['message_id'], 'gm_mode': True}), stamp, stamp))
+    archive = client.get(f'/api/conversations/{cid}/archive', headers=AUTH).json()
+    restored = client.post('/api/conversations/import', headers=AUTH, json=archive)
+    assert restored.status_code == 200, restored.text
+    new_cid = restored.json()['conversation_id']
+    with appmod.db_connect() as conn:
+        turn = conn.execute("SELECT status,error_text FROM gm_turns WHERE conversation_id=?", (new_cid,)).fetchone()
+    assert turn['status'] == 'failed_retryable'
+    assert '安全重试' in turn['error_text']
+
