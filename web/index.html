@@ -173,7 +173,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-head-actions{display:flex;align-items:center;gap:7px}
 .workspace-head-actions button{font-size:11px;padding:6px 10px}
 .workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:0 18px 12px;color:var(--muted);font-size:11px}
-.workspace-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 18px 12px}
+.workspace-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 18px 12px}
 .workspace-tabs button{padding:9px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font-size:12px}
 .workspace-tabs button.active{border-color:var(--accent);background:var(--panel);color:var(--text);font-weight:650}
 .workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -214,7 +214,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media(max-width:680px){
  .workspace-dialog{width:calc(100vw - 16px);max-height:94dvh;margin:auto}
  .workspace-dialog .dialog-body{max-height:calc(94dvh - 160px);padding:12px}
- .workspace-tabs{padding:0 12px 10px;gap:5px}
+ .workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 10px;gap:5px}
  .workspace-tabs button{font-size:11px;padding:9px 4px}
  .workspace-grid{grid-template-columns:1fr}
  .workspace-section-title{grid-column:auto}
@@ -326,6 +326,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <button type="button" role="tab" aria-selected="true" class="active" data-workspace-tab="characters">人物</button>
     <button type="button" role="tab" aria-selected="false" data-workspace-tab="npcs">NPC</button>
     <button type="button" role="tab" aria-selected="false" data-workspace-tab="world">世界</button>
+    <button type="button" role="tab" aria-selected="false" data-workspace-tab="map">地图</button>
+    <button type="button" role="tab" aria-selected="false" data-workspace-tab="rolls">检定</button>
     <button type="button" role="tab" aria-selected="false" data-workspace-tab="events">记录</button>
   </div>
   <div class="dialog-body" id="workspaceContent"><div class="workspace-empty">选择一个会话后，这里会显示当前桌的公开状态。</div></div>
