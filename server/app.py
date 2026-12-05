@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import roll_workflow, workspace_views
+from server import roll_choices, roll_workflow, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -4950,7 +4950,8 @@ async def bind_daggerheart_test_session(session_id: str, authorization: str | No
         "characters": {"test_pc": {"character_id": "test_pc", "hope": 2, "stress": 0,
                                       "stress_max": 6, "vulnerable": False, "hope_max": 6}},
         "gm": {"fear": 0},
-        "damage_targets": {},
+        "damage_targets": {"test_pc": {"kind": "pc", "hp_marked": 0, "hp_max": 6,
+                                       "major_threshold": 7, "severe_threshold": 12, "armor_slots": 2}},
     }
     module = _DAGGERHEART_RUNTIME_MODULE
     with db_connect() as conn:
@@ -5096,6 +5097,9 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
 
 
 app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
+app.include_router(roll_choices.create_router(
+    check_local_auth, lambda: db_connect(), _execute_daggerheart_operation, _load_daggerheart_runtime_module,
+))
 
 
 @app.get("/api/gm/turns/{conversation_id}/{client_turn_key}")

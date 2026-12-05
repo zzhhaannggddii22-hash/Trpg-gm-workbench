@@ -2,6 +2,7 @@
   const pending = new Map();
   const busy = new Set();
   const notices = new Map();
+  const activeCards = new Map();
   const phases = {
     declared: "等待确认", rolled: "等待结算", awaiting_choice: "等待玩家选择",
     resolved: "已结算", pending: "待核", cancelled: "已取消", recorded: "历史记录"
@@ -26,6 +27,10 @@
       if (body) sessionStorage.setItem("trpg-roll:" + sessionId, JSON.stringify(body));
       else sessionStorage.removeItem("trpg-roll:" + sessionId);
     } catch (_) {} // The active page still retains the exact request.
+  }
+
+  function operationId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
   async function request(path, headers, body) {
@@ -94,6 +99,87 @@
     const wrapper = el("label");
     wrapper.append(el("span", label), field);
     return { field, wrapper };
+  }
+
+  function renderPlayerCard(container, base, { headers, isCurrent, refresh }, data, fields, quickRoll) {
+    const { id } = data.session;
+    const endpoint = base + "/rolls/player";
+    const section = el("section", null, "workspace-card roll-controls");
+    const controls = el("div", null, "roll-player-actions");
+    const current = el("div");
+    const notice = el("p", null, "workspace-card-copy");
+    notice.setAttribute("role", "status");
+    const newRoll = el("button", "生成玩家检定卡");
+    const damage = el("button", "试玩敌方攻击与护甲");
+    controls.append(newRoll, damage);
+    section.append(controls, current, notice);
+    container.append(section);
+    let inFlight = false;
+    let card = activeCards.get(id) ?? null;
+    function draw() {
+      const locked = inFlight || Boolean(card?.choices.length);
+      newRoll.disabled = damage.disabled = locked;
+      quickRoll.disabled = locked || busy.has(id);
+      const options = (card?.choices || []).map(option => {
+        const button = el("button", option.label, "primary");
+        button.disabled = inFlight;
+        button.onclick = () => change("/" + encodeURIComponent(card.id) + "/choose", {
+          revision: card.revision, choice: option.id,
+        });
+        return button;
+      });
+      current.replaceChildren();
+      if (card) {
+        const playerCard = renderCard(card.view);
+        if (options.length) {
+          const actions = el("div", null, "roll-player-actions");
+          actions.append(...options);
+          playerCard.append(actions);
+        }
+        current.append(playerCard);
+      }
+    }
+    async function change(path, body) {
+      if (inFlight) return;
+      inFlight = true;
+      draw();
+      notice.textContent = "正在结算…";
+      try {
+        card = await request(endpoint + path, headers, body);
+        activeCards.set(id, card);
+        notice.textContent = "";
+      } catch (error) {
+        notice.textContent = error.message;
+        try {
+          card = await request(endpoint + "/current", headers);
+          activeCards.set(id, card);
+        } catch (_) {}
+      } finally {
+        inFlight = false;
+        draw();
+      }
+      if (isCurrent() && card?.choices.length === 0) await refresh();
+    }
+    newRoll.onclick = () => {
+      for (const field of Object.values(fields)) if (!field.field.reportValidity()) return;
+      change("/offer", {
+        operation_id: operationId(), expected_state_revision: card?.revision ?? data.system.state_revision,
+        action: fields.action.field.value,
+        input: { trait: fields.trait.field.value, modifier: fields.modifier.field.valueAsNumber,
+                 difficulty: fields.difficulty.field.valueAsNumber, show_difficulty: fields.visible.field.checked },
+      });
+    };
+    damage.onclick = () => change("/damage-example", {
+      operation_id: operationId(), expected_state_revision: card?.revision ?? data.system.state_revision,
+    });
+    draw();
+    request(endpoint + "/current", headers).then(latest => {
+      if (!inFlight && isCurrent() && section.isConnected && (latest?.revision ?? 0) >= (card?.revision ?? 0)) {
+        card = latest;
+        activeCards.set(id, card);
+        draw();
+      }
+    }).catch(() => {});
   }
 
   function renderControls(container, data, { headers, refresh, isCurrent }) {
@@ -180,7 +266,7 @@
         event.preventDefault();
         if (busy.has(id)) return;
         const body = readPending(id) || {
-          operation_id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""),
+          operation_id: operationId(),
           expected_state_revision: data.system.state_revision,
           action: action.field.value,
           input: { trait: trait.field.value, modifier: modifier.field.valueAsNumber,
@@ -191,6 +277,9 @@
       });
     }
     container.append(panel);
+    if (mode === "daggerheart_test") {
+      renderPlayerCard(container, base, { headers, refresh, isCurrent }, data, { action, trait, modifier, difficulty, visible }, button);
+    }
   }
 
   function render(container, data, options) {

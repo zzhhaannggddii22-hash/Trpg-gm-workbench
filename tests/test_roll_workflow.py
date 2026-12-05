@@ -136,6 +136,65 @@ def test_partial_legacy_record():
     assert roll_workflow.project_player_card({"data": {"kind": ["old format"]}})["phase"] == "recorded"
 
 
+def test_player_can_open_and_roll_the_same_card_after_refresh(table, monkeypatch):
+    client, _, base = table
+    bind(client, base)
+    runtime = server._load_daggerheart_runtime_module()
+    faces = iter([10, 3])
+    monkeypatch.setitem(runtime.DaggerheartRollRuntime.roll.__globals__, "_die", lambda _: next(faces))
+    endpoint = base + "/rolls/player"
+    offer = client.post(endpoint + "/offer", headers=AUTH, json=ROLL)
+    assert offer.is_success, offer.text
+    pending = offer.json()
+    assert pending["view"]["phase"] == "declared"
+    assert pending["view"]["dice"] == []
+    assert "912" not in offer.text
+    assert client.get(endpoint + "/current", headers=AUTH).json() == pending
+    other = {**ROLL, "operation_id": "other-roll", "expected_state_revision": pending["revision"]}
+    assert client.post(endpoint + "/offer", headers=AUTH, json=other).status_code == 409
+    command = {"revision": pending["revision"], "choice": "roll"}
+    path = f"{endpoint}/{pending['id']}/choose"
+    final = client.post(path, headers=AUTH, json=command)
+    assert final.is_success, final.text
+    assert final.json()["view"]["metrics"] == [{"label": "总值", "value": 14}]
+    assert final.json()["id"] == pending["id"]
+    assert final.json()["choices"] == []
+    assert client.post(path, headers=AUTH, json=command).json() == {**final.json(), "status": "replayed"}
+    assert client.get(endpoint + "/current", headers=AUTH).json()["id"] == pending["id"]
+
+
+@pytest.mark.parametrize("choice,hp,armor", [("accept_damage", 3, 0), ("mark_armor", 2, 1)])
+def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, armor):
+    client, _, base = table
+    bind(client, base)
+    runtime = server._load_daggerheart_runtime_module()
+    monkeypatch.setitem(runtime.DaggerheartRollRuntime.roll.__globals__, "_die",
+                        lambda sides: 15 if sides == 20 else 8)
+    endpoint = base + "/rolls/player"
+    offer = client.post(endpoint + "/damage-example", headers=AUTH, json={
+        "operation_id": "armor-example", "expected_state_revision": 0,
+    })
+    assert offer.is_success, offer.text
+    pending = offer.json()
+    assert [item["label"] for item in pending["choices"]] == ["承受 · 标记 3 生命", "标记 1 护甲 · 标记 2 生命"]
+    assert pending["view"]["metrics"] == [{"label": "总值", "value": 16}]
+    assert "test_pc" not in offer.text and "damage_id" not in offer.text
+    before = client.get(base + "/systems/daggerheart/state", headers=AUTH).json()["damage_targets"]["test_pc"]
+    assert before["hp_marked"] == before["armor_slots_marked"] == 0
+    path = f"{endpoint}/{pending['id']}/choose"
+    command = {"revision": pending["revision"], "choice": choice}
+    response = client.post(path, headers=AUTH, json=command)
+    assert response.is_success, response.text
+    assert response.json()["view"]["phase"] == "resolved"
+    assert client.post(path, headers=AUTH, json=command).json()["status"] == "replayed"
+    different_choice = "mark_armor" if choice == "accept_damage" else "accept_damage"
+    assert client.post(path, headers=AUTH, json={**command, "choice": different_choice}).status_code == 409
+    state = client.get(base + "/systems/daggerheart/state", headers=AUTH).json()
+    assert state["state_revision"] == 2
+    assert state["damage_targets"]["test_pc"]["hp_marked"] == hp
+    assert state["damage_targets"]["test_pc"]["armor_slots_marked"] == armor
+
+
 def test_triangle_fixture_preserves_dice_positions_and_choice():
     # Synthetic authorized payloads. The second adapter maps presentation only.
     dice = [

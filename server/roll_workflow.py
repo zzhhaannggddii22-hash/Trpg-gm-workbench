@@ -120,12 +120,26 @@ def _daggerheart_view(data):
                  details, dice, changes, data.get("pending_notice"))
 
 
+def _daggerheart_attack_view(data):
+    choices = _object(data.get("choices"))
+    dice = _object(data.get("dice"))
+    return _view(data.get("headline"), data.get("result"),
+                 "resolved" if dice else "declared",
+                 (("攻击总值", choices.get("total")),),
+                 (("采用的骰面", dice.get("selected_d20")), ("攻击修正", choices.get("attack_modifier"))),
+                 [{"label": f"攻击骰 {i}", "raw": face}
+                  for i, face in enumerate(_items(dice.get("d20")), 1) if type(face) is int],
+                 notice=data.get("pending_notice"))
+
+
 def project_player_card(card):
     """Adapt an existing authorized card to the shared display contract."""
     card = _object(card)
     if not card:
         return None
     data = _object(card.get("data"))
+    if card.get("component") == "DaggerheartAdversaryAttackCard":
+        return _daggerheart_attack_view(data)
     if card.get("component") in ("DaggerheartRollCard", "DaggerheartDamageCard") and data.get("kind") in (
         "roll_result", "roll_draft", "roll_cancelled", "damage_result", "damage_draft",
     ):
