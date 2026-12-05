@@ -3902,6 +3902,7 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
     monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)
+    configure_test_l3_provider(monkeypatch)
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
@@ -3937,7 +3938,7 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
             assert workers == [actor]
             assert any(performed in item.get("output", "") for item in body["input"])
             calls = [(appmod.gm_turn.FINISH, finish)]
-        assert all(name in tools for name, _ in calls)
+        assert all(name in tools for name, _ in calls), tools
         output = [{"type": "function_call", "call_id": f"decision-{len(requests)}-{index}",
                    "name": name, "arguments": json.dumps(args)} for index, (name, args) in enumerate(calls)]
         return appmod.httpx.Response(200, json={"output": output})
