@@ -339,28 +339,131 @@ def _world_fact_items(raw: Any) -> list[tuple[str, Any, str]]:
     )).casefold()) for key, value in entries]
 
 
-def _world_fact_reference(key: str, value: Any) -> dict[str, Any]:
+def _world_fact_reference(key: str, value: Any, successors: dict[str, list[str]],
+                          *, full: bool = False) -> dict[str, Any]:
     chars = len(value) if isinstance(value, str) else len(json.dumps(value, ensure_ascii=False))
-    if chars > 800:
-        return {"key": key, "chars": chars, "read_with": "inspect_session.fact_key"}
-    return {"key": key, "value": value}
+    result = {"key": key}
+    if key in successors:
+        result["superseded_by"] = successors[key]
+    if full or chars <= 800:
+        result["value"] = value
+    else:
+        result.update(chars=chars, read_with="inspect_session.fact_key")
+    return result
 
 
-def _world_facts_for_turn(raw: Any, query: str, anchors: list[str]) -> dict[str, Any]:
+def _world_fact_successors(items: list[tuple[str, Any, str]]) -> dict[str, list[str]]:
+    by_key = {key: value for key, value, _ in items}
+    previous = {}
+    for key, value, _ in items:
+        if not isinstance(value, dict):
+            continue
+        older = value.get("supersedes")
+        if not isinstance(older, str) or older == key or older not in by_key:
+            continue
+        old_value = by_key[older]
+        old_entity = old_value.get("entity_id") if isinstance(old_value, dict) else None
+        if old_entity and value.get("entity_id") and old_entity != value["entity_id"]:
+            continue
+        previous[key] = older
+    checked = set()
+    cyclic = set()
+    for key in previous:
+        chain = set()
+        current = key
+        while current in previous and current not in checked and current not in chain:
+            chain.add(current)
+            current = previous[current]
+        if current in chain:
+            cyclic.add(current)
+            older = previous[current]
+            while older != current:
+                cyclic.add(older)
+                older = previous[older]
+        checked.update(chain)
+    # Invalid cyclic links leave the affected facts independently retrievable.
+    successors = {}
+    for newer, older in previous.items():
+        if newer not in cyclic and older not in cyclic:
+            successors.setdefault(older, []).append(newer)
+    return successors
+
+
+def _world_fact_names(binding: dict[str, Any], items: list[tuple[str, Any, str]]) -> dict[str, set[str]]:
+    names = {}
+    campaign_id = binding.get("campaign_id")
+    if isinstance(campaign_id, str) and campaign_id and campaign_id not in {".", ".."} and not re.search(r"[/\\:]", campaign_id):
+        try:
+            root = _campaign_root().resolve()
+            folder = (root / campaign_id).resolve()
+            if folder == root or not folder.is_relative_to(root):
+                raise ValueError("Invalid Campaign folder")
+            manifest = _safe_campaign_source(folder, "PREFLIGHT_RUNTIME_MANIFEST.json")
+            data = json.loads(manifest.read_bytes())
+            if isinstance(data, dict) and data.get("campaign_id") == campaign_id:
+                names = {key: {name.strip().casefold() for name in (key, entry["name"], *entry["aliases"])}
+                         for key, entry in _live_campaign_entries(data).items()}
+        except (OSError, ValueError):
+            pass
+    for _, value, _ in items:
+        entity_id = value.get("entity_id") if isinstance(value, dict) else None
+        if isinstance(entity_id, str) and entity_id:
+            entity_names = names.setdefault(entity_id, {entity_id.casefold()})
+            aliases = value.get("aliases")
+            if isinstance(aliases, list):
+                entity_names.update(alias.strip().casefold() for alias in aliases if isinstance(alias, str) and alias.strip())
+    return names
+
+
+def _matched_world_fact_names(names: dict[str, set[str]], query: str) -> dict[str, set[str]]:
+    owners: dict[str, set[str]] = {}
+    for entity_id, aliases in names.items():
+        for alias in aliases:
+            owners.setdefault(alias, set()).add(entity_id)
+    matched = {}
+    for alias, ids in owners.items():
+        if len(ids) != 1:
+            continue
+        pattern = r"(?<![a-z0-9_.-])" + re.escape(alias) + r"(?![a-z0-9_.-])" if alias.isascii() else re.escape(alias)
+        if re.search(pattern, query):
+            entity_id = next(iter(ids))
+            matched[entity_id] = {name for name in names[entity_id] if owners[name] == {entity_id}}
+    return matched
+
+
+def _world_fact_entity_match(value: Any, text: str, matched: dict[str, set[str]]) -> bool:
+    entity_id = value.get("entity_id") if isinstance(value, dict) else None
+    if isinstance(entity_id, str) and entity_id:
+        return entity_id in matched
+    return any(name in text for aliases in matched.values() for name in aliases)
+
+
+def _world_facts_for_turn(raw: Any, query: str, anchors: list[str],
+                          binding: dict[str, Any]) -> dict[str, Any]:
     items = _world_fact_items(raw)
-    words = re.findall(r"[a-z0-9_.-]{3,}|[\u3400-\u9fff]{2,}", query[:500].casefold())
+    successors = _world_fact_successors(items)
+    names = _world_fact_names(binding, items)
+    query = query[:500].casefold()
+    matched_names = _matched_world_fact_names(names, query)
+    words = re.findall(r"[a-z0-9_.-]{3,}|[\u3400-\u9fff]{2,}", query)
     terms = {word for word in words if word.isascii() or len(word) == 2}
     terms.update(word[i:i + 3] for word in words if not word.isascii() for i in range(len(word) - 2))
     anchor_terms = {anchor.casefold() for anchor in anchors if isinstance(anchor, str) and len(anchor) >= 2}
     scored = []
-    for index, (_, _, text) in enumerate(items):
+    eligible = []
+    for index, (key, value, text) in enumerate(items):
+        if key in successors:
+            continue
+        eligible.append(index)
         score = sum(3 for term in anchor_terms if term in text) + sum(term in text for term in terms)
+        if _world_fact_entity_match(value, text, matched_names):
+            score += 8
         if score:
             scored.append((score, index))
     chosen = [index for _, index in sorted(scored, reverse=True)[:4]]
-    chosen += [index for index in range(max(0, len(items) - 2), len(items)) if index not in chosen]
-    return {"total": len(items), "selected": [_world_fact_reference(*items[index][:2]) for index in chosen],
-            "lookup": "inspect_session: fact_query 查关键词，fact_key 读原记录。"}
+    chosen += [index for index in eligible[-2:] if index not in chosen]
+    return {"total": len(items), "selected": [_world_fact_reference(*items[index][:2], successors) for index in chosen],
+            "lookup": "inspect_session: fact_query 查名称、别名或关键词，fact_key 读原记录。带 superseded_by 的记录用于追溯。"}
 
 
 def _local_system_brief(relative: str, label: str) -> tuple[str, list[dict[str, Any]]]:
@@ -1192,7 +1295,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             if isinstance(active_scene.get("cast_ids"), list):
                 anchors.extend(active_scene["cast_ids"])
         context_state_projection["world_facts"] = _world_facts_for_turn(
-            state["world_facts"], _last_user_message_text(messages), anchors,
+            state["world_facts"], _last_user_message_text(messages), anchors, binding if session["mode"] == "campaign" else {},
         )
     if live_play:
         quick_state = context_state_projection.get("quick_resource_state")
@@ -1828,16 +1931,27 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
             elif fact_offset or not isinstance(fact_key, str) or not fact_key:
                 raise ValueError("传有效的 fact_key 读取原记录，fact_offset 只用于 fact_query。")
             items = _world_fact_items(get_session_state(dict(row)).get("world_facts"))
+            successors = _world_fact_successors(items)
             if fact_key is not None:
                 for key, value, _ in items:
                     if key == fact_key:
-                        return {"world_fact": {"key": key, "value": value}, "state_revision": row["state_revision"]}
+                        return {"world_fact": _world_fact_reference(key, value, successors, full=True),
+                                "state_revision": row["state_revision"]}
                 raise ValueError("当前状态中没有该世界事实。")
-            terms_to_match = fact_query.casefold().split()
+            binding = json.loads(row["binding_json"]) if row["mode"] == "campaign" else {}
+            names = _world_fact_names(binding, items)
+            normalized_query = fact_query.strip().casefold()
+            matched_names = _matched_world_fact_names(names, normalized_query)
+            if any(normalized_query in aliases for aliases in matched_names.values()):
+                terms_to_match = [(normalized_query, matched_names)]
+            else:
+                terms_to_match = [(term, _matched_world_fact_names(names, term)) for term in normalized_query.split()]
             matches = [(key, value) for key, value, text in reversed(items)
-                       if all(term in text for term in terms_to_match)]
+                       if all(term in text or _world_fact_entity_match(value, text, matched)
+                              for term, matched in terms_to_match)]
+            matches.sort(key=lambda fact: fact[0] in successors)
             return {
-                "world_fact_matches": [_world_fact_reference(key, value)
+                "world_fact_matches": [_world_fact_reference(key, value, successors)
                                        for key, value in matches[fact_offset:fact_offset + 6]],
                 "next_fact_offset": fact_offset + 6 if fact_offset + 6 < len(matches) else None,
                 "state_revision": row["state_revision"],
@@ -3714,7 +3828,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
     if (context_inspector or {}).get("world_facts_available"):
         tool_schemas = [
-            {**tool, "description": tool["description"] + " 用 fact_query 查世界事实，fact_key 读原记录。",
+            {**tool, "description": tool["description"] + " 用 fact_query 查世界事实（可用别名）；fact_key 读原记录。superseded_by 表示该条已被替代。",
              "parameters": {**tool["parameters"], "properties": {**tool["parameters"]["properties"],
                  "fact_query": {"type": "string", "minLength": 2, "maxLength": 120},
                  "fact_key": {"type": "string"},
