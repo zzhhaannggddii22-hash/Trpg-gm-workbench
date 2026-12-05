@@ -37,12 +37,13 @@ def _atomic_write(path, value):
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(temp, path)
-    # Directory fsync makes the rename durable on the POSIX CI host.
-    descriptor = os.open(path.parent, os.O_RDONLY)
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    # POSIX CI also flushes rename metadata. Windows runs the process-restart cases.
+    if os.name == "posix":
+        descriptor = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
 
 
 class CairnPersistenceContract:

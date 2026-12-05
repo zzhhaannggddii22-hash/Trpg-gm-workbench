@@ -1335,8 +1335,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 system_rules_bundle += brief
                 sources += records
         else:
-            filename = {"Worlds_Without_Number": "CORE_RUNTIME_GUIDE.md"}
-            relative = (f"Systems/{system_folder}/Rule_Reference/{filename.get(system_folder, 'CORE_RULES_RUNTIME.md')}"
+            relative = (f"Systems/{system_folder}/Rule_Reference/CORE_RULES_RUNTIME.md"
                         if system_folder else "当前绑定系统的规则目录")
             brief, records = _local_system_brief(relative, "当前系统核心规则") if system_folder else ("", [])
             system_rules_bundle += brief
@@ -1706,7 +1705,6 @@ SYSTEM_FOLDERS = {
     "daggerheart": "Daggerheart",
     "cairn": "Cairn",
     "bladesinthedark": "Blades_in_the_Dark",
-    "worldswithoutnumber": "Worlds_Without_Number",
     "triangleagency": "Triangle_Agency",
 }
 

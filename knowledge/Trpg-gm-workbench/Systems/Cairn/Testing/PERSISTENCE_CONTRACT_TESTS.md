@@ -8,13 +8,13 @@
 
 The second independent GM behavior retest established that the natural-language execution traces for CRT-66–CRT-87 agree with the Oracle. It did not exercise a real persistence host.
 
-The existing Cairn Python reference model also tests in-memory state transitions. This fixture adds a deliberately small filesystem-backed contract model to test three failure boundaries that are easy to miss in a clean uninterrupted trace:
+The existing Cairn Python reference model also tests in-memory state transitions. This fixture adds a small filesystem-backed contract model to test three failure boundaries:
 
 1. a process stops after writing a PREPARED manifest but before target state is changed;
 2. a multi-target Blast stops after one target has been durably updated;
 3. a pending effect has been committed but the caller never receives the acknowledgement.
 
-It uses temporary directories, separate worker processes, atomic file replacement, file and directory fsync on the CI host, and deterministic process termination. It does not load or modify any Campaign save.
+It uses temporary directories, separate worker processes, atomic file replacement, file fsync, and deterministic process termination. POSIX additionally flushes directory metadata with fsync. Windows runs the same process-restart cases with file fsync and atomic replacement. Campaign saves are outside the fixture.
 
 ## Contract under test
 

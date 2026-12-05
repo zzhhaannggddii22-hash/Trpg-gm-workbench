@@ -3691,13 +3691,13 @@ def test_gm_knowledge_tools_exclude_test_materials(monkeypatch, tmp_path, author
     sid = appmod.ensure_gm_session(make_conversation())["id"]
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?",
-                     (json.dumps({"system_id": "worlds_without_number"}), sid))
+                     (json.dumps({"system_id": "cairn"}), sid))
     root = tmp_path / "workbench"
     paths = (
         "GM_Training/Testing/Fixtures/ORACLE.md",
         "GM_Training/Acceptance_Test_Fixtures/ORACLE.md",
         "GM_Training/Acceptance_Reports/ORACLE.md",
-        "Systems/Worlds_Without_Number/Testing/ORACLE.md",
+        "Systems/Cairn/Testing/ORACLE.md",
     )
     reference = "GM_Training/04_EVALUATION_FRAMEWORK.md"
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
