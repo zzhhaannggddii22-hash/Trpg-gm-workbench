@@ -451,6 +451,71 @@ def test_gm_stream_uses_real_sse_frame_delimiters(monkeypatch, tmp_path):
     assert 'data: [DONE]\n\n' in r.text
 
 
+@pytest.mark.parametrize('detailed', [False, True])
+def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, detailed):
+    root = tmp_path / 'knowledge'
+    for relative in appmod.GM_FILES.values():
+        source = root / relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        write_gm_fixture(source, 'private GM source')
+    monkeypatch.setattr(appmod, 'APP_ROOT', tmp_path)
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'private relay key')
+    if detailed:
+        monkeypatch.setenv('GM_TEST_DIAGNOSTICS', '1')
+    else:
+        monkeypatch.delenv('GM_TEST_DIAGNOSTICS', raising=False)
+
+    calls = 0
+
+    async def fake_orchestration(*args, stream_callback=None, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError('private upstream body')
+        await stream_callback('private assistant answer')
+        return 'private assistant answer', {'upstream_call_ms': [30], 'tool_calls': [],
+                                            'provider_requests': [{'request_bytes': 120, 'source': 'private'}]}
+
+    monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
+    cid = make_conversation()
+    saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                        json={'role': 'user', 'content': 'private player input'}).json()
+    headers = {**AUTH, 'X-TRPG-GM-Mode': 'true', 'X-Client-Turn-Key': str(saved['message_id'])}
+    body = {'conversation_id': cid, 'stream': True, 'messages': []}
+    with TestClient(appmod.app) as running:
+        failed = running.post('/v1/chat/completions', headers=headers, json=body)
+        retried = running.post('/v1/chat/completions', headers=headers, json=body)
+        replayed = running.post('/v1/chat/completions', headers=headers, json=body)
+    turn_id = retried.headers['X-TRPG-Turn-ID']
+    assert failed.headers['X-TRPG-Turn-ID'] == replayed.headers['X-TRPG-Turn-ID'] == turn_id
+    assert 'private upstream body' in failed.text
+    assert all('private assistant answer' in response.text and 'data: [DONE]' in response.text
+               for response in (retried, replayed))
+    assert calls == 2
+    events = appmod.diagnostics.read_events(tmp_path / 'logs', turn_id, 100)
+    by_event = {event['event']: event for event in events}
+    assert len(events) == (5 if detailed else 3)
+    assert len({event['attempt_id'] for event in events}) == 3
+    assert by_event['gm_turn_failed']['stage'] == 'orchestration'
+    completed = by_event['gm_turn_completed']
+    assert completed['first_text_ms'] >= 0
+    assert completed['context_build_ms'] >= 0
+    assert completed['upstream_calls'] == 1
+    assert completed['upstream_total_ms'] == 30
+    if detailed:
+        assert 'gm_turn_started' in by_event
+        assert completed['upstream_call_ms'] == [30]
+        assert completed['upstream_request_bytes'] == [120]
+    else:
+        assert 'gm_turn_started' not in by_event
+        assert 'upstream_call_ms' not in completed
+        assert 'upstream_request_bytes' not in completed
+    assert 'gm_turn_replayed' in by_event
+    assert 'private' not in json.dumps(events)
+
+
 def test_event_idempotency_prevents_duplicate_delivery():
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
@@ -1006,6 +1071,44 @@ def test_source_read_falls_back_to_github_only_after_local_failure(monkeypatch, 
     content, mode = appmod._read_source_text('GM_Training/SKILL.md')
     assert content == '远程权威资料'
     assert mode == 'github_fallback'
+
+
+def test_campaign_archive_filters_selection_and_preserves_existing_conversations(monkeypatch, tmp_path):
+    root = tmp_path / "Campaigns"
+    for name in ("Main", "Trial", "Npc"):
+        (root / name).mkdir(parents=True)
+        (root / name / "README.md").write_text(f"# {name}\n", encoding="utf-8")
+    (root / "CAMPAIGN_CATALOG.json").write_text('{"Main":"campaign","Trial":"test"}', encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: root)
+
+    picker_url = "/api/gm/campaigns"
+    archive_url = picker_url + "/Main/archive"
+    original = make_conversation()
+    sid = appmod.ensure_gm_session(original)["id"]
+    bind_url = f"/api/gm/sessions/{sid}/campaign-bind"
+    assert client.post(bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    listing = client.get(picker_url, headers=AUTH).json()
+    assert [campaign["id"] for campaign in listing["campaigns"]] == ["Main"]
+    assert [campaign["id"] for campaign in listing["test_campaigns"]] == ["Trial"]
+
+    assert client.patch(archive_url, headers=AUTH, json={"ended": True}).is_success
+    appmod.init_db()
+    assert client.get(picker_url, headers=AUTH).json()["campaigns"] == []
+    manager = client.get("/api/gm/campaign-management", headers=AUTH).json()
+    assert [campaign["id"] for campaign in manager["archived"]] == ["Main"]
+    archive = client.get(archive_url, headers=AUTH).json()
+    assert archive["files"] == ["README.md"]
+    assert [conversation["id"] for conversation in archive["conversations"]] == [original]
+    assert client.get(archive_url, headers=AUTH, params={"path": "README.md"}).json()["content"] == "# Main\n"
+    assert client.get(archive_url, headers=AUTH, params={"path": "../Trial/README.md"}).status_code == 404
+    assert client.post(bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    other = appmod.ensure_gm_session(make_conversation())["id"]
+    new_bind_url = f"/api/gm/sessions/{other}/campaign-bind"
+    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).status_code == 409
+
+    assert client.patch(archive_url, headers=AUTH, json={"ended": False}).is_success
+    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    assert client.get(archive_url, headers=AUTH).status_code == 404
 
 
 def test_campaign_discovery_and_binding_loads_readonly_campaign_sources(monkeypatch, tmp_path):
