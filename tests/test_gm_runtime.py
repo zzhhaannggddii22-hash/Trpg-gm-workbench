@@ -1992,8 +1992,18 @@ def test_gm_preflight_receipt_is_bound_to_current_source_fingerprints(monkeypatc
         "session_state_revision": 0,
         "gm_preflight_source_hashes": {"Campaign/GM_PREP.md": "source-a"}
     }
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+            (json.dumps({"campaign_id": "campaign_alpha", "status": "preparation"}), session["id"]),
+        )
     monkeypatch.setattr(appmod, "_inspect_campaign_preflight", lambda _session_id: report)
     monkeypatch.setattr(appmod, "_campaign_preflight_blockers", lambda _report: [])
+    fingerprint = appmod._gm_preflight_fingerprint(report)
+    appmod.append_gm_event(
+        session["id"], "gm_preflight_started", "runtime", "engineering_preflight_passed",
+        fingerprint, 0,
+    )
     saved = appmod._record_gm_preflight_result(
         session["id"],
         {"status": "READY", "summary": "NPC、场景、规则和状态均已恢复。", "known_limits": []},
