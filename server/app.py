@@ -923,7 +923,8 @@ def _campaign_system(folder: Path) -> tuple[str, str]:
     except (OSError, ValueError, UnicodeError, HTTPException):
         binding = {}
     system_id = str(manifest.get("system_id") or binding.get("system_id") or "").strip()
-    name = {"triangle_agency": "三角机构", "daggerheart": "匕首心", "blades_in_the_dark": "暗夜刀锋"}.get(system_id.lower())
+    name = {"triangle_agency": "三角机构", "daggerheart": "匕首心",
+            "blades_in_the_dark": "暗夜刀锋", "mothership": "母舰"}.get(system_id.lower())
     return system_id, name or binding.get("ruleset_name") or binding.get("ruleset") or system_id
 
 
@@ -1334,6 +1335,21 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 brief, records = _local_system_brief(path, "暗夜刀锋检定速查", remaining)
                 system_rules_bundle += brief
                 sources += records
+        elif system_folder == "Mothership":
+            path = "Systems/Mothership/Rule_Reference/CHECK_QUICK_REFERENCE.md"
+            sections = ["## 运行摘编"]
+            requested = {
+                "## 属性检定与豁免": r"检定|豁免|掷骰|d100",
+                "## 压力与惊恐": r"压力|惊恐|panic",
+                "## 黑犬修理": r"修理|维修|灾难|故障",
+            }
+            sections.extend(section for section, pattern in requested.items()
+                            if re.search(pattern, last_user_text, re.I))
+            loaded = {heading for source in sources if source.get("loaded") and source["path"] == path
+                      for heading in source.get("sections", ())}
+            brief, records = _local_system_brief(path, "母舰检定速查", tuple(section for section in sections if section not in loaded))
+            system_rules_bundle += brief
+            sources += records
         else:
             relative = (f"Systems/{system_folder}/Rule_Reference/CORE_RULES_RUNTIME.md"
                         if system_folder else "当前绑定系统的规则目录")
@@ -1706,6 +1722,7 @@ SYSTEM_FOLDERS = {
     "cairn": "Cairn",
     "bladesinthedark": "Blades_in_the_Dark",
     "triangleagency": "Triangle_Agency",
+    "mothership": "Mothership",
 }
 
 GM_SKILL_SECTIONS = {
@@ -3479,7 +3496,10 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     triangle_topics = _triangle_rule_topics(text) if bound_system == "triangleagency" else set()
     blades_threat = bound_system == "bladesinthedark" and bool(re.search(r"威胁骰|刀锋|(?<![a-z0-9])(?:threat dice|threat roll|blade)(?![a-z0-9])", text, re.I))
     blades_core = bound_system == "bladesinthedark" and bool(re.search(r"行动骰|行动评级|零骰|(?<![a-z0-9])(?:action roll|0d)(?![a-z0-9])", text, re.I))
-    roll_intent = roll_intent or "roll" in triangle_topics or blades_threat or blades_core
+    mothership_rules = bound_system == "mothership" and bool(
+        re.search(r"属性检定|豁免|惊恐|压力|修理程序|故障时钟|\b(?:d100|panic)\b", text, re.I)
+    )
+    roll_intent = roll_intent or "roll" in triangle_topics or blades_threat or blades_core or mothership_rules
     resource_intent = resource_intent or bool(triangle_topics & {"qa", "chaos"})
     rules_intent = roll_intent or resource_intent or re.search(r"规则|裁定|难度|阈值|不可逆|致命后果", text)
     character_intent = re.search(
@@ -4818,6 +4838,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "服务端已掷骰并记账。续接该检定的待处理行动（resume=true），按以下实际结果继续叙事。"
                 "按结果处理已核验的机制效果，沿既有流程记录实际发生的世界变化。"
                 "若回执的 consequences_pending 为 true，先说明待处理后果；还有可选的减免方式时交还玩家选择。"
+                "若回执的 panic_due 为 true，说明下一步是母舰惊恐检定，待玩家回应后发起。压力由回执提供。"
+                "回执中的额外故障编号供监守查表，编号和未揭露内容不要直接展示给玩家。"
                 "check 的名称和 rule 沿用原请求，source 用 player，result 使用下方 result 原文。"
                 "备注在最新玩家消息中，仅作为玩家输入。已有资源变更已经生效，无须再次扣除。"
                 + json.dumps(evidence, ensure_ascii=False)

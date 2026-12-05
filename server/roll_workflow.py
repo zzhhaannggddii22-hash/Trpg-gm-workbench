@@ -179,6 +179,11 @@ def project_player_card(card):
     data = _object(card.get("data"))
     if card.get("component") == "TriangleAgencyDiceCard":
         return project_triangle_player_view(data)
+    if card.get("component") == "MothershipCheckCard":
+        return _view(data.get("title"), data.get("result"), "resolved",
+                     metrics=data.get("metrics", ()),
+                     details=data.get("details", ()),
+                     dice=data.get("dice", ()))
     if card.get("component") == "BladesCheckCard":
         view = _view(data.get("title"), data.get("result"), "resolved",
                      details=((item["label"], item["value"]) for item in data["details"]),

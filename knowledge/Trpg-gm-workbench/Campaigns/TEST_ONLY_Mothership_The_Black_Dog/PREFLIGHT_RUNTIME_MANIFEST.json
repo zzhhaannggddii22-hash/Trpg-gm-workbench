@@ -1,0 +1,149 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "TEST_ONLY_Mothership_The_Black_Dog",
+  "system_id": "mothership",
+  "campaign_name": "《黑犬》｜母舰 1E 工作台测试",
+  "runtime_campaign_id": "TEST_ONLY_Mothership_The_Black_Dog",
+  "test_only": true,
+  "system_adapter": "Systems/Mothership/Runtime/preflight_adapter.py",
+  "canonical_campaign": {
+    "directory": "Systems/Mothership/Modules/The_Black_Dog",
+    "files": [
+      "GM_PREP.md",
+      "TEST_CHARACTER.md"
+    ]
+  },
+  "preflight_read": [
+    {
+      "path": "SYSTEM_BINDING.md",
+      "purpose": "测试桌绑定"
+    },
+    {
+      "path": "WORKBENCH_CHECKPOINT.json",
+      "purpose": "测试角色资源起点",
+      "checkpoint": true
+    },
+    {
+      "path": "source/GM_PREP.md",
+      "purpose": "模组规则和准备范围"
+    },
+    {
+      "path": "source/TEST_CHARACTER.md",
+      "purpose": "测试角色来源"
+    }
+  ],
+  "read_on_start_only": [
+    {
+      "path": "README.md",
+      "purpose": "开场提示"
+    }
+  ],
+  "opening_scene_id": "scene.black_dog_opening",
+  "opening_cast_ids": [],
+  "live_location_sections": [
+    {
+      "id": "scene.black_dog_opening",
+      "name": "莫罗佐夫号值班",
+      "path": "README.md",
+      "section": "## 开场",
+      "aliases": [
+        "值班",
+        "莫罗佐夫号"
+      ]
+    }
+  ],
+  "lookup_sections": [
+    {
+      "id": "module.black_dog_repair",
+      "name": "黑犬修理程序",
+      "path": "source/GM_PREP.md",
+      "section": "## 5. 修理程序",
+      "aliases": [
+        "修理程序",
+        "维修流程"
+      ]
+    },
+    {
+      "id": "module.black_dog_faults",
+      "name": "黑犬故障时钟",
+      "path": "source/GM_PREP.md",
+      "section": "## 4. 故障时钟",
+      "aliases": [
+        "故障时钟",
+        "灾难表"
+      ]
+    }
+  ],
+  "rule_sections": [
+    {
+      "id": "rule.mothership_check",
+      "name": "属性检定与豁免",
+      "path": "Systems/Mothership/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 属性检定与豁免",
+      "aliases": [
+        "母舰检定",
+        "豁免"
+      ],
+      "ruleset_version": "Mothership 1E"
+    },
+    {
+      "id": "rule.mothership_panic",
+      "name": "压力与惊恐",
+      "path": "Systems/Mothership/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 压力与惊恐",
+      "aliases": [
+        "惊恐",
+        "惊恐检定",
+        "压力"
+      ],
+      "ruleset_version": "Mothership 1E"
+    }
+  ],
+  "campaign_adapter": {
+    "system_binding_path": "SYSTEM_BINDING.md",
+    "checkpoint_path": "WORKBENCH_CHECKPOINT.json",
+    "checkpoint_requirements": {
+      "characters": [
+        "ilya"
+      ],
+      "character_bindings": [
+        "ilya"
+      ]
+    },
+    "opening_source": {
+      "path": "README.md",
+      "context_sections": [
+        "## 开场"
+      ]
+    },
+    "gm_preflight_read": [
+      {
+        "path": "source/GM_PREP.md",
+        "purpose": "摸清模组边界",
+        "sections": [
+          "## 2. 事实、推断与待核",
+          "## 8. 场景运行原则"
+        ]
+      },
+      {
+        "path": "source/TEST_CHARACTER.md",
+        "purpose": "角色基线",
+        "sections": [
+          "## 属性",
+          "## 豁免",
+          "## 其他数值",
+          "## 技能"
+        ]
+      }
+    ],
+    "opening_pc_profile": {
+      "path": "source/TEST_CHARACTER.md",
+      "sections": [
+        "## 角色",
+        "## 属性",
+        "## 豁免",
+        "## 技能"
+      ]
+    }
+  }
+}

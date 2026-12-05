@@ -2,13 +2,16 @@
 
 - system_id: `mothership`
 - 版本：Mothership 1E
-- 状态：candidate；规则与模组运行准备中，尚未通过完整真人短团验收。
+- 状态：candidate。工作台可用《黑犬》隔离测试桌验证属性检定、豁免、压力、惊恐和标准维修流程。真人短团待验收。
 - 核心规则来源：
   - 《母舰》Mothership 玩家生存指南 v1.3.8（中文译本，用户私人库）
   - 《母舰》Mothership 监守操作手册 v1.3.2（中文译本，用户私人库）
 - 资料边界：公开工程只保存原创规则索引、运行流程、测试夹具与模组备团摘要；版权受限的规则全文、模组全文、地图与排版文件按许可保存在私人库，不在此重复发布。
 
 ## 目录
+
+- [母舰检定速查](./Rule_Reference/CHECK_QUICK_REFERENCE.md)
+- [《黑犬》工作台测试桌](../../Campaigns/TEST_ONLY_Mothership_The_Black_Dog/README.md)
 
 - [Modules / The Black Dog](./Modules/The_Black_Dog/GM_PREP.md) — 《黑犬》模组原创备团摘要、故障表运行索引与主持注意事项。
 - [测试角色](./Modules/The_Black_Dog/TEST_CHARACTER.md) — TEST_ONLY_NON_CANON 技工角色卡。

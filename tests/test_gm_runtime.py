@@ -4578,3 +4578,120 @@ def test_structured_turn_only_sends_relevant_journal_titles(monkeypatch):
     assert [entry["excerpt"] for entry in lookup["entries"]] == [older["excerpt"]]
     with pytest.raises(ValueError, match="独立"):
         appmod.execute_gm_tool("inspect_session", {"journal_query": "未完成任务", "query": "玩家"}, sid)
+
+def test_mothership_black_dog_check_panic_and_receipt(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    campaign_id = "TEST_ONLY_Mothership_The_Black_Dog"
+    catalog = client.get("/api/gm/campaigns", headers=AUTH).json()
+    assert campaign_id in {entry["id"] for entry in catalog["test_campaigns"]}
+    assert campaign_id not in {entry["id"] for entry in catalog["campaigns"]}
+    binding = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH, json={"campaign_id": campaign_id})
+    assert binding.is_success, binding.text
+    report = appmod._inspect_campaign_preflight(sid)
+    assert not appmod._campaign_preflight_blockers(report), appmod._campaign_preflight_blockers(report)
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True, dry_run=True)["validated"]
+    opening = appmod._initialize_campaign_quick_state(sid, start_authorized=True)
+    assert opening["initialized"] and opening["quick_resource_state"]["characters"]["ilya"]["stress"] == 2
+
+    _, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "查惊恐"}])
+    quick = [source for source in inspector["sources"] if source.get("loaded")
+             and source["path"].endswith("/Mothership/Rule_Reference/CHECK_QUICK_REFERENCE.md")
+             and "## 压力与惊恐" in source.get("sections", ())]
+    assert len(quick) == 1 and quick[0]["excerpt_only"]
+    with pytest.raises(ValueError, match="当前 Session"):
+        appmod._read_knowledge_source(sid, "Systems/Triangle_Agency/README.md")
+    with pytest.raises(ValueError, match="资料路径"):
+        appmod._read_bound_campaign_source(sid, "source/../Another_Module/GM_PREP.md")
+
+    module, _ = appmod._load_system_preflight_adapter(
+        "mothership", "Systems/Mothership/Runtime/preflight_adapter.py",
+    )
+    check_faces = iter([(100, 43), (100, 67), (5, 3), (5, 5), (20, 3)])
+    def die(sides):
+        expected, value = next(check_faces)
+        assert sides == expected
+        return value
+    monkeypatch.setattr(module, "_die", die)
+    path = f"/api/conversations/{cid}"
+    endpoint = path + "/checks/confirm"
+    quote = "我在黑犬附近尝试修理受损设备，掷属性检定。"
+    action = {"quote": quote, "target": None, "method": None, "when": None}
+    request = {
+        "action": 1, "name": "修理设备", "rule": "Mothership 1E", "reason": "危险中的维修",
+        "system_input": {"mechanic": "stat", "trait": "intellect", "skill": "机械修理",
+                         "edge": "disadvantage", "repair": {"day": 2}},
+    }
+
+    async def upstream(_client, _url, **kwargs):
+        packet = "\n".join(str(item.get("content", "")) for item in kwargs["json"]["input"])
+        plan = {"intent": "action", "goal": "修理设备", "actions": [action], "npc_ids": []}
+        if "服务端已掷骰并记账" in packet:
+            assert '"panic_due": true' in packet and '"extra_fault": 5' in packet
+            plan.update(resume=True, outcome={"scene_changed": False, "actions": [{
+                "action": 1, "outcome": "failed", "narration": "关键失败。设备故障恶化，你还需要做惊恐检定。",
+                "ruling": "使用工作台保存的骰面和压力变更。",
+                "check": {"name": "修理设备", "rule": "Mothership 1E", "result": "关键失败", "source": "player"},
+            }]})
+        else:
+            assert "mechanic=stat" in packet and "## 属性检定与豁免" in packet
+            plan["outcome"] = {"actions": [], "scene_changed": False, "wait": "roll",
+                               "prompt": "你需要在劣势下检定机械修理。", "roll_request": request}
+        return appmod.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": "mothership-check", "name": appmod.gm_turn.PLAN,
+            "arguments": json.dumps(plan, ensure_ascii=False),
+        }]})
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    def run_turn(message_id):
+        return client.post("/v1/chat/completions", headers={
+            **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id),
+        }, json={"conversation_id": cid, "messages": []})
+
+    incoming = client.post(path + "/messages", headers=AUTH, json={"role": "user", "content": quote})
+    offered = run_turn(incoming.json()["message_id"])
+    assert offered.is_success, offered.text
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["system_id"] == "mothership" and pending["threshold"] == 53
+    body = {key: pending[key] for key in ("decision_id", "state_revision")}
+    rolled = client.post(endpoint, headers=AUTH, json=body)
+    assert rolled.is_success, rolled.text
+    assert client.post(endpoint, headers=AUTH, json=body).json() == rolled.json()
+    refreshed = client.get(path, headers=AUTH).json()
+    view = refreshed["checks"]["cards"][0]["view"]
+    assert view["outcome"] == "关键失败"
+    assert [die["raw"] for die in view["dice"]] == ["42", "66"]
+    assert view["dice"][1]["used"] and {"label": "追加耗时", "value": "3 小时"} in view["details"]
+    assert "extra_fault" not in json.dumps(view)
+    assert refreshed["resource_cards"][0]["changes"][0]["after"] == 3
+    narrated = run_turn(rolled.json()["message_id"])
+    assert narrated.is_success, narrated.text
+
+    with appmod.db_connect() as conn:
+        row = conn.execute("SELECT state_json,state_revision FROM gm_sessions WHERE id=?", (sid,)).fetchone()
+    resources = json.loads(row["state_json"])["quick_resource_state"]
+    assert resources["panic_due"] is True
+    with pytest.raises(ValueError, match="先完成惊恐"):
+        module.MothershipCheck.prepare({"mechanic": "save", "trait": "body"}, resources, {})
+    assert module._percentile_result(0, 38) == 3
+    assert module._percentile_result(38, 38) == 1
+    assert module._percentile_result(95, 100) == 1
+    assert module._percentile_result(99, 100) == 0
+
+    appmod.append_gm_event(sid, appmod.gm_turn.EVENT, "gm", "test", {"pending": {
+        "wait": "roll", "prompt": "请掷惊恐检定。", "actions": [action],
+        "roll_request": {**request, "name": "惊恐检定", "system_input": {"mechanic": "panic"}},
+    }}, row["state_revision"])
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["threshold"] == 3
+    body = {key: pending[key] for key in ("decision_id", "state_revision")}
+    panic = client.post(endpoint, headers=AUTH, json=body)
+    assert panic.is_success, panic.text
+    with appmod.db_connect() as conn:
+        receipt = appmod.campaign_checks.continuation(conn, sid, panic.json()["message_id"])
+    assert receipt["result"]["panic_table_roll"] == 3
+    assert receipt["result"]["result"] == "触发惊恐效果"
+    assert receipt["result"]["panic_due"] is False
