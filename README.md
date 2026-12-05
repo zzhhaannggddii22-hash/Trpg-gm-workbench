@@ -87,7 +87,7 @@ Daggerheart 合成测试的最小流程：先创建普通对话并取得 GM Sess
 
 ## 配置
 
-`.env` 至少需要：
+`.env` 至少需要：已有 `.env` 中显式写入的旧数值会覆盖程序默认值；升级时请将 `GM_CONTEXT_MAX_CHARS` 与 `GM_GM_SOURCE_MAX_CHARS` 分别更新为 `256000` 和 `128000`。
 
 ```dotenv
 LOCAL_MODEL=trpg-gpt6
