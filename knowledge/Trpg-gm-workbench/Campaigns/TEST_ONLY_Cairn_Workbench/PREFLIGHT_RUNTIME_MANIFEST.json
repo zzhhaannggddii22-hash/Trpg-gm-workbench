@@ -1,4 +1,5 @@
 {
+  "schema": "trpg-campaign-preflight-manifest-v2",
   "campaign_id": "TEST_ONLY_Cairn_Workbench",
   "system_id": "cairn",
   "campaign_name": "旧水门｜Cairn 2e 工作台测试",

@@ -1768,7 +1768,7 @@ def test_campaign_reference_manifest_resolves_registered_sections(campaign_id, a
     assert source["excerpt"].startswith(hits[0]["section"] + "\n")
     assert not any("/Archive/" in entry["path"] or entry["path"].startswith("Archive/") for entry in entries.values())
     blockers = appmod._campaign_preflight_blockers(appmod._inspect_campaign_preflight(sid))
-    assert bool(blockers) == (campaign_id != "Triangle_Agency_Zafa")
+    assert bool(blockers) == (campaign_id not in {"CA01_Zaf", "Triangle_Agency_Zafa"})
     if campaign_id == "Blades_Orlan_Ashes_and_Debts":
         other_campaign = "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW/README.md"
         with pytest.raises(ValueError, match="独立战役档案"):
@@ -4775,7 +4775,8 @@ def test_cairn_workbench_rolls_persist_and_apply_once(monkeypatch):
         assert client.post(endpoint, headers=AUTH, json=body).json() == response.json()
         message = response.json()["message_id"]
         refreshed = client.get(conversation, headers=AUTH).json()
-        card = next(card["view"] for card in reversed(refreshed["checks"]["cards"]))
+        card = next(card["view"] for card in refreshed["checks"]["cards"] if card["view"]["action"] == mechanic
+                    and card["message_id"] == message)
         with appmod.db_connect() as conn:
             receipt = appmod.campaign_checks.continuation(conn, sid, message)
             snapshot = conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0]
@@ -4799,6 +4800,9 @@ def test_cairn_workbench_rolls_persist_and_apply_once(monkeypatch):
     assert resources["characters"]["grit"]["hp"] == 0
     _, _, resources = confirm("rest")
     assert resources["characters"]["grit"]["hp"] == 4 and resources["characters"]["grit"]["str"] == 11
+    _, card, resources = confirm("update", update={"reason": "取得额外装备", "slots": 10})
+    assert card["outcome"] == "已登记资源变更"
+    assert resources["characters"]["grit"]["hp"] == 0 and resources["characters"]["grit"]["scar_due"] is None
 
 
 def test_cairn_ebb_read_only_preflight_and_damage_boundaries(monkeypatch):

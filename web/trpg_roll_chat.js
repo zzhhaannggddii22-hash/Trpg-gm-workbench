@@ -523,9 +523,9 @@
     }
 
     function mountCairnCheck(host, check, confirm) {
-      const title = { save: check.trait + "豁免", damage: "伤害", aid: "稳定重伤", rest: "恢复 HP" }[check.mechanic];
+      const title = { save: check.trait + "豁免", damage: "伤害", aid: "稳定重伤", rest: "恢复 HP", update: "资源变更" }[check.mechanic];
       const detail = check.mechanic === "save" ? "目标 " + check.threshold
-        : check.mechanic === "damage" ? "护甲 " + check.armor : "";
+        : check.mechanic === "damage" ? "护甲 " + check.armor : check.summary;
       const button = check.sides ? "掷 1d" + check.sides : "确认" + title;
       mountDirectCheck(host, check, confirm, check.character + " · " + title, detail, button);
     }

@@ -91,11 +91,25 @@ def build_quick_resource_state(campaign_root, manifest, checkpoint, checkpoint_s
     return state
 
 
+class ResourceUpdate(StrictModel):
+    reason: LABEL
+    str: SCORE | None = None
+    dex: SCORE | None = None
+    wil: SCORE | None = None
+    hp: Annotated[int, Field(ge=0)] | None = None
+    max_hp: Annotated[int, Field(ge=1)] | None = None
+    armor: Annotated[int, Field(ge=0, le=3)] | None = None
+    slots: Annotated[int, Field(ge=0, le=10)] | None = None
+    deprived: bool | None = None
+    clear_scar: Literal[True] | None = None
+
+
 class Request(StrictModel):
-    mechanic: Literal["save", "damage", "rest", "aid"]
+    mechanic: Literal["save", "damage", "rest", "aid", "update"]
     actor_id: LABEL
     trait: Literal["str", "dex", "wil"] | None = None
     sides: Literal[4, 6, 8, 10, 12] | None = None
+    update: ResourceUpdate | None = None
 
 
 def _die(sides):
@@ -118,15 +132,17 @@ class CairnCheck:
         "救助需在角色重伤的一小时内且确有成功的援助，用 mechanic=aid 登记受助者。"
         "满足安全休息、饮水和当前场景时长等条件后，用 mechanic=rest 恢复 HP。aid/rest 只填 actor_id，无骰。"
         "玩家必须确认登记。重伤倒计时使用虚构时间，记在本场冒险时间线上。"
-        "若触发伤疤，先查 CR-SCARS，以存下的 scar_due 查表并裁定。属性、HP 上限或状态有新变化时，"
-        "用用户批准的状态变更同步完整 quick_resource_state，只改本次涉及的角色字段并在裁定完成后清空 scar_due。"
-        "装备更换、负重、疲劳、剥夺、属性恢复或死亡时限等变化也先核对后用状态提案同步。"
+        "伤疤先查 CR-SCARS，以 scar_due 查表并裁定。涉及账本资源的人工裁定，"
+        "用 mechanic=update、actor_id 与 update={reason,只包含变化字段} 交玩家确认。"
+        "可登记 str、dex、wil、hp、max_hp、armor、slots、deprived，伤疤当下效果裁定完成时用 clear_scar=true。"
+        "伤疤或装备的长期效果、计时和具体库存另在战役中记录。重伤耗尽一小时的死亡记为 str=0。"
         "多骰、爆炸、怪物例外、库存及法术用已绑定资料现场裁定。模块和本桌例外优先。"
     )
 
-    def __init__(self, request, actor):
+    def __init__(self, request, actor, revised_actor=None):
         self.request = request
         self.actor = actor
+        self.revised_actor = revised_actor
 
     @classmethod
     def prepare(cls, parameters, resources, scene):
@@ -142,6 +158,22 @@ class CairnCheck:
             raise ValueError("仅属性豁免指定 trait，只有伤害指定 sides。")
         if actor.condition == "dead":
             raise ValueError("角色已经死亡。")
+        if (request.update is not None) != (mechanic == "update"):
+            raise ValueError("资源登记需要给出原因和具体变更。")
+        if mechanic == "update":
+            values = request.update.model_dump(exclude={"reason", "clear_scar"}, exclude_none=True)
+            if request.update.clear_scar:
+                if actor.scar_due is None:
+                    raise ValueError("角色没有待处理的伤疤。")
+                values["scar_due"] = None
+            if values.get("str") == 0:
+                values.update(condition="dead", hp=0)
+            if values.get("slots") == 10:
+                values["hp"] = 0
+            revised = Actor.model_validate({**actor.model_dump(), **values})
+            if revised == actor:
+                raise ValueError("本次资源登记没有变更。")
+            return cls(request, actor, revised)
         if actor.scar_due and mechanic != "aid":
             raise ValueError("请先查表裁定该角色待处理的伤疤，并登记结果。")
         if mechanic == "save" and (actor.condition == "critical" or not actor.dex or not actor.wil):
@@ -159,7 +191,28 @@ class CairnCheck:
             options.update(trait=ATTRIBUTES[request.trait], threshold=getattr(self.actor, request.trait), sides=20)
         if request.mechanic == "damage":
             options.update(sides=request.sides, armor=self.actor.armor)
+        if request.mechanic == "update":
+            changes = self._resource_update_details()
+            options["summary"] = " · ".join(f"{key} {value}" for key, value in changes)
         return options
+
+    def _resource_update_details(self):
+        labels = {**self.RESOURCE_FIELDS, "max_hp": "最大 HP", "armor": "护甲", "slots": "库存格",
+                  "deprived": "剥夺", "scar_due": "待查伤疤", "condition": "状况"}
+        states = {"ready": "可行动", "critical": "重伤", "stabilized": "稳定", "dead": "死亡"}
+        yes_no = {True: "是", False: "否"}
+        details = [("原因", self.request.update.reason)]
+        for field, label in labels.items():
+            before, after = getattr(self.actor, field), getattr(self.revised_actor, field)
+            if before != after:
+                if field == "deprived":
+                    before, after = yes_no[before], yes_no[after]
+                elif field == "scar_due":
+                    before, after = before or "无", after or "无"
+                elif field == "condition":
+                    before, after = states[before], states[after]
+                details.append((label, f"{before} → {after}"))
+        return details
 
     def _damage(self, actor, dice, details, evidence):
         sides = self.request.sides
@@ -213,9 +266,14 @@ class CairnCheck:
         elif request.mechanic == "aid":
             actor.condition = "stabilized"
             result = "已稳定"
-        else:
+        elif request.mechanic == "rest":
             actor.hp = actor.max_hp
             result = "HP 已恢复"
+        else:
+            actor = self.revised_actor
+            details.extend(self._resource_update_details())
+            evidence["update"] = request.update.model_dump(exclude_none=True)
+            result = "已登记资源变更"
         details.extend([("角色", actor.display_name), ("当前 HP", actor.hp)])
         evidence.update(result=result, dice=dice, hp=actor.hp, str=actor.str, condition=actor.condition,
                         scar_due=actor.scar_due, new_aid_window_minutes=(
