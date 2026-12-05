@@ -2707,3 +2707,63 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
         source["path"] == "Systems/CustomRules/PREFLIGHT.md" and source["loaded"]
         for source in inspector["sources"]
     )
+
+
+@pytest.mark.parametrize(("request_text", "profile", "entry"), [
+    ("请设计一个遭遇", "design", "MODULE_DESIGN_SKILL.md"),
+    ("请备团", "prep", "SESSION_PREP_SKILL.md"),
+])
+def test_authoring_loads_its_entry_and_keeps_runtime_skills_out(request_text, profile, entry):
+    cid = make_conversation()
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": request_text}])
+    loaded = {source["path"] for source in inspector["sources"] if source["loaded"]}
+    assert inspector["context_route"]["profile"] == profile
+    assert f"GM_Training/{entry}" in loaded
+    assert loaded.isdisjoint(appmod.GM_FILES.values())
+    assert "当前任务是桌外设计或备团" in messages[0]["content"]
+
+
+def test_live_and_authoring_reference_tools_follow_the_current_phase():
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    design = "GM_Training/MODULE_DESIGN_SKILL.md"
+    prep = "GM_Training/SESSION_PREP_SKILL.md"
+    runtime = appmod.GM_FILES["主 GM Skill（现场运行）"]
+    blades = "Systems/Blades_in_the_Dark"
+    score_template = f"{blades}/Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/SCORE_PREP_TEMPLATE.md"
+
+    def read(path, *, authoring=False):
+        return appmod.execute_gm_tool("read_knowledge_source", {"path": path}, sid, authoring=authoring)
+
+    assert read(runtime)["view"] == "brief"
+    assert read(design, authoring=True)["view"] == read(prep, authoring=True)["view"] == "brief"
+    for path in (design, prep, score_template):
+        with pytest.raises(ValueError, match="当前任务阶段"):
+            read(path)
+    for path in (runtime, f"{blades}/RUNTIME_PROTOCOL.md"):
+        with pytest.raises(ValueError, match="当前任务阶段"):
+            read(path, authoring=True)
+
+    query = {"query": "MODULE_DESIGN_SKILL.md"}
+    assert not any(hit["path"] == design for hit in appmod.execute_gm_tool("search_knowledge", query, sid)["results"])
+    matches = appmod.execute_gm_tool("search_knowledge", query, sid, authoring=True)["results"]
+    assert any(hit["path"] == design for hit in matches)
+
+
+def test_blades_design_and_live_context_load_different_system_skills():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?",
+                     (json.dumps({"system_id": "blades_in_the_dark"}), sid))
+
+    def loaded_at(text):
+        _, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": text}])
+        return {source["path"] for source in inspector["sources"] if source["loaded"]}
+
+    design = "Systems/Blades_in_the_Dark/SCORE_DESIGN_SKILL.md"
+    runtime = "Systems/Blades_in_the_Dark/GM_SKILL.md"
+    assert design in loaded_at("设计一场 Score")
+    assert design in loaded_at("继续设计这个 Score")
+    assert runtime not in loaded_at("设计一场 Score")
+    assert runtime in loaded_at("我走到窗边看看")
+    assert design not in loaded_at("我走到窗边看看")

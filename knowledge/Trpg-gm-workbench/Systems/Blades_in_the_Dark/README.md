@@ -93,8 +93,8 @@ runtime_dispatch:
 - [Crew Runtime Regression](./Testing/CREW_RUNTIME_REGRESSION.md)：独立的 Crew 经营领域、Cohort、Claim 与 Tier 0 经济专项回归用例（41 项）；与历史 75 条核心规则用例分开统计，明确区分人工场景追踪与自动化/实战验证。
 - [Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md](./Rule_Reference/STANDARD_ITEMS_AND_LOAD_REFERENCE.md)：核心装备、Load 与护甲携带规则速查。
 - [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play / Score / Downtime 的运行状态、调用步骤与持久化边界。
-- [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求；自主设计 Score 时会调用专属创作 Skill。
-- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：Score 设计、局势构建、主题模块与 Scope 组装流程；包含多斯科沃世界观/技术准入检查。
+- [GM_SKILL.md](./GM_SKILL.md)：本系统的主持原则、叙事和节奏要求；供现场运行使用。
+- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：桌外设计使用的 Blades 专属补充，涵盖 Score Scope、规则采用、Crew、派系与多斯科沃。通用方法从 `GM_Training/MODULE_DESIGN_SKILL.md` 进入。
 - [SCORE_MODULE_REFERENCE.md](./SCORE_MODULE_REFERENCE.md)：Score 模组、Actual Play 与官方规则研究素材；跨版本案例标注可迁移结构和不可直接移植设定。
 - [SCORE_DESIGN_LAB.md](./SCORE_DESIGN_LAB.md)：SANDBOX / NOT CANON 的 Score 设计实验。
 - [Campaign 01 Score Prep Template](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/SCORE_PREP_TEMPLATE.md)：实战备团模板；包含世界观准入、主题模块选择和运行卡。

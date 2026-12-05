@@ -875,6 +875,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     live_scene = None
     binding = json.loads(session["binding_json"] or "{}")
     context_route = _classify_context_route(messages, session["mode"], binding)
+    authoring = context_route["profile"] in AUTHORING_PROFILES
     bound_system_id = _bound_system_id(session["mode"], binding)
     state = get_session_state(session)
     system_scope = "GM Sandbox（测试桌）。本次没有绑定正式 Campaign、规则系统或模组。"
@@ -890,7 +891,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         workflow_only = preflight_only or (
             _explicit_start_authorized(messages) and campaign_status != "active"
         )
-        if not workflow_only and context_route["profile"] != "debug":
+        if not workflow_only and context_route["profile"] != "debug" and not authoring:
             campaign_bundle, campaign_sources = _load_campaign_bundle(
                 binding["campaign_id"], include_entries=campaign_status != "active")
             if campaign_bundle:
@@ -903,14 +904,12 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                          "source": "local", "revision": x.get("revision"), "loaded": x.get("loaded", False),
                          "truncated": x.get("truncated", False), "reason": x.get("reason")}
                         for x in campaign_sources]
-        elif not workflow_only:
+        elif not workflow_only and not authoring:
             sources += [{"name": f"Campaign/{relative}", "path": relative, "chars": 0,
                          "source": "deferred", "loaded": False, "truncated": False,
                          "reason": "本轮是平台诊断，不依赖 Campaign 正式资料。"}
                         for relative in ("README.md", "CAMPAIGN_STATE.md")]
-        else:
-            workflow_only = True
-        if opening_request and not workflow_only:
+        if opening_request and not workflow_only and not authoring:
             try:
                 opening_path, opening_text, opening_sha256, opening_headings = _load_campaign_opening_brief(binding["campaign_id"])
             except Exception as exc:
@@ -1013,6 +1012,11 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                         "遵循已装配的 Daggerheart 规则流程与快速路径；普通检定默认不调用 Python Runtime，"
                         "仅在明确 Runtime 例外时由服务端适配器执行。测试人物 test_pc 是合成夹具，不代表真实人物。")
     system_folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", (bound_system_id or "").casefold()))
+    if context_route["profile"] == "design" and system_folder == "Blades_in_the_Dark":
+        system_design, records = _local_system_brief(
+            "Systems/Blades_in_the_Dark/SCORE_DESIGN_SKILL.md", "Blades Score 设计")
+        system_rules_bundle += system_design
+        sources += records
     if not workflow_only and system_folder and "主 GM Skill（现场运行）" in context_route["selected_sources"]:
         system_gm, system_gm_sources = _local_system_brief(f"Systems/{system_folder}/GM_SKILL.md", "当前系统 GM Skill")
         system_rules_bundle += system_gm
@@ -1073,7 +1077,16 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "掌握事实的边界随观察、接触和披露变化，来源不足时仅限制依赖它的判断。"
         "Sandbox 的变更提案需获批准并应用后才进入当前状态。"
     )
-    state_block = "\n\n===== 当前 GM Session 状态（以服务端绑定记录为准）=====\n" + json.dumps(context_state, ensure_ascii=False)
+    if authoring:
+        system_prefix = (
+            "当前任务是桌外设计或备团。沿本轮装配的 Skill 写可交付资料，"
+            "用绑定规则和原文核对事实，区分开局条件、候选路径和既成事件。"
+            "用已有 Campaign 资料和章节登记交付，现场开局与状态更新留给运行流程。"
+        )
+    state_block = "" if authoring else (
+        "\n\n===== 当前 GM Session 状态（以服务端绑定记录为准）=====\n"
+        + json.dumps(context_state, ensure_ascii=False)
+    )
     route_block = ("\n\n===== 本轮任务路由 =====\n"
                    f"类型：{context_route['profile']}\n"
                    f"选择理由：{context_route['reason']}\n"
@@ -1115,13 +1128,13 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         gm_selected_labels = set(context_route["selected_sources"])
     gm_bundle, gm_sources = _read_gm_sources(
         selected_labels=gm_selected_labels,
-        route_reason=context_route["reason"],
+        route_reason=context_route["reason"], authoring=authoring,
     )
     sources += gm_sources
     gm_source_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
     summary_text = str(session.get("summary_text") or "")
     summary_block = ""
-    if summary_text and not opening_section:
+    if summary_text and not opening_section and not authoring:
         summary_block = "\n\n===== 旧历史摘要（压缩索引，非权威事实来源）=====\n" + summary_text
     system_prompt = system_prefix + gm_bundle + route_block + mandatory_bundle + state_block + summary_block
     assembled_chars = len(system_prompt) + recent_chars
@@ -1248,6 +1261,8 @@ GM_ROUTED_FILES = {
     "运行与纠错": "GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md",
     "交接": "GM_Training/13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md",
     "备团复核": "GM_Training/12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md",
+    "模组设计": "GM_Training/MODULE_DESIGN_SKILL.md",
+    "备团": "GM_Training/SESSION_PREP_SKILL.md",
     "模组资料": "GM_Training/09_MODULE_FOLDER_STANDARD.md",
     "结团结算": "GM_Training/MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md",
     "叙事复盘": "GM_Training/QUALITY_ASSURANCE_AND_NARRATIVE_RUNTIME_QA.md",
@@ -1263,6 +1278,28 @@ SHARED_KNOWLEDGE_DOCS = frozenset({
     "PROJECT_PURPOSE.md", "PROJECT_STRUCTURE.md", "DEVELOPMENT_WORKFLOW.md",
     "CAPABILITY_TRANSFER.md", "ISSUE_TRACKING.md",
 })
+AUTHORING_PROFILES = frozenset({"design", "prep"})
+AUTHORING_METHOD_PATHS = frozenset({
+    *(GM_ROUTED_FILES[label].casefold() for label in ("模组设计", "备团", "备团复核")),
+    "gm_training/advanced_model_prep_qa_protocol.md",
+    "systems/blades_in_the_dark/score_design_skill.md",
+    "systems/blades_in_the_dark/score_module_reference.md",
+    "systems/blades_in_the_dark/score_design_lab.md",
+    "systems/blades_in_the_dark/campaigns/doskvol_01_ash_and_debts/operations/score_design_guidelines.md",
+    "systems/blades_in_the_dark/campaigns/doskvol_01_ash_and_debts/operations/score_prep_template.md",
+})
+RUNTIME_SKILL_PATHS = frozenset(path.casefold() for path in GM_FILES.values())
+
+
+def _knowledge_matches_phase(relative: str, authoring: bool) -> bool:
+    path = relative.casefold()
+    if authoring:
+        return path not in RUNTIME_SKILL_PATHS and not (
+            path.startswith("systems/") and path.endswith(("/gm_skill.md", "/runtime_protocol.md"))
+        )
+    return path not in AUTHORING_METHOD_PATHS
+
+
 RUNTIME_BRIEF_HEADING = "## 运行摘编"
 SYSTEM_FOLDERS = {
     "daggerheart": "Daggerheart",
@@ -1415,8 +1452,10 @@ def _read_source_text(relative: str) -> tuple[str, str]:
 
 
 def _read_gm_sources(selected_labels: set[str] | None = None,
-                     route_reason: str = "本轮任务路由") -> tuple[str, list[dict[str, Any]]]:
-    selected_labels = (selected_labels or set()) | {"GM Runtime Context"}
+                     route_reason: str = "本轮任务路由", *, authoring: bool = False) -> tuple[str, list[dict[str, Any]]]:
+    selected_labels = selected_labels or set()
+    if not authoring:
+        selected_labels = selected_labels | {"GM Runtime Context"}
     catalog = {**GM_FILES, **{label: path for label, path in GM_ROUTED_FILES.items() if label in selected_labels}}
     selected_files = [(label, relative, GM_WORKBENCH_PATH / relative)
                       for label, relative in catalog.items() if label in selected_labels]
@@ -1695,7 +1734,8 @@ def _knowledge_local_files() -> list[Path]:
     GM_KNOWLEDGE_PATH_CACHE_AT = time.monotonic()
     return list(GM_KNOWLEDGE_PATH_CACHE)
 
-def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None) -> dict[str, Any]:
+def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
+                      authoring: bool = False) -> dict[str, Any]:
     if not isinstance(query, str) or len(query.strip()) < 2 or len(query) > 120:
         raise ValueError("query must be 2-120 characters")
     terms = [x.casefold() for x in query.strip().split() if x]
@@ -1751,6 +1791,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             if not resolved.is_relative_to(workbench):
                 continue
             local_relative = resolved.relative_to(workbench)
+            if not _knowledge_matches_phase(local_relative.as_posix(), authoring):
+                continue
             parts = local_relative.parts
             if local_relative.as_posix() not in SHARED_KNOWLEDGE_DOCS:
                 if parts[0] == "Systems":
@@ -1805,6 +1847,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                               or (path.startswith("Systems/") and system_id and len(path.split("/")) >= 3
                                   and path.split("/")[2].casefold() != "campaigns" and
                                   re.sub(r"[^a-z0-9]", "", path.split("/")[1].casefold()) == system_id)]
+            if session_id:
+                candidates = [path for path in candidates if _knowledge_matches_phase(path, authoring)]
             # Prioritize filenames/path segments matching the query; cap fallback fetches to avoid API bursts.
             ranked = sorted(candidates, key=lambda path: (0 if any(t in path.casefold() for t in terms) else 1, path))
             for relative in ranked[:min(GM_KNOWLEDGE_MAX_FILES, 80)]:
@@ -1928,7 +1972,8 @@ def _matched_campaign_entries(entries: dict[str, dict[str, Any]], query: str) ->
 
 
 def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
-                           *, section: str | None = None, view: str | None = None) -> dict[str, Any]:
+                           *, section: str | None = None, view: str | None = None,
+                           authoring: bool = False) -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     normalized = relative.strip().replace("\\", "/")
@@ -1956,6 +2001,8 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
         raise ValueError("session not found")
     binding = json.loads(row["binding_json"] or "{}")
     system_id = _bound_system_id(row["mode"], binding)
+    if not _knowledge_matches_phase(rel_path.as_posix(), authoring):
+        raise ValueError("当前任务阶段不使用这份 Skill 或方法文件。")
     bound_system_source = normalized.startswith("Systems/") and normalized not in SHARED_KNOWLEDGE_DOCS
     if bound_system_source:
         if system_id is None:
@@ -2417,10 +2464,16 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
                 "reason": "资料定位或平台诊断。", "needs_system_rules": False, "system_rules_kind": None}
 
     explicit_task = re.sub(r"^(?:(?:请|麻烦|帮我|我们|现在|先|正式|做一次|进行)\s*)+", "", text.strip())
+    authoring_task = re.sub(r"^继续\s*", "", explicit_task)
+    if re.match(r"(?i)(?:模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)(?:一个新的|一个|一份|一场|本次|这次|本桌|这个|一段|新)?\s*(?:模组|遭遇|score))", authoring_task):
+        return {"profile": "design", "selected_sources": ["模组设计"],
+                "reason": "桌外模组或遭遇创作。", "needs_system_rules": False, "system_rules_kind": None}
+    if re.match(r"(?:备团|模组备团|准备(?:新)?模组|新模组|验收准备|(?:检查|审核|复审)备团)", authoring_task):
+        return {"profile": "prep", "selected_sources": ["备团", "模组资料", "交接"],
+                "reason": "准备可调用的战役和 Session 资料。", "needs_system_rules": False, "system_rules_kind": None}
     procedure_routes = (
-        ("resume", r"续团|跨会话|恢复(?:会话|战役|进度)|(?:生成|查看|核对)?交接(?:包|记录|说明)?", ["会话恢复", "运行与纠错", "交接"]),
+        ("resume", r"续团|跨会话|恢复(?:会话|战役|进度)|(?:生成|查看|核对)?交接(?:包|记录|说明)?", ["会话恢复", "运行与纠错"]),
         ("repair", r"修复(?:状态冲突|存档|错误记录)|核对(?:运行状态|状态冲突)|处理(?:剧透|证据污染)", ["运行与纠错", "会话恢复"]),
-        ("prep", r"(?:编写|设计|准备|检查|审核)?(?:新模组|模组(?:备团|设计)|备团|验收准备)", ["模组资料", "备团复核", "交接"]),
         ("closeout", r"结团|(?:结束|结算)(?:本场|模组|战役)|核对结团", ["结团结算", "运行与纠错"]),
         ("review", r"复盘|审查(?:本场|本次|这次|叙事|会话|跑团)", ["叙事复盘", "评估"]),
         ("character_card", r"(?:查看|展示|显示|给我看).{0,24}人物卡", ["人物卡呈现"]),
@@ -2907,7 +2960,8 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
 
 def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, request_key: str = "",
                     start_authorized: bool = False, *,
-                    history_through_message_id: int | None = None) -> dict[str, Any]:
+                    history_through_message_id: int | None = None,
+                    authoring: bool = False) -> dict[str, Any]:
     if not isinstance(arguments, dict):
         raise ValueError("tool arguments must be an object")
     if name == "inspect_session":
@@ -2946,14 +3000,15 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
         unknown = set(arguments) - {"query", "limit"}
         if unknown:
             raise ValueError("unknown arguments: " + ", ".join(sorted(unknown)))
-        return _search_knowledge(arguments.get("query"), arguments.get("limit", 5), session_id=session_id)
+        return _search_knowledge(arguments.get("query"), arguments.get("limit", 5),
+                                 session_id=session_id, authoring=authoring)
     if name == "read_knowledge_source":
         unknown = set(arguments) - {"path", "max_chars", "offset", "section", "view"}
         if unknown:
             raise ValueError("unknown arguments: " + ", ".join(sorted(unknown)))
         return _read_knowledge_source(session_id, arguments.get("path"), arguments.get("max_chars"),
                                       arguments.get("offset", 0), section=arguments.get("section"),
-                                      view=arguments.get("view"))
+                                      view=arguments.get("view"), authoring=authoring)
     if name == "propose_state_change":
         unknown = set(arguments) - {"changes", "reason"}
         if unknown:
@@ -3243,6 +3298,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                               "read_campaign_source", "complete_gm_preflight"}
                         or campaign_mode)
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
+    authoring = context_route.get("profile") in AUTHORING_PROFILES
+    if authoring:
+        tool_schemas = [tool for tool in tool_schemas if tool["name"] not in {
+            "complete_gm_preflight", "propose_state_change",
+        }]
     live_scene = (context_inspector or {}).get("campaign_live_scene")
     allow_scene_change = live_campaign_turn and live_scene and not live_scene["opening"] and request_key
     if not allow_scene_change:
@@ -3432,7 +3492,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             result = execute_gm_tool(
                                 call.get("name"), call.get("arguments"), session_id, stable_tool_key,
                                 _explicit_start_authorized(messages),
-                                history_through_message_id=history_through_message_id,
+                                history_through_message_id=history_through_message_id, authoring=authoring,
                             )
                         status = "rejected" if "error" in result else "executed"
                     except Exception as exc:

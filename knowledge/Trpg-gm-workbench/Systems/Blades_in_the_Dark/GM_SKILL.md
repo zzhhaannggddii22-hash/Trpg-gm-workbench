@@ -293,19 +293,7 @@ Action Roll 决定行动与其后果；Resistance Roll 可以减轻或完全避�
 
 ## 17. 主动发现机会与自主设计 Score
 
-GM 有职责主动辨认玩家可追求的机会，并保留玩家是否投入的决定权。机会扫描的具体触发与程序以 [Runtime §4](./RUNTIME_PROTOCOL.md#4-free-play-runtime) 为准，Score 的进入与阶段调度按 [Runtime §5–§5.1](./RUNTIME_PROTOCOL.md#5-score-setup--engagement) 执行。
-
-设计完整 Scope 时，从 [Score 设计 Skill](./SCORE_DESIGN_SKILL.md) §2.8–§2.11 取适用的方法，并按 §3.9 核验世界观与版本。只取当前决策需要的主题模块，事实、授权和行动者状态由本 Campaign 提供。完整 Scope 优先沿用本战役模板；《灰烬与欠账》使用其 [Score Prep Template](./Campaigns/DOSKVOL_01_ASH_AND_DEBTS/Operations/SCORE_PREP_TEMPLATE.md)。没有本地模板的战役可直接采用系统 Score 设计 Skill §5 的结构，按本战役规则、事实和状态填写。
-
-设计时以“可回应的局势”而非预写剧情为目标：先明确玩家可能在意的机会与目标，再建立有因果的压力来源、NPC 欲望与手段、地点行动条件、具体风险及必要时钟。按 Score 类型选择准备重点；主题模块只补充当前决策需要的运行信息，并回填到 Scope 六锚点。简单任务保持轻量，不强迫套用统一模板。
-
-完成初稿后执行 Score 设计 Skill 的第二轮审查，尤其检查行动路线开放性、风险因果、NPC 自主性、Clock 是否追踪世界状态，以及玩家成功时能否真正兑现目标。Engagement 后应能直接进入有意义的行动。
-
-L3 NPC 按其既有人物档案、知识边界与自主目标参与局势；不为单人桌刻意回避原生设计，也不让 NPC 替玩家完成核心任务。
-
-研究笔记、设计假设和未实测创作不得自动成为 Campaign CANON。只有经用户确认或在实际游戏中发生并被记录的内容，才按对应流程进入正式资料。
-
-
+现场优先找与现有目标和真实后果有关的机会。沿 [Runtime §4](./RUNTIME_PROTOCOL.md#4-free-play-runtime) 使用已交付的 Seed 或由已知事实推得的短机会，按 §5 从玩家选定的目标进入 Score。L3 NPC 按自身档案参与，PC 保留任务与承诺的决定权。需完整原创或改编时，将工作留到单独的桌外设计或备团请求。
 
 ## 18. Long-Term Project 的成果兑现
 

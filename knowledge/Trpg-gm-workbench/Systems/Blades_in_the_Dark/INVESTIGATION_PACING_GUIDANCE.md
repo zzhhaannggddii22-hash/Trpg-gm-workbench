@@ -131,7 +131,7 @@ Downtime 是行动循环的重要组成部分，不应被长任务标签自动�
 
 - [CORE_RULES_RUNTIME.md §6｜Score、计划与 Engagement](./Rule_Reference/CORE_RULES_RUNTIME.md)：Score 可以短至几个行动；Plan + Detail 足以开始；Engagement 后切入第一个重要障碍；Score 在目标完成、失败或放弃时收束。
 - [CORE_RULES_RUNTIME.md §5｜Gather Information](./Rule_Reference/CORE_RULES_RUNTIME.md)：常识直接回答；危险的信息获取使用行动程序；无直接危险的不确定信息使用 Fortune Roll；复杂积累可使用 Long-Term Project。
-- [SCORE_DESIGN_SKILL.md](./SCORE_DESIGN_SKILL.md)：Opportunity Seed 与玩家选定后的 Score Scope 分离；Scope 以局势和行动者为基础；跨 Score 连续性来自后果，不来自预写章节树。
+- [系统 Runtime §4–5](./RUNTIME_PROTOCOL.md#4-free-play-runtime) 规定现场怎样依据已交付种子和已发生后果进入 Score。
 - [RUNTIME_PROTOCOL.md](./RUNTIME_PROTOCOL.md)：Free Play、Score、Score Closeout 与 Downtime 的阶段运行，以及多 Scope 长任务的状态衔接。
 - 《灰烬与欠账》额外采用 [DEEP_CUTS_V1_RUNTIME.md §1.10–1.11](./Rule_Reference/DEEP_CUTS_V1_RUNTIME.md)：信息先交付角色本来能知道的内容，再根据具体方法处理进一步获取；协作的价值在于改变谁面对什么威胁。该模块只适用于当前 Campaign 的已启用范围。
 

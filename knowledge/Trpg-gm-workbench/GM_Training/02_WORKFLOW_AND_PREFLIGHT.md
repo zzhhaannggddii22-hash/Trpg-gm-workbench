@@ -181,7 +181,7 @@ Prep QA 可选，但若执行必须在该模组第一次 Preflight 前完成；�
 
 ### 自动备团工作流
 
-备团设计与 QA 依据 §G、[12 Prep QA](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md) 和 [13 Handoff](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)。新模组正式开场仍须完成 §A Preflight 与用户授权。
+桌外备团从 [备团 Skill](./SESSION_PREP_SKILL.md) 进入，新增设计和二次审核按实际需要分派。新模组正式开场仍须完成 §A Preflight 与用户授权。
 
 ### 质量门槛
 
@@ -236,7 +236,7 @@ Module 结团触发、身份、资源/奖励/成长核验、PREPARE/APPLY/RECONC
 
 是否另行执行 [12 Prep QA](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md) 为可选决策。若启动，必须在第一次 Preflight 前完成；第一次 Preflight 后关闭 QA 窗口，不补做/重开。Prep QA 的审查内容、模型边界和完成标准均由 12 定义。
 
-[13 Handoff](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md) 负责把备团成果转化为现场可调用入口与连续性种子。现场按玩家实际路线响应，不为满足备团流程强推预案内容。旧版“调查增量检查”仅在实桌再次出现长调查链持续无回报等问题时，作为风险工具重新评估，不作为逐节点强制流程。
+[13 Handoff](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md) 负责把备团成果转化为现场可调用入口与连续性种子。现场按玩家实际路线响应，不为满足备团流程强推预案内容。实桌出现长调查链持续无回报时按运行和复盘流程记录影响，交给下一次桌外备团处理。
 
 ## 2026-11-24 补充｜Preflight 快慢路径与可选 Prep QA
 

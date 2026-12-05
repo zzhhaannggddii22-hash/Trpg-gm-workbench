@@ -2,11 +2,11 @@
 
 > 本模板用于玩家已选择具体目标，或局势已进入必须回应的行动时的完整 Score Scope。
 > 玩家尚未选择的机会只做轻量 Opportunity Seed，不使用本模板提前扩写完整任务。模板用于准备可响应玩家行动的局势，不是预制关卡；无需填满每个字段，没有意义的部分留空。
-> Score 创作方法必须先调用系统级 [SCORE_DESIGN_SKILL.md](../../../SCORE_DESIGN_SKILL.md)；本战役委托利益、经济合理性与风险因果细则见 [SCORE_DESIGN_GUIDELINES.md](./SCORE_DESIGN_GUIDELINES.md)。
+> 桌外从 [通用模组与遭遇设计](../../../../../GM_Training/MODULE_DESIGN_SKILL.md) 起步，按 [Blades Score 设计](../../../SCORE_DESIGN_SKILL.md) 校验系统要素。委托利益、经济合理性和风险因果见 [本战役设计细则](./SCORE_DESIGN_GUIDELINES.md)。
 
 ## 0. 事实锁定（进入任何 Score Prep 前先完成）
 
-**调用顺序：** 读取系统级 `SCORE_DESIGN_SKILL.md` → 核对 Campaign 事实锚点与本战役设计规范 → 再填写本模板。不要用模板字段代替局势设计，也不要把尚未选择的机会直接扩写成完整任务。
+核对 Campaign 事实锚点及设计细则后填写本模板。完整 Scope 按 [备团 Skill](../../../../../GM_Training/SESSION_PREP_SKILL.md) 整理实际交付材料。
 
 - 事实锚点文件 / 来源：
 - 玩家明确提出的目标（如有，保留原意，不改写成 GM 目标）：

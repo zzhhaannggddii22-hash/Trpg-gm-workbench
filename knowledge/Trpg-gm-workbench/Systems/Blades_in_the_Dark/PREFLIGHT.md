@@ -47,7 +47,7 @@ Crew：
 
 ## D. GM 主持能力就绪
 - [ ] 已读取 `GM_SKILL.md`，理解 GM 是呈现情境、提供机遇并跟随行动与后果，而非预写剧情。
-- [ ] 已定位 `SCORE_DESIGN_SKILL.md`，能沿 [系统 Runtime §4–§5.1](./RUNTIME_PROTOCOL.md#4-free-play-runtime) 分派机会扫描、Seed 与 Score Scope，并在续团时恢复已有的有效 Scope。具体触发与程序由系统 Runtime 定义。
+- [ ] 按 [系统 Runtime §4–§5.1](./RUNTIME_PROTOCOL.md#4-free-play-runtime) 定位已交付的 Opportunity Seed 或有效 Score Scope，核对当前机会及已结算边界。
 - [ ] 能通过提问澄清玩家目标，并帮助玩家创造可行机遇，而不是堵死行动路线。
 - [ ] 能区分潜在虚构与既定虚构，保持已确立事实连续，同时允许未确立细节灵活调整。
 - [ ] NPC 有具体渴望、偏好手段、能力与限制，并据此行动。
