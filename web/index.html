@@ -598,7 +598,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <nav class="workbench-nav" aria-label="工作台菜单">
     <details id="conversationFolder" class="conversation-folder" open>
       <summary id="sideConversations" data-active>对话</summary>
-      <div class="side-actions"><button class="primary" id="newChat" type="button">＋ 新建对话</button></div>
+      <div class="side-actions"><button class="primary" id="newChat" type="button" aria-haspopup="dialog">＋ 新建对话</button></div>
       <div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div>
       <div class="conv-list" id="convList"></div>
     </details>
@@ -659,10 +659,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <div class="dialog-head"><span>会话与更多操作</span><button class="ghost" id="closeActions" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
     <section class="action-group"><h3>会话管理</h3><div class="action-grid session-actions-grid">
-      <button id="moreCampaign" type="button">选择战役<span>绑定当前会话</span></button>
       <button id="moreSaveSession" type="button">保存<span>保存当前战役进度</span></button>
-      <button id="moreLoadSession" type="button">读取<span>续读会话或导入归档</span></button>
-      <button id="moreNewCampaign" type="button">新团<span>新开战役或模组</span></button>
     </div></section>
     <section class="action-group"><h3>会话信息</h3><div class="action-grid">
       <button id="moreRuleLookup" type="button" aria-haspopup="dialog">查阅规则<span>打开规则页签</span></button>
@@ -677,6 +674,19 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
       <button id="sheetPreviewEntry" type="button" aria-haspopup="dialog" hidden>人物卡测试桌</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
     </div></section>
+  </div>
+</dialog>
+<dialog class="dialog" id="newChatDialog" aria-labelledby="newChatTitle">
+  <div class="dialog-head"><span id="newChatTitle">新建对话</span><button class="ghost" id="closeNewChat" type="button" aria-label="关闭">✕</button></div>
+  <div class="dialog-body">
+    <p class="context-summary">选择对话用途。创建后用途固定。</p>
+    <div class="action-grid session-actions-grid" id="newChatChoices">
+      <button id="newFreeChat" type="button">自由对话<span>普通聊天，不载入战役或 GM 工作流</span></button>
+      <button id="newCampaignChat" type="button" aria-haspopup="dialog">选择战役<span>为已有战役创建一段对话</span></button>
+      <button id="newCampaignStart" type="button" aria-haspopup="dialog">新团<span>选择战役并预检，或准备新模组</span></button>
+      <button id="newChatLoad" type="button" aria-haspopup="dialog">读取<span>续读原场、开启下一场或导入归档</span></button>
+    </div>
+    <div class="error" id="newChatError" role="status" hidden></div>
   </div>
 </dialog>
 <dialog class="dialog" id="ruleLookupDialog" aria-labelledby="ruleLookupTitle">
@@ -720,15 +730,15 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   </div>
   <div class="dialog-foot"><button id="copyRecapSetup" type="button">复制配置</button><button id="closeRecapSetup" type="button">关闭</button></div>
 </dialog>
-<dialog class="dialog" id="campaignDialog">
+<dialog class="dialog" id="campaignDialog" aria-labelledby="campaignTitle">
   <div class="dialog-head"><span id="campaignTitle">选择正式战役</span><button class="ghost" id="closeCampaign" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
     <div class="status-box" id="campaignSummary">正在读取本地 Campaign 列表…</div>
     <button id="campaignBack" class="ghost" type="button" hidden>← 返回规则系统</button>
     <div class="campaign-choices" id="campaignChoices"></div>
-    <div class="error" id="campaignError"></div>
+    <div class="error" id="campaignError" role="status"></div>
   </div>
-  <div class="dialog-foot"><button id="prepareNewModule" type="button" hidden>准备新模组</button><button id="cancelCampaign" type="button">取消</button><button class="primary" id="confirmCampaign" type="button" disabled>绑定并核验</button></div>
+  <div class="dialog-foot"><button id="prepareNewModule" type="button" hidden>准备新模组</button><button id="cancelCampaign" type="button">取消</button><button class="primary" id="confirmCampaign" type="button" disabled>创建战役对话</button></div>
 </dialog>
 
 
@@ -808,7 +818,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 
 (()=>{
 
-const $=id=>document.getElementById(id);let currentId=null,history=[],busy=false,controller=null,gmReady=false,openSequence=0,cachedConversations=[],pendingCampaignId=null,pendingCampaignConversationId=null,shouldAutoScroll=true,healthChecking=false,connectionOnline=false,readingSaveTimer=null;const busySessions=new Set(),controllers=new Map(),generationStartedAt=new Map(),generationDurations=new Map();
+const $=id=>document.getElementById(id);let currentId=null,history=[],busy=false,controller=null,gmReady=false,openSequence=0,cachedConversations=[],pendingCampaignId=null,shouldAutoScroll=true,healthChecking=false,connectionOnline=false,readingSaveTimer=null;const busySessions=new Set(),controllers=new Map(),generationStartedAt=new Map(),generationDurations=new Map();
 
 $('apiKey').value=localStorage.getItem('trpg-agent-local-key')||'';$('model').value=localStorage.getItem('trpg-agent-model')||'trpg-gpt6';$('gmMode').checked=localStorage.getItem('trpg-agent-gm-mode')!=='false';$('modelLabel').textContent=$('model').value;$('chatFontSize').value=localStorage.getItem('trpg-agent-chat-font-size')||'14';$('chatFontFamily').value=localStorage.getItem('trpg-agent-chat-font-family')||'default';$('compactMode').checked=localStorage.getItem('trpg-agent-compact-mode')==='true';function applyViewPreferences(){document.documentElement.dataset.chatFont=$('chatFontFamily').value;document.documentElement.style.setProperty('--chat-font-size',($('chatFontSize')?.value||14)+'px');document.body.classList.toggle('compact-mode',$('compactMode')?.checked===true)}applyViewPreferences();
 
@@ -1011,9 +1021,11 @@ $('dismissTestModeBanner').onclick=()=>{
 
 function showTurnTools(data={}){
  turnTools=data;
- $('gmMode').disabled=Boolean(data.campaign_gm||data.authoring_workflow);
- $('gmMode').checked=Boolean(data.campaign_gm||data.authoring_workflow)||localStorage.getItem('trpg-agent-gm-mode')!=='false';
- $('gmMode').title=data.authoring_workflow?'此对话使用指定的桌外工作流':data.campaign_gm?'进行中的战役使用 GM 主持模式':'GM 主持模式';
+ const purpose=data.conversation_purpose;
+ const fixedGM=Boolean(data.campaign_gm||data.authoring_workflow||purpose==='campaign');
+ $('gmMode').disabled=Boolean(purpose||fixedGM);
+ $('gmMode').checked=purpose!=='free'&&(fixedGM||localStorage.getItem('trpg-agent-gm-mode')!=='false');
+ $('gmMode').title=purpose==='free'?'自由对话':data.authoring_workflow?'此对话使用指定的桌外工作流':fixedGM?'战役使用 GM 主持模式':'GM 主持模式';
  $('testModeBanner').hidden=!data.test_mode||dismissedTestModeBanners.has(currentId);
  $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
  $('rollPreviewEntry').hidden=!data.test_mode;
@@ -1304,22 +1316,55 @@ $('conversationMenu').onclick=async event=>{
  }
 };
 
-async function createConversation(title='新对话'){
- return api('/api/conversations',{method:'POST',body:JSON.stringify({title})})
+async function createConversation(settings={}){
+ return api('/api/conversations',{method:'POST',body:JSON.stringify(settings)})
 }
-async function newConversation(reveal=true){
- const conversation=await createConversation();
- await openConversation(conversation.id,{reveal})
+
+function showNewChatDialog(){
+ const dialog=$('newChatDialog');
+ if(dialog.open)return;
+ $('newChatError').hidden=true;
+ dialog.showModal()
+}
+
+function showNoConversation(){
+ $('modePill').textContent='请选择用途';
+ $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>开始一段对话</strong><button class="primary" type="button">新建对话</button></div>';
+ $('chat').querySelector('.empty button').onclick=showNewChatDialog;
+}
+
+async function createFreeChat(){
+ const dialog=$('newChatDialog');
+ const buttons=[...dialog.querySelectorAll('button')];
+ buttons.forEach(button=>button.disabled=true);
+ const initialDraft=currentId?null:$('message').value;
+ const error=$('newChatError');
+ error.hidden=true;
+ try{
+  const conversation=await createConversation({purpose:'free',title:'自由对话'});
+  dialog.close();
+  if(await openConversation(conversation.id)&&currentId===conversation.id&&initialDraft){
+   $('message').value=initialDraft;
+   $('message').dispatchEvent(new Event('input'));
+   $('message').focus()
+  }
+ }catch(e){
+  error.textContent=e.detail||e.message;
+  error.hidden=false
+ }finally{
+  buttons.forEach(button=>button.disabled=false)
+ }
 }
 
 let openingInitialConversation;
+let loadedConversationId=null;
 function openInitialConversation(){
  if(!openingInitialConversation){
   openingInitialConversation=(async()=>{
    const conversations=await refreshList();
    if(currentId)return;
    if(conversations.length)await openConversation(conversations[0].id,{reveal:false});
-   else await newConversation(false)
+   else showNoConversation()
   })().finally(()=>{openingInitialConversation=null})
  }
  return openingInitialConversation
@@ -1329,7 +1374,7 @@ async function openConversation(id,{reveal=true}={}){
  if(reveal)navigateWorkbench('chat');
  if(currentId&&currentId!==id)saveDraft();
  saveReadingPosition();
- const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
+ const seq=++openSequence;loadedConversationId=null;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
  currentRuleSystem=null;
  showTurnTools();
  $('chatRollToggle').hidden=true;$('chatRollTools').hidden=true;
@@ -1346,7 +1391,13 @@ async function openConversation(id,{reveal=true}={}){
   try{gm=await api('/api/gm/sessions',{method:'POST',body:JSON.stringify({conversation_id:id})})}
   catch(e){if(seq===openSequence)err('会话已打开，但 GM 状态读取失败：'+e.message)}
   if(seq!==openSequence||currentId!==id)return;
-  if(gm){
+ if(r.turn_tools?.conversation_purpose==='free'){
+  $('modePill').textContent='自由对话';
+  $('modePill').title='自由对话';
+ }else if(r.turn_tools?.conversation_purpose==='prep'){
+  $('modePill').textContent='备团';
+  $('modePill').title='备团';
+ }else if(gm){
    const mode=gm.session.mode;const binding=JSON.parse(gm.session.binding_json||'{}');
    currentRuleSystem=binding.system_id||(mode==='daggerheart_test'?'daggerheart':null);
    const system=r.conversation.system_name||binding.system_name||binding.system_id;
@@ -1357,6 +1408,7 @@ async function openConversation(id,{reveal=true}={}){
   showTurnTools(r.turn_tools);
   renderConversationMessages(r.messages,r.checks||gm?.session,r.resource_cards,turnTools.corrections);
   restoreDraft(id);
+  loadedConversationId=id;
   await refreshList();
   if(seq===openSequence){
    restoreReadingPosition(id);err();setBusy();updateConnectionStatus();
@@ -1543,6 +1595,9 @@ async function submitFreeRoll(id,expression,purpose,operation_id){
 
 async function sendMessage(command){
  const text=command||$('message').value.trim();if(!text)return;
+ if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}
+ if(!currentId){showNewChatDialog();return}
+ if(loadedConversationId!==currentId){err('请先打开一个对话。');return}
  const free=!command&&text.match(/^(?:【\s*)?(?:自由投掷|投掷|掷|投)\s*(?:个|一枚|一颗)?\s*(\d{0,2}\s*[dD]\s*\d{1,3}|\d{1,3}\s*面骰(?:子)?)(?:\s*[，,：:]\s*([^】]*))?[。！!】]?$/u);
  if(free&&currentId){
   const panel=$('chatRollTools');
@@ -1565,10 +1620,8 @@ async function sendMessage(command){
   return
  }
  if(turnTools.check?.stage==='settle'){err('请先确认已投掷的检定。');return}
- const isGM=Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode||turnTools.campaign_gm||turnTools.authoring_workflow);
- if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}
+ const isGM=turnTools.conversation_purpose!=='free'&&(Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode||turnTools.campaign_gm||turnTools.authoring_workflow));
  if(isGM&&!gmReady&&!turnTools.test_mode){err('GM 规范尚未就绪。');openGMReadiness();return}
- try{if(!currentId)await newConversation()}catch(e){err(e.message);return}
  const conversationId=currentId;shouldAutoScroll=true;const requestModel=$('model').value.trim()||'trpg-gpt6';
  if(busySessions.has(conversationId)){err('当前会话仍在生成中；你可以切换到其他会话。');return}
  if(command&&(recoveryNotice||readPendingTurnKey(conversationId))){
@@ -1657,23 +1710,26 @@ document.querySelectorAll('[data-format]').forEach(button=>{
 });
 function autoHeight(){const el=$('message');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,180)+'px'}
 
-let newCampaignTargetId=null;
 let campaignBindingInProgress=false;
-async function bindCampaign(newCampaign=false){
- if(!currentId){err('请先创建或打开一个会话。');return}
- if(campaignBindingInProgress)return;
+let campaignListRequest=0;
+async function showCampaignPicker(newCampaign){
+ const dialog=$('campaignDialog');
+ const request=++campaignListRequest;
+ pendingCampaignId=null;
+ dialog.dataset.newCampaign=String(newCampaign);
+ $('campaignTitle').textContent=newCampaign?'新团 · 选择战役或模组':'选择战役';
+ $('confirmCampaign').textContent=newCampaign?'创建并预检':'创建战役对话';
+ $('confirmCampaign').disabled=true;
+ $('prepareNewModule').hidden=!newCampaign;
+ $('campaignBack').hidden=true;
+ $('campaignChoices').replaceChildren();
+ $('campaignError').textContent='';
+ $('campaignSummary').textContent='正在读取本地战役…';
+ dialog.showModal();
  try{
-  const conversationId=currentId;
   const data=await api('/api/gm/campaigns');
-  if(currentId!==conversationId||$('campaignDialog').open)return;
+  if(!dialog.open||request!==campaignListRequest)return;
   const tests=data.test_campaigns||[];
-  if(!data.campaigns.length&&!tests.length&&!newCampaign){err(data.warning||'暂无可选战役。已结束的战役可在战役档案库恢复。');return}
-  pendingCampaignConversationId=conversationId;
-  newCampaignTargetId=null;
-  $('campaignDialog').dataset.newCampaign=String(newCampaign);
-  $('campaignTitle').textContent=newCampaign?'新团 · 选择战役或模组':'选择正式战役';
-  $('confirmCampaign').textContent=newCampaign?'创建并预检':'绑定并核验';
-  $('prepareNewModule').hidden=!newCampaign;
   const groups=new Map();
   for(const campaign of data.campaigns){
    const key=(campaign.system_id||'').toLowerCase();
@@ -1716,7 +1772,7 @@ async function bindCampaign(newCampaign=false){
    $('campaignChoices').firstElementChild?.focus()
   }
   function showSystems(){
-   resetChoices(groups.size?'选择规则系统':'暂无已准备的战役。可以从备团开始。',false);
+   resetChoices(groups.size||tests.length?'选择规则系统':data.warning||'暂无可选战役。',false);
    for(const group of groups.values()){
     $('campaignChoices').append(option(group.name,group.campaigns.length+' 个战役',()=>showCampaigns(group)))
    }
@@ -1728,60 +1784,40 @@ async function bindCampaign(newCampaign=false){
   }
   $('campaignBack').onclick=showSystems;
   showSystems();
-  $('campaignDialog').showModal();
-  closeMobileSidebar()
- }catch(e){err(e.message)}
+ }catch(e){
+  if(dialog.open&&request===campaignListRequest)$('campaignSummary').textContent=e.detail||e.message
+ }
 }
 
 async function confirmCampaignBinding(prepareModule=false){
- if((!pendingCampaignId&&!prepareModule)||!pendingCampaignConversationId||campaignBindingInProgress)return;
+ if((!pendingCampaignId&&!prepareModule)||campaignBindingInProgress)return;
  campaignBindingInProgress=true;
  const newCampaign=$('campaignDialog').dataset.newCampaign==='true';
  const campaignControls=['closeCampaign','cancelCampaign','campaignBack','confirmCampaign','prepareNewModule'].map($)
   .concat([...$('campaignChoices').querySelectorAll('button')]);
  campaignControls.forEach(button=>button.disabled=true);
- $('campaignError').textContent=prepareModule?'正在打开备团会话…':newCampaign?'正在创建并绑定…':'正在绑定并核验…';
- const conversationId=pendingCampaignConversationId;
- let targetConversationId=conversationId;
- let bindingResult;
+ $('campaignError').textContent=prepareModule?'正在创建备团对话…':'正在创建战役对话…';
+ let conversation;
  try{
-  const selectedId=pendingCampaignId;
-  if(!newCampaign&&!newCampaignTargetId){
-   const existing=await readConversationCampaign(conversationId);
-   const bound=existing.binding.campaign_id;
-   if(bound&&bound!==selectedId){
-    if(!window.confirm('当前对话已绑定「'+(existing.binding.campaign_title||bound)+'」。在同一对话切换战役会混用历史和状态。要为所选战役另开新对话吗？')){
-     $('campaignError').textContent='';
-     return
-    }
-    newCampaignTargetId=(await createConversation()).id;
-   }
-  }
-  if((newCampaign||prepareModule)&&!newCampaignTargetId)newCampaignTargetId=(await createConversation()).id;
-  if(newCampaignTargetId)targetConversationId=newCampaignTargetId;
-  if(!prepareModule){
-   const targetSession=await readConversationCampaign(targetConversationId);
-   bindingResult=await api('/api/gm/sessions/'+targetSession.id+'/campaign-bind',{method:'POST',body:JSON.stringify({campaign_id:selectedId})});
-   const verify=await api('/api/gm/sessions/'+targetSession.id);
-   if(verify.session.mode!=='campaign'||verify.session.binding?.campaign_id!==selectedId)throw Error('服务端未确认选中的战役绑定。');
-  }
+  conversation=await createConversation(prepareModule
+   ?{purpose:'prep',title:'准备新模组'}
+   :{purpose:'campaign',campaign_id:pendingCampaignId});
   $('campaignDialog').close();
-  pendingCampaignId=null;
-  pendingCampaignConversationId=null;
-  newCampaignTargetId=null
+  $('newChatDialog').close();
+  pendingCampaignId=null
  }catch(e){
-  $('campaignError').textContent=e.message;
+  $('campaignError').textContent=e.detail||e.message;
   return
  }finally{
   campaignBindingInProgress=false;
   campaignControls.forEach(button=>button.disabled=false);
   $('confirmCampaign').disabled=!pendingCampaignId
  }
- const opened=currentId===conversationId&&await openConversation(targetConversationId);
- if(!opened||currentId!==targetConversationId)return;
+ const opened=await openConversation(conversation.id);
+ if(!opened||currentId!==conversation.id)return;
  if(prepareModule)await sendMessage('新模组');
  else if(newCampaign)await sendMessage('初始化会话');
- else err('战役已绑定，预读 '+bindingResult.sources.filter(source=>source.loaded).length+' 份资料。初始化通过后，发送「开始」进入场景。')
+ else err('发送「初始化会话」检查战役资料和本场状态。就绪后发送「开始」进入场景。')
 }
 
 async function readConversationCampaign(conversationId){
@@ -1827,6 +1863,7 @@ async function openNextSavedSession(session,button,request){
   });
   if(!dialog.open||request!==loadSessionRequest)return;
   dialog.close();
+  $('newChatDialog').close();
   const opened=await openConversation(result.conversation_id);
   if(result.needs_preflight&&opened?.mode==='campaign'&&currentId===result.conversation_id){
    await sendMessage('初始化会话');
@@ -1901,6 +1938,7 @@ async function showLoadSessionDialog(){
    }
    button.onclick=async()=>{
     dialog.close();
+    $('newChatDialog').close();
     const opened=await openConversation(session.id);
     if(opened?.mode==='campaign'&&currentId===session.id)await sendMessage('初始化会话')
    };
@@ -2143,7 +2181,14 @@ $('sheetPreviewEntry').onclick=()=>{
  $('actionsDialog').close();
  if(turnTools.test_mode)openWorkspaceView('sheetPreview');
 };
-$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('closeContext').onclick=()=>$('contextDialog').close();
+$('newChat').onclick=showNewChatDialog;
+$('closeNewChat').onclick=()=>$('newChatDialog').close();
+$('newFreeChat').onclick=createFreeChat;
+$('newCampaignChat').onclick=()=>showCampaignPicker(false);
+$('newCampaignStart').onclick=()=>showCampaignPicker(true);
+$('newChatLoad').onclick=showLoadSessionDialog;
+$('newChatDialog').addEventListener('cancel',event=>{if($('newFreeChat').disabled)event.preventDefault()});
+$('closeContext').onclick=()=>$('contextDialog').close();
 $('copyContext').onclick=()=>copyWithFeedback($('copyContext'),contextCopyText,'复制上下文');$('send').onclick=()=>sendMessage();$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendMessage();return}
  if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();sendMessage()}
@@ -2391,10 +2436,10 @@ async function deleteConversation(chat){
   await api('/api/conversations/'+encodeURIComponent(chat.id),{method:'DELETE'});
   if(currentId!==chat.id){await refreshList();return}
   ++openSequence;
-  currentId=null;history=[];showTurnTools();shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
+  currentId=null;loadedConversationId=null;history=[];showTurnTools();shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
+  $('message').value='';autoHeight();
   $('currentTitle').textContent='新对话';
-  $('modePill').textContent='自由规则';
-  $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>对话已删除</strong><p>新建一桌，继续探索。</p></div>';
+  showNoConversation();
   await refreshList()
  }catch(e){err(e.message)}
 }
@@ -2422,7 +2467,6 @@ for(const [id,format] of [['moreExportArchive','archive'],['moreExportJson','jso
  };
 }
 $('moreCopyAll').onclick=()=>{copyConversation();$('actionsDialog').close()};
-$('moreCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign()};
 let workbenchView='chat';
 let workbenchLocation='';
 let currentRuleSystem=null;
@@ -2521,8 +2565,6 @@ window.addEventListener('hashchange',readWorkbenchLocation);
 window.addEventListener('popstate',readWorkbenchLocation);
 window.addEventListener('DOMContentLoaded',readWorkbenchLocation);
 $('moreSaveSession').onclick=()=>{$('actionsDialog').close();saveCampaignSession()};
-$('moreLoadSession').onclick=()=>{$('actionsDialog').close();showLoadSessionDialog()};
-$('moreNewCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign(true)};
 $('closeLoadSession').onclick=()=>$('loadSessionDialog').close();
 $('importSessionArchive').onclick=()=>$('archiveFile').click();
 $('moreInspect').onclick=()=>{$('actionsDialog').close();inspectContext()};
@@ -2661,7 +2703,7 @@ $('runTestEntry').onclick=async()=>{
  const button=$('runTestEntry');
  button.disabled=true;
  try{
-  const created=await createConversation('小剧场｜雨前过桥');
+  const created=await createConversation({title:'小剧场｜雨前过桥'});
   $('testEntryDialog').close();
   const checks=await api('/api/conversations/'+encodeURIComponent(created.id)+'/test-mode',{
    method:'PATCH',body:JSON.stringify({enabled:true,scenario:'bridge_before_rain'})
@@ -2690,6 +2732,7 @@ $('archiveFile').addEventListener('change',async event=>{
  event.target.value='';
  if(file){
   $('loadSessionDialog').close();
+  $('newChatDialog').close();
   await importCompleteArchive(file)
  }
 });
