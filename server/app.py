@@ -3480,6 +3480,30 @@ async def read_trpg_workspace(conversation_id: str,
                     "known_facts", "conditions", "clocks", "objectives", "quests",
                     "locations", "factions", "threats", "public_notes")
     safe_world = {key: world[key] for key in world_fields if key in world}
+
+    raw_map = world.get("map") if isinstance(world.get("map"), dict) else public_view.get("map")
+    safe_map = None
+    if isinstance(raw_map, dict):
+        safe_markers = []
+        for marker in raw_map.get("markers", [])[:100] if isinstance(raw_map.get("markers"), list) else []:
+            if not isinstance(marker, dict):
+                continue
+            safe_marker = {key: marker[key] for key in ("id", "name", "label", "category",
+                                                           "notes", "status", "x", "y")
+                           if key in marker and isinstance(marker[key], (str, int, float, bool, type(None)))}
+            valid_coords = all(isinstance(safe_marker.get(key), (int, float))
+                               and not isinstance(safe_marker.get(key), bool)
+                               and 0 <= float(safe_marker[key]) <= 100 for key in ("x", "y"))
+            if valid_coords:
+                safe_markers.append(safe_marker)
+        safe_map = {
+            "title": str(raw_map.get("title") or "当前地图")[:120],
+            "description": str(raw_map.get("description") or "")[:500],
+            "grid_size": raw_map.get("grid_size") if isinstance(raw_map.get("grid_size"), int)
+                         and not isinstance(raw_map.get("grid_size"), bool) else None,
+            "markers": safe_markers,
+        }
+
     quests = public_view.get("quests", [])
     if not isinstance(quests, (list, dict)):
         quests = []
@@ -3594,9 +3618,16 @@ async def read_trpg_workspace(conversation_id: str,
         "characters": character_rows,
         "npcs": npcs,
         "world": safe_world,
+        "map": safe_map,
         "quests": quests,
         "player_notes": safe_player_notes,
         "events": visible_events,
+        "rolls": [{
+            "id": event["id"], "created_at": event["created_at"],
+            "operation": event["payload"].get("operation"),
+            "card": event["payload"].get("player_card"),
+        } for event in visible_events
+            if event["type"] == "system_operation" and isinstance(event["payload"].get("player_card"), dict)],
         "visibility": {
             "world_and_npcs": "player_visible_projection_only",
             "gm_only_campaign_sources": "never_exposed",
