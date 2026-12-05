@@ -573,15 +573,28 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 #correctionField[hidden]{display:none}
 .search-scope{display:flex;gap:7px}
 .search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
-</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=38"><link rel="stylesheet" href="/rules-desk.css"></head><body>
+</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=38"><link rel="stylesheet" href="/rules-desk.css"><link rel="stylesheet" href="/workbench-library.css"></head><body>
 
 <div class="shell">
 
-<aside class="sidebar" id="sidebar"><div class="brand">TRPG <span style="color:var(--accent)">GM</span><small>LOCAL ROLEPLAY WORKSPACE</small></div><div class="side-actions"><button class="primary" id="newChat">＋ 新建对话</button></div><div class="section-label">Sessions</div><div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div><div class="conv-list" id="convList"></div><div class="side-foot"><span>本地 SQLite 持久化<br>模型请求由电脑后端转发<br>手机与电脑需处于同一局域网</span><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div></aside>
+<aside class="sidebar" id="sidebar">
+  <div class="brand">TRPG <span style="color:var(--accent)">GM</span></div>
+  <nav class="workbench-nav" aria-label="工作台菜单">
+    <details id="conversationFolder" class="conversation-folder" open>
+      <summary>对话</summary>
+      <div class="side-actions"><button class="primary" id="newChat" type="button">＋ 新建对话</button></div>
+      <div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div>
+      <div class="conv-list" id="convList"></div>
+    </details>
+    <button class="workbench-nav-item" id="sideRules" type="button" aria-haspopup="dialog">规则</button>
+    <button class="workbench-nav-item" id="sideCampaigns" type="button" aria-haspopup="dialog">战役管理</button>
+  </nav>
+  <div class="side-foot"><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div>
+</aside>
 
 <div class="overlay" id="overlay"></div>
 
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="会话栏" aria-label="会话栏" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="工作台菜单" aria-label="工作台菜单" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
 
 <div class="toolbar">
   <label class="toggle"><input type="checkbox" id="gmMode" aria-label="GM 主持模式" checked><span>GM</span></label>
@@ -624,7 +637,6 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <div class="dialog-body">
     <section class="action-group"><h3>会话管理</h3><div class="action-grid session-actions-grid">
       <button id="moreCampaign" type="button">选择战役<span>绑定当前会话</span></button>
-      <button id="moreManageCampaigns" type="button">战役管理<span>重命名 · 战役档案库</span></button>
       <button id="moreSaveSession" type="button">保存<span>保存当前战役进度</span></button>
       <button id="moreLoadSession" type="button">读取<span>续读会话或导入归档</span></button>
       <button id="moreNewCampaign" type="button">新团<span>新开战役或模组</span></button>
@@ -641,7 +653,6 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
       <button id="testEntry" type="button" aria-haspopup="dialog">开启测试模式</button>
       <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>骰子测试桌</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
-      <button id="moreRules" type="button" aria-haspopup="dialog">规则</button>
       <button id="moreExport" type="button" aria-haspopup="dialog">导出</button>
     </div></section>
   </div>
@@ -994,9 +1005,9 @@ $('dismissTestModeBanner').onclick=()=>{
 
 function showTurnTools(data={}){
  turnTools=data;
- $('gmMode').disabled=Boolean(data.campaign_gm);
- $('gmMode').checked=data.campaign_gm||localStorage.getItem('trpg-agent-gm-mode')!=='false';
- $('gmMode').title=data.campaign_gm?'进行中的战役使用 GM 主持模式':'GM 主持模式';
+ $('gmMode').disabled=Boolean(data.campaign_gm||data.authoring_workflow);
+ $('gmMode').checked=Boolean(data.campaign_gm||data.authoring_workflow)||localStorage.getItem('trpg-agent-gm-mode')!=='false';
+ $('gmMode').title=data.authoring_workflow?'此对话使用指定的桌外工作流':data.campaign_gm?'进行中的战役使用 GM 主持模式':'GM 主持模式';
  $('testModeBanner').hidden=!data.test_mode||dismissedTestModeBanners.has(currentId);
  $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
  $('rollPreviewEntry').hidden=!data.test_mode;
@@ -1471,7 +1482,7 @@ async function sendMessage(command){
   return
  }
  if(turnTools.check?.stage==='settle'){err('请先确认已投掷的检定。');return}
- const isGM=Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode||turnTools.campaign_gm);
+ const isGM=Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode||turnTools.campaign_gm||turnTools.authoring_workflow);
  if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}
  if(isGM&&!gmReady&&!turnTools.test_mode){err('GM 规范尚未就绪。');openGMReadiness();return}
  try{if(!currentId)await newConversation()}catch(e){err(e.message);return}
@@ -2137,7 +2148,7 @@ function setSidebarOpen(open){
  if(!mobileSidebar.matches)shell.classList.toggle('sidebar-collapsed',!open);
  sidebar.inert=!open;
  sidebarToggle.setAttribute('aria-expanded',String(open));
- sidebarToggle.setAttribute('aria-label',open?'关闭会话栏':'打开会话栏');
+ sidebarToggle.setAttribute('aria-label',open?'关闭工作台菜单':'打开工作台菜单');
  sidebarToggle.title=sidebarToggle.getAttribute('aria-label');
 }
 function closeMobileSidebar(returnFocus=false){
@@ -2414,6 +2425,7 @@ async function deleteConversation(){
 
 $('showSessionList').onclick=()=>{
  $('actionsDialog').close();
+ $('conversationFolder').open=true;
  setSidebarOpen(true);
  $('sessionSearch').focus();
 };
@@ -2426,7 +2438,6 @@ $('overlay').onclick=()=>closeMobileSidebar(true);
 $('moreBtn').onclick=()=>$('actionsDialog').showModal();
 $('closeRollPreview').onclick=()=>$('rollPreviewDialog').close();
 $('closeActions').onclick=()=>$('actionsDialog').close();
-$('moreRules').onclick=()=>{$('actionsDialog').close();window.TRPGRules.open(api)};
 $('moreExport').onclick=()=>{$('actionsDialog').close();$('exportDialog').showModal()};
 $('closeExport').onclick=()=>{$('exportDialog').close();$('actionsDialog').showModal();$('moreExport').focus()};
 $('exportDialog').addEventListener('cancel',event=>{event.preventDefault();$('closeExport').click()});
@@ -2434,11 +2445,27 @@ $('moreExportJson').onclick=()=>{$('exportDialog').close();exportConversation('j
 $('moreExportMd').onclick=()=>{$('exportDialog').close();exportConversation('md')};
 $('moreCopyAll').onclick=()=>{copyConversation();$('actionsDialog').close()};
 $('moreCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign()};
-$('moreManageCampaigns').onclick=()=>{
- $('actionsDialog').close();
- $('campaignManager').showModal();
- showManagedCampaigns()
-};
+function openWorkbenchLibrary(view){
+ closeMobileSidebar();
+ window.TRPGWorkbench.open(view,{
+  api,openConversation,
+  renderMarkdown:(target,value)=>{target.innerHTML=markdown(value)},
+  openAuthoring:async(id,prompt)=>{
+   $('conversationFolder').open=true;
+   if(!await openConversation(id)||currentId!==id)return;
+   $('gmMode').checked=true;
+   $('message').value=prompt;
+   $('message').dispatchEvent(new Event('input'));
+   $('message').focus();
+  },
+  openArchives:()=>{
+   $('campaignManager').showModal();
+   showManagedCampaigns(true)
+  }
+ })
+}
+$('sideRules').onclick=()=>openWorkbenchLibrary('rules');
+$('sideCampaigns').onclick=()=>openWorkbenchLibrary('campaigns');
 $('closeCampaignManager').onclick=()=>$('campaignManager').close();
 $('renameCampaignForm').onsubmit=saveCampaignRename;
 $('cancelCampaignRename').onclick=()=>$('renameCampaignDialog').close();
@@ -2447,8 +2474,7 @@ $('renameCampaignDialog').addEventListener('cancel',event=>{
 });
 $('campaignManager').addEventListener('close',()=>{
  if($('campaignManager').open)return;
- campaignManagerRequest++;
- $('moreBtn').focus()
+ campaignManagerRequest++
 });
 $('manageActiveCampaigns').onclick=()=>showManagedCampaigns();
 $('manageArchivedCampaigns').onclick=()=>showManagedCampaigns(true);
@@ -2666,4 +2692,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=38"></script><script type="module" src="/rules-desk.js"></script></body></html>
+</script><script src="/trpg-workspace.js?v=38"></script><script type="module" src="/rules-desk.js"></script><script src="/workbench-library.js"></script></body></html>
