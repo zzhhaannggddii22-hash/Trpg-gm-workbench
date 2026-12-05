@@ -67,6 +67,15 @@ def server_logging(directory: Path):
             handler.close()
 
 
+class UpstreamFailure(RuntimeError):
+    """Carry fixed diagnostic metadata separately from the user-facing error."""
+
+    def __init__(self, message: str, *, reason: str, http_status: int | None = None):
+        super().__init__(message)
+        self.reason = reason
+        self.http_status = http_status
+
+
 class TurnDiagnostics:
     def __init__(self, queued, turn_id: str, attempt_id: str, request_started: float, *,
                  context_build_ms: float, stream: bool, detailed: bool):
@@ -108,8 +117,13 @@ class TurnDiagnostics:
             self.event("gm_diagnostics_metrics_unavailable")
 
     def failed(self, exc: Exception, stage: str):
+        fields = {}
+        if isinstance(exc, UpstreamFailure):
+            fields["reason"] = exc.reason
+            if exc.http_status is not None:
+                fields["http_status"] = exc.http_status
         self.event("gm_turn_failed", elapsed_ms=elapsed_ms(self.request_started),
-                   stage=stage, error_type=type(exc).__name__)
+                   stage=stage, error_type=type(exc).__name__, **fields)
 
 
 def elapsed_ms(started: float) -> float:

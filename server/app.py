@@ -3472,7 +3472,10 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
     async with client.stream("POST", url, headers=headers, json=body) as response:
         if response.status_code >= 400:
             error = (await response.aread()).decode("utf-8", errors="replace")
-            raise RuntimeError(f"上游流式请求失败（HTTP {response.status_code}）：{error[:1200]}")
+            raise diagnostics.UpstreamFailure(
+                f"上游流式请求失败（HTTP {response.status_code}）：{error[:1200]}",
+                reason="upstream_http_error", http_status=response.status_code,
+            )
 
         event_data: list[str] = []
 
@@ -3498,9 +3501,11 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
                     response_payload = obj.get("response") or obj
                 elif event_type == "response.failed":
                     detail = (obj.get("response") or {}).get("error") or obj.get("error") or obj
-                    raise RuntimeError(f"上游生成失败：{str(detail)[:1200]}")
+                    raise diagnostics.UpstreamFailure(f"上游生成失败：{str(detail)[:1200]}", reason="upstream_generation_failed")
                 elif event_type == "error":
-                    raise RuntimeError(f"上游生成失败：{str(obj.get('error') or obj)[:1200]}")
+                    raise diagnostics.UpstreamFailure(
+                        f"上游生成失败：{str(obj.get('error') or obj)[:1200]}", reason="upstream_generation_failed",
+                    )
                 return
 
             chat_payload["id"] = obj.get("id") or chat_payload["id"]
@@ -3535,7 +3540,9 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
 
     if UPSTREAM_API_MODE == "responses":
         if response_payload is None:
-            raise RuntimeError("中转站流式响应未包含 response.completed 事件")
+            raise diagnostics.UpstreamFailure(
+                "中转站流式响应未包含 response.completed 事件", reason="upstream_stream_incomplete",
+            )
         return response_payload
     chat_payload["choices"][0]["message"]["content"] = "".join(chat_content)
     chat_payload["choices"][0]["message"]["tool_calls"] = [chat_calls[i] for i in sorted(chat_calls)]
@@ -3824,11 +3831,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     log.error("gm_upstream_error status=%s request_chars=%s request_bytes=%s response=%s",
                               response.status_code, request_chars, request_bytes, response.text[:1600])
                     if response.status_code == 413:
-                        raise RuntimeError(
+                        raise diagnostics.UpstreamFailure(
                             f"上游拒绝过大的 GM 请求（HTTP 413）；本次请求约 {request_bytes} bytes / "
-                            f"{request_chars} chars。请检查中转站请求体限制。"
+                            f"{request_chars} chars。请检查中转站请求体限制。",
+                            reason="upstream_http_error", http_status=response.status_code,
                         )
-                    raise RuntimeError(f"上游工具调用请求失败（HTTP {response.status_code}）：{response.text[:1200]}")
+                    raise diagnostics.UpstreamFailure(
+                        f"上游工具调用请求失败（HTTP {response.status_code}）：{response.text[:1200]}",
+                        reason="upstream_http_error", http_status=response.status_code,
+                    )
                 payload = response.json()
             record_provider(payload)
             calls = _responses_tool_calls(payload) if UPSTREAM_API_MODE == "responses" else _chat_tool_calls(payload)
@@ -3896,7 +3907,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 final_response = await _stream_upstream_json(client, final_url, headers, final_body, discard_delta) if stream_callback else await client.post(final_url, headers=headers, json=final_body)
                 call_latencies_ms.append(round((time.perf_counter() - final_started) * 1000, 2))
                 if not stream_callback and final_response.status_code >= 400:
-                    raise RuntimeError(f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）")
+                    raise diagnostics.UpstreamFailure(
+                        f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）",
+                        reason="upstream_http_error", http_status=final_response.status_code,
+                    )
                 final_payload = final_response if stream_callback else final_response.json()
                 record_provider(final_payload)
                 final_text = extract_response_text(final_payload) if UPSTREAM_API_MODE == "responses" else str((final_payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
