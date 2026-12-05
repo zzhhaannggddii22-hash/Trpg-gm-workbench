@@ -169,5 +169,7 @@
 - 新增 NPC 个人观察与世界个人笔记：存于 GM Session `player_notes`，带 Revision 乐观锁和独立事件来源；明确不是 Campaign CANON，也不自动进入 GM 上下文。
 - 记录页过滤工具观察、Preflight 内部记录和 Runtime host events，只保留经筛选的玩家可见事件/结果。
 - 新增安全投影 API 与个人记录 API；导入完整归档时，个人笔记随 GM Session state 一并保留。
-- 更新服务端版本至 `0.8.24-dev`，Service Worker 缓存键更新至 `trpg-gm-shell-v11`。
-- 静态验证：两个前端脚本语法通过，106 个 HTML ID 无重复，脚本 DOM 引用无缺失；新增 4 项后端工作区/笔记测试。本轮没有运行完整 pytest 或真实浏览器端到端测试。
+- 增加只读地图与检定视图：地图只展示 `player_visible.world.map` 的 0–100 归一化公开坐标标记；检定视图只使用 Runtime 玩家可见 `player_card`，不会从叙事内容猜测骰点。
+- 新增地图越界标记过滤与玩家可见检定投影测试。
+- 更新服务端版本至 `0.8.24-dev`，Service Worker 缓存键更新至 `trpg-gm-shell-v12`。
+- 静态验证：两个前端脚本语法通过，106 个 HTML ID 无重复，脚本 DOM 引用无缺失；新增 5 项后端工作区/笔记/地图/检定测试。本轮没有运行完整 pytest 或真实浏览器端到端测试。
