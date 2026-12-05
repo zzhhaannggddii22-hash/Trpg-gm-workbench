@@ -19,6 +19,67 @@ def test_triangle_rules_library_exposes_only_player_reference():
     }).status_code == 404
 
 
+def test_triangle_playwall_tracks_campaign_access_and_flags_spoilers(monkeypatch, tmp_path):
+    from server import rules_desk, triangle_playwall
+
+    campaign = "Test_Triangle"
+    campaign_folder = tmp_path / "Campaigns" / campaign
+    campaign_folder.mkdir(parents=True)
+    (campaign_folder / "PLAYWALL_UNLOCK_LEDGER.md").write_text(
+        "| Authorized Playwall documents | A3 |\n| Unmarked boxes | D4 |\n", encoding="utf-8",
+    )
+    monkeypatch.setattr(appmod, "_discover_campaigns", lambda: [
+        {"id": campaign, "title": "Test campaign", "system_id": "triangle_agency"},
+    ])
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path)
+    (tmp_path / "Systems" / "Triangle_Agency").mkdir(parents=True)
+    for relative in appmod.GM_FILES.values():
+        file = tmp_path / relative
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+    sections = triangle_playwall.parse_sections(
+        f"<!-- source-file: 07_playwalled_documents/{triangle_playwall.BY_CODE['D4']['sections'][0]}.md -->\r\n"
+        "# D4\r\n(TEST-SPOILER)\r\n"
+        "<!-- source-file: private_example.md -->\r\nPRIVATE\r\n"
+    )
+    monkeypatch.setattr(triangle_playwall, "source_sections", lambda: sections)
+
+    async def answer(question, sources, extract, role, unavailable):
+        assert "(TEST-SPOILER)" in sources[0]["excerpt"]
+        return {"answer": "Test answer", "sources": sources[:1]}
+
+    monkeypatch.setattr(rules_desk, "answer_from_sources", answer)
+    route = f"{BASE}/rules/triangle_agency"
+    archive = f"{route}/playwall"
+    initial = client.get(archive, headers=AUTH).json()
+    assert len(initial["entries"]) == len({entry["code"] for entry in initial["entries"]}) == 206
+    assert client.get(f"{archive}/document/D4", headers=AUTH).status_code == 403
+    assert client.get(f"{archive}/document/D4", headers=AUTH, params={"scope": "missing"}).status_code == 404
+    search = client.get(f"{route}/search", headers=AUTH, params={"q": "D4怎么用"}).json()
+    hit = next(result for result in search["results"] if result.get("code") == "D4")
+    assert hit["locked"] and "(TEST-SPOILER)" in hit["excerpt"] and "PRIVATE" not in hit["excerpt"]
+    ask = {"question": "D4怎么用？"}
+    assert client.post(f"{route}/ask", headers=AUTH, json=ask).json()["spoiler_codes"] == ["D4"]
+    assert client.patch(archive, headers=AUTH, json={"unlocked": True, "code": "D4"}).json()["manual"] == ["D4"]
+    assert "(TEST-SPOILER)" in client.get(f"{archive}/document/D4", headers=AUTH).json()["content"]
+    assert client.post(f"{route}/ask", headers=AUTH, json=ask).json()["spoiler_codes"] == []
+
+    conversation = client.post("/api/conversations", headers=AUTH, json={"title": "Ongoing campaign"}).json()["id"]
+    appmod.ensure_gm_session(conversation)
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign', binding_json=?, state_json=? WHERE conversation_id=?",
+                     (json.dumps({"campaign_id": campaign}), json.dumps({"playwall": {"unlocked_codes": ["g3"]}}),
+                      conversation))
+    scope = {"conversation_id": conversation}
+    scoped = client.get(archive, headers=AUTH, params=scope).json()
+    assert scoped["scope"] == campaign and scoped["manual"] == [] and scoped["earned"] == ["A3", "G3"]
+    assert client.get(f"{archive}/document/D4", headers=AUTH, params=scope).status_code == 403
+    assert len(client.patch(archive, headers=AUTH, params=scope, json={"unlocked": True}).json()["manual"]) == 206
+    cleared = client.patch(archive, headers=AUTH, params=scope, json={"unlocked": False}).json()
+    assert cleared == {"manual": [], "earned": ["A3", "G3"]}
+    assert client.get(archive, headers=AUTH).json()["manual"] == ["D4"]
+
+
 def test_campaign_cards_share_the_rules_pool_and_survive_deletion():
     assert client.get(f"{BASE}/rules").status_code == 401
     campaign = client.post(f"{BASE}/campaigns", headers=AUTH,

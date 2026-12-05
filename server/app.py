@@ -6996,7 +6996,7 @@ def _workbench_cast(campaign_id):
 app.include_router(workbench_library.create_router(
     check_local_auth, lambda: db_connect(), _workbench_rule_roots, lambda: _discover_campaigns(),
     _workbench_cast, lambda: GM_L3_NPC_ENABLED and l3_npc.configured_provider() is not None,
-    extract_response_text, AUTHORING_WORKFLOWS, now_iso,
+    extract_response_text, AUTHORING_WORKFLOWS, now_iso, _campaign_root,
 ))
 
 

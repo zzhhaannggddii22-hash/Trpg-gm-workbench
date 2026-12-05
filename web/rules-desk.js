@@ -31,16 +31,14 @@ desk.innerHTML = `
       <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" hidden disabled>清空课程记录</button>
     </div>
   </header>
-  ${archiveSource ? `<div class="rules-playwall-notice">
-    <p>Playwall 警告。以下封存资料会提前揭示本应在游戏中取得的规则。</p>
-    <button type="button" class="ghost" data-playwall-toggle aria-pressed="false">显示全部 Playwall</button>
-  </div>` : ''}
   <div class="rules-tabs" role="tablist" aria-label="规则功能">
     <button type="button" role="tab" id="rules-search-tab" aria-controls="rules-search" aria-selected="true">查找</button>
     <button type="button" role="tab" id="rules-ask-tab" aria-controls="rules-ask" aria-selected="false" tabindex="-1">询问</button>
     <button type="button" role="tab" id="rules-learn-tab" aria-controls="rules-learn" aria-selected="false" tabindex="-1">教学</button>
     <button type="button" role="tab" id="rules-tables-tab" aria-controls="rules-tables" aria-selected="false" tabindex="-1">表格</button>
+    ${archiveSource ? '<button type="button" role="tab" id="rules-playwall-tab" aria-controls="rules-playwall" aria-selected="false" tabindex="-1">Playwall</button>' : ''}
   </div>
+  ${archiveSource ? `<div class="rules-playwall-scope"><label>查阅范围 <select data-playwall-scope><option value="">独立查阅</option></select></label></div>` : ''}
   <div class="rules-panel" id="rules-search" role="tabpanel" aria-labelledby="rules-search-tab">
     <form class="rules-query" data-search>
       <label for="rules-keyword">查找${name}规则</label>
@@ -55,7 +53,7 @@ desk.innerHTML = `
   <div class="rules-panel" id="rules-ask" role="tabpanel" aria-labelledby="rules-ask-tab" hidden>
     <form class="rules-query" data-ask>
       <label for="rules-question">你想问什么？</label>
-      ${archiveSource ? '<small>询问使用公开规则。封存原文可在表格页查阅。</small>' : ''}
+      ${archiveSource ? '<small>涉及未解锁档案的回答会折叠。规则模型会收到问题与匹配的规则片段。</small>' : ''}
       <textarea id="rules-question" rows="3" maxlength="300" placeholder="${prompt}" required></textarea>
       <div class="rules-ask-actions">
         <button type="submit" class="primary" disabled>询问</button>
@@ -92,17 +90,20 @@ desk.innerHTML = `
     <label class="rules-table-filter">查表名<input type="search" data-table-filter placeholder="中文、英文或拼音首字母"></label>
     <div id="rules-table-list" data-tables></div>
     <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
-    ${archiveSource ? `<section class="rules-playwall-archive" data-playwall>
-      <h3>Playwall 封存档案</h3>
-      <p class="rules-redaction" data-playwall-mask><span aria-hidden="true">████████████████</span> 已封存</p>
-      <div data-playwall-content hidden>
-        <p role="status" data-playwall-status></p>
-        <label>查封存原文 <input type="search" data-playwall-filter placeholder="代码或关键词"></label>
-        <div class="rules-lesson-sources"><label>载入本地 v22 Markdown <input type="file" accept=".md,text/markdown,text/plain" data-playwall-file></label></div>
-        <div data-playwall-documents></div>
-      </div>
-    </section>` : ''}
-  </div>`;
+  </div>
+  ${archiveSource ? `<section class="rules-panel rules-playwall-archive" id="rules-playwall" role="tabpanel" aria-labelledby="rules-playwall-tab" hidden>
+    <header class="rules-playwall-intro">
+      <h3>Playwall 档案</h3>
+      <p>名称本身可能包含剧透。打开封存正文前，请核对角色取得的阅读权限。</p>
+    </header>
+    <div class="rules-playwall-controls">
+      <label>查档案 <input type="search" data-playwall-filter placeholder="代码或名称"></label>
+      <label>状态 <select data-playwall-state><option value="">全部</option><option value="unlocked">已解锁</option><option value="locked">已封存</option></select></label>
+      <div><button type="button" data-playwall-all>全部解锁</button> <button type="button" class="ghost" data-playwall-clear>全部取消解锁</button></div>
+    </div>
+    <p role="status" data-playwall-status></p>
+    <div class="rules-playwall-list" data-playwall-documents></div>
+  </section>` : ''}`;
 const configDialog = document.createElement('dialog');
 configDialog.className = 'dialog rules-subdialog';
 configDialog.setAttribute('aria-labelledby', 'rules-config-title');
@@ -158,6 +159,7 @@ function showTab(tab, focus = false) {
   find('[data-reset-progress]').hidden = tab.id !== 'rules-learn-tab';
   if (focus) tab.focus();
   if (tab.id === 'rules-ask-tab') refreshConfig();
+  if (tab.id === 'rules-playwall-tab') playwall.refresh();
 }
 
 for (const [index, tab] of tabs.entries()) {
@@ -314,7 +316,7 @@ function renderTableSourcesIndex() {
   }
   const links = make('div', '', 'rules-lesson-sources');
   if (!archiveSource) links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
-  else links.append(make('span', '来源为中文 v22 主规则书。含剧透的整本原文可从封存档案打开。'));
+  else links.append(make('span', '来源为中文 v22 主规则书。'));
   tableIndex.append(list, links);
 }
 
@@ -347,11 +349,26 @@ function showRulesTable(id, openSource = false) {
 }
 
 function sourceCard(source, expand = false) {
-  const result = make('details', '', 'rules-source');
-  result.open = expand;
+  const result = make('details', '', source.code ? 'rules-source rules-playwall-result' : 'rules-source');
+  result.open = expand && !source.locked;
   const summary = make('summary', source.title);
-  summary.append(make('small', source.path + ' · 第 ' + source.line + ' 行'));
-  result.append(summary, make('div', source.excerpt, 'rules-excerpt'));
+  summary.append(make('small', source.locked ? 'Playwall · 未解锁 · 展开会剧透' :
+    source.code ? 'Playwall · 已解锁' : source.path + ' · 第 ' + source.line + ' 行'));
+  result.append(summary);
+  if (source.code) {
+    const excerpt = make('div', source.excerpt || '原文暂时不可用。', 'rules-excerpt');
+    if (source.locked) {
+      const sync = () => result.open ? result.append(excerpt) : excerpt.remove();
+      result.addEventListener('toggle', sync);
+      sync();
+    } else result.append(excerpt);
+    const action = make('button', '前往此档案', 'ghost');
+    action.type = 'button';
+    action.onclick = () => openPlaywall(source.code);
+    result.append(action);
+    return result;
+  }
+  result.append(make('div', source.excerpt, 'rules-excerpt'));
   if (archiveSource) {
     const links = make('div', '', 'rules-lesson-sources');
     const tableTests = [
@@ -383,10 +400,11 @@ async function searchRules(event) {
   results.replaceChildren();
   status.textContent = '正在查找…';
   try {
-    const data = await request(root + '/search?q=' + encodeURIComponent(query));
+    const data = await request(root + '/search?q=' + encodeURIComponent(query) + scopeParameter());
     if (token !== generation) return;
     status.textContent = data.results.length ? '显示 ' + data.results.length + ' 条相关片段' : '没有查到相关规则。可以试试短一点的关键词。';
     results.append(...data.results.map((source, index) => sourceCard(source, index === 0)));
+    if (data.playwall_source_ready === false) status.textContent += ' 封存原文暂不可用，已按档案名和代码匹配。';
   } catch (error) {
     if (token === generation) status.textContent = error.detail || error.message;
   }
@@ -444,17 +462,26 @@ askForm.addEventListener('submit', async event => {
   const question = find('#rules-question').value.trim();
   if (!question || !askConfigured || asking) return;
   asking = askButton.disabled = true;
+  const scope = scopeParameter();
+  const ticket = playwall?.scopeVersion;
   const status = find('[data-ask-status]');
   const answer = find('[data-answer]');
   status.textContent = '正在查阅资料并生成答案…';
   answer.replaceChildren();
   try {
-    const data = await request(root + '/ask', {method: 'POST', body: JSON.stringify({question})});
-    answer.append(make('p', data.answer, 'rules-excerpt'));
+    const data = await request(root + '/ask' + (scope ? '?' + scope.slice(1) : ''), {method: 'POST', body: JSON.stringify({question})});
+    if (ticket !== playwall?.scopeVersion) return;
+    const paragraph = make('p', data.answer, 'rules-excerpt');
+    if (data.spoiler_codes?.length) {
+      const folded = make('details', '', 'rules-source rules-playwall-result');
+      folded.append(make('summary', '此回答涉及未解锁的 Playwall · 展开会剧透'));
+      folded.addEventListener('toggle', () => folded.open ? folded.append(paragraph) : paragraph.remove());
+      answer.append(folded);
+    } else answer.append(paragraph);
     answer.append(...data.sources.map(source => sourceCard(source)));
-    status.textContent = '';
+    status.textContent = data.playwall_source_ready === false ? '封存原文暂不可用，回答只使用读得到的来源。' : '';
   } catch (error) {
-    status.textContent = error.detail || error.message;
+    if (ticket === playwall?.scopeVersion) status.textContent = error.detail || error.message;
   } finally {
     asking = false;
     askButton.disabled = !askConfigured;
@@ -663,14 +690,9 @@ function renderLesson(index, focus = false) {
   const opening = make('p', lesson.opening, 'rules-lesson-opening');
   destination.replaceChildren(title, opening, exchange, flow, teaching, details);
   if (archiveSource && lesson.tables?.includes('time')) {
-    details.append(make('p', '████████████ 封存文档按角色实际取得的代码阅读。', 'rules-redaction'));
     const sealed = make('button', '查看 Playwall 封存档案', 'ghost');
     sealed.type = 'button';
-    sealed.onclick = () => {
-      showTab(find('#rules-tables-tab'));
-      find('[data-playwall]').scrollIntoView({block: 'start'});
-      find('[data-playwall-toggle]').focus({preventScroll: true});
-    };
+    sealed.onclick = () => openPlaywall();
     details.append(sealed);
   }
   if (lesson.lab) destination.append(renderLab(lesson.lab));
@@ -689,126 +711,227 @@ find('[data-previous]').onclick = () => renderLesson(lessonIndex - 1, true);
 find('[data-next]').onclick = () => renderLesson(lessonIndex + 1, true);
 renderLesson(0);
 
-const playwallDialog = archiveSource ? bindPlaywall() : null;
+function scopeParameter() {
+  return playwall ? '&' + playwall.parameters() : '';
+}
+
+function openPlaywall(code) {
+  playwall.filter.value = code || '';
+  playwall.state.value = '';
+  const tab = find('#rules-playwall-tab');
+  showTab(tab, true);
+  tab.scrollIntoView({block: 'start'});
+}
 
 function bindPlaywall() {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'dialog rules-subdialog';
-  dialog.setAttribute('aria-labelledby', 'rules-playwall-confirm-title');
-  dialog.innerHTML = `
-    <form method="dialog">
-      <div class="dialog-head"><span id="rules-playwall-confirm-title">确认查看全部 Playwall？</span></div>
-      <div class="dialog-body"><p>这会显示尚未在游戏中取得的文档标题和规则。读过的剧透无法撤回，角色的阅读权限与成长记录仍由牌桌决定。</p></div>
-      <div class="dialog-foot">
-        <button type="submit" value="cancel" autofocus>取消</button>
-        <button type="submit" value="reveal">确认显示全部</button>
-      </div>
-    </form>`;
-  document.body.append(dialog);
-  const toggle = find('[data-playwall-toggle]');
-  const archive = find('[data-playwall-content]');
-  const mask = find('[data-playwall-mask]');
-  const status = find('[data-playwall-status]');
+  const scopeSelect = find('[data-playwall-scope]');
   const filter = find('[data-playwall-filter]');
-  const documents = find('[data-playwall-documents]');
-  const input = find('[data-playwall-file]');
-  const source = tableLink('打开中文 v22 主规则书原文', guide + '#L7013');
-  find('[data-playwall-file]').closest('.rules-lesson-sources').append(source);
-  let documentsData = [];
-  let readRequest;
-  let ticket = 0;
-
-  function renderDocuments() {
-    if (archive.hidden) return;
-    const query = filter.value.trim().toLocaleLowerCase();
-    const matches = documentsData.filter(item =>
-      (item.title + '\n' + item.body).toLocaleLowerCase().includes(query));
-    status.textContent = matches.length + ' / ' + documentsData.length + ' 份封存原文';
-    documents.replaceChildren(...matches.map(item => {
-      const card = make('article', '', 'rules-playwall-document');
-      card.append(make('h4', item.title), make('pre', item.body));
-      return card;
-    }));
-  }
-
-  function acceptSource(text) {
-    const parsed = triangle.playwallDocuments(text);
-    if (!parsed.length) throw new Error('未找到中文 v22 的 Playwall 分节。');
-    documentsData = parsed;
-    renderDocuments();
-  }
-
-  function setRevealed(revealed) {
-    ticket++;
-    readRequest?.abort();
-    toggle.setAttribute('aria-pressed', String(revealed));
-    toggle.textContent = revealed ? '重新封存 Playwall' : '显示全部 Playwall';
-    mask.hidden = revealed;
-    archive.hidden = !revealed;
-    desk.classList.toggle('rules-playwall-revealed', revealed);
-    if (!revealed) {
-      documents.replaceChildren();
-      documentsData = [];
-      input.value = '';
-      filter.value = '';
-      status.textContent = '';
-    }
-  }
-
-  async function reveal() {
-    setRevealed(true);
-    showTab(find('#rules-tables-tab'));
-    find('[data-playwall]').scrollIntoView({block: 'start'});
-    toggle.focus({preventScroll: true});
-    const current = ticket;
-    status.textContent = '正在读取中文 v22 封存档案…';
-    readRequest = new AbortController();
-    try {
-      const response = await fetch(archiveSource, {
-        signal: AbortSignal.any([readRequest.signal, lifecycle.signal, AbortSignal.timeout(10000)]),
-      });
-      if (!response.ok) throw new Error('无法读取原文');
-      const text = await response.text();
-      if (current === ticket) acceptSource(text);
-    } catch {
-      if (current === ticket && !lifecycle.signal.aborted) {
-        status.textContent = '上游原文暂时无法读取。可以载入本地中文 v22 主规则书 Markdown。';
-      }
-    }
-  }
-
-  toggle.onclick = () => {
-    if (!archive.hidden) setRevealed(false);
-    else dialog.showModal();
-  };
-  dialog.querySelector('form').addEventListener('submit', event => {
+  const state = find('[data-playwall-state]');
+  const list = find('[data-playwall-documents]');
+  const status = find('[data-playwall-status]');
+  const all = find('[data-playwall-all]');
+  const clear = find('[data-playwall-clear]');
+  const base = root + '/playwall';
+  let scope = null;
+  let conversationId = '';
+  let entries = [];
+  let manual = new Set();
+  let earned = new Set();
+  let busy = false;
+  let scopeVersion = 0;
+  let refreshTicket = 0;
+  const confirm = document.createElement('dialog');
+  confirm.className = 'dialog rules-subdialog';
+  confirm.setAttribute('aria-labelledby', 'playwall-dialog-title');
+  confirm.innerHTML = '<form method="dialog"><div class="dialog-head"><strong id="playwall-dialog-title"></strong></div><p class="dialog-body"></p><div class="dialog-foot"><button value="cancel" autofocus>取消</button><button value="commit" class="primary">确认</button></div></form>';
+  document.body.append(confirm);
+  let pending;
+  confirm.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
-    dialog.close();
-    if (event.submitter.value === 'reveal') reveal();
+    confirm.close();
+    if (event.submitter.value === 'commit') pending?.();
   });
-  filter.addEventListener('input', () => {
-    if (documentsData.length) renderDocuments();
-  });
-  input.addEventListener('change', async () => {
-    const file = input.files[0];
-    if (!file || archive.hidden) return;
-    const current = ++ticket;
-    readRequest?.abort();
+
+  function warn(title, description, action) {
+    pending = action;
+    confirm.querySelector('strong').textContent = title;
+    confirm.querySelector('p').textContent = description;
+    confirm.showModal();
+  }
+
+  function syncAccess(data) {
+    manual = new Set(data.manual);
+    earned = new Set(data.earned);
+  }
+
+  function clearResults() {
+    generation++;
+    scopeVersion++;
+    for (const name of ['[data-results]', '[data-answer]']) find(name).replaceChildren();
+    for (const name of ['[data-search-status]', '[data-ask-status]']) find(name).textContent = '';
+  }
+
+  function parameters() {
+    if (scope !== null) return 'scope=' + encodeURIComponent(scope);
+    return 'conversation_id=' + encodeURIComponent(conversationId);
+  }
+
+  function requestUrl(path = base) {
+    return path + '?' + parameters();
+  }
+
+  async function update(unlocked, code) {
+    if (busy) return;
+    busy = true;
+    refreshTicket++;
+    scopeSelect.disabled = all.disabled = clear.disabled = true;
     try {
-      const text = await file.text();
-      if (current === ticket) acceptSource(text);
-    } catch {
-      if (current === ticket) status.textContent = '无法识别此文件。请选择中文 v22 主规则书的 Markdown 母稿。';
+      syncAccess(await request(requestUrl(), {method: 'PATCH', body: JSON.stringify({unlocked, code})}));
+      clearResults();
+      render();
+      const focus = code && list.querySelector('[data-code="' + code + '"] button');
+      (focus || filter).focus({preventScroll: true});
+    } catch (error) {
+      status.textContent = error.detail || error.message;
+    } finally {
+      busy = false;
+      scopeSelect.disabled = false;
+      all.disabled = !entries.length || new Set([...manual, ...earned]).size === entries.length;
+      clear.disabled = !manual.size;
     }
-  });
-  return dialog;
+  }
+
+  function render() {
+    const phrase = filter.value.trim().toLowerCase();
+    let visible = 0;
+    const rows = [];
+    for (const entry of entries) {
+      const source = earned.has(entry.code) ? '战役解锁' : manual.has(entry.code) ? '手动解锁' : '已封存';
+      const unlocked = source !== '已封存';
+      if (phrase && !(entry.code + ' ' + entry.title).toLowerCase().includes(phrase)) continue;
+      if ((state.value === 'unlocked' && !unlocked) || (state.value === 'locked' && unlocked)) continue;
+      visible++;
+      const row = make('article', '', 'rules-playwall-document');
+      row.dataset.code = entry.code;
+      row.dataset.unlocked = String(unlocked);
+      const header = make('div', '', 'rules-playwall-row');
+      const label = make('div');
+      label.append(make('span', entry.code, 'rules-playwall-code'), make('h4', entry.title));
+      header.append(label, make('span', source, 'rules-playwall-label'));
+      row.append(header);
+      const actions = make('div', '', 'rules-playwall-actions');
+      if (unlocked) {
+        const read = make('button', '阅读', 'ghost');
+        read.type = 'button';
+        read.setAttribute('aria-expanded', 'false');
+        const body = make('pre');
+        body.hidden = true;
+        read.onclick = async () => {
+          if (!body.hidden) {
+            body.hidden = true;
+            read.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          read.disabled = true;
+          try {
+            const data = await request(requestUrl(base + '/document/' + entry.code));
+            body.textContent = data.content;
+          } catch (error) {
+            body.textContent = error.detail || error.message;
+          } finally {
+            read.disabled = false;
+          }
+          body.hidden = false;
+          read.setAttribute('aria-expanded', 'true');
+        };
+        actions.append(read);
+        if (manual.has(entry.code) && !earned.has(entry.code)) {
+          const lock = make('button', '取消解锁', 'ghost');
+          lock.type = 'button';
+          lock.onclick = () => update(false, entry.code);
+          actions.append(lock);
+        }
+        row.append(actions, body);
+      } else {
+        const unlock = make('button', '解锁', 'ghost');
+        unlock.type = 'button';
+        unlock.onclick = () => warn('解锁 ' + entry.code + '？', '该档案包含可能尚未在游戏中取得的规则。', () => update(true, entry.code));
+        actions.append(unlock);
+        row.append(actions);
+      }
+      rows.push(row);
+    }
+    list.replaceChildren(...rows);
+    const count = new Set([...manual, ...earned]).size;
+    status.textContent = visible + ' 份档案 · ' + count + ' / ' + entries.length + ' 已解锁';
+    all.disabled = busy || !entries.length || count === entries.length;
+    clear.disabled = busy || !manual.size;
+  }
+
+  async function refresh() {
+    if (busy) return;
+    const ticket = ++refreshTicket;
+    try {
+      let data;
+      try { data = await request(requestUrl()); }
+      catch (error) {
+        if (!scope || error.status !== 404) throw error;
+        if (ticket !== refreshTicket) return;
+        scope = '';
+        data = await request(requestUrl());
+      }
+      if (ticket !== refreshTicket) return;
+      const accessChanged = entries.length && (
+        [...manual].sort().join(',') !== data.manual.join(',') ||
+        [...earned].sort().join(',') !== data.earned.join(','));
+      entries = data.entries;
+      syncAccess(data);
+      if (accessChanged) clearResults();
+      scopeSelect.replaceChildren(new Option('独立查阅', ''), ...data.campaigns.map(c => new Option(c.title, c.id)));
+      scopeSelect.value = data.scope;
+      render();
+    } catch (error) {
+      if (ticket === refreshTicket) status.textContent = error.detail || error.message;
+    }
+  }
+
+  scopeSelect.onchange = () => {
+    scope = scopeSelect.value;
+    clearScope();
+    refresh();
+  };
+  function clearScope() {
+    clearResults();
+    manual.clear();
+    earned.clear();
+    entries = [];
+    list.replaceChildren();
+    all.disabled = clear.disabled = true;
+    status.textContent = '正在读取战役解锁记录…';
+  }
+  function bindConversation(id) {
+    if (conversationId !== id) {
+      conversationId = id;
+      scope = null;
+      clearScope();
+    }
+    refresh();
+  }
+  filter.addEventListener('input', render);
+  state.addEventListener('change', render);
+  all.onclick = () => warn('解锁全部 Playwall？', '全部档案都会可读，其中包含尚未在游戏中取得的规则。', () => update(true));
+  clear.onclick = () => warn('取消全部手动解锁？', '战役中已经取得的档案继续可读。', () => update(false));
+  return {filter, state, refresh, confirm, parameters, bindConversation, get scopeVersion() { return scopeVersion; }};
 }
+
+const playwall = archiveSource ? bindPlaywall() : null;
 
 return {
   id,
   mount(api, container) {
     request = api;
     container.append(desk);
+    playwall?.bindConversation(document.body.dataset.conversationId || '');
     if (find('#rules-ask-tab').getAttribute('aria-selected') === 'true') refreshConfig();
   },
   dispose() {
@@ -817,7 +940,7 @@ return {
     desk.remove();
     configDialog.remove();
     resetDialog.remove();
-    playwallDialog?.remove();
+    playwall?.confirm.remove();
   },
 };
 }

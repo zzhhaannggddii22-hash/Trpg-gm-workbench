@@ -121,18 +121,29 @@
 .rules-table-entry { scroll-margin-top: 8px; }
 .rules-table-entry h4 { overflow-wrap: anywhere; font-size: 16px; }
 .rules-table-entry h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.rules-playwall-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 7px 12px; background: var(--panel2); border-bottom: 1px solid var(--line); }
-.rules-playwall-notice p { margin: 0; font-size: 13px; color: var(--text); }
-.rules-playwall-notice button { font-size: 13px; }
-.rules-playwall-notice button[aria-pressed="true"] { border-color: var(--accent); }
-.rules-playwall-archive { margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; scroll-margin-top: 8px; }
-.rules-redaction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
-.rules-redaction span { display: inline-block; background: #070708; color: #070708; user-select: none; border-radius: 2px; }
-.rules-playwall-archive input { max-width: 100%; color: var(--text); }
-.rules-playwall-archive input[type="search"] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
-.rules-playwall-document { margin-top: 8px; padding: 10px 12px; border-radius: 6px; border-inline-start: 4px solid #81858b; background: var(--panel2); background: color-mix(in srgb, var(--panel2) 89%, #92969a); content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.rules-desk:has(#rules-playwall-tab) .rules-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(79px, 1.3fr); }
+.rules-desk:has(#rules-playwall-tab) .rules-tabs button { padding-inline: 3px; }
+.rules-playwall-scope { padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.rules-playwall-scope label, .rules-playwall-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.rules-playwall-scope select, .rules-playwall-controls :is(input, select) {
+  max-width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--bg); color: var(--text);
+}
+.rules-playwall-intro { border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
+.rules-playwall-intro h3 { font-size: 22px; }
+.rules-playwall-intro p { color: var(--muted); font-size: 13px; margin: 6px 0 15px; }
+.rules-playwall-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rules-playwall-list { display: grid; gap: 8px; }
+.rules-playwall-document { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.rules-playwall-document[data-unlocked="true"], .rules-playwall-result[open] {
+  border-inline-start: 4px solid #81858b; background: var(--panel2); background: color-mix(in srgb, var(--panel2) 89%, #92969a);
+}
+.rules-playwall-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; }
+.rules-playwall-code { color: var(--accent); font: 650 13px ui-monospace, monospace; }
+.rules-playwall-label { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+.rules-playwall-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.rules-playwall-result button { margin-top: 8px; }
 .rules-playwall-document h4 { overflow-wrap: anywhere; }
-.rules-playwall-revealed [data-lesson] .rules-redaction { display: none; }
 .rules-playwall-document pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font: inherit; }
 .rules-playwall-archive label { font-size: 13px; }
 .rules-table-original summary { cursor: pointer; color: var(--muted); padding-block: 7px; }

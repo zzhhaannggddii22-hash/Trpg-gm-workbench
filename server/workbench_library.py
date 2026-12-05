@@ -6,8 +6,9 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, StringConstraints
+from starlette.concurrency import run_in_threadpool
 
-from server import rules_desk
+from server import rules_desk, triangle_playwall
 
 
 RULE_NAMES = {
@@ -29,6 +30,7 @@ def player_rule_roots(rule):
 
 
 def init_db(conn):
+    triangle_playwall.init_db(conn)
     conn.execute("""CREATE TABLE IF NOT EXISTS managed_campaigns (
         id TEXT PRIMARY KEY, system_id TEXT NOT NULL, title TEXT NOT NULL,
         summary TEXT NOT NULL)""")
@@ -122,7 +124,13 @@ class L3Form(BaseModel):
     cast_id: Name | None = None
 
 
-def create_router(check_auth, connect, roots, discover, cast_for, l3_available, extract_response, workflows, now):
+class PlaywallUpdate(BaseModel):
+    unlocked: bool
+    code: str | None = None
+
+
+def create_router(check_auth, connect, roots, discover, cast_for, l3_available, extract_response, workflows, now,
+                  campaign_root):
     def require_auth(authorization: str | None = Header(default=None)):
         check_auth(authorization)
 
@@ -133,6 +141,78 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         if not rule:
             raise HTTPException(404, "此规则系统未装载。")
         return rule
+
+    def playwall_campaigns():
+        return [campaign for campaign in discover()
+                if (campaign.get("system_id") or "").replace("_", "").casefold() == "triangleagency"]
+
+    def playwall_scope(scope, conversation_id="", campaigns=None):
+        campaigns = playwall_campaigns() if campaigns is None and (scope or conversation_id) else campaigns or []
+        if scope is None and conversation_id:
+            with connect() as conn:
+                row = conn.execute(
+                    "SELECT json_extract(binding_json,'$.campaign_id') AS campaign_id "
+                    "FROM gm_sessions WHERE conversation_id=? AND mode='campaign'", (conversation_id,),
+                ).fetchone()
+            if row and any(campaign["id"] == row["campaign_id"] for campaign in campaigns):
+                scope = row["campaign_id"]
+        if not scope:
+            return {"id": ""}
+        campaign = next((record for record in campaigns if record["id"] == scope), None)
+        if campaign is None:
+            raise HTTPException(404, "找不到这项三角机构战役。")
+        return {**campaign, "root": campaign_root() / scope}
+
+    def playwall_status(campaign):
+        with connect() as conn:
+            manual, earned = triangle_playwall.access(conn, campaign)
+        return {"manual": sorted(manual), "earned": sorted(earned)}
+
+    @router.get("/rules/triangle_agency/playwall")
+    def playwall_catalog(scope: str | None = None, conversation_id: str = ""):
+        campaigns = playwall_campaigns()
+        campaign = playwall_scope(scope, conversation_id, campaigns)
+        return {"entries": [{"code": entry["code"], "title": entry["title"]} for entry in triangle_playwall.CATALOG],
+                "campaigns": [{key: item[key] for key in ("id", "title")} for item in campaigns],
+                "scope": campaign["id"], **playwall_status(campaign)}
+
+    @router.patch("/rules/triangle_agency/playwall")
+    def update_playwall(update: PlaywallUpdate, scope: str | None = None, conversation_id: str = ""):
+        campaign = playwall_scope(scope, conversation_id)
+        code = update.code
+        if code is not None and code not in triangle_playwall.BY_CODE:
+            raise HTTPException(404, "找不到这份 Playwall 档案。")
+        with connect() as conn:
+            if update.unlocked:
+                codes = [code] if code else triangle_playwall.BY_CODE
+                conn.executemany("INSERT OR IGNORE INTO triangle_playwall_manual (scope, code) VALUES (?, ?)",
+                                 [(campaign["id"], item) for item in codes])
+            elif code:
+                conn.execute("DELETE FROM triangle_playwall_manual WHERE scope=? AND code=?", (campaign["id"], code))
+            else:
+                conn.execute("DELETE FROM triangle_playwall_manual WHERE scope=?", (campaign["id"],))
+            manual, earned = triangle_playwall.access(conn, campaign)
+        return {"manual": sorted(manual), "earned": sorted(earned)}
+
+    @router.get("/rules/triangle_agency/playwall/document/{code}")
+    def playwall_document(code: str, scope: str | None = None, conversation_id: str = ""):
+        if code not in triangle_playwall.BY_CODE:
+            raise HTTPException(404, "找不到这份 Playwall 档案。")
+        access = playwall_status(playwall_scope(scope, conversation_id))
+        if code not in access["manual"] and code not in access["earned"]:
+            raise HTTPException(403, "这份 Playwall 档案尚未解锁。")
+        return {"content": triangle_playwall.entry_body(code, triangle_playwall.source_sections())}
+
+    def triangle_search(rule, query, scope, conversation_id):
+        status = playwall_status(playwall_scope(scope, conversation_id))
+        public = rules_desk.search(player_rule_roots(rule), query, limit=8, mothership=False,
+                                   topics=rules_desk.TRIANGLE_TOPICS, source_prefix=TRIANGLE_PLAYER_REFERENCE)
+        try:
+            sealed = triangle_playwall.source_sections()
+        except HTTPException:
+            sealed = {}
+        matches = triangle_playwall.match(query, sealed, set(status["manual"]) | set(status["earned"]))
+        return public, matches, bool(sealed)
 
     def require_campaign(conn, campaign_id):
         if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
@@ -217,23 +297,31 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         return {"content": content[:200_000], "truncated": len(content) > 200_000}
 
     @router.get("/rules/{system_id}/search")
-    def search_rules(system_id: str, q: rules_desk.RuleQuery):
+    def search_rules(system_id: str, q: rules_desk.RuleQuery, scope: str | None = None, conversation_id: str = ""):
         rule = require_rule(system_id)
+        if system_id == "triangle_agency":
+            public, matches, ready = triangle_search(rule, q, scope, conversation_id)
+            return {"results": public + matches, "playwall_source_ready": ready}
         return {"results": rules_desk.search(
             player_rule_roots(rule), q, mothership=system_id == "mothership",
-            topics=rules_desk.TRIANGLE_TOPICS if system_id == "triangle_agency" else None,
-            source_prefix=TRIANGLE_PLAYER_REFERENCE if system_id == "triangle_agency" else "Rule_Reference",
         )}
 
     @router.post("/rules/{system_id}/ask")
-    async def ask_rules(system_id: str, body: rules_desk.Question):
+    async def ask_rules(system_id: str, body: rules_desk.Question, scope: str | None = None, conversation_id: str = ""):
         rule = require_rule(system_id)
+        if system_id == "triangle_agency":
+            public, matches, ready = await run_in_threadpool(triangle_search, rule, body.question, scope, conversation_id)
+            sources = matches[:4] + public[:5]
+            locked = [source["code"] for source in matches if source["locked"]]
+            usable = [source for source in sources if source["excerpt"]]
+            unavailable = {"answer": "当前可用的中文 v22 资料无法确认这项规则。", "sources": matches}
+            result = await rules_desk.answer_from_sources(
+                body.question, usable, extract_response, "你是三角机构中文 v22 规则问答。", unavailable,
+            ) if usable else unavailable
+            return {**result, "spoiler_codes": locked, "playwall_source_ready": ready}
         return await rules_desk.ask(
             player_rule_roots(rule), body.question, extract_response, system_name=rule["name"],
             mothership=system_id == "mothership",
-            topics=rules_desk.TRIANGLE_TOPICS if system_id == "triangle_agency" else None,
-            source_prefix=TRIANGLE_PLAYER_REFERENCE if system_id == "triangle_agency" else "Rule_Reference",
-            public_only=system_id == "triangle_agency",
         )
 
     @router.get("/rules/{system_id}/cards")
