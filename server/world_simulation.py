@@ -301,7 +301,7 @@ async def infer(snapshot, minute):
     document, actual_ids = model_messages(snapshot, minute)
     body = {"model": os.environ["WORLD_SIM_MODEL"],
             "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": encode(document)}],
-            "response_format": {"type": "json_object"}, "max_tokens": 900}
+            "response_format": {"type": "json_object"}, "max_tokens": 5000}
     if os.getenv("WORLD_SIM_THINKING", "off") == "off":
         body["thinking"] = {"type": "disabled"}
     async with httpx.AsyncClient(timeout=httpx.Timeout(75, connect=10)) as client:
