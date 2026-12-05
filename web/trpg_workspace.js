@@ -3,6 +3,7 @@
   const viewTitles = { resources: "资源", sheets: "人物卡", sheetPreview: "人物卡测试桌", notebook: "笔记", workspace: "其他信息" };
   let previewSystem = "daggerheart";
   const state = { conversationId: null, data: null, tab: "npcs", view: "workspace", sheets: null, selectedSheet: 0, sheetGroup: "概览", request: null, error: null, editor: null, npcSearch: "", recapRequest: null };
+  let selectedResourceTab = "player";
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -75,6 +76,7 @@
     state.sheets = null;
     state.selectedSheet = 0;
     state.sheetGroup = "概览";
+    selectedResourceTab = "player";
     state.error = null;
     state.editor = null;
     state.npcSearch = "";
@@ -173,6 +175,8 @@
     const isWorkspace = state.view === "workspace";
     content.setAttribute("role", isWorkspace ? "tabpanel" : "region");
     content.setAttribute("aria-labelledby", isWorkspace ? "workspaceTab-" + state.tab : "workspaceTitle");
+    const resourceTabFocused = content.contains(document.activeElement)
+      && document.activeElement.matches(".workspace-resource-tabs [role=tab]");
     content.replaceChildren();
     if (!state.data) {
       $("workspaceTitle").textContent = viewTitles[state.view];
@@ -192,17 +196,8 @@
     renderHeader();
     if (state.request) $("workspaceStatus").textContent = "正在刷新当前会话…";
     if (state.view === "resources") {
-      renderGmResources(content);
-      renderCharacters(content);
-      if (state.sheets?.system_id === "triangle_agency") {
-        for (const sheet of state.sheets.sheets) {
-          const block = node("section", "workspace-card");
-          block.append(node("h3", "", sheet.name));
-          renderTriangleOverview(block, sheet.groups?.["概览"] || [], renderMarkdown, true);
-          if (block.childElementCount > 1) content.append(block);
-        }
-      }
-      renderLimitedResources(content);
+      renderResourceTabs(content);
+      if (resourceTabFocused) content.querySelector('[role=tab][aria-selected="true"]')?.focus({preventScroll: true});
     }
     else if (state.view === "sheets" || state.view === "sheetPreview") renderSheets(content);
     else if (state.view === "notebook") {
@@ -323,25 +318,94 @@
     return card;
   }
 
-  function renderCharacters(container) {
-    const characters = state.data.characters || [];
-    if (!characters.length) {
-      empty(container, "当前还没有可展示的人物资源",
-        "绑定正式 Campaign 并完成开始初始化后，或绑定系统 Runtime 后，人物资源会出现在这里。这里不会猜测人物属性。");
-      return;
+  function renderResourceTabs(container) {
+    renderGmResources(container);
+    const player = {key: "player", name: "玩家资源", characters: [], sheets: []};
+    const companions = new Map();
+    for (const character of state.data.characters || []) {
+      if (character.role === "player") {
+        player.characters.push(character);
+      } else {
+        companions.set("character:" + character.id, {
+          key: "character:" + character.id,
+          name: character.name || character.id,
+          characters: [character],
+          sheets: [],
+        });
+      }
     }
-    const player = characters.filter((item) => item.role === "player");
-    const companions = characters.filter((item) => item.role !== "player");
-    const grid = node("div", "workspace-grid");
-    if (player.length) {
-      grid.append(node("div", "workspace-section-title", "玩家角色"));
-      player.forEach((item) => grid.append(renderCharacterCard(item)));
+    if (state.sheets?.system_id === "triangle_agency") {
+      for (const sheet of state.sheets.sheets) {
+        if (sheet.role === "pc") {
+          player.sheets.push(sheet);
+        } else {
+          const existing = [...companions.values()].find(companion => companion.name === sheet.name);
+          const key = "sheet:" + sheet.name;
+          const companion = existing || {key, name: sheet.name, characters: [], sheets: []};
+          companion.sheets.push(sheet);
+          if (!existing) companions.set(key, companion);
+        }
+      }
     }
-    if (companions.length) {
-      grid.append(node("div", "workspace-section-title", "同行伙伴"));
-      companions.forEach((item) => grid.append(renderCharacterCard(item)));
+
+    const entries = [player, ...companions.values()];
+    const bar = node("div", "workspace-resource-tabs");
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "角色资源");
+    const panel = node("div", "workspace-resource-panel");
+    panel.id = "workspaceResourcePanel";
+    panel.tabIndex = 0;
+    panel.setAttribute("role", "tabpanel");
+
+    function select(index, focus = false) {
+      const entry = entries[index];
+      selectedResourceTab = entry.key;
+      const selected = bar.children[index];
+      for (const button of bar.children) {
+        button.setAttribute("aria-selected", String(button === selected));
+        button.tabIndex = button === selected ? 0 : -1;
+      }
+      panel.setAttribute("aria-labelledby", selected.id);
+      panel.replaceChildren();
+      const grid = node("div", "workspace-resource-characters");
+      for (const character of entry.characters) grid.append(renderCharacterCard(character));
+      for (const sheet of entry.sheets) {
+        const block = node("section", "workspace-card");
+        block.append(node("h3", "", sheet.name));
+        renderTriangleOverview(block, sheet.groups?.["概览"] || [], renderMarkdown, true);
+        if (block.childElementCount > 1) grid.append(block);
+      }
+      if (grid.childElementCount) panel.append(grid);
+      else empty(panel, entry === player ? "暂无玩家角色资源" : "暂无这位同行伙伴的资源");
+      if (entry === player) renderLimitedResources(panel);
+      if (focus) selected.focus();
     }
-    container.append(grid);
+
+    entries.forEach((entry, index) => {
+      const button = node("button", "ghost", entry.name);
+      button.type = "button";
+      button.id = "workspaceResourceTab-" + index;
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-controls", panel.id);
+      button.onclick = () => {
+        if (selectedResourceTab !== entry.key) select(index);
+      };
+      button.onkeydown = event => {
+        const targets = {
+          ArrowLeft: (index + entries.length - 1) % entries.length,
+          ArrowRight: (index + 1) % entries.length,
+          Home: 0,
+          End: entries.length - 1,
+        };
+        if (!Object.hasOwn(targets, event.key)) return;
+        event.preventDefault();
+        const target = targets[event.key];
+        if (target !== index) select(target, true);
+      };
+      bar.append(button);
+    });
+    container.append(bar, panel);
+    select(Math.max(0, entries.findIndex(entry => entry.key === selectedResourceTab)));
   }
 
   const resourceRecovery = {session: "每场开始", long_rest: "长休", manual: "手动补充"};

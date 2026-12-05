@@ -402,7 +402,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:12px 18px 4px}
 .workspace-tabs button{padding:9px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font-size:12px}
 .workspace-tabs button.active{border-color:var(--accent);background:var(--panel);color:var(--text);font-weight:650}
-.workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workspace-resource-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;border-bottom:1px solid var(--line)}
+.workspace-resource-tabs button{max-width:100%;min-height:40px;padding:8px 13px;border:1px solid var(--line);border-bottom-width:2px;border-radius:8px 8px 0 0;background:var(--panel);color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.workspace-resource-tabs button[aria-selected="true"]{background:var(--panel2);border-bottom-color:var(--accent);color:var(--text);font-weight:650}
+.workspace-resource-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.workspace-resource-panel,.workspace-resource-characters{display:grid;gap:12px;min-width:0}
+.workspace-resource-characters{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
 .workspace-section-title{grid-column:1/-1;font-size:11px;color:var(--muted);letter-spacing:.04em;padding:5px 2px 0}
 .workspace-card{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:13px;display:flex;flex-direction:column;gap:10px}
 .workspace-card h3{font-size:14px;margin:0;font-weight:650}
@@ -461,7 +466,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  .workspace-dialog>.dialog-head button,.workspace-dialog>.dialog-foot button,.message-search-dialog>.dialog-head button{min-height:40px}
  .workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 12px 2px;gap:5px}
  .workspace-tabs button{font-size:11px;min-height:40px;padding:9px 4px}
- .workspace-grid{grid-template-columns:1fr}
  .workspace-section-title{grid-column:auto}
  .workspace-meta{padding:8px 12px 0}
  .workspace-world-row{grid-template-columns:75px minmax(0,1fr);gap:8px}
@@ -2838,4 +2842,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=47"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>
+</script><script src="/trpg-workspace.js?v=48"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>
