@@ -12,12 +12,29 @@ import httpx
 
 TOOL_NAME = "simulate_l3_npcs"
 MAX_ACTORS = 3
-MAX_INPUT_CHARS = 10000
+MAX_INPUT_CHARS = 20000
+# Reference range for ordinary NPC calls: 10,000–15,000 characters, usually near 10,000.
+INPUT_REFERENCE_MAX_CHARS = 15000
 MAX_PERFORMANCE_CHARS = 420
 MAX_RULING_CHARS = 160
 MAX_SCENE_OPENING_CHARS = 180
 FOCUSES = ("portrayal", "choice", "tactical", "offstage", "reentry")
 HANDOFF_FIELDS = {"decision": 240, "observation": 1000, "known_history": 900}
+COMBAT_ACTIONS = ("deft_maneuvers", "slumber", "broadsword")
+COMBAT_HANDOFF = {
+    "type": "object", "additionalProperties": False,
+    "properties": {
+        "action": {"type": "string", "enum": list(COMBAT_ACTIONS), "description": "可核验的备选能力，由角色选择接受或放弃。"},
+        "target": {"type": "string", "minLength": 1, "maxLength": 80},
+        "target_id": {"type": "string", "minLength": 1, "maxLength": 80,
+                      "description": "只有目标在本场已登记伤害数据时填写其原有 ID。"},
+        "reach": {"enum": ["melee", "adjacent", "close", "far", "out_of_range"]},
+        "difficulty": {"type": "integer", "minimum": 0, "maximum": 999},
+        "after": {"type": "string", "maxLength": 80, "description": "等待同批已排在前面的 NPC。"},
+        "when": {"enum": ["success", "failure"], "description": "只有该 NPC 达到此结果才执行。"},
+    },
+    "required": ["action", "target", "reach"],
+}
 MAX_DIALOGUE_CHARS = 260
 MAX_DIALOGUE_CONTEXT = 3600
 
@@ -61,7 +78,8 @@ def configured_provider(name=None):
 
 
 def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_available=False,
-                followup_actor_ids=(), *, scene_opening_available=False):
+                followup_actor_ids=(), *, scene_opening_available=False, combat_available=False,
+                combat_target_ids=()):
     fields = {
         "actor_id": {"type": "string", "enum": list(actor_ids)},
         "focus": {"type": "string", "enum": [focus for focus in FOCUSES if focus != "offstage"]},
@@ -70,6 +88,13 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
     fields["decision"]["description"] = "本拍待决定的言行；reentry 仅限已登场人物。"
     fields["observation"]["description"] = "从角色站位列可感知和触及的人事物，含关键距离与遮挡。"
     fields["known_history"]["description"] = "角色已知且影响判断的往事。"
+    if combat_available:
+        combat_fields = dict(COMBAT_HANDOFF["properties"])
+        if combat_target_ids:
+            combat_fields["target_id"] = {**combat_fields["target_id"], "enum": list(combat_target_ids)}
+        else:
+            combat_fields.pop("target_id")
+        fields["combat"] = {**COMBAT_HANDOFF, "properties": combat_fields}
     if dialogue_available:
         fields["speaker_label"] = {"type": "string", "maxLength": 40,
                                    "description": "仅纯对话需要，使用玩家已知的名字或可辨认的称呼"}
@@ -82,6 +107,11 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
         "type": "boolean",
         "description": "还需查证或登记场景时填 false，否则省略。",
     }
+    if combat_available:
+        properties["coordination"] = {
+            "type": "string", "maxLength": 600,
+            "description": "同批人物都能看见或听见的配合计划、优先目标和其他人正在做什么。条件动作注明先后。"
+        }
     if scene_opening_available:
         properties["scene_opening"] = {
             "type": "string", "maxLength": MAX_SCENE_OPENING_CHARS,
@@ -152,6 +182,19 @@ def validate_registration(entry):
             raise ValueError("L3 NPC 纯对话资料需要准确的 Markdown 标题")
     if "resource_key" in registration and not isinstance(registration["resource_key"], str):
         raise ValueError("L3 NPC 资源登记键无效")
+    if "tactical_actions" in registration:
+        actions = registration["tactical_actions"]
+        if (not registration.get("resource_key") or not isinstance(actions, dict) or not actions
+                or not actions.keys() <= set(COMBAT_ACTIONS)):
+            raise ValueError("L3 NPC 的战斗能力或资源登记无效")
+        for name, details in actions.items():
+            if (not isinstance(details, dict)
+                    or (name == "deft_maneuvers" and details)
+                    or (name in {"slumber", "broadsword"} and (
+                        details.keys() != {"trait_value"} or type(details["trait_value"]) is not int
+                        or not -5 <= details["trait_value"] <= 10
+                    ))):
+                raise ValueError(f"L3 NPC 的 {name} 参数无效")
     if "provider" in registration and (
         not isinstance(registration["provider"], str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", registration["provider"])
     ):
@@ -167,7 +210,8 @@ def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False)
         required = {"actor_id", "focus", "decision", "observation"}
         if dialogue:
             required.add("speaker_label")
-        if not isinstance(actor, dict) or not required <= actor.keys() <= required | {"known_history"}:
+        optional = {"known_history"} if dialogue else {"known_history", "combat"}
+        if not isinstance(actor, dict) or not required <= actor.keys() <= required | optional:
             raise ValueError("L3 交接字段无效")
         actor_id, focus = actor["actor_id"], actor["focus"]
         if not isinstance(actor_id, str) or actor_id not in registered_ids or actor_id in unique_ids:
@@ -176,6 +220,23 @@ def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False)
             raise ValueError("离场人物无法参与本场演出，请在实际抵达或登场后登记在场名单")
         if focus not in FOCUSES:
             raise ValueError("L3 交接用途无效")
+        if "combat" in actor:
+            combat = actor["combat"]
+            fields = COMBAT_HANDOFF["properties"]
+            if (focus != "tactical" or not isinstance(combat, dict)
+                    or not set(COMBAT_HANDOFF["required"]) <= combat.keys() <= fields.keys()
+                    or combat["action"] not in COMBAT_ACTIONS
+                    or not isinstance(combat["target"], str) or not 1 <= len(combat["target"].strip()) <= 80
+                    or ("target_id" in combat and (not isinstance(combat["target_id"], str)
+                                                  or len(combat["target_id"]) > 80))
+                    or combat["reach"] not in fields["reach"]["enum"]
+                    or ("difficulty" in combat and (type(combat["difficulty"]) is not int
+                                                    or not 0 <= combat["difficulty"] <= 999))
+                    or (combat.get("after") and not combat.get("when"))):
+                raise ValueError(f"{actor_id} 的战斗交接须给出可核验的 action、target、reach 和配对的 after/when。")
+            if combat.get("after") and (not isinstance(combat["after"], str) or combat["after"] not in unique_ids
+                                        or combat["when"] not in fields["when"]["enum"]):
+                raise ValueError(f"{actor_id} 的 after 必须是同批排在前面的 NPC 的完整 actor_id。")
         if dialogue and (focus != "portrayal" or not isinstance(actor["speaker_label"], str)
                          or not re.fullmatch(r"[\w·（）() -]{1,40}", actor["speaker_label"].strip())):
             raise ValueError("纯对话需要有效的现场人物称呼")
@@ -198,7 +259,7 @@ def compact_handoffs(arguments):
     ]}
 
 
-def parse_performance(raw, *, dialogue=False):
+def parse_performance(raw, *, dialogue=False, combat_action=None):
     text = raw.strip()
     fenced = re.fullmatch(r"```(?:json)?[^\S\r\n]*\r?\n(.*?)\r?\n```", text, re.IGNORECASE | re.DOTALL)
     if fenced:
@@ -225,6 +286,18 @@ def parse_performance(raw, *, dialogue=False):
             raise ValueError("Invalid NPC ruling request")
         if ruling.strip():
             result["requires_ruling"] = ruling.strip()
+    if combat_action:
+        if "combat_action" not in fields:
+            raise ValueError("NPC 战斗回复须明确接受或放弃本次能力。")
+        action = fields.pop("combat_action")
+        if action not in (combat_action, None):
+            raise ValueError("NPC 选择了未登记的战斗能力。")
+        result["combat_action"] = action
+    if combat_action == "broadsword" and "empower_damage" in fields:
+        empower = fields.pop("empower_damage")
+        if type(empower) is not bool:
+            raise ValueError("伤害加强须填写布尔值。")
+        result["empower_damage"] = empower
     if fields:
         raise ValueError("Invalid NPC performance fields")
     return result
@@ -236,9 +309,26 @@ def dialogue_quote(name, reply):
 
 async def simulate(client, provider, context, timeout, extract_responses_text, *, dialogue=False, skill=""):
     started = time.perf_counter()
+    tactical = context.get("focus") == "tactical" and not dialogue
+    combat_action = (context.get("combat") or {}).get("action")
+    instructions = DIALOGUE_INSTRUCTIONS if dialogue else NPC_INSTRUCTIONS
+    if tactical:
+        instructions += (
+            "战斗中让性格改变她先护谁、在哪一刻喊话、愿为谁冒险，以及何时忍住不出手。"
+            "要开口时，写她此刻脱口而出的原话。沿用人物摘编里的起句、用词和节奏，让熟人能听出是谁。"
+            "能指着眼前的人或东西说，就用她叫得出口的称呼和具体的词。急时允许只说半句，放松的一瞬可以露出平日的语气。"
+            "把能力名、数值和条件留给 requires_ruling。公开台词写给现场人物，贴着一个正在发生的动作。"
+            "沿用可感知的同伴计划，写到准备或尝试，留出前置行动失败或目标已受控时收手的余地。"
+        )
+    if combat_action:
+        instructions += (
+            "接受 combat.action 时将该 ID 原样填入 combat_action，放弃时填 null。"
+            "按给出的范围和自己的实时资源决定。消耗、检定、命中和效果由主持端规则执行，表演勿提前写成成功。"
+        )
+    if combat_action == "broadsword":
+        instructions += "若选阔剑，愿在命中后支付1压力使用无情猎杀者，填 empower_damage=true，否则填 false。"
     messages = [
-        {"role": "system", "content": (DIALOGUE_INSTRUCTIONS if dialogue else NPC_INSTRUCTIONS)
-         + ("\n\n" + skill if skill else "")},
+        {"role": "system", "content": instructions + ("\n\n" + skill if skill else "")},
         {"role": "user", "content": json.dumps(context, ensure_ascii=False, separators=(",", ":"))},
     ]
     request_chars = sum(len(item["content"]) for item in messages)
@@ -250,6 +340,8 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
         if request_chars > (MAX_DIALOGUE_CONTEXT if dialogue else MAX_INPUT_CHARS):
             audit["status"] = "context_limit"
             return result, audit
+        if not dialogue and request_chars > INPUT_REFERENCE_MAX_CHARS:
+            audit["above_target"] = True
         body = {"model": provider.model}
         headers = {"Authorization": f"Bearer {provider.api_key}"}
         output_tokens = 400 if dialogue else 1200
@@ -269,7 +361,7 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
         text = (extract_responses_text(payload) if provider.mode == "responses" else
                 (payload.get("choices") or [{}])[0].get("message", {}).get("content"))
         raw = text if isinstance(text, str) else ""
-        result.update(parse_performance(raw, dialogue=dialogue))
+        result.update(parse_performance(raw, dialogue=dialogue, combat_action=combat_action))
         audit["status"] = result["status"]
     except (TimeoutError, httpx.TimeoutException):
         audit["status"] = "timeout"

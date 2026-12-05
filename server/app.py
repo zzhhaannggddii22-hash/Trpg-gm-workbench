@@ -28,7 +28,7 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
-    l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
+    l3_combat, l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
     scene_continuity, session_cards, workspace_views,
 )
 
@@ -65,6 +65,9 @@ if GM_REASONING_EFFORT not in {"", "low", "medium", "high", "xhigh", "max"}:
 GM_TOOL_MAX_ROUNDS = max(1, min(8, int(os.getenv("GM_TOOL_MAX_ROUNDS", "6"))))
 GM_L3_NPC_ENABLED = os.getenv("GM_L3_NPC_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
 GM_L3_NPC_TIMEOUT_SECONDS = max(1.0, min(120.0, float(os.getenv("GM_L3_NPC_TIMEOUT_SECONDS", "25"))))
+GM_L3_TACTICAL_TIMEOUT_SECONDS = max(1.0, min(
+    GM_L3_NPC_TIMEOUT_SECONDS, float(os.getenv("GM_L3_TACTICAL_TIMEOUT_SECONDS", "18")),
+))
 GM_PREFLIGHT_TOOL_MAX_ROUNDS = max(1, min(20, int(os.getenv("GM_PREFLIGHT_TOOL_MAX_ROUNDS", "16"))))
 GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS = max(1, int(os.getenv("GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS", "32000")))
 GM_PREFLIGHT_MAX_TOOL_CALLS = max(12, min(80, int(os.getenv("GM_PREFLIGHT_MAX_TOOL_CALLS", "40"))))
@@ -1440,8 +1443,14 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         if isinstance(quick_state, dict):
             projected_resources = {
                 key: value for key, value in quick_state.items()
-                if key not in {"campaign_id", "source_checkpoint_revision", "source_checkpoint_sha256", "created_at", "opening_key"}
+                if key not in {"campaign_id", "source_checkpoint_revision", "source_checkpoint_sha256",
+                               "created_at", "opening_key", "combat_sleep", "damage_targets"}
             }
+            location = scene_continuity.location(state.get("campaign_play") or {})
+            if sleepers := l3_combat.sleeping_targets(quick_state, location):
+                projected_resources["sleeping_targets"] = sleepers
+            if targets := quick_state.get("damage_targets"):
+                projected_resources["registered_adversary_ids"] = list(targets)
             characters = quick_state.get("characters")
             if isinstance(characters, dict):
                 projected_resources["characters"] = {
@@ -2229,6 +2238,8 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
             event_payload = {"reason": event_payload["reason"]}
         if event["event_type"] == "campaign_scene_changed" and "before" in event_payload:
             event_payload = {key: event_payload[key] for key in ("before", "after", "turn_id")}
+        if event["event_type"] == "campaign_combat_changed":
+            event_payload = {"turn_id": event_payload["turn_id"]}
         if event["event_type"] in {"player_input", "assistant_narration"}:
             content = str(event_payload.get("content", ""))
             if event["event_type"] == "assistant_narration":
@@ -3795,6 +3806,11 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
                     if "l3_agent" in entries[entry_id]
                     and l3_npc.configured_provider(entries[entry_id]["l3_agent"].get("provider"))
                 ]
+                live_scene["l3_tactical_actions"] = {
+                    entry_id: tuple(entries[entry_id]["l3_agent"]["tactical_actions"])
+                    for entry_id in live_scene["l3_actor_ids"]
+                    if entries[entry_id]["l3_agent"].get("tactical_actions")
+                }
         else:
             # Existing active archives gain a scene only when the GM confirms one.
             locations = [entry for entry in locations if entry["id"] == data["opening_scene_id"]]
@@ -3912,11 +3928,11 @@ class CampaignTurnSources:
 
 
 async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors, *,
-                        dialogue_order=None, on_quote=None, on_start=None):
+                        dialogue_order=None, on_quote=None, on_start=None, coordination=""):
     scene = live_scene["current"]
     started = time.perf_counter()
     with db_connect() as conn:
-        row = conn.execute("SELECT state_json,binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        row = conn.execute("SELECT state_json,binding_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
     state = json.loads(row["state_json"] or "{}") if row else {}
     if not row or row["binding_json"] != expected_binding or state.get("campaign_play") != scene:
         raise ValueError("战役绑定或场景已更新，本轮人物建议不可用")
@@ -3970,8 +3986,15 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
                      "model_called": False, "elapsed_ms": 0})
         own_resources = resources.get(registration.get("resource_key"), {})
         resource_fields = ("hope", "hope_max", "stress", "stress_max", "hp_marked", "hp_max",
-                           "armor_slots_marked", "armor_slots_total", "armor_slots_remaining",
-                           "evasion", "vulnerable")
+                           "armor_slots", "armor_slots_marked", "armor_slots_total", "armor_slots_remaining",
+                           "evasion", "vulnerable", "l3_deft_used")
+        directive = actor.get("combat")
+        if directive and (directive["action"] not in registration.get("tactical_actions", {})
+                          or own_resources.get("role") != "companion"
+                          or not any(item["sha256"] == own_resources.get("source_sha256") for item in sources)):
+            return ({"actor_id": actor_id, "status": "unavailable"},
+                    {"actor_id": actor_id, "focus": actor["focus"], "status": "combat_source_mismatch",
+                     "model_called": False, "elapsed_ms": 0})
         context = {
             **actor, "name": entry["name"], "sources": sources,
             "own_resources": {key: own_resources[key] for key in resource_fields
@@ -3984,8 +4007,13 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
                        "previous_performance": previous_performance}
         if scene["scene_id"] is not None:
             context["scene"] = entries[scene["scene_id"]]["name"]
+        if not dialogue_order and coordination:
+            context["coordination"] = coordination
+        if directive and directive["action"] == "deft_maneuvers":
+            context["own_resources"]["l3_deft_used"] = bool(own_resources.get("l3_deft_used"))
+        deadline = GM_L3_TACTICAL_TIMEOUT_SECONDS if directive else GM_L3_NPC_TIMEOUT_SECONDS
         return await l3_npc.simulate(
-            client, provider, context, min(REQUEST_TIMEOUT, GM_L3_NPC_TIMEOUT_SECONDS),
+            client, provider, context, min(REQUEST_TIMEOUT, deadline),
             extract_response_text, dialogue=bool(dialogue_order), skill=simulation_instructions,
         )
 
@@ -4013,13 +4041,25 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         if dialogue_order:
             for actor, (result, _) in zip(actors, results):
                 await publish(actor, result)
+    previews, checkpoints = ([], [])
+    if any(actor.get("combat") for actor in actors):
+        with db_connect() as conn:
+            fresh = conn.execute("SELECT binding_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        if not fresh or dict(fresh) != {"binding_json": row["binding_json"], "state_revision": row["state_revision"]}:
+            raise ValueError("战役或资源已更新，本轮人物判断需要重做。")
+        previews, checkpoints = l3_combat.stage(
+            state["quick_resource_state"], actors, [result for result, _ in results], entries,
+            _load_daggerheart_runtime_module, location=scene_continuity.location(scene),
+        )
     return {
         "performances": [result for result, _ in results],
+        **({"combat": previews} if previews else {}),
         **({"quotes": quotes, "dialogue_complete": len(quotes) == len(actors)} if dialogue_order else {}),
         "gm_note": ("performance 是人物自己的现场正文。保留动作与台词的联系和有辨识度的原话。"
                     "按需处理 requires_ruling；确认登离场后登记在场名单。用环境、衔接和实际后果把各段连成一场。"
                     "可沿现场自然写到下一处玩家选择；短暂露面的角色或缺失的演出用现场人物摘编承接。"),
     }, {
+        **({"combat_checkpoints": checkpoints, "combat_revision": row["state_revision"]} if previews else {}),
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
         "workers": [audit for _, audit in results],
     }
@@ -4999,6 +5039,35 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         and not re.search(r"记下|登记|更新.*(?:线索|任务)|(?:线索|任务).*登记", request_text)
     )
     l3_audit = {"batch_count": 0, "elapsed_ms": 0.0, "workers": []}
+    staged_combat = None
+    quick_resources = json.loads(session_row["state_json"]).get("quick_resource_state") or {}
+    combat_location = scene_continuity.location(live_scene["current"]) if live_scene else None
+    combat_followup = (
+        structured and session_binding.get("system_id") == "daggerheart" and quick_resources.get("active")
+        and (l3_combat.sleeping_targets(quick_resources, combat_location) or any(
+            item.get("l3_deft_used") and item.get("role") == "companion"
+            for item in quick_resources.get("characters", {}).values()
+        ))
+    )
+    tactical_actions = {actor_id: live_scene["l3_tactical_actions"][actor_id]
+                        for actor_id in l3_actor_ids if actor_id in live_scene.get("l3_tactical_actions", {})}
+    tactical_available = (
+        bool(tactical_actions and structured and not live_scene["opening"])
+        and session_binding.get("system_id") == "daggerheart"
+        and bool(quick_resources.get("active"))
+    )
+    if tactical_available and re.search(r"战斗|袭击|扑向|掩护|睡眠术|灵巧机动|(?:攻|打)击", request_text):
+        history.append({"role": "system", "content": (
+            "如果这拍交由在场 NPC 处理，优先同一批提交 plan_gm_turn 和 simulate_l3_npcs。"
+            "若玩家只是观望，由环境和NPC推进，intent=continue_scene，actions=[]。"
+            "战斗用 focus=tactical。本场可自动暂算的能力登记为 " + json.dumps(tactical_actions, ensure_ascii=False)
+            + "。deft_maneuvers 是远距内移动并标记1压力，slumber 是对邻近目标进行知识施法。"
+            "broadsword 是以敏捷在近战范围内使用阔剑。检定型动作须给出难度。"
+            "范围、难度和目标由 GM 按现场给定。"
+            "将共知的安排填 coordination，待看前一位结果再动手的角色排在后面并填 after 与 when。"
+            "角色自己的卡面与资源会自动装配。除非缺少会改变裁定的事实，直接交接，无须重复查角色卡。"
+            "scene_opening 可发送玩家已经能感知的一小段现场，暂不写行动结果。"
+        )})
     scene_update = None
     scene_rejected = False
     session_handoff = None
@@ -5012,6 +5081,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     dialogue_prefix = ""
     scene_opening = ""
     dialogue_attempted = False
+    l3_rejections = 0
 
     def record_request(body: dict[str, Any]) -> tuple[int, int]:
         wire_body = {**body, "stream": True} if stream_callback else body
@@ -5119,7 +5189,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 followup_candidates = remaining_actors if round_no == 0 and remaining_slots > 1 else []
                 round_tools.append(l3_npc.tool_schema(
                     remaining_actors, reacting_to, remaining_slots, dialogue_available, followup_candidates,
-                    scene_opening_available=not structured and round_no == 0 and not test_start and not save_request,
+                    scene_opening_available=(not structured or tactical_available) and not l3_audit["batch_count"]
+                    and (round_no == 0 or tactical_available) and not test_start and not save_request,
+                    combat_available=tactical_available and not l3_audit["batch_count"],
+                    combat_target_ids=quick_resources.get("damage_targets", ()),
                 ))
             terminal_tool = None
             if structured:
@@ -5129,11 +5202,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    and not plan.wait and not remaining_actors)]
                 if plan is None:
                     plan_tool = gm_turn.SCENE_PLAN_TOOL if allow_scene_change else gm_turn.PLAN_TOOL
-                    round_tools.append(campaign_journal.with_known_entries(plan_tool, tracked))
+                    round_tools.append(campaign_journal.with_known_entries(
+                        gm_turn.with_combat_followup(plan_tool, combat_followup), tracked))
                     terminal_tool = gm_turn.PLAN
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
                     finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
-                    round_tools.append(campaign_journal.with_known_entries(finish_tool, tracked))
+                    round_tools.append(campaign_journal.with_known_entries(
+                        gm_turn.with_combat_followup(finish_tool, combat_followup), tracked))
                     terminal_tool = gm_turn.FINISH
                 # Protect the final decision slot from repeated optional lookups on source-critical turns.
                 if required_this_turn and terminal_tool and round_no == round_limit:
@@ -5402,6 +5477,32 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 if next_pending is None and pending and proposed.intent in ("question", "tentative") and not proposed.abandon_pending:
                                     next_pending = pending
                                 scene_continuity.check_delivery(answer, scene_update, scene_rejected)
+                                combat_steps = outcome.npc_combat_steps
+                                if (combat_steps and not staged_combat) or (
+                                    staged_combat and (combat_steps is None or combat_steps > len(staged_combat["checkpoints"]))
+                                ):
+                                    raise ValueError("请按 NPC 暂算结果填写实际采用的步骤数。")
+                                combat_receipt = None
+                                if staged_combat and combat_steps:
+                                    combat_receipt = {
+                                        "resources": staged_combat["checkpoints"][combat_steps - 1],
+                                        "results": [item for item in staged_combat["results"]
+                                                    if 1 <= item.get("step", 0) <= combat_steps],
+                                    }
+                                if followup := outcome.npc_combat_followup:
+                                    if (not combat_followup or outcome.wait or not answer.strip()
+                                            or (followup.recovered and (not followup.rest_benefits
+                                                                       or not followup.rest_evidence
+                                                                       or followup.rest_evidence not in answer))
+                                            or any(item.evidence not in answer for item in followup.wake)):
+                                        raise ValueError("同伴恢复或睡眠解除须有本轮已经发生的叙事。")
+                                    receipt = combat_receipt or {"resources": quick_resources, "results": []}
+                                    updated = l3_combat.apply_followup(
+                                        receipt["resources"], combat_location,
+                                        recover=followup.recovered, wake=followup.wake,
+                                    )
+                                    if updated != receipt["resources"]:
+                                        combat_receipt = {**receipt, "resources": updated}
                                 decision = {
                                     "plan": proposed.model_dump(exclude={"outcome"}), "outcome": outcome.model_dump(),
                                     "pending": next_pending, "prior_decision_id": prior_decision_id,
@@ -5409,6 +5510,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     "binding_json": session_row["binding_json"],
                                     "confirmed_check": bool(confirmed_check),
                                 }
+                                if combat_receipt:
+                                    decision["npc_combat"] = combat_receipt
                             plan = proposed
                             result = {"accepted": True}
                         elif call.get("name") == background_work.DISPATCH:
@@ -5483,6 +5586,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             )
                             if len(actors) > remaining_slots or (dialogue_order and len(actors) > 2):
                                 raise ValueError("已达到本轮 L3 人物数量上限")
+                            combat = any(actor.get("combat") for actor in actors)
+                            coordination = args.get("coordination", "")
+                            if (combat and (not tactical_available or l3_audit["batch_count"])
+                                    or not isinstance(coordination, str) or len(coordination) > 600):
+                                raise ValueError("本轮不能采用该战斗交接。")
                             if structured and l3_audit["batch_count"] == 1 and len(actors) != len(eligible_actors):
                                 raise ValueError("本轮最后一个人物批次须包含计划中所有尚未征询的人物。")
                             proposed_followup = args.get("followup_actor_id")
@@ -5501,6 +5609,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
 
                             valid_opening = (
                                 not dialogue_order and not scene_opening and isinstance(opening, str)
+                                and (not structured or combat)
                                 and 1 <= len(opening.strip()) <= l3_npc.MAX_SCENE_OPENING_CHARS
                                 and not re.search(r"[\x00-\x1f<>\[\]*`]", opening)
                             )
@@ -5508,7 +5617,24 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 client, session_id, session_row["binding_json"], live_scene,
                                 actors, dialogue_order=dialogue_order, on_quote=stream_callback,
                                 on_start=publish_scene_opening if valid_opening else None,
+                                **({"coordination": coordination} if coordination else {}),
                             )
+                            if combat:
+                                if batch["combat_revision"] != session_row["state_revision"]:
+                                    raise ValueError("战斗资源快照已变更。")
+                                staged_combat = {"checkpoints": batch["combat_checkpoints"], "results": result["combat"]}
+                                if not required_this_turn and set(plan.npc_ids) <= {
+                                    worker["actor_id"] for worker in batch["workers"]
+                                } | already_consulted:
+                                    repeated_lookups.update(followup_lookup_tools)
+                                result["gm_note"] += (
+                                    "战斗结果已由规则暂算。按步骤顺序整合，填写 npc_combat_steps。"
+                                    "skipped 是前置条件未满足。unavailable 表示没有可采用的规则结果，不能当作角色主动拒绝。"
+                                    "撤销尚未发生的动作时截去其后的步骤和消耗。"
+                                    "用可感知的地形、声音或光线把动作连起来，写清谁先动、另一人看到什么才跟上。"
+                                    "保留 Agent 已成立且有个性的原话和贴着原话的小动作，不转述成战术汇报。"
+                                    "正文写发生的事，必要的玩家选择也在正文中。主持端会从已采纳回执在末尾生成战斗结算，正文省略骰式、难度表与资源账。"
+                                )
                             if valid_opening:
                                 result["scene_opening"] = scene_opening
                                 result["gm_note"] += "scene_opening 已经发给玩家，续文从下一句开始。"
@@ -5601,6 +5727,20 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     except Exception as exc:
                         result = {"error": str(exc)}
                         status = "rejected"
+                        if call.get("name") == l3_npc.TOOL_NAME:
+                            log.warning("L3 dispatch rejected: %s", exc)
+                if call.get("name") == l3_npc.TOOL_NAME and status != "executed":
+                    l3_rejections += 1
+                    if structured and plan and l3_rejections == 2:
+                        known = {worker["actor_id"] for worker in l3_audit["workers"]}
+                        l3_audit["workers"].extend(
+                            {"actor_id": actor_id, "status": "handoff_rejected", "model_called": False}
+                            for actor_id in plan.npc_ids if actor_id not in known
+                        )
+                        result["instruction"] = (
+                            "本轮已结束独立人物交接。请用现场人物摘编承接并提交 finish_gm_turn。"
+                            "未取得回执的战斗动作未经规则执行，不能提交其结果或消耗。"
+                        )
                 result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
                 if call.get("name") == "stage_campaign_scene":
                     scene_rejected = status != "executed" and "missing_sources" not in result
@@ -5662,6 +5802,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 history.append({"role": "assistant", "content": None, "tool_calls": chat_tool_calls})
                 history.extend(chat_tool_results)
             if decision:
+                if scene_opening:
+                    answer = scene_opening + "\n\n" + continue_scene(answer)
+                if staged_combat and (settlement := l3_combat.format_settlement(
+                    staged_combat["results"], outcome.npc_combat_steps,
+                )):
+                    answer += "\n\n" + settlement
                 journal_entries = [entry.model_dump() for entry in outcome.journal if entry.visible_status()]
                 decision["outcome"].pop("journal", None)
                 decision_trace = completed_turn_trace(round_no, request_chars, request_bytes)
@@ -7495,24 +7641,34 @@ def _campaign_rollback_target(conn, session_id, expected=None, event_id=None):
         raise HTTPException(status_code=409, detail="GM 正在处理当前回合，请等回复完成后再更正。")
     event = conn.execute(
         "SELECT id,event_type,payload_json,idempotency_key,provenance FROM gm_events WHERE session_id=? AND state_revision=? "
-        "AND event_type IN ('campaign_world_changed','campaign_scene_changed') ORDER BY id DESC LIMIT 1",
+        "AND event_type IN ('campaign_world_changed','campaign_scene_changed','campaign_combat_changed') "
+        "ORDER BY id DESC LIMIT 1",
         (session_id, row["state_revision"]),
     ).fetchone()
     if not event:
         raise HTTPException(status_code=409, detail="当前回合没有可撤销的场景或世界记录。")
     payload = json.loads(event["payload_json"])
     scene_before = payload.get("scene_before")
+    combat_event = event if event["event_type"] == "campaign_combat_changed" else conn.execute(
+        "SELECT id,payload_json FROM gm_events WHERE session_id=? AND state_revision=? "
+        "AND event_type='campaign_combat_changed' AND id<? ORDER BY id DESC LIMIT 1",
+        (session_id, row["state_revision"], event["id"]),
+    ).fetchone()
+    if combat_event:
+        combat_payload = json.loads(combat_event["payload_json"])
+        payload["quick_resources_before"] = combat_payload["quick_resources_before"]
     if event["event_type"] == "campaign_scene_changed":
         if "before" not in payload:
             raise HTTPException(status_code=409, detail="此场景变更缺少可恢复快照。")
         scene_before = {"campaign_play": payload["before"],
                         scene_continuity.STATE_KEY: payload["locations_before"]}
-    if scene_before is not None:
+    if scene_before is not None or combat_event:
         if conn.execute(
             "SELECT COUNT(*) FROM gm_events WHERE session_id=? AND id>? AND event_type='assistant_narration'",
-            (session_id, event["id"]),
+            (session_id, combat_event["id"] if combat_event else event["id"]),
         ).fetchone()[0] != 1:
-            raise HTTPException(status_code=409, detail="此场景变更之后已有新的叙事。")
+            message = "此战斗结算之后已有新的叙事。" if combat_event else "此场景变更之后已有新的叙事。"
+            raise HTTPException(status_code=409, detail=message)
     if event_id is not None and event["id"] != event_id:
         raise HTTPException(status_code=409, detail="待更正的回合已变化，请重新预览。")
     return row, event, payload, scene_before
@@ -7526,6 +7682,7 @@ async def preview_campaign_rollback(session_id: str, authorization: str | None =
     records = payload.get("previous_records") or {}
     return {"expected_revision": row["state_revision"], "event_id": event["id"],
             "scene": scene_before is not None, "world": event["event_type"] == "campaign_world_changed",
+            **({"combat": True} if "quick_resources_before" in payload else {}),
             "world_record_count": sum(len(items) for items in records.values())}
 
 
@@ -7544,6 +7701,8 @@ async def rollback_campaign_state(session_id: str, request: Request, authorizati
         conn.execute("BEGIN IMMEDIATE")
         row, event, payload, scene_before = _campaign_rollback_target(conn, session_id, expected, event_id)
         state = get_session_state(dict(row))
+        if "quick_resources_before" in payload:
+            state["quick_resource_state"] = payload["quick_resources_before"]
         if scene_before is not None:
             for key, previous in scene_before.items():
                 if previous is None or (key == "campaign_play" and not previous):
@@ -8089,6 +8248,43 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                 if scene_continuity.location(scene_update["before"]) != scene_continuity.location(scene_update["after"]):
                     trace["campaign_location_changed"] = True
         if decision:
+            if decision.get("npc_combat"):
+                state = json.loads(revision_row["state_json"] or "{}") if not trace.get("campaign_scene_changed") else state
+                before_resources = state["quick_resource_state"]
+                combat_receipt = decision["npc_combat"]
+                state["quick_resource_state"] = combat_receipt["resources"]
+                current_revision += 1
+                conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                             (json.dumps(state, ensure_ascii=False), current_revision, stamp, session_id))
+                for item in combat_receipt["results"]:
+                    conn.execute(
+                        "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                        "VALUES(?,?,?,?,?,?,?,?)",
+                        (session_id, "system_operation", "runtime", "confirmed_turn",
+                         json.dumps({"operation": "l3_combat", **item, "status": "committed",
+                                     "message_id": assistant_message_id}, ensure_ascii=False),
+                         current_revision, f"{request_key}:l3_combat:{item['step']}", stamp),
+                    )
+                resource_changes = session_cards.resource_changes(before_resources, state["quick_resource_state"])
+                combat_event = {"quick_resources_before": before_resources, "turn_id": turn_id}
+                if trace.get("campaign_scene_changed"):
+                    combat_event["scene_before"] = {"campaign_play": scene_update["before"],
+                                                    scene_continuity.STATE_KEY: scene_update["locations_before"]}
+                conn.execute(
+                    "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                    "VALUES(?,?,?,?,?,?,?,?)",
+                    (session_id, "campaign_combat_changed", "runtime", "confirmed_turn",
+                     json.dumps(combat_event, ensure_ascii=False),
+                     current_revision, f"{request_key}:combat", stamp),
+                )
+                if resource_changes:
+                    conn.execute(
+                        "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                        "VALUES(?,?,?,?,?,?,?,?)",
+                        (session_id, "system_applied", "runtime", "confirmed_turn",
+                         json.dumps(session_cards.resource_event(assistant_message_id, resource_changes), ensure_ascii=False),
+                         current_revision, f"{request_key}:l3_resources", stamp),
+                    )
             actions = decision["outcome"]["actions"]
             changes = {
                 f"turn.{turn_id}.{item['action']}": {"kind": "player_action", "description": item["world_change"]}
@@ -8096,7 +8292,7 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
             }
             if changes:
                 changed_scene = trace.get("campaign_scene_changed", False)
-                if not changed_scene:
+                if not changed_scene and not decision.get("npc_combat"):
                     state = json.loads(revision_row["state_json"] or "{}")
                     current_revision += 1
                 before = state.get(campaign_world.STATE_KEY)

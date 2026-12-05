@@ -209,6 +209,9 @@ def build_quick_resource_state(campaign_root: Path, manifest: dict[str, Any],
         "source_checkpoint_revision": checkpoint.get("revision"),
         "source_checkpoint_sha256": checkpoint_sha256,
         "characters": characters,
+        **({"damage_targets": adversaries} if (adversaries := {
+            key: target for key, target in damage_targets.items() if target.get("kind") == "adversary"
+        }) else {}),
         "gm": {"fear": (runtime.get("gm") or {}).get("fear", 0)},
         "active": True,
         "created_at": created_at,

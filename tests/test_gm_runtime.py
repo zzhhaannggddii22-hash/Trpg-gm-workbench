@@ -4134,6 +4134,76 @@ def test_structured_turn_delegates_only_substantial_l3_work(monkeypatch, action,
     assert workers == ([actor] if focus else [])
 
 
+def test_campaign_npc_rest_and_wake_commit_and_roll_back_with_world_changes(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    url = f"/api/gm/sessions/{sid}"
+    client.post(url + "/campaign-bind", headers=AUTH,
+                json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).raise_for_status()
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    with appmod.db_connect() as conn:
+        row = conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()
+        before = json.loads(row["state_json"])
+        resources = before["quick_resource_state"]
+        resources["gm"]["fear"] = 1
+        resources["characters"]["anya_lowen"]["l3_deft_used"] = True
+        location = appmod.scene_continuity.location(before["campaign_play"])
+        appmod.l3_combat.set_sleep(resources, location, "shell", "石壳兽")
+        conn.execute("UPDATE gm_sessions SET state_json=? WHERE id=?", (json.dumps(before), sid))
+
+    action = "我在台阶旁完成短休。"
+    rest = "艾妮娅也歇够了这一小时。"
+    wake = "石壳兽在它的轮次睁开眼。"
+    world = "搬运工扶着栏杆回到了广场。"
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        tool = next(item for item in body["tools"] if item["name"] == appmod.gm_turn.PLAN)
+        assert "npc_combat_followup" in tool["parameters"]["$defs"]["Finish"]["properties"]
+        request = {
+            "intent": "action", "goal": action, "npc_ids": [], "actions": [{"quote": action}],
+            "outcome": {"scene_changed": False, "actions": [{
+                "action": 1, "outcome": "completed", "narration": rest + wake + world,
+                "ruling": "休息结束，怪物花费恐惧醒来。", "world_change": world,
+            }], "npc_combat_followup": {
+                "recovered": ["anya_lowen"], "rest_benefits": "short", "rest_evidence": rest,
+                "wake": [{"target_id": "shell", "cause": "fear", "evidence": wake}],
+            }},
+        }
+        return appmod.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": "decision", "name": appmod.gm_turn.PLAN,
+             "arguments": json.dumps(request)},
+        ]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                json={"role": "user", "content": action}).raise_for_status()
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": "npc-recovery"},
+                           json={"conversation_id": cid, "messages": []})
+    assert response.is_success, response.text
+    with appmod.db_connect() as conn:
+        row = conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()
+    after = json.loads(row["state_json"])["quick_resource_state"]
+    assert after["gm"]["fear"] == 0
+    assert "l3_deft_used" not in after["characters"]["anya_lowen"]
+    assert appmod.l3_combat.sleeping_targets(after, location) == {}
+    path = url + "/state/rollback"
+    preview = client.get(path, headers=AUTH).json()
+    assert preview["combat"] and preview["world"]
+    rollback = client.post(path, headers=AUTH, json={
+        "expected_revision": preview["expected_revision"], "event_id": preview["event_id"], "reason": "更正休息",
+    })
+    assert rollback.is_success, rollback.text
+    restored = rollback.json()["state"]
+    assert restored["quick_resource_state"] == resources
+    assert restored.get("campaign_world") == before.get("campaign_world")
+
+
 def test_structured_continuity_joins_scene_search_and_rollback(monkeypatch):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", False)

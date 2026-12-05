@@ -148,7 +148,7 @@ GM 决定需要 NPC 行动时，向该 NPC 发送最小上下文包。先验证 
 - GM 的交接只含本轮问题、该人物可感知的现实和相关历史。旧事实沿用现有 Session 历史和 `inspect_session` 回查，GM 只交接此人亲历或已获知的事实。初版每次从这份资料重新构建人物上下文，私有提议本身不入账。
 - 服务端从当前场景的在场名单列出可委派角色。GM 负责站位、遮挡、距离、可听可见范围和登离场。按各自站位写 `observation`，借鉴 Generative Agents 对相邻区域和事件距离的筛选。 [Generative Agents 感知实现](https://github.com/joonspk-research/generative_agents/blob/main/reverie/backend_server/persona/cognitive_modules/perceive.py)
 - 常见配置是一位 GM 加两位 L3。默认同批并发后由 GM 收束。首批明确指定依赖人物时，第二批只开放该人物，且需要引用先前 L3 言行。每轮合计最多三名，每位最多调用一次。
-- 角色输入最多 10,000 字符，默认期限 25 秒。Agent 交付一段第三人称的 `performance`（最多 420 字符），把可见动作和原话写在一起。确实需要主持裁定时，附上具体的 `requires_ruling`（最多 160 字符）。GM 用现场描写、动作衔接和实际后果整合演出，保留角色的动作与有辨识度的原话。单人超时或结果无效时，GM 用已载入的演绎摘编接续。
+- 普通独立调用的输入参考为 10,000–15,000 字符，通常约 10,000。硬上限为 20,000 字符，默认期限 25 秒。Agent 交付第三人称的 `performance`（最多 420 字符），把可见动作和原话写在一起。需要主持裁定时，附上具体的 `requires_ruling`（最多 160 字符）。GM 用现场描写、动作衔接和实际后果整合演出，保留角色的动作与有辨识度的原话。系统根据实际提交的战斗回执在正文末尾呈现结算。单人超时或结果无效时，GM 用已载入的演绎摘编接续。
 - 在 `.env` 为 NPC 独立设置 `L3_NPC_BASE_URL`、`L3_NPC_MODEL`、`L3_NPC_API_KEY` 和 `L3_NPC_API_MODE`。支持 Responses 与 Chat Completions。角色也可以在 `l3_agent` 里指定 `"provider": "anya"`，读取 `L3_NPC_ANYA_*`。无 NPC 上游配置时由 GM 就地演绎。
 - 普通演出和人物取舍完成后默认进入流式叙事。GM 明确还需调工具时可设置 `ready_to_narrate=false`。有依赖人物、规则或裁定待处理时，保留 GM 的工具能力。Context Inspector 记录 GM 调用和首段正文耗时，以及 NPC 批数、耗时和人物资料规模。
 - 常规交接可附一小段已确认的现场正文。首次交接通过后立即显示，后续主持正文从该处接写。涉及登离场的续段仍在状态提交后释放。
