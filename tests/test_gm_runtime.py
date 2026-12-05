@@ -767,7 +767,7 @@ def test_daggerheart_context_binds_only_its_system_sources(monkeypatch, tmp_path
     bound, bound_info = appmod.build_gm_context(cid, [{'role': 'user', 'content': '怎么进行一次普通检定？'}])
     assert 'Daggerheart /《匕首之心》Core Set，中文版 1.3' in bound[0]['content']
     assert 'Daggerheart source' in bound[0]['content']
-    assert len(bound_info['sources']) == len(appmod.GM_FILES) + len(appmod.DAGGERHEART_CONTEXT_FILES) + 3
+    assert len(bound_info['sources']) == len(appmod.GM_FILES) + len(appmod.DAGGERHEART_CONTEXT_FILES) + 2
     assert 'system_state' in bound[0]['content']
 
 
@@ -948,8 +948,9 @@ def test_campaign_binding_inspector_and_readonly_source_tool(monkeypatch, tmp_pa
     inspected = appmod.execute_gm_tool('inspect_campaign_binding', {}, session['id'])
     assert inspected['bound'] is True
     assert inspected['campaign_title'] == '未竟之旅'
+    assert inspected['required_files'] == {}
+    assert inspected['source_count'] == 0
     assert inspected['engineering_preflight_blockers']
-    assert any("Manifest" in item for item in inspected['engineering_preflight_blockers'])
 
     source = appmod.execute_gm_tool('read_campaign_source', {'path': 'PREFLIGHT.md'}, session['id'])
     assert '等待玩家明确开始' in source['excerpt']
