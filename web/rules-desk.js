@@ -62,9 +62,6 @@ desk.innerHTML = `
     </footer>
   </div>
   <div class="rules-panel" id="rules-tables" role="tabpanel" aria-labelledby="rules-tables-tab" hidden>
-    <label class="rules-table-filter">查表名<input type="search" data-table-filter placeholder="中文、英文或拼音首字母"></label>
-    <div id="rules-table-list" data-tables></div>
-    <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
     <nav class="rules-table-index" aria-labelledby="rules-table-index-title">
       <h3 id="rules-table-index-title">表格索引与来源</h3>
       <div data-table-index></div>
@@ -76,6 +73,9 @@ desk.innerHTML = `
         <small id="rules-table-offset-tip">例如纸本第 7 页对应 PDF 第 8 页时填 1。</small>
       </details>
     </nav>
+    <label class="rules-table-filter">查表名<input type="search" data-table-filter placeholder="中文、英文或拼音首字母"></label>
+    <div id="rules-table-list" data-tables></div>
+    <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
   </div>`;
 const configDialog = document.createElement('dialog');
 configDialog.className = 'dialog rules-subdialog';
