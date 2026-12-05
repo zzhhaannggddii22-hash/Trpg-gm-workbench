@@ -1696,13 +1696,17 @@ async function inspectContext(){
    : (r.prompt_messages?.length?'当前为重建预览。旧回合没有逐请求发送记录。':'没有发送上游请求。');
   const readViews={brief:'摘编',full:'全文',source:'原文'};
   const reads=(r.last_turn_tools||[]).map(t=>[t.name,t.status,t.path,readViews[t.view],t.section,(t.result_paths||[]).join('、')].filter(Boolean).join(' · ')).join('\n');
+  const sourceStatus={read:'已完整读取',unread:'尚未完整读取',unavailable:'资料不可用'};
+  const coverage=Object.values(r.last_turn_campaign_source_coverage||{}).flatMap(item=>
+   item.sections.map(section=>[sourceStatus[section.status],item.path,section.section].join(' · '))
+  ).join('\n');
   $('contextSummary').textContent=requestSummary;
   const diagnostics=[
    '路由 '+(route.profile||'未知')+' · '+(route.reason||''),
    initial?.reasoning_effort?'推理档 请求 '+initial.reasoning_effort+' · 上游报告 '+(initial.provider_reasoning_effort||'未提供'):'',
    models?'本地别名 '+models.local_alias+' · 配置上游 '+models.upstream_model+' · 返回 '+(r.last_turn_provider_models||[]).join('、'):'',
    usage.length?'供应商用量 '+JSON.stringify(usage):'',
-   reads?'工具执行\n'+reads:'', r.prompt_stage||'',
+   reads?'工具执行\n'+reads:'', coverage?'必读章节核对\n'+coverage:'', r.prompt_stage||'',
    blocks?'装入区块\n'+blocks:'', sources?'资料清单\n'+sources:''
   ].filter(Boolean).join('\n\n');
   $('contextDiagnostics').textContent=diagnostics;
