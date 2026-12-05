@@ -1,4 +1,4 @@
-# TRPG GM Workspace v0.8.15-dev（Windows 11）
+# TRPG GM Workspace v0.8.24-dev（Windows 11）
 
 个人使用的轻量 TRPG GM 工作台。Windows 电脑运行后端、模型代理、GM 资料与 SQLite；网页客户端可在电脑和手机浏览器访问，手机通过同一局域网连接电脑服务端，不需要安装原生 App。
 
@@ -23,6 +23,20 @@
 - **会话内搜索**：搜索当前会话已加载的全部消息文本，并定位到匹配消息；只在浏览器本地检索，不调用模型。
 - **会话归档**：完整 JSON 归档包含聊天记录、GM Session、事件账本、摘要、提案、回合与交付记录、系统 Runtime 状态及 checkpoint。导入时恢复为一份独立新会话，不覆盖原会话；单个归档上限 64 MiB。简化的聊天 JSON / Markdown 导出仍可单独使用。
 
+### TRPG 专属工作区
+
+- **人物面板**：从当前 GM Session 的 Campaign Quick Resource State 或已绑定系统 Runtime 读取玩家角色与同行伙伴的生命、希望、压力、护甲格、阈值和其他公开资源；不自行推断缺失属性。
+- **NPC 面板**：展示 Session 的 `player_visible.npcs` 明确公开投影。不会扫描 GM_ONLY 人物卡，也不会从叙事文本自动抽取未经确认的人物事实。
+- **世界面板**：展示 `player_visible.world` 中明确公开的场景、时间、已知事实、地点、势力、时钟、目标等字段；Daggerheart 等系统的 GM 资源只展示允许的资源字段。
+- **记录面板**：只展示玩家行动、GM 面向玩家的叙事、已批准的状态更新和经过筛选的玩家可见系统结果；工具观察、Preflight 内部结果、GM_ONLY 内容和 Runtime host events 不会出现在面板。
+- **玩家个人记录**：可添加/编辑/删除 NPC 观察与世界笔记，按 GM Session 保存，使用 `state_revision` 乐观锁。个人记录与 Campaign CANON、GM 确认的公开状态分离；不会自动注入 GM 上下文。
+- **独立客户端模块**：工作区由 `web/trpg_workspace.js` 提供，后端通过独立的只读投影和个人记录 API 供数；不依赖聊天消息 DOM，也不引入前端框架。
+
+工作区 API：
+- `GET /api/gm/workspace/{conversation_id}`
+- `POST /api/gm/workspace/{conversation_id}/notes`（NPC / world 个人记录，需 `expected_revision`）
+
+
 归档 API：
 - `GET /api/conversations/{conversation_id}/archive`
 - `POST /api/conversations/import`
@@ -38,6 +52,17 @@
 5. `start.bat` 只负责启动服务，不下载、复制、修复或覆盖 `knowledge/`。Knowledge Loader 会识别 `knowledge/Trpg-gm-workbench/`、`knowledge/`（当其本身就是仓库根目录）等本地布局；也可通过 `.env` 的 `GM_WORKBENCH_PATH` 指定真实根目录。
 6. 知识库缺失不会阻断普通 Agent 服务启动；GM 状态接口会逐文件报告路径、可读性和缺失原因。默认不访问 GitHub；只有显式设置 `GM_ALLOW_GITHUB_FALLBACK=true` 才允许在线回退。
 7. 运行 `start.bat`，访问 `http://127.0.0.1:8787/`。
+
+## v0.8.24-dev · TRPG 专属工作区
+
+- 新增独立人物、NPC、世界和记录面板；不把 UI 逻辑塞进聊天消息渲染器。
+- 人物资源来自当前 Session 的正式 Campaign Quick Resource State 或系统 Runtime 投影。
+- NPC / 世界状态只读取明确的 `player_visible` 投影，不扫描 GM_ONLY 文件，不将叙事文本推断升级为人物/世界事实。
+- 新增玩家个人 NPC 观察与世界笔记，存于 GM Session 独立 `player_notes` 字段；带状态版本冲突保护和事件来源标记，不自动成为 CANON 或 GM 上下文。
+- 面板事件列表过滤主持内部工具观察、Preflight 与 Runtime host events。
+- 新增 `GET /api/gm/workspace/{conversation_id}` 和 `POST /api/gm/workspace/{conversation_id}/notes`。
+- 新增 `web/trpg_workspace.js` 独立客户端模块；无新增前端框架或第三方依赖。
+- Service Worker 缓存版本更新。
 
 ## v0.8.1-dev 后端增量
 
