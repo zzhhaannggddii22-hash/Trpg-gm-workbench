@@ -165,6 +165,122 @@ def test_summary_is_incremental_and_marked_non_canon():
     assert summary_count2 <= summary_count + 1
 
 
+def test_summary_drains_large_backlog_in_order_and_keeps_recent_dialogue(monkeypatch):
+    monkeypatch.setattr(appmod, 'GM_RECENT_MESSAGES', 16)
+    monkeypatch.setattr(appmod, 'GM_SUMMARY_KEEP', 8)
+    monkeypatch.setattr(appmod, 'GM_SUMMARY_TRIGGER', 32)
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)['id']
+    ids = []
+    with appmod.db_connect() as conn:
+        for i in range(100):
+            ids.append(conn.execute(
+                'INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)',
+                (cid, 'user' if i % 2 == 0 else 'assistant', f'line={i:03d}', appmod.now_iso()),
+            ).lastrowid)
+
+    for expected_index in [39, 79, 83, 83]:
+        appmod.update_deterministic_summary(cid, sid)
+        with appmod.db_connect() as conn:
+            session = conn.execute('SELECT * FROM gm_sessions WHERE id=?', (sid,)).fetchone()
+        assert session['summary_through_message_id'] == ids[expected_index]
+        lines = [line.split()[-1] for line in session['summary_text'].splitlines()]
+        assert lines == [f'line={i:03d}' for i in range(expected_index + 1)]
+    with appmod.db_connect() as conn:
+        assert conn.execute('SELECT COUNT(*) FROM gm_summaries WHERE session_id=?', (sid,)).fetchone()[0] == 3
+        assert conn.execute('SELECT COUNT(*) FROM messages WHERE conversation_id=?', (cid,)).fetchone()[0] == 100
+
+
+def test_gm_retrieves_original_dialogue_outside_first_packet(monkeypatch):
+    monkeypatch.setattr(appmod, 'GM_RECENT_MESSAGES', 8)
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_MODE', 'responses')
+    monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'fake')
+    cid = make_conversation()
+    other_cid = make_conversation()
+    old_line = '她低声说：银铃钥匙藏在沉井第三阶。'
+    with appmod.db_connect() as conn:
+        def save(conversation, role, content):
+            return conn.execute('INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)',
+                                (conversation, role, content, appmod.now_iso())).lastrowid
+
+        old_id = save(cid, 'assistant', '甲' * 12500 + old_line)
+        for i in range(1000):
+            save(cid, 'user' if i % 2 == 0 else 'assistant', f'继续前进 {i}')
+        save(other_cid, 'assistant', '银铃钥匙属于另一桌。')
+        save(cid, 'system', '银铃钥匙的内部设置。')
+        save(cid, 'assistant', '他离开了。' + appmod.TEST_DIAGNOSTIC_SEPARATOR
+             + '这里只列实际装配、门禁和工具记录：银铃钥匙诊断。')
+        request_id = save(cid, 'user', '她之前说银铃钥匙放在哪？')
+
+    captured = []
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            captured.append(list(json['input']))
+            if len(captured) == 1:
+                # Simulate a newer message published while the provider is handling this turn.
+                with appmod.db_connect() as conn:
+                    conn.execute('INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)',
+                                 (cid, 'user', '银铃钥匙的未来说法。', appmod.now_iso()))
+                return appmod.httpx.Response(200, json={'output': [{
+                    'type': 'function_call', 'call_id': 'history', 'name': 'inspect_session',
+                    'arguments': '{"query":"银铃钥匙"}',
+                }]})
+            return appmod.httpx.Response(200, json={'output_text': '她说在沉井第三阶。'})
+
+    monkeypatch.setattr(appmod.httpx, 'AsyncClient', FakeClient)
+    response = client.post('/v1/chat/completions', headers={**AUTH, 'X-TRPG-GM-Mode': 'true',
+                                                          'X-Client-Turn-Key': str(request_id)},
+                           json={'conversation_id': cid, 'messages': [{'role': 'user', 'content': 'client draft'}]})
+    assert response.status_code == 200, response.text
+    trace = response.json()['trpg_runtime']
+    assert trace['input_message_count'] == 8
+    assert trace['provider_requests'][0]['history_has_older'] is True
+    assert trace['tool_calls'][0]['history_message_ids'] == [old_id]
+    assert old_line not in str(captured[0])
+    result = next(item for item in captured[1] if item.get('type') == 'function_call_output')
+    payload = json.loads(result['output'])
+    assert payload['authority'] == 'historical_dialogue'
+    [match] = payload['history_matches']
+    assert match['message_id'] == old_id
+    assert match['role'] == 'assistant' and match['created_at']
+    assert match['excerpt'].endswith(old_line)
+
+
+def test_gm_history_recall_respects_campaign_binding_with_same_second_messages(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)['id']
+    monkeypatch.setattr(appmod, 'now_iso', lambda: '2026-12-05T09:00:00')
+    monkeypatch.setattr(appmod, '_discover_campaigns',
+                        lambda: [{'id': 'new-campaign', 'title': 'New campaign'}])
+    monkeypatch.setattr(appmod, '_load_campaign_bundle', lambda *args: ('', []))
+
+    def save(content):
+        reply = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                            json={'role': 'user', 'content': content})
+        return reply.json()['message_id']
+
+    save('铜环还在旧战役。')
+    bound = client.post(f'/api/gm/sessions/{sid}/campaign-bind', headers=AUTH,
+                        json={'campaign_id': 'new-campaign'})
+    assert bound.status_code == 200
+    current_campaign_id = save('铜环在新战役的钟楼。')
+    through = save('铜环在哪里？')
+    found = appmod.execute_gm_tool('inspect_session', {'query': '铜环'}, sid,
+                                  history_through_message_id=through)
+    assert [match['message_id'] for match in found['history_matches']] == [current_campaign_id]
+
+
 def test_chat_completions_tool_loop_uses_valid_tool_message_order(monkeypatch):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
