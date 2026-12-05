@@ -254,7 +254,69 @@ function markdown(source){
  }return out.join('')
 }
 
-function nearBottom(){const el=$('chat');return el.scrollHeight-el.scrollTop-el.clientHeight<130}function updateJumpLatest(){const button=$('jumpLatest');if(button)button.classList.toggle('show',!nearBottom()&&$('chat').querySelector('.msg'))}function scroll(force=false){if(force||shouldAutoScroll)$('chat').scrollTop=$('chat').scrollHeight;updateJumpLatest()}
+function nearBottom(){const el=$('chat');return el.scrollHeight-el.scrollTop-el.clientHeight<130}
+function updateJumpLatest(){const button=$('jumpLatest');if(button)button.classList.toggle('show',!nearBottom()&&$('chat').querySelector('.msg'))}
+function scroll(force=false){if(force||shouldAutoScroll)$('chat').scrollTop=$('chat').scrollHeight;updateJumpLatest()}
+function draftStorageKey(id=currentId){return 'trpg-agent-draft:'+(id||'new')}
+function readingStorageKey(id=currentId){return 'trpg-agent-reading:'+id}
+function pendingTurnStorageKey(id=currentId){return 'trpg-agent-pending-turn:'+id}
+function saveDraft(){
+ const value=$('message')?.value||'';
+ try{if(value.length)localStorage.setItem(draftStorageKey(),value);else localStorage.removeItem(draftStorageKey())}catch(_){}
+}
+function clearDraft(id=currentId){try{localStorage.removeItem(draftStorageKey(id))}catch(_){}}
+function restoreDraft(id){
+ try{$('message').value=localStorage.getItem(draftStorageKey(id))||'';autoHeight()}catch(_){}
+}
+function saveReadingPosition(){
+ if(!currentId)return;
+ const chat=$('chat');
+ const value={top:chat.scrollTop,bottom:nearBottom(),saved_at:Date.now()};
+ try{localStorage.setItem(readingStorageKey(),JSON.stringify(value))}catch(_){}
+}
+function scheduleReadingPositionSave(){
+ if(readingSaveTimer)clearTimeout(readingSaveTimer);
+ readingSaveTimer=setTimeout(()=>{readingSaveTimer=null;saveReadingPosition()},250)
+}
+function restoreReadingPosition(id){
+ const chat=$('chat');let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(readingStorageKey(id))||'null')}catch(_){}
+ if(!saved||saved.bottom){shouldAutoScroll=true;scroll(true);return}
+ shouldAutoScroll=false;
+ chat.scrollTop=Math.min(Math.max(0,Number(saved.top)||0),Math.max(0,chat.scrollHeight-chat.clientHeight));
+ updateJumpLatest()
+}
+function clearTurnRecovery(){ $('turnRecovery').hidden=true;$('turnRecoveryText').textContent='';$('turnRecoveryAction').disabled=false }
+function showTurnRecovery(message,conversationId,key,action=true){
+ $('turnRecoveryText').textContent=message;
+ $('turnRecovery').hidden=false;
+ $('turnRecoveryAction').hidden=!action;
+ $('turnRecoveryAction').disabled=false;
+ $('turnRecoveryAction').onclick=()=>retryPersistedGmTurn(conversationId,key);
+}
+function setGenerationStarted(conversationId,at=Date.now()){
+ if(!generationStartedAt.has(conversationId))generationStartedAt.set(conversationId,Number.isFinite(at)?at:Date.now())
+}
+function finishGeneration(conversationId){
+ const started=generationStartedAt.get(conversationId);
+ if(started)generationDurations.set(conversationId,Math.max(0,Date.now()-started));
+ generationStartedAt.delete(conversationId);
+ updateConnectionStatus()
+}
+function updateConnectionStatus(){
+ const dot=$('healthDot');
+ dot.classList.toggle('ok',connectionOnline);
+ dot.classList.toggle('bad',!connectionOnline);
+ if(!connectionOnline){$('healthText').textContent=navigator.onLine?'无法连接本地服务 · 正在重试':'设备离线';return}
+ if(currentId&&busySessions.has(currentId)){
+  const elapsed=Math.max(0,Math.floor((Date.now()-(generationStartedAt.get(currentId)||Date.now()))/1000));
+  $('healthText').textContent='正在生成 · '+elapsed+' 秒';
+  return
+ }
+ const duration=generationDurations.get(currentId);
+ $('healthText').textContent=duration!==undefined?'本轮生成 '+(duration/1000).toFixed(1)+' 秒':'本地服务在线'
+}
+
 
 function formatMessageTime(value){if(!value)return '';const date=new Date(value);if(Number.isNaN(date.getTime()))return '';return date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
 function renderMessage(role,text,typing=false,meta={}){
@@ -338,36 +400,221 @@ async function refreshList(){const r=await api('/api/conversations');renderList(
 
 async function newConversation(){const c=await api('/api/conversations',{method:'POST',body:JSON.stringify({title:'新对话'})});await openConversation(c.id)}
 
-async function openConversation(id){const seq=++openSequence;currentId=id;history=[];shouldAutoScroll=true;$('currentTitle').textContent='正在打开…';$('modePill').textContent='读取会话状态…';$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeSidebar();try{const r=await api(`/api/conversations/${id}`);if(seq!==openSequence||currentId!==id)return;history=r.messages.map(m=>({role:m.role,content:m.content}));let gm=null;try{gm=await api('/api/gm/sessions',{method:'POST',body:JSON.stringify({conversation_id:id})})}catch(e){if(seq===openSequence)err(`会话已打开，但 GM 状态读取失败：${e.message}`)}if(seq!==openSequence||currentId!==id)return;if(gm){const mode=gm.session.mode;const binding=JSON.parse(gm.session.binding_json||'{}');$('modePill').textContent=mode==='campaign'?`CAMPAIGN · ${binding.campaign_title||binding.campaign_id||'PREP'}`:mode==='daggerheart_test'?'DAGGERHEART TEST':'GM SANDBOX'}$('currentTitle').textContent=r.conversation.title;$('chat').innerHTML='';if(!r.messages.length)$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';else for(const m of r.messages)renderMessage(m.role,m.content);renderList((await api('/api/conversations')).data);if(seq===openSequence){scroll(true);err();setBusy()}}catch(e){if(seq===openSequence){$('currentTitle').textContent='打开失败';$('chat').innerHTML='<div class="empty"><strong>无法打开会话</strong><p>'+escapeHtml(e.message)+'</p></div>';err(e.message)}}}
+async function openConversation(id){
+ if(currentId&&currentId!==id)saveDraft();
+ saveReadingPosition();
+ const seq=++openSequence;currentId=id;history=[];shouldAutoScroll=true;
+ clearTurnRecovery();
+ $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取会话状态…';
+ $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';
+ setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeSidebar();
+ try{
+  const r=await api('/api/conversations/'+id);
+  if(seq!==openSequence||currentId!==id)return;
+  history=r.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
+  let gm=null;
+  try{gm=await api('/api/gm/sessions',{method:'POST',body:JSON.stringify({conversation_id:id})})}
+  catch(e){if(seq===openSequence)err('会话已打开，但 GM 状态读取失败：'+e.message)}
+  if(seq!==openSequence||currentId!==id)return;
+  if(gm){
+   const mode=gm.session.mode;const binding=JSON.parse(gm.session.binding_json||'{}');
+   $('modePill').textContent=mode==='campaign'?'CAMPAIGN · '+(binding.campaign_title||binding.campaign_id||'PREP'):mode==='daggerheart_test'?'DAGGERHEART TEST':'GM SANDBOX'
+  }
+  $('currentTitle').textContent=r.conversation.title;
+  renderConversationMessages(r.messages);
+  restoreDraft(id);
+  renderList((await api('/api/conversations')).data);
+  if(seq===openSequence){
+   restoreReadingPosition(id);err();setBusy();updateConnectionStatus();
+   checkPendingTurnRecovery(id,r.messages).catch(()=>{})
+  }
+ }catch(e){
+  if(seq===openSequence){$('currentTitle').textContent='打开失败';$('chat').innerHTML='<div class="empty"><strong>无法打开会话</strong><p>'+escapeHtml(e.message)+'</p></div>';err(e.message)}
+ }
+}
 
-async function saveMessage(conversationId,role,content){return await api(`/api/conversations/${conversationId}/messages`,{method:'POST',body:JSON.stringify({role,content})})}
+async function saveMessage(conversationId,role,content){return await api('/api/conversations/'+conversationId+'/messages',{method:'POST',body:JSON.stringify({role,content})})}
 
 async function refreshConversationView(conversationId){
  const seq=openSequence;
  const r=await api('/api/conversations/'+conversationId);
  if(seq!==openSequence||currentId!==conversationId)return;
- const chat=$('chat');
- const previousTop=chat.scrollTop;
- const wasNear=nearBottom();
- history=r.messages.map(m=>({role:m.role,content:m.content}));
- chat.innerHTML='';
- if(!r.messages.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';
- else for(const m of r.messages)renderMessage(m.role,m.content);
+ const previousTop=$('chat').scrollTop;const wasNear=nearBottom();
+ history=r.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
+ renderConversationMessages(r.messages);
  if(wasNear){shouldAutoScroll=true;scroll(true)}
- else{shouldAutoScroll=false;chat.scrollTop=Math.min(previousTop,Math.max(0,chat.scrollHeight-chat.clientHeight));updateJumpLatest()}
+ else{shouldAutoScroll=false;$('chat').scrollTop=Math.min(previousTop,Math.max(0,$('chat').scrollHeight-$('chat').clientHeight));updateJumpLatest()}
 }
 
-async function sendMessage(){const text=$('message').value.trim();if(!text)return;if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}if($('gmMode').checked&&!gmReady){err('GM 规范尚未就绪。请打开设置检查仓库连接。');$('settingsDialog').showModal();return}try{if(!currentId)await newConversation()}catch(e){err(e.message);return}const conversationId=currentId;shouldAutoScroll=true;const isGM=$('gmMode').checked;const requestModel=$('model').value.trim()||'trpg-gpt6';if(busySessions.has(conversationId)){err('当前会话仍在生成中；你可以切换到其他会话。');return}const turnHistory=history.map(m=>({...m}));err('');$('message').value='';autoHeight();renderMessage('user',text);turnHistory.push({role:'user',content:text});history=turnHistory.map(m=>({...m}));busySessions.add(conversationId);const turnController=new AbortController();controllers.set(conversationId,turnController);setBusy();let answer='',bubble=renderMessage('assistant','',true);
+async function readSseStream(response,onDelta){
+ if(!response.body)throw Error('浏览器不支持响应流');
+ const reader=response.body.getReader(),decoder=new TextDecoder('utf-8');
+ let buffer='',done=false;
+ async function consume(frame){
+  for(const line of frame.split(/\r?\n/)){
+   if(!line.startsWith('data:'))continue;
+   const data=line.slice(5).trim();
+   if(data==='[DONE]'){done=true;continue}
+   if(!data)continue;
+   const obj=JSON.parse(data);
+   if(obj.error)throw Error(obj.error.message||'上游错误');
+   const delta=obj.choices?.[0]?.delta?.content;
+   if(delta)onDelta(delta)
+  }
+ }
+ while(!done){
+  const chunk=await reader.read();if(chunk.done)break;
+  buffer+=decoder.decode(chunk.value,{stream:true});
+  const frames=buffer.split(/\r?\n\r?\n/);buffer=frames.pop()||'';
+  for(const frame of frames){await consume(frame);if(done)break}
+ }
+ buffer+=decoder.decode();
+ if(buffer.trim()&&!done)await consume(buffer);
+}
 
-try{const savedUser=await saveMessage(conversationId,'user',text);const headers={...auth(),'X-TRPG-GM-Mode':isGM?'true':'false','X-Client-Turn-Key':String(savedUser.message_id)};const response=await fetch('/v1/chat/completions',{method:'POST',headers,signal:turnController.signal,body:JSON.stringify({model:requestModel,conversation_id:conversationId,messages:turnHistory,stream:true})});if(!response.ok)throw Error(`HTTP ${response.status}: ${await response.text()}`);if(!response.body)throw Error('浏览器不支持响应流');const turnId=response.headers.get('X-TRPG-Turn-ID');const reader=response.body.getReader(),decoder=new TextDecoder('utf-8');let buffer='',done=false;
+function extractTurnText(turn){
+ return turn?.response?.choices?.[0]?.message?.content||turn?.response?.output_text||''
+}
+function removePendingTurn(conversationId){
+ try{localStorage.removeItem(pendingTurnStorageKey(conversationId))}catch(_){}
+}
+async function recoverGmTurn(conversationId,key,{waitAttempts=0,showMissing=false}={}){
+ let attempt=0;
+ while(true){
+  let turn;
+  try{turn=await api('/api/gm/turns/'+conversationId+'/'+encodeURIComponent(String(key)))}
+  catch(e){
+   if(String(e.message).includes('HTTP 404')){
+    if(showMissing&&currentId===conversationId)showTurnRecovery('玩家行动已保存，但尚未找到对应 GM 回合。可以用原消息安全重试。',conversationId,key,true);
+    return {status:'not_found'}
+   }
+   throw e
+  }
+  if(turn.status==='completed'){
+   const text=extractTurnText(turn);
+   try{if(!turn.delivery_acknowledged)await api('/api/gm/turns/'+turn.turn_id+'/acknowledge',{method:'POST'})}catch(_){}
+   removePendingTurn(conversationId);
+   if(currentId===conversationId){clearTurnRecovery();await refreshConversationView(conversationId)}
+   return {status:'completed',text,turn}
+  }
+  if(turn.status==='failed_retryable'){
+   if(currentId===conversationId)showTurnRecovery('GM 回合没有完成：'+(turn.error||'可沿用原玩家消息 key 安全重试。'),conversationId,key,true);
+   return {status:'failed_retryable',turn}
+  }
+  if(turn.status==='processing'){
+   busySessions.add(conversationId);
+   const created=turn.created_at?new Date(turn.created_at).getTime():Date.now();
+   if(Number.isFinite(created))generationStartedAt.set(conversationId,created);
+   if(currentId===conversationId){clearTurnRecovery();setBusy();updateConnectionStatus()}
+   if(attempt>=waitAttempts){
+    if(currentId===conversationId)showTurnRecovery('GM 仍在服务端生成。页面会继续同步，暂时不要重复发送这条行动。',conversationId,key,false);
+    return {status:'processing',turn}
+   }
+   attempt++;await new Promise(resolve=>setTimeout(resolve,1500));
+   continue
+  }
+  return {status:turn.status||'unknown',turn}
+ }
+}
+async function checkPendingTurnRecovery(conversationId,messages){
+ if(!$('gmMode').checked||!messages?.length||!connectionOnline)return;
+ const lastUser=[...messages].reverse().find(m=>m.role==='user');
+ if(!lastUser)return;
+ let pendingKey=null;
+ try{pendingKey=localStorage.getItem(pendingTurnStorageKey(conversationId))}catch(_){}
+ const key=pendingKey||String(lastUser.id);
+ if(pendingKey&&String(key)!==String(lastUser.id))return;
+ const result=await recoverGmTurn(conversationId,key,{waitAttempts:4,showMissing:!!pendingKey});
+ if(result.status==='processing')return;
+ if(result.status==='completed'||result.status==='failed_retryable'||result.status==='not_found')return
+}
+async function retryPersistedGmTurn(conversationId,key){
+ if(busySessions.has(conversationId))return;
+ if(!$('apiKey').value.trim()){err('请先填写本地 API Key。');$('settingsDialog').showModal();return}
+ busySessions.add(conversationId);setBusy();setGenerationStarted(conversationId);
+ if(currentId===conversationId){$('turnRecoveryText').textContent='正在使用原玩家消息 key 重试…';$('turnRecoveryAction').disabled=true;err('')}
+ let answer='',turnId='';
+ try{
+  const loaded=await api('/api/conversations/'+conversationId);
+  const messages=loaded.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
+  const lastUser=[...loaded.messages].reverse().find(m=>m.role==='user');
+  if(!lastUser||String(lastUser.id)!==String(key))throw Error('会话最新玩家消息已变化。请刷新会话后再决定是否重试。');
+  if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages);scroll(true)}
+  const requestMessages=messages.map(m=>({role:m.role,content:m.content}));
+  const bubble=currentId===conversationId?renderMessage('assistant','',true):null;
+  const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
+  if(!response.ok)throw Error('HTTP '+response.status+': '+await response.text());
+  turnId=response.headers.get('X-TRPG-Turn-ID')||'';
+  await readSseStream(response,delta=>{answer+=delta;if(bubble){bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);scroll()}});
+  if(turnId)try{await api('/api/gm/turns/'+turnId+'/acknowledge',{method:'POST'})}catch(_){}
+  removePendingTurn(conversationId);
+  if(currentId===conversationId){clearTurnRecovery();await refreshConversationView(conversationId)}
+ }catch(e){
+  const status=await recoverGmTurn(conversationId,key,{waitAttempts:8,showMissing:true}).catch(()=>({status:'unavailable'}));
+  if(status.status!=='completed'&&currentId===conversationId)err('回合恢复状态：'+status.status+'。'+e.message)
+ }finally{
+  busySessions.delete(conversationId);controllers.delete(conversationId);finishGeneration(conversationId);setBusy();
+  await refreshList().catch(()=>{});
+  if(currentId===conversationId){await refreshConversationView(conversationId).catch(()=>{});restoreDraft(conversationId)}
+ }
+}
 
-while(!done){const {value,done:ended}=await reader.read();if(ended)break;buffer+=decoder.decode(value,{stream:true});const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||'';for(const ev of events){for(const line of ev.split(/\r?\n/)){if(!line.startsWith('data:'))continue;const data=line.slice(5).trim();if(data==='[DONE]'){done=true;break}if(!data)continue;const obj=JSON.parse(data);if(obj.error)throw Error(obj.error.message||'上游错误');const delta=obj.choices?.[0]?.delta?.content;if(delta){answer+=delta;bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);if(currentId===conversationId)scroll()}}if(done)break}}
-
-decoder.decode();if(answer){const finalText=answer;if(!isGM)await saveMessage(conversationId,'assistant',finalText);else if(turnId){try{await api(`/api/gm/turns/${turnId}/acknowledge`,{method:'POST'})}catch(_){}}if(currentId===conversationId)history.push({role:'assistant',content:finalText})}else if(!turnController.signal.aborted)bubble.textContent='（模型没有返回文本内容）';
-
-}catch(e){if(e.name==='AbortError'){if(answer){const partial=answer+'\n\n[已停止生成]';if(!isGM){try{await saveMessage(conversationId,'assistant',partial)}catch(_){}}if(currentId===conversationId)history.push({role:'assistant',content:partial})}else bubble.textContent='（生成已停止）'}else{bubble.textContent=answer||'本次请求失败。';if(currentId===conversationId)err(e.message)}}finally{bubble.dataset.copyText=answer||bubble.dataset.copyText||'';bubble.classList.remove('typing');bubble.closest('.msg')?.querySelectorAll('.message-actions button').forEach(button=>button.disabled=!bubble.dataset.copyText);busySessions.delete(conversationId);controllers.delete(conversationId);setBusy();await refreshList().catch(()=>{});if(currentId===conversationId){try{await refreshConversationView(conversationId)}catch(e){err(`消息刷新失败：${e.message}`)}$('message').focus()}}}
-
-
+async function sendMessage(){
+ const text=$('message').value.trim();if(!text)return;
+ if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}
+ if($('gmMode').checked&&!gmReady){err('GM 规范尚未就绪。请打开设置检查仓库连接。');$('settingsDialog').showModal();return}
+ try{if(!currentId)await newConversation()}catch(e){err(e.message);return}
+ const conversationId=currentId;shouldAutoScroll=true;const isGM=$('gmMode').checked;const requestModel=$('model').value.trim()||'trpg-gpt6';
+ if(busySessions.has(conversationId)){err('当前会话仍在生成中；你可以切换到其他会话。');return}
+ const turnHistory=history.map(m=>({role:m.role,content:m.content}));
+ err('');$('message').value='';autoHeight();
+ const userBubble=renderMessage('user',text,false,{index:history.length,created_at:new Date().toISOString()});
+ turnHistory.push({role:'user',content:text});history=turnHistory;
+ busySessions.add(conversationId);setGenerationStarted(conversationId);
+ const turnController=new AbortController();controllers.set(conversationId,turnController);setBusy();
+ let answer='',savedUser=null,turnId='',bubble=renderMessage('assistant','',true);
+ try{
+  savedUser=await saveMessage(conversationId,'user',text);
+  const userWrap=userBubble.closest('.msg');if(userWrap)userWrap.dataset.messageId=String(savedUser.message_id);
+  clearDraft(conversationId);
+  if(isGM)try{localStorage.setItem(pendingTurnStorageKey(conversationId),String(savedUser.message_id))}catch(_){}
+  const headers={...auth(),'X-TRPG-GM-Mode':isGM?'true':'false','X-Client-Turn-Key':String(savedUser.message_id)};
+  const response=await fetch('/v1/chat/completions',{method:'POST',headers,signal:turnController.signal,body:JSON.stringify({model:requestModel,conversation_id:conversationId,messages:turnHistory,stream:true})});
+  if(!response.ok)throw Error('HTTP '+response.status+': '+await response.text());
+  turnId=response.headers.get('X-TRPG-Turn-ID')||'';
+  await readSseStream(response,delta=>{
+   answer+=delta;bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);
+   if(currentId===conversationId)scroll()
+  });
+  if(answer){
+   if(!isGM)await saveMessage(conversationId,'assistant',answer);
+   else if(turnId)try{await api('/api/gm/turns/'+turnId+'/acknowledge',{method:'POST'})}catch(_){}
+   if(isGM)removePendingTurn(conversationId);
+   if(currentId===conversationId)history.push({role:'assistant',content:answer,created_at:new Date().toISOString()})
+  }else bubble.textContent='（模型没有返回文本内容）';
+ }catch(e){
+  if(isGM&&savedUser?.message_id){
+   const recovery=await recoverGmTurn(conversationId,savedUser.message_id,{waitAttempts:10,showMissing:true}).catch(()=>({status:'unavailable'}));
+   if(recovery.status==='completed'){answer=recovery.text||answer;removePendingTurn(conversationId)}
+   else if(currentId===conversationId)err('本轮连接中断，已检查服务端回合状态：'+recovery.status+'。不会重复发送玩家行动。')
+  }else if(e.name==='AbortError'){
+   if(answer){const partial=answer+'\n\n[已停止生成]';try{await saveMessage(conversationId,'assistant',partial)}catch(_){}}
+   else bubble.textContent='（生成已停止）'
+  }else{
+   if(!savedUser){$('message').value=text;saveDraft();autoHeight()}
+   if(currentId===conversationId)err(e.message)
+  }
+ }finally{
+  bubble.dataset.copyText=answer||bubble.dataset.copyText||'';bubble.classList.remove('typing');
+  bubble.closest('.msg')?.querySelectorAll('.message-actions button').forEach(button=>button.disabled=!bubble.dataset.copyText);
+  busySessions.delete(conversationId);controllers.delete(conversationId);finishGeneration(conversationId);setBusy();
+  await refreshList().catch(()=>{});
+  if(currentId===conversationId){
+   try{await refreshConversationView(conversationId)}catch(e){err('消息刷新失败：'+e.message)}
+   $('message').focus()
+  }
+ }
+}
 
 function autoHeight(){const el=$('message');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,180)+'px'}
 
@@ -522,7 +769,17 @@ async function checkGM(){
 
 }
 
-async function health(){try{const r=await fetch('/health');if(!r.ok)throw Error();const d=await r.json();$('healthDot').classList.add('ok');$('healthText').textContent=d.upstream_configured?'本地服务在线 · 模型上游已配置':'本地服务在线 · 上游未配置'}catch(_){$('healthText').textContent='无法连接本地服务'}}
+async function health(){
+ if(healthChecking||document.visibilityState==='hidden')return;
+ healthChecking=true;const wasOnline=connectionOnline;const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),3500);
+ try{
+  const response=await fetch('/health',{cache:'no-store',signal:abort.signal});
+  if(!response.ok)throw Error('health '+response.status);
+  await response.json();connectionOnline=true
+ }catch(_){connectionOnline=false}
+ finally{clearTimeout(timer);healthChecking=false;updateConnectionStatus()}
+ if(!wasOnline&&connectionOnline&&currentId)checkPendingTurnRecovery(currentId,history).catch(()=>{})
+}
 
 function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show')}
 
@@ -625,6 +882,30 @@ $('cancelRename').onclick=()=>$('renameDialog').close();
 $('saveRename').onclick=saveRename;
 $('renameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveRename()}});
 $('sessionSearch').addEventListener('input',()=>renderList(cachedConversations));
+
+$('message').addEventListener('input',()=>{autoHeight();saveDraft()});
+$('moreExportArchive').onclick=async()=>{ $('actionsDialog').close();await exportCompleteArchive() };
+$('moreImportArchive').onclick=()=>{$('actionsDialog').close();$('archiveFile').click()};
+$('moreSearchMessages').onclick=()=>{$('actionsDialog').close();openMessageSearch()};
+$('archiveFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await importCompleteArchive(file)});
+$('closeMessageSearch').onclick=()=>$('messageSearchDialog').close();
+$('messageSearchInput').addEventListener('input',renderMessageSearchResults);
+$('turnRecoveryAction').onclick=()=>{};
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('.copy-code');if(!button)return;
+ const code=button.parentElement.querySelector('code')?.textContent||'';
+ try{await navigator.clipboard.writeText(code);button.textContent='已复制'}
+ catch(_){button.textContent='复制失败'}
+ setTimeout(()=>{if(button.isConnected)button.textContent='复制代码'},1400)
+});
+window.addEventListener('pagehide',()=>{saveDraft();saveReadingPosition()});
+window.addEventListener('beforeunload',()=>{saveDraft();saveReadingPosition()});
+window.addEventListener('offline',()=>{connectionOnline=false;updateConnectionStatus()});
+window.addEventListener('online',()=>health());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){health();if(currentId)checkPendingTurnRecovery(currentId,history).catch(()=>{})}});
+setInterval(()=>health(),12000);
+setInterval(()=>updateConnectionStatus(),1000);
+
 $('jumpLatest').onclick=()=>{shouldAutoScroll=true;scroll(true)};
 $('chat').addEventListener('scroll',()=>{shouldAutoScroll=nearBottom();updateJumpLatest()});
 if(window.visualViewport){
