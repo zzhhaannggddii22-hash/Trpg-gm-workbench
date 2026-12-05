@@ -4370,6 +4370,54 @@ def test_structured_turn_resume_keeps_only_unsettled_actions():
     resumed.check("我掷出 8 和 5", pending, [])
     assert [item.quote for item in resumed.actions] == ["翻窗"]
 
+
+def test_pending_actions_accept_explicit_withdrawal_and_a_new_conditional_step():
+    turn = appmod.gm_turn
+    pending = {"wait": "roll", "prompt": "请提供观察检定的骰面。", "actions": [
+        turn.Action(quote="查看门缝").model_dump(),
+        turn.Action(quote="推门", when=turn.Condition(action=1, outcome="completed")).model_dump(),
+    ], "roll_request": {"action": 1, "name": "观察", "rule": "调查检定", "reason": "门缝很窄"}}
+
+    pause = turn.Plan(intent="pause", goal="先别推门", npc_ids=[], actions=[], drop_pending_from=2)
+    pause.check("先别推门，停一下", pending, [])
+    _, trimmed = turn.Finish(actions=[], narration="先停下，保留查看门缝的行动。").resolve(pause, pending)
+    assert trimmed == {**pending, "actions": pending["actions"][:1]}
+    assert len(pending["actions"]) == 2
+
+    question = turn.Plan(intent="question", goal="场景外提问", npc_ids=[], actions=[], wait="clarification")
+    question.check("那边能出去吗？", trimmed, [])
+    _, preserved = turn.Finish(actions=[], wait="clarification", prompt="你指的是哪一边？").resolve(question, trimmed)
+    assert preserved == trimmed
+
+    revised = turn.Plan(
+        intent="action", goal="先观察再问店员", npc_ids=[], resume=True, drop_pending_from=2,
+        actions=[turn.Action.model_validate(pending["actions"][0]),
+                 turn.Action(quote="问店员", when=turn.Condition(action=1, outcome="completed"))],
+    )
+    revised.check("别推门了，如果看清就问店员", pending, [])
+    with pytest.raises(ValueError, match="本轮玩家原话"):
+        revised.check("别推门了", pending, [])
+    with pytest.raises(ValueError, match="存在的待续步骤"):
+        revised.check("别推门了，如果看清就问店员", trimmed, [])
+    with pytest.raises(ValueError, match="保留行动"):
+        revised.model_copy(update={"actions": revised.actions[1:]}).check("问店员", pending, [])
+
+    finish = turn.Finish(actions=[
+        turn.ResolvedAction(action=1, outcome="completed", narration="观察成功。", ruling="采用玩家骰面",
+                            check=turn.Check(name="观察", rule="调查检定", result="观察成功", source="player")),
+        turn.ResolvedAction(action=2, outcome="accepted", narration="店员同意带路。", ruling="店员愿意帮忙",
+                            world_change="店员同意带路。"),
+    ])
+    answer, remaining = finish.resolve(revised, pending)
+    assert answer == "观察成功。\n\n店员同意带路。"
+    assert remaining is None
+
+    cancelled = turn.Plan(intent="pause", goal="取消待续行动", npc_ids=[], actions=[], abandon_pending=True)
+    cancelled.check("刚才还没做的先都取消", pending, [])
+    _, remaining = turn.Finish(actions=[], narration="好，先停在这里。").resolve(cancelled, pending)
+    assert remaining is None
+
+
 def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch, tmp_path):
     import asyncio
 
