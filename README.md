@@ -102,7 +102,7 @@ REQUEST_TIMEOUT_SECONDS=180
 GM_WORKBENCH_PATH=knowledge/Trpg-gm-workbench
 GM_CONTEXT_MAX_CHARS=256000
 GM_GM_SOURCE_MAX_CHARS=128000
-# GM source threshold is a warning line, not a truncation cap; routed supplements defer only if total request space is insufficient.
+# GM source package soft target: above 128000 characters, optional routed supplements are deferred by priority with a warning; mandatory base sources are never truncated.
 GM_TOOL_MAX_ROUNDS=6
 GM_TOOL_OUTPUT_MAX_CHARS=12000
 GM_PREFLIGHT_TOOL_MAX_ROUNDS=16
