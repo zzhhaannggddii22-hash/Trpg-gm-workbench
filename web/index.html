@@ -367,6 +367,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-map-marker:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:680px){.workspace-map-surface{min-height:250px;aspect-ratio:4/3}.workspace-map-marker{max-width:96px;padding:4px 6px;font-size:9px}}
 
+.campaign-manager[open]{display:flex;flex-direction:column;width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:hidden}
+.campaign-manager>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+.campaign-manager-nav{display:flex;flex-wrap:wrap;gap:8px}
+.campaign-manager-nav [aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.campaign-manager-list{display:grid;gap:8px;min-width:0}
+.campaign-manager-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.campaign-manager-row>div{min-width:0;overflow-wrap:anywhere}
+.campaign-manager-row small{display:block;margin-top:4px;color:var(--muted)}
+.campaign-manager-row button{flex:none}
+.campaign-manager h3,.campaign-manager p,.campaign-manager pre{margin:0}
+.campaign-manager select{width:100%;min-width:0;padding:10px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;font:inherit}
+.campaign-manager pre{padding:12px;border:1px solid var(--line);border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace}
+.campaign-manager .campaign-option{overflow-wrap:anywhere}
+@media(max-width:540px){
+ .campaign-manager[open]{max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .campaign-manager>.dialog-body{padding:12px}
+ .campaign-manager-row button,.campaign-manager-nav button,.campaign-manager .campaign-option,.campaign-manager select{min-height:44px}
+}
 .context-dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(960px,calc(100vw - 40px));max-height:min(820px,88dvh)}
 .context-dialog>.dialog-head,.context-dialog>.dialog-foot{flex:none}
 .context-dialog>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start}
@@ -440,6 +458,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <button id="moreSaveSession" type="button">保存<span>保存当前战役进度</span></button>
       <button id="moreLoadSession" type="button">读取<span>续读会话或导入归档</span></button>
       <button id="moreNewCampaign" type="button">新团<span>新开战役或模组</span></button>
+      <button id="moreManageCampaigns" type="button">战役管理<span>标记结束 · 打开档案库</span></button>
       <button id="showSessionList" type="button">会话列表</button>
       <button id="moreDelete" class="danger" type="button">删除当前对话<span>删除本地历史记录</span></button>
     </div></section>
@@ -479,6 +498,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
   <div class="dialog-foot"><button id="copyRecapSetup" type="button">复制配置</button><button id="closeRecapSetup" type="button">关闭</button></div>
 </dialog>
+<dialog class="dialog campaign-manager" id="campaignManager" aria-labelledby="campaignManagerTitle">
+  <div class="dialog-head"><span id="campaignManagerTitle">战役管理</span><button class="ghost" id="closeCampaignManager" type="button" aria-label="关闭战役管理">✕</button></div>
+  <div class="dialog-body">
+    <nav class="campaign-manager-nav" aria-label="战役管理视图">
+      <button id="manageActiveCampaigns" type="button" aria-pressed="true">当前战役</button>
+      <button id="manageArchivedCampaigns" type="button" aria-pressed="false">战役档案库</button>
+    </nav>
+    <p class="field-note" id="campaignManagerStatus" role="status"></p>
+    <div class="campaign-manager-list" id="campaignManagerContent"></div>
+  </div>
+</dialog>
+
 <dialog class="dialog" id="campaignDialog">
   <div class="dialog-head"><span id="campaignTitle">选择正式战役</span><button class="ghost" id="closeCampaign" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
@@ -1041,7 +1072,8 @@ async function bindCampaign(newCampaign=false){
   const conversationId=currentId;
   const data=await api('/api/gm/campaigns');
   if(currentId!==conversationId||$('campaignDialog').open)return;
-  if(!data.campaigns.length&&!newCampaign){err(data.warning||'本地没有发现带 README.md 的 Campaign。');return}
+  const tests=data.test_campaigns||[];
+  if(!data.campaigns.length&&!tests.length&&!newCampaign){err(data.warning||'暂无可选战役。已结束的战役可在战役档案库恢复。');return}
   pendingCampaignConversationId=conversationId;
   newCampaignTargetId=null;
   $('campaignDialog').dataset.newCampaign=String(newCampaign);
@@ -1094,6 +1126,10 @@ async function bindCampaign(newCampaign=false){
    for(const group of groups.values()){
     $('campaignChoices').append(option(group.name,group.campaigns.length+' 个战役',()=>showCampaigns(group)))
    }
+   if(tests.length){
+    const group={name:'测试战役',campaigns:tests};
+    $('campaignChoices').append(option(group.name,tests.length+' 个测试战役',()=>showCampaigns(group)))
+   }
    $('campaignChoices').firstElementChild?.focus()
   }
   $('campaignBack').onclick=showSystems;
@@ -1101,6 +1137,127 @@ async function bindCampaign(newCampaign=false){
   $('campaignDialog').showModal();
   closeSidebar()
  }catch(e){err(e.message)}
+}
+let campaignManagerRequest=0;
+function campaignManagerButton(label,onClick,className='ghost'){
+ const button=document.createElement('button');
+ button.type='button';
+ button.className=className;
+ button.textContent=label;
+ button.onclick=onClick;
+ return button
+}
+async function showManagedCampaigns(archived=false,notice=''){
+ const request=++campaignManagerRequest;
+ const status=$('campaignManagerStatus');
+ const content=$('campaignManagerContent');
+ $('manageActiveCampaigns').setAttribute('aria-pressed',String(!archived));
+ $('manageArchivedCampaigns').setAttribute('aria-pressed',String(archived));
+ content.replaceChildren();
+ status.textContent='正在读取战役…';
+ try{
+  const listing=await api('/api/gm/campaign-management');
+  if(request!==campaignManagerRequest)return;
+  const campaigns=archived?listing.archived:listing.active;
+  status.textContent=notice||(campaigns.length?'':archived?'档案库还没有已结束的战役。':'没有可管理的当前战役。');
+  for(const campaign of campaigns){
+   const row=document.createElement('div');
+   row.className='campaign-manager-row';
+   const text=document.createElement('div');
+   const title=document.createElement('strong');
+   title.textContent=campaign.title;
+   const meta=document.createElement('small');
+   meta.textContent=[campaign.kind==='test'?'测试战役':'',campaign.system_name,
+    archived?new Date(campaign.ended_at).toLocaleDateString():''].filter(Boolean).join(' · ');
+   text.append(title,meta);
+   const button=archived
+    ?campaignManagerButton('打开档案',()=>openManagedArchive(campaign))
+    :campaignManagerButton('标记结束',()=>updateCampaignArchive(campaign,true,button));
+   button.setAttribute('aria-label',button.textContent+' · '+campaign.title);
+   row.append(text,button);
+   content.append(row)
+  }
+ }catch(error){
+  if(request===campaignManagerRequest)status.textContent=error.message
+ }
+}
+async function updateCampaignArchive(campaign,ended,button){
+ const request=campaignManagerRequest;
+ button.disabled=true;
+ $('campaignManagerStatus').textContent='正在保存…';
+ try{
+  const path='/api/gm/campaigns/'+encodeURIComponent(campaign.id)+'/archive';
+  await api(path,{method:'PATCH',body:JSON.stringify({ended})});
+  if(request===campaignManagerRequest){
+   const refreshed=showManagedCampaigns(ended,ended?'已移入战役档案库。':'已恢复到战役选择。');
+   $(ended?'manageArchivedCampaigns':'manageActiveCampaigns').focus();
+   await refreshed
+  }
+ }catch(error){
+  if(request===campaignManagerRequest)$('campaignManagerStatus').textContent=error.message
+ }finally{
+  button.disabled=false
+ }
+}
+async function openManagedArchive(campaign){
+ const request=++campaignManagerRequest;
+ const status=$('campaignManagerStatus');
+ const content=$('campaignManagerContent');
+ const path='/api/gm/campaigns/'+encodeURIComponent(campaign.id)+'/archive';
+ const actions=document.createElement('div');
+ actions.className='campaign-manager-nav';
+ const back=campaignManagerButton('← 返回档案库',()=>{
+  showManagedCampaigns(true);
+  $('manageArchivedCampaigns').focus()
+ });
+ const restore=campaignManagerButton('恢复战役',()=>updateCampaignArchive(campaign,false,restore));
+ const title=document.createElement('h3');
+ title.textContent=campaign.title;
+ actions.append(back,restore);
+ status.textContent='正在打开档案…';
+ content.replaceChildren(actions,title);
+ back.focus();
+ try{
+  const archive=await api(path);
+  if(request!==campaignManagerRequest)return;
+  status.textContent='';
+  for(const conversation of archive.conversations){
+   content.append(campaignManagerButton(conversation.title,()=>{
+    $('campaignManager').close();
+    openConversation(conversation.id)
+   },'campaign-option'))
+  }
+  if(archive.files.length){
+   const field=document.createElement('label');
+   field.className='field';
+   const select=document.createElement('select');
+   select.append(new Option('选择档案文件…',''));
+   for(const file of archive.files)select.append(new Option(file,file));
+   const preview=document.createElement('pre');
+   let fileSequence=0;
+   preview.hidden=true;
+   select.onchange=async()=>{
+    const fileRequest=++fileSequence;
+    const file=select.value;
+    preview.hidden=!file;
+    preview.textContent='';
+    if(!file)return;
+    preview.textContent='正在读取…';
+    try{
+     const doc=await api(path+'?path='+encodeURIComponent(file));
+     if(request===campaignManagerRequest&&fileRequest===fileSequence)
+      preview.textContent=doc.content+(doc.truncated?'\n\n［预览已截断］':'')
+    }catch(error){
+     if(request===campaignManagerRequest&&fileRequest===fileSequence)preview.textContent=error.message
+    }
+   };
+   field.append('战役资料',select);
+   content.append(field,preview)
+  }
+  if(!archive.files.length&&!archive.conversations.length)status.textContent='本地没有找到此战役的资料或会话。';
+ }catch(error){
+  if(request===campaignManagerRequest)status.textContent=error.message
+ }
 }
 async function confirmCampaignBinding(prepareModule=false){
  if((!pendingCampaignId&&!prepareModule)||!pendingCampaignConversationId||campaignBindingInProgress)return;
@@ -1579,6 +1736,18 @@ $('moreExportJson').onclick=()=>{exportConversation('json');$('actionsDialog').c
 $('moreExportMd').onclick=()=>{exportConversation('md');$('actionsDialog').close()};
 $('moreCopyAll').onclick=()=>{copyConversation();$('actionsDialog').close()};
 $('moreCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign()};
+$('moreManageCampaigns').onclick=()=>{
+ $('actionsDialog').close();
+ $('campaignManager').showModal();
+ showManagedCampaigns()
+};
+$('closeCampaignManager').onclick=()=>$('campaignManager').close();
+$('campaignManager').addEventListener('close',()=>{
+ campaignManagerRequest++;
+ $('moreBtn').focus()
+});
+$('manageActiveCampaigns').onclick=()=>showManagedCampaigns();
+$('manageArchivedCampaigns').onclick=()=>showManagedCampaigns(true);
 $('moreSaveSession').onclick=()=>{$('actionsDialog').close();saveCampaignSession()};
 $('moreLoadSession').onclick=()=>{$('actionsDialog').close();showLoadSessionDialog()};
 $('moreNewCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign(true)};

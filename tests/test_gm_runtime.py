@@ -1073,6 +1073,44 @@ def test_source_read_falls_back_to_github_only_after_local_failure(monkeypatch, 
     assert mode == 'github_fallback'
 
 
+def test_campaign_archive_filters_selection_and_preserves_existing_conversations(monkeypatch, tmp_path):
+    root = tmp_path / "Campaigns"
+    for name in ("Main", "Trial", "Npc"):
+        (root / name).mkdir(parents=True)
+        (root / name / "README.md").write_text(f"# {name}\n", encoding="utf-8")
+    (root / "CAMPAIGN_CATALOG.json").write_text('{"Main":"campaign","Trial":"test"}', encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: root)
+
+    picker_url = "/api/gm/campaigns"
+    archive_url = picker_url + "/Main/archive"
+    original = make_conversation()
+    sid = appmod.ensure_gm_session(original)["id"]
+    bind_url = f"/api/gm/sessions/{sid}/campaign-bind"
+    assert client.post(bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    listing = client.get(picker_url, headers=AUTH).json()
+    assert [campaign["id"] for campaign in listing["campaigns"]] == ["Main"]
+    assert [campaign["id"] for campaign in listing["test_campaigns"]] == ["Trial"]
+
+    assert client.patch(archive_url, headers=AUTH, json={"ended": True}).is_success
+    appmod.init_db()
+    assert client.get(picker_url, headers=AUTH).json()["campaigns"] == []
+    manager = client.get("/api/gm/campaign-management", headers=AUTH).json()
+    assert [campaign["id"] for campaign in manager["archived"]] == ["Main"]
+    archive = client.get(archive_url, headers=AUTH).json()
+    assert archive["files"] == ["README.md"]
+    assert [conversation["id"] for conversation in archive["conversations"]] == [original]
+    assert client.get(archive_url, headers=AUTH, params={"path": "README.md"}).json()["content"] == "# Main\n"
+    assert client.get(archive_url, headers=AUTH, params={"path": "../Trial/README.md"}).status_code == 404
+    assert client.post(bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    other = appmod.ensure_gm_session(make_conversation())["id"]
+    new_bind_url = f"/api/gm/sessions/{other}/campaign-bind"
+    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).status_code == 409
+
+    assert client.patch(archive_url, headers=AUTH, json={"ended": False}).is_success
+    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    assert client.get(archive_url, headers=AUTH).status_code == 404
+
+
 def test_campaign_discovery_and_binding_loads_readonly_campaign_sources(monkeypatch, tmp_path):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
