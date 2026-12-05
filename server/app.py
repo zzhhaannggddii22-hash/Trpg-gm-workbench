@@ -6379,6 +6379,69 @@ async def search_campaign_messages(conversation_id: str, q: str,
     return {"results": results, "truncated": truncated}
 
 
+@app.get("/api/conversations/{conversation_id}/assisted-search")
+async def search_conversation_assisted(conversation_id: str, q: str, campaign: bool = False,
+                                       authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    question = q.strip()
+    if not 2 <= len(question) <= 160:
+        raise HTTPException(400, "请输入 2 至 160 字的问题。")
+    terms = conversation_tools.search_terms(question)
+    with db_connect() as conn:
+        session = conn.execute("SELECT id,mode,binding_json FROM gm_sessions WHERE conversation_id=?",
+                               (conversation_id,)).fetchone()
+        if not session:
+            raise HTTPException(404, "未找到当前会话。")
+        campaign_id = json.loads(session["binding_json"] or "{}").get("campaign_id") if campaign else None
+        if campaign and (session["mode"] != "campaign" or not campaign_id):
+            raise HTTPException(409, "当前会话尚未关联战役。")
+        matches, _ = conversation_tools.search_messages(
+            conn, terms, _history_scope, _history_message_content,
+            campaign_id=campaign_id, conversation_id=conversation_id, limit=8,
+        )
+        boundary, since = _history_scope(conn, session)
+        recap = _workspace_recap(conn, conversation_id, session["id"])
+    workspace = await read_trpg_workspace(conversation_id, authorization)
+    sources = []
+    if recap["text"] and recap["through_message_id"] > boundary and (recap["updated_at"] or "") >= since:
+        sources.append({"title": "本场总结", "excerpt": recap["text"][:1800]})
+    for kind, entries, fields in (
+        ("人物", workspace["npcs"], ("name", "title", "role", "status", "location", "description", "relationship")),
+        ("地点", (workspace["map"] or {}).get("markers", []), ("name", "label", "status", "notes")),
+        ("大事", workspace["milestones"], ("title", "summary")),
+    ):
+        for item in entries:
+            parts = [str(item[field]) for field in fields if item.get(field)]
+            if parts and any(term in " ".join(parts).casefold() for term in terms):
+                sources.append({"title": f"{kind} · {parts[0]}"[:160], "excerpt": " · ".join(parts)[:600]})
+                if len(sources) >= 7:
+                    break
+        if len(sources) >= 7:
+            break
+    sources.extend({"title": ("玩家消息" if match["role"] == "user" else "GM 消息"),
+                    "excerpt": match["before"] + match["match"] + match["after"],
+                    "message_id": match["id"], "conversation_id": match["conversation_id"]}
+                   for match in matches)
+    if not sources:
+        return {"answer": "没有找到能核实这个问题的会话资料。可试试人物、地点或事件名。", "sources": []}
+    fallback = {"answer": "现有资料不足以确认答案。", "sources": sources}
+    try:
+        async with asyncio.timeout(14):
+            return await rules_desk.answer_from_sources(
+                question, sources, extract_response_text,
+                "你负责快速查询跑团记录。用几句话回答人物、地点、线索或发生过的事。"
+                "保留时间和不确定性，不编造玩家选择、规则或剧情。",
+                fallback,
+            )
+    except TimeoutError:
+        return {**fallback, "answer": "规则搜索模型响应超时，以下是找到的资料。"}
+    except HTTPException as exc:
+        if exc.status_code not in (502, 503, 504):
+            raise
+        return {**fallback, "answer": ("请在服务端配置规则问答模型。以下是找到的资料。"
+                                      if exc.status_code == 503 else "规则搜索模型暂不可用，以下是找到的资料。")}
+
+
 @app.patch("/api/conversations/{conversation_id}/test-mode")
 async def set_conversation_test_mode(conversation_id: str, request: Request,
                                      authorization: str | None = Header(default=None)):

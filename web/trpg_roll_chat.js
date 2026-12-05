@@ -836,5 +836,5 @@
     toggle.setAttribute("aria-expanded", "false");
   }
 
-  window.TrpgRollChat = { create, renderResources, closeControls };
+  window.TrpgRollChat = { create, renderResources, closeControls, tray };
 })();

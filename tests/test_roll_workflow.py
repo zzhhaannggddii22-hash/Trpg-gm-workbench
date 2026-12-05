@@ -762,6 +762,12 @@ def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, ar
     assert state["state_revision"] == 2
     assert state["damage_targets"]["test_pc"]["hp_marked"] == hp
     assert state["damage_targets"]["test_pc"]["armor_slots_marked"] == armor
+    workspace = client.get(f"/api/gm/workspace/{conversation}", headers=AUTH).json()
+    settled = next(item["view"] for item in workspace["rolls"]
+                   if item["view"].get("kind") == "damage" and item["view"]["phase"] == "resolved")
+    assert settled["selected"] == ("标记 1 护甲格后承受伤害" if armor else "直接承受伤害")
+    assert {item["label"]: item["delta"] for item in settled["resource_changes"]}["标记生命"] == hp
+    assert [die["raw"] for die in settled["dice"]] == [8, 8]
     cards = client.get(f"/api/conversations/{conversation}", headers=AUTH).json()["checks"]["cards"]
     assert len(cards) == 1
     assert cards[0]["view"]["outcome"] == "命中"

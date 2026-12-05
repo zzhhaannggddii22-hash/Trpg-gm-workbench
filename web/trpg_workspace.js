@@ -363,14 +363,26 @@
     const sheet = sheets[state.selectedSheet];
     const card = node("article", "workspace-sheet");
     const header = node("header", "sheet-header");
-    header.append(node("div", "workspace-muted", sheet.role === "npc" ? "NPC · 规则机制" : "玩家角色"), node("h2", "", sheet.name));
+    const identityBlock = node("div", "sheet-identity");
+    identityBlock.append(node("div", "workspace-muted", sheet.role === "npc" ? "NPC · 规则机制" : "玩家角色"),
+      node("h2", "", sheet.name));
     const identity = sheet.groups?.["概览"]?.find(section => section.title === "身份");
     const identityTags = node("div", "sheet-rule-tags");
+    const isDaggerheart = state.sheets?.system_id === "daggerheart" && sheet.role !== "npc";
+    const classLevel = node("div", "sheet-class-level");
     for (const field of ["职业", "子职业", "种族", "社群", "等级"]) {
       const value = identity?.body.match(new RegExp("^[-*]\\s+" + field + "[：:]\\s*([^；;\\r\\n]+)", "m"))?.[1].trim();
-      if (value) identityTags.append(node("span", "sheet-rule-tag", field === "等级" ? value + " 级" : value));
+      if (!value) continue;
+      const label = field === "等级" ? value.replace(/\s*级$/, "") + " 级" : value;
+      if (isDaggerheart && (field === "职业" || field === "等级")) {
+        classLevel.append(node(field === "职业" ? "strong" : "span", "", label));
+      } else {
+        identityTags.append(node("span", "sheet-rule-tag", label));
+      }
     }
-    if (identityTags.childElementCount) header.append(identityTags);
+    if (identityTags.childElementCount) identityBlock.append(identityTags);
+    header.append(identityBlock);
+    if (classLevel.childElementCount) header.append(classLevel);
     card.append(header);
     const groups = ["概览", "能力", "领域卡", "装备", "背景"].filter(group =>
       sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && sheet.role === "npc"));
@@ -464,13 +476,32 @@
       for (const entry of entries) {
         const list = entry.querySelector(":scope > ul");
         if (!list) continue;
+        if (!entry.dataset.equipment && /携行|物品|道具|补给/.test(entry.querySelector("h4")?.textContent || "")) {
+          list.classList.add("sheet-equipment-list");
+          for (const item of list.children) {
+            const match = item.textContent.trim().match(/^([^：:]{1,26})[：:]\s*(.+)$/s);
+            item.classList.add("sheet-equipment-item");
+            if (match && !item.querySelector("a,code,em")) {
+              item.replaceChildren(node("strong", "", match[1]), node("span", "", match[2]));
+            }
+          }
+          continue;
+        }
         const facts = node("dl", "sheet-entry-facts");
         for (const item of [...list.children]) {
           const match = item.textContent.match(/^([^：:]{1,18})[：:]\s*(.+)$/s);
           const finalThreshold = item.textContent.match(/^最终伤害阈值计算[：:].*即(重度\s*\d+\s*\/\s*严重\s*\d+)/);
           if (finalThreshold) facts.append(sheetStat("最终伤害阈值", finalThreshold[1]));
           if (!match || /计算|特性|说明|使用/.test(match[1]) || match[2].length > 52) continue;
-          facts.append(sheetStat(match[1], match[2]));
+          if (item.querySelector("a,code,em")) continue;
+          const proficiency = match[1] === "熟练值" && match[2].match(/^(\d+)[；;]\s*当前单次伤害骰为\s*(.+)$/s);
+          if (proficiency) {
+            facts.append(sheetStat("熟练值", proficiency[1]), sheetStat("当前伤害骰", proficiency[2].replace(/[。.]$/, "")));
+          } else {
+            const tile = sheetStat(match[1], match[2]);
+            if (match[2].length > 22) tile.classList.add("sheet-stat-long");
+            facts.append(tile);
+          }
           item.remove();
         }
         if (facts.children.length) list.before(facts);
@@ -574,20 +605,25 @@
       button.addEventListener("click", () => formatTextarea(editor, key));
       toolbar.append(button);
     }
-    const preview = node("div", "workspace-sheet-copy notebook-preview");
-    preview.hidden = true;
-    const previewToggle = node("button", "ghost", "预览");
-    previewToggle.type = "button";
-    previewToggle.setAttribute("aria-pressed", "false");
-    previewToggle.addEventListener("click", () => {
-      preview.hidden = !preview.hidden;
-      editor.hidden = !preview.hidden;
-      previewToggle.textContent = preview.hidden ? "预览" : "继续编辑";
-      previewToggle.setAttribute("aria-pressed", String(!preview.hidden));
-      if (!preview.hidden) preview.innerHTML = renderMarkdown(editor.value);
-      else editor.focus();
-    });
-    toolbar.append(previewToggle);
+    const preview = node("div", "workspace-sheet-copy notebook-preview workspace-card");
+    const edit = node("button", "ghost", "编辑笔记");
+    edit.type = "button";
+    let editing = false;
+    function showMode(active, focus = true) {
+      editing = active;
+      preview.hidden = active;
+      toolbar.hidden = !active;
+      editor.hidden = !active;
+      save.hidden = !active;
+      edit.textContent = active ? "返回阅读" : draft ? "继续编辑" : "编辑笔记";
+      if (!active) {
+        preview.replaceChildren();
+        if (notebook.text.trim()) preview.innerHTML = renderMarkdown(notebook.text);
+        else empty(preview, "还没有笔记");
+      }
+      if (focus) (active ? editor : edit).focus();
+    }
+    edit.addEventListener("click", () => showMode(!editing));
     const actions = node("div", "notebook-actions");
     const save = node("button", "primary", "保存笔记");
     save.type = "button";
@@ -658,13 +694,17 @@
       } finally {
         busy = false;
       }
-      if (editor.isConnected) syncControls();
+      if (editor.isConnected) {
+        syncControls();
+        if (!draft && !conflict) showMode(false, editing);
+      }
     }
     save.addEventListener("click", () => persist(draft?.revision));
     overwrite.addEventListener("click", () => persist(notebook.revision));
-    actions.append(save, overwrite, status);
-    container.append(toolbar, editor, preview, actions, latest);
+    actions.append(edit, save, overwrite, status);
+    container.append(actions, preview, toolbar, editor, latest);
     syncControls();
+    showMode(false, false);
   }
 
   function npcIdentity(npc, includeLocation = false) {

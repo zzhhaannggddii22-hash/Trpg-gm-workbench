@@ -35,7 +35,7 @@
 .recap-steps{margin:0;padding-left:22px;line-height:1.7}
 #recapSetupTemplate{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 #workspaceContent .notebook-editor{resize:vertical;max-height:none;min-height:clamp(150px,38dvh,400px);width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
-#workspaceContent .notebook-editor[hidden],#workspaceContent .notebook-actions [hidden],#workspaceContent .notebook-alternate[hidden]{display:none}
+#workspaceContent .notebook-editor[hidden],#workspaceContent .notebook-format[hidden],#workspaceContent .notebook-preview[hidden],#workspaceContent .notebook-actions [hidden],#workspaceContent .notebook-alternate[hidden]{display:none}
 .notebook-format,.notebook-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .notebook-format button,.notebook-actions button{padding:7px 10px;font-size:12px}
 .notebook-preview[hidden]{display:none}
@@ -167,6 +167,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-choices button[aria-pressed="true"]{background:var(--panel2);border-color:var(--accent);color:var(--text)}
 .workspace-sheet{display:grid;gap:15px;padding:clamp(12px,2.6vw,24px);min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:14px}
 .sheet-header{display:grid;gap:6px;padding:clamp(12px,2.8vw,25px);border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:10px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 13%,var(--panel)),var(--panel) 75%)}
+.sheet-header:has(.sheet-class-level){grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 18px}
+.sheet-identity{min-width:0;display:grid;gap:6px}
+.sheet-class-level{display:grid;justify-items:end;align-content:center;gap:4px;max-width:34ch;padding-inline-start:clamp(10px,2vw,22px);border-inline-start:1px solid var(--line);text-align:end;overflow-wrap:anywhere}
+.sheet-class-level strong{font-size:clamp(14px,2.4vw,19px)}
+.sheet-class-level span{color:var(--accent2);font-size:12px;font-weight:650}
 .sheet-header h2{font-size:clamp(24px,4vw,34px);letter-spacing:.02em}
 .workspace-sheet>.sheet-choices{gap:3px;padding:0 0 2px;border-bottom:1px solid var(--line)}
 .workspace-sheet>.sheet-choices button{padding:7px 11px;border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
@@ -206,7 +211,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-entry[data-equipment] .sheet-entry-facts .sheet-stat{background:var(--panel)}
 .sheet-entry-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:7px;margin:0}
 .sheet-entry-facts .sheet-stat{background:transparent;padding:5px 8px}
-.sheet-entry-facts .sheet-stat dd{font-size:15px}
+.sheet-entry-facts .sheet-stat dd{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.sheet-entry-facts .sheet-stat-long{grid-column:1/-1}
+.sheet-entry-facts .sheet-stat-long dd{font-size:13px;font-weight:400;line-height:1.65}
+.workspace-sheet-copy .sheet-equipment-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.sheet-equipment-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 14px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.sheet-equipment-item:last-child{border-bottom:0}
+.sheet-equipment-item span{color:var(--muted)}
+.workspace-sheet-copy .sheet-equipment-item+.sheet-equipment-item{margin:0}
+@media(max-width:540px){
+ .sheet-class-level{max-width:13ch}
+ .sheet-equipment-item{grid-template-columns:1fr;gap:2px}
+}
 .workspace-info-group{display:grid;gap:7px}
 .workspace-info-group h3,.workspace-info-group h4{margin:0}
 .workspace-info-group h3{font-size:14px;color:var(--muted)}
@@ -327,9 +343,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-head-actions{display:flex;align-items:center;gap:7px}
 .workspace-head-actions button{font-size:11px;padding:6px 10px}
 .workspace-meta[hidden]{display:none}
-.workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:0 18px 12px;color:var(--muted);font-size:11px}
+.workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:10px 18px 0;color:var(--muted);font-size:11px}
 .workspace-tabs[hidden]{display:none}
-.workspace-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 18px 12px}
+.workspace-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:12px 18px 4px}
 .workspace-tabs button{padding:9px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font-size:12px}
 .workspace-tabs button.active{border-color:var(--accent);background:var(--panel);color:var(--text);font-weight:650}
 .workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -366,6 +382,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-event p{font-size:12px;line-height:1.6;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .workspace-event-card{font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--muted)}
 .roll-result strong,.roll-controls label,.roll-details{overflow-wrap:anywhere}
+.roll-history-main{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px 20px}
+.roll-history-result{flex:1 1 220px;display:grid;gap:8px;min-width:0}
+.roll-history-outcome{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.roll-history-outcome span,.roll-history-followup{color:var(--muted);font-size:12px}
+.roll-history-outcome[data-tone="critical"] strong{color:var(--accent2)}
+.roll-history-followup p,.roll-history-followup ul{margin:0}
+.roll-history-followup ul{padding-inline-start:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px}
+.roll-history-followup p+ul{margin-top:4px}
+.roll-history-main .chat-dice-tray{flex:0 1 auto;justify-content:flex-end;margin:0}
+.roll-result .roll-details summary{cursor:pointer;user-select:none;caret-color:transparent}
+@media(max-width:540px){.roll-history-main .chat-dice-tray{justify-content:flex-start}}
 .roll-details summary{cursor:pointer;min-height:44px;padding:12px 4px;color:var(--text)}
 .roll-details ul,.roll-result>ul{margin:0;padding-inline-start:22px;line-height:1.65;color:var(--muted)}
 .roll-form,.roll-fields{display:grid;gap:8px;min-width:0}
@@ -378,11 +405,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  .workspace-dialog[open],.message-search-dialog[open]{bottom:var(--keyboard-inset,0px);max-height:calc(var(--app-height,100dvh) - 12px)}
  .workspace-dialog input:not([type=hidden]),.workspace-dialog textarea,.workspace-dialog select,.message-search-dialog input{font-size:16px}
  .workspace-dialog>.dialog-head button,.workspace-dialog>.dialog-foot button,.message-search-dialog>.dialog-head button{min-height:40px}
- .workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 10px;gap:5px}
+ .workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 12px 2px;gap:5px}
  .workspace-tabs button{font-size:11px;min-height:40px;padding:9px 4px}
  .workspace-grid{grid-template-columns:1fr}
  .workspace-section-title{grid-column:auto}
- .workspace-meta{padding:0 12px 9px}
+ .workspace-meta{padding:8px 12px 0}
  .workspace-world-row{grid-template-columns:75px minmax(0,1fr);gap:8px}
  .workspace-head-actions button{padding:6px 8px}
 }
@@ -571,7 +598,14 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 .correction-receipt{width:fit-content;max-width:100%;margin:5px 0 0;padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 #correctionReason{width:100%;min-height:76px;background:var(--bg);border:1px solid var(--line);border-radius:9px;resize:vertical}
 #correctionField[hidden]{display:none}
-.search-scope{display:flex;gap:7px}
+.search-scope{display:flex;gap:7px;flex-wrap:wrap}
+.search-query{flex-wrap:nowrap}
+.search-query #messageSearchInput{flex:1;min-width:0}
+.search-query button{flex:none}
+.search-assist-answer{margin:0;padding:12px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:10px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65}
+.search-assist-source{display:grid;gap:4px;text-align:start;padding:10px 12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.search-assist-source strong{color:var(--text)}
+.search-assist-source button{justify-self:start;padding:4px 8px;font-size:12px}
 .search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
 </style><link rel="stylesheet" href="/trpg-roll-chat.css?v=38"><link rel="stylesheet" href="/rules-desk.css"><link rel="stylesheet" href="/workbench-library.css"></head><body>
 
@@ -789,7 +823,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <div id="rollPreviewContent"></div>
  </div>
 </dialog>
-<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索对话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><div class="search-scope" role="group" aria-label="搜索范围"><button id="searchCurrentScope" type="button" aria-pressed="true">本场</button><button id="searchCampaignScope" type="button" aria-pressed="false">本战役</button></div><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
+<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索对话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><div class="search-scope" role="group" aria-label="搜索范围"><button id="searchCurrentScope" type="button" aria-pressed="true">本场</button><button id="searchCampaignScope" type="button" aria-pressed="false">本战役</button><button id="searchAssistMode" type="button" aria-pressed="false">AI 辅助</button></div><div class="search-scope search-query"><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" maxlength="160" autocomplete="off"><button id="searchAssistSubmit" class="primary" type="button" hidden>查找</button></div></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
 <dialog class="dialog" id="renameDialog">
   <div class="dialog-head"><span>重命名对话</span><button class="ghost" id="closeRename" aria-label="关闭">✕</button></div>
   <div class="dialog-body"><div class="field"><label for="renameInput">对话名称</label><input id="renameInput" type="text" maxlength="100" autocomplete="off"></div></div>
@@ -2276,6 +2310,7 @@ const messageSearchQueries=new Map();
 const messageSearchScopes=new Map();
 let messageSearchConversationId=null;
 let searchRequest=null;
+let messageSearchAssisted=false;
 
 function jumpToMessage(id,index){
  const selector=id==null?'data-message-index="'+index+'"':'data-message-id="'+CSS.escape(String(id))+'"';
@@ -2330,7 +2365,51 @@ function addSearchResults(matches,truncated){
  }
 }
 
-async function renderMessageSearchResults(){
+async function renderAssistedSearch(conversationId, query, campaign){
+ const request=new AbortController();
+ searchRequest=request;
+ const results=$('messageSearchResults');
+ const status=$('messageSearchCount');
+ const submit=$('searchAssistSubmit');
+ status.textContent='正在查找相关资料…';
+ submit.disabled=true;
+ try{
+  const path='/api/conversations/'+encodeURIComponent(conversationId)+'/assisted-search?q='+encodeURIComponent(query)+'&campaign='+campaign;
+  const data=await api(path,{signal:request.signal});
+  if(request.signal.aborted||currentId!==conversationId||!$('messageSearchDialog').open)return;
+  const answer=document.createElement('p');
+  answer.className='search-assist-answer';
+  answer.textContent=data.answer;
+  results.append(answer);
+  status.textContent=data.sources.length?'相关资料 · '+data.sources.length+' 条':'';
+  for(const source of data.sources){
+   const card=document.createElement('article');
+   card.className='search-assist-source';
+   const title=document.createElement('strong');
+   title.textContent=source.title;
+   const excerpt=document.createElement('span');
+   excerpt.textContent=source.excerpt;
+   card.append(title,excerpt);
+   if(source.message_id!=null){
+    const jump=document.createElement('button');
+    jump.type='button';
+    jump.className='ghost';
+    jump.textContent='跳到原消息';
+    jump.onclick=async()=>{
+     if(currentId!==conversationId)return;
+     $('messageSearchDialog').close();
+     if(source.conversation_id!==currentId)await openConversation(source.conversation_id);
+     if(source.conversation_id===currentId)jumpToMessage(source.message_id);
+    };
+    card.append(jump);
+   }
+   results.append(card);
+  }
+ }catch(error){if(!request.signal.aborted&&currentId===conversationId)status.textContent=error.message}
+ finally{if(searchRequest===request)submit.disabled=false}
+}
+
+async function renderMessageSearchResults(runAssist=false){
  searchRequest?.abort();
  $('messageSearchResults').replaceChildren();
  const conversationId=messageSearchConversationId;
@@ -2342,6 +2421,15 @@ async function renderMessageSearchResults(){
  const query=input.value.trim();
  messageSearchQueries.set(conversationId,input.value);
  const status=$('messageSearchCount');
+ $('searchAssistMode').setAttribute('aria-pressed',String(messageSearchAssisted));
+ $('searchAssistSubmit').hidden=!messageSearchAssisted;
+ $('searchAssistSubmit').disabled=query.length<2;
+ input.placeholder=messageSearchAssisted?'例如：上次在哪里见到渡口管理员？':'输入人物、地点、线索或关键词…';
+ if(messageSearchAssisted){
+  status.textContent='用自然语言查询总结、公开信息和对话，按 Enter 开始查找。';
+  if(runAssist===true&&query.length>=2)await renderAssistedSearch(conversationId,query,campaign);
+  return
+ }
  if(!query){
   status.textContent=campaign?'输入关键词搜索本战役的相关会话。':'输入关键词搜索本场对话。';
   return
@@ -2509,6 +2597,8 @@ $('closeMessageSearch').onclick=()=>$('messageSearchDialog').close();
 $('messageSearchDialog').addEventListener('close',()=>searchRequest?.abort());
 $('searchCurrentScope').onclick=()=>{messageSearchScopes.set(currentId,false);renderMessageSearchResults()};
 $('searchCampaignScope').onclick=()=>{messageSearchScopes.set(currentId,true);renderMessageSearchResults()};
+$('searchAssistMode').onclick=()=>{messageSearchAssisted=!messageSearchAssisted;renderMessageSearchResults();$('messageSearchInput').focus()};
+$('searchAssistSubmit').onclick=()=>renderMessageSearchResults(true);
 
 let correctionPreview=null;
 let correctionRequest=0;
@@ -2638,6 +2728,7 @@ $('runTestEntry').onclick=async()=>{
 $('messageSearchInput').addEventListener('input',renderMessageSearchResults);
 $('messageSearchInput').addEventListener('keydown',event=>{
  if(event.isComposing||event.key!=='Enter')return;
+ if(messageSearchAssisted){event.preventDefault();if(!$('searchAssistSubmit').disabled)renderMessageSearchResults(true);return}
  const firstResult=$('messageSearchResults').querySelector('button');
  if(firstResult){event.preventDefault();firstResult.click()}
 });

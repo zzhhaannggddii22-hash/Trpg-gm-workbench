@@ -209,3 +209,29 @@ def test_text_only_check_can_be_reissued_in_the_bound_system(monkeypatch):
     assert (check["trait"], check["modifier"], check["difficulty"]) == ("本能", 2, 12)
     assert send().json() == completed.json()
     assert len(calls) == 1
+
+
+
+def test_assisted_search_limits_sources_to_the_current_campaign(monkeypatch):
+    campaign = "Daggerheart_The_Unfinished_Journey"
+    first, second, unrelated = (make_conversation() for _ in range(3))
+    post_message(second, "铜钥匙：绑定前的记录")
+    bind(first, campaign)
+    bind(second, campaign)
+    current = post_message(first, "铜钥匙交给了守卫。")
+    related = post_message(second, "铜钥匙后来交还给调查员。", role="assistant")
+    post_message(unrelated, "别桌也有一把铜钥匙。")
+    post_message(second, "接下来继续调查。" + appmod.TEST_DIAGNOSTIC_SEPARATOR +
+                 "这里只列实际装配、门禁和工具记录：铜钥匙", role="assistant")
+    async def answer(question, sources, *_args):
+        assert question == "铜钥匙最后在谁手里？"
+        return {"answer": "调查员。", "sources": sources}
+    monkeypatch.setattr(appmod.rules_desk, "answer_from_sources", answer)
+    endpoint = f"/api/conversations/{first}/assisted-search"
+    params = {"q": "铜钥匙最后在谁手里？"}
+    for whole_campaign, expected in ((False, {current}), (True, {current, related})):
+        response = client.get(endpoint, headers=AUTH, params={**params, "campaign": whole_campaign})
+        assert response.is_success, response.text
+        payload = response.json()
+        assert payload["answer"] == "调查员。"
+        assert {source["message_id"] for source in payload["sources"] if "message_id" in source} == expected

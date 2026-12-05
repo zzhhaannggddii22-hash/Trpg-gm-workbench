@@ -93,22 +93,45 @@
     const head = el("div", null, "workspace-event-head");
     head.append(el("strong", view.action || "系统检定"), el("time", date));
     card.append(head);
-    const keyValues = el("div", null, "workspace-chips");
-    for (const field of view.metrics || []) keyValues.append(el("span", field.label + " " + field.value, "workspace-chip"));
-    const summary = el("p");
+    const main = el("div", null, "roll-history-main");
+    const result = el("div", null, "roll-history-result");
+    const verdict = view.verdict;
     const phase = phases[view.phase];
-    summary.append(el("strong", view.outcome ?? phase ?? "检定记录"));
+    const summary = el("div", null, "roll-history-outcome");
+    summary.dataset.tone = verdict?.tone || "";
+    summary.append(el("strong", verdict?.label ?? view.outcome ?? phase ?? "检定记录"));
+    if (verdict?.qualifier) summary.append(el("span", verdict.qualifier));
     if (view.outcome != null && phase && view.phase !== "resolved" && view.phase !== "recorded") {
-      summary.append(el("span", " · " + phase));
+      summary.append(el("span", phase));
     }
-    card.append(summary);
-    if (keyValues.childElementCount) card.append(keyValues);
-    if (view.notice) card.append(el("p", view.notice));
+    result.append(summary);
+
+    const keyValues = el("div", null, "workspace-chips");
+    for (const field of view.metrics || []) {
+      const label = view.kind === "damage" && field.label === "总值" ? "伤害总值" : field.label;
+      keyValues.append(el("span", label + " " + field.value, "workspace-chip"));
+    }
+    if (keyValues.childElementCount) result.append(keyValues);
+
+    const followup = el("div", null, "roll-history-followup");
+    if (view.selected) followup.append(el("p", view.selected));
+    else if (view.notice) followup.append(el("p", view.notice));
+    const changes = el("ul");
+    for (const change of view.resource_changes || []) {
+      const amount = (change.delta > 0 && !change.label.startsWith("标记") ? "+" : "") + change.delta;
+      const balance = change.current != null ? " · 结算后 " + change.current : "";
+      changes.append(el("li", change.label + " " + amount + balance));
+    }
+    if (changes.childElementCount) followup.append(changes);
     if (view.choices?.length) {
       const choices = el("ul");
       for (const choice of view.choices) choices.append(el("li", choice));
-      card.append(choices);
+      followup.append(choices);
     }
+    if (followup.childElementCount) result.append(followup);
+    main.append(result);
+    if (view.dice?.length) main.append(window.TrpgRollChat.tray(view.dice));
+    card.append(main);
     const details = renderDetails(view, "查看骰面与结算");
     if (details) card.append(details);
     return card;

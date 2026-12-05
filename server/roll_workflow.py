@@ -154,6 +154,14 @@ def _daggerheart_view(data):
                  details, dice, changes, data.get("pending_notice"))
     if damage:
         view["kind"] = "damage"
+        if phase == "resolved":
+            armor = delta.get("armor_slots")
+            if type(armor) is int:
+                view["selected"] = f"标记 {armor} 护甲格后承受伤害" if armor else "直接承受伤害"
+            if delta.get("hp") == 0:
+                view["selected"] = (view.get("selected", "伤害已应用") + " · 未标记生命")
+    elif isinstance(selection.get("reroll"), str) and selection["reroll"]:
+        view["selected"] = "重投 · " + selection["reroll"]
     return _with_daggerheart_verdict(view)
 
 
