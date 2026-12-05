@@ -153,12 +153,20 @@
       "id": "location.clock_tower_layout",
       "name": "旧钟塔空间布局",
       "aliases": [
+        "空间布局",
         "侧廊平台",
         "闸门凹室",
         "圆形转台"
       ],
       "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
       "section": "### 空间布局（主持时按此保持位置连续）"
+    },
+    {
+      "id": "location.clock_tower_environment",
+      "name": "旧钟塔环境变化",
+      "aliases": ["环境变化", "开场的环境变化"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "### 环境变化"
     },
     {
       "id": "module.thornwood_messenger",
