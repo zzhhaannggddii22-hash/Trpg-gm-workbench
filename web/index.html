@@ -176,6 +176,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 18px 12px}
 .workspace-tabs button{padding:9px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font-size:12px}
 .workspace-tabs button.active{border-color:var(--accent);background:var(--panel);color:var(--text);font-weight:650}
+#workspaceBtn{border-color:var(--accent);color:var(--text);font-size:12px;font-weight:650;padding:6px 9px}
 .workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .workspace-section-title{grid-column:1/-1;font-size:11px;color:var(--muted);letter-spacing:.04em;padding:5px 2px 0}
 .workspace-card{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:13px;display:flex;flex-direction:column;gap:10px}
@@ -258,7 +259,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn ghost" id="menuBtn" aria-label="菜单">☰</button><div class="title-wrap"><div class="title" id="currentTitle">新对话</div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">GM SANDBOX</span><button class="icon-btn desktop-action" id="exportChat" title="导出">⇩</button><button class="icon-btn desktop-action" id="renameChat" title="重命名">✎</button><button class="icon-btn" id="moreBtn" title="会话与更多操作" aria-label="更多操作">⋯</button><button class="icon-btn" id="themeBtn" title="切换浅色/深色">☼</button><button class="icon-btn" id="settingsBtn" title="设置">⚙</button></div></header>
 
-<div class="toolbar"><label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label><span class="source-state" id="gmState">正在检查 GM 规范…</span><button class="ghost" id="inspectContext" style="font-size:11px;padding:6px 9px">查看上下文</button><button class="ghost" id="workspaceBtn" style="font-size:11px;padding:6px 9px">TRPG 工作区</button><button class="ghost" id="campaignBtn" style="font-size:11px;padding:6px 9px">选择战役</button><span class="spacer"></span><button class="ghost" id="deleteChat" style="font-size:11px;padding:6px 9px">删除对话</button></div>
+<div class="toolbar"><label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label><button id="workspaceBtn" type="button" aria-haspopup="dialog">人物与笔记</button><span class="source-state" id="gmState">正在检查 GM 规范…</span><button class="ghost" id="inspectContext" style="font-size:11px;padding:6px 9px">查看上下文</button><button class="ghost" id="campaignBtn" style="font-size:11px;padding:6px 9px">选择战役</button><span class="spacer"></span><button class="ghost" id="deleteChat" style="font-size:11px;padding:6px 9px">删除对话</button></div>
 
 <section class="chat" id="chat"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></section>
 
@@ -364,7 +365,21 @@ const auth=()=>({Authorization:`Bearer ${$('apiKey').value.trim()}`,'Content-Typ
 
 function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').textContent=busy?'本会话生成中…':'发送 ↑';updateConnectionStatus()}
 
-async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{...auth(),...(opts.headers||{})}});if(!r.ok){let t=await r.text();let msg=t;try{msg=JSON.parse(t).detail||JSON.parse(t).error?.message||t}catch(_){}throw Error(`HTTP ${r.status}: ${msg}`)}return r.status===204?null:r.json()}
+async function api(path,opts={}){
+ let response;
+ try{
+  response=await fetch(path,{...opts,headers:{...auth(),...(opts.headers||{})}})
+ }catch(error){
+  if(!(error instanceof TypeError))throw error;
+  throw Error(`无法连接工作台（${location.origin}）。请确认服务已启动，并打开启动窗口显示的地址。`)
+ }
+ if(!response.ok){
+  let message=await response.text();
+  try{const body=JSON.parse(message);message=body.detail||body.error?.message||message}catch(_){}
+  throw Error(`HTTP ${response.status}: ${message}`)
+ }
+ return response.status===204?null:response.json()
+}
 
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
@@ -526,9 +541,22 @@ function renderList(items){
  }
 }
 
-async function refreshList(){const r=await api('/api/conversations');renderList(r.data)}
+async function refreshList(){const r=await api('/api/conversations');renderList(r.data);return r.data}
 
 async function newConversation(){const c=await api('/api/conversations',{method:'POST',body:JSON.stringify({title:'新对话'})});await openConversation(c.id)}
+
+let openingInitialConversation;
+function openInitialConversation(){
+ if(!openingInitialConversation){
+  openingInitialConversation=(async()=>{
+   const conversations=await refreshList();
+   if(currentId)return;
+   if(conversations.length)await openConversation(conversations[0].id);
+   else await newConversation()
+  })().finally(()=>{openingInitialConversation=null})
+ }
+ return openingInitialConversation
+}
 
 async function openConversation(id){
  if(currentId&&currentId!==id)saveDraft();
@@ -926,12 +954,21 @@ function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').class
 
 const savedTheme=localStorage.getItem('trpg-agent-theme')||'dark';document.documentElement.dataset.theme=savedTheme;$('themeBtn').textContent=savedTheme==='light'?'☾':'☼';$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;localStorage.setItem('trpg-agent-theme',next);$('themeBtn').textContent=next==='light'?'☾':'☼'};
 
-$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('workspaceBtn').onclick=()=>window.TRPGWorkspace?.open(currentId);$('campaignBtn').onclick=bindCampaign;$('inspectContext').onclick=inspectContext;$('closeContext').onclick=()=>$('contextDialog').close();$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
+$('workspaceBtn').onclick=()=>{
+ if(!$('apiKey').value.trim()){
+  $('settingsBtn').click();
+  $('apiKey').focus();
+  return
+ }
+ if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId);
+ else err('人物与笔记加载失败。请刷新页面后重试。')
+};
+$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('campaignBtn').onclick=bindCampaign;$('inspectContext').onclick=inspectContext;$('closeContext').onclick=()=>$('contextDialog').close();$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendMessage();return}
  if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();sendMessage()}
 });$('stop').onclick=()=>{if(currentId)controllers.get(currentId)?.abort()};$('gmMode').onchange=()=>{localStorage.setItem('trpg-agent-gm-mode',$('gmMode').checked?'true':'false');$('modePill').textContent=$('gmMode').checked?'GM SANDBOX':'CHAT MODE'};
 
-$('settingsBtn').onclick=()=>{$('settingsDialog').showModal();checkGM().catch(()=>{})};$('closeSettings').onclick=()=>$('settingsDialog').close();$('saveSettings').onclick=()=>{
+$('settingsBtn').onclick=()=>{$('settingsDialog').showModal();checkGM().catch(()=>{})};$('closeSettings').onclick=()=>$('settingsDialog').close();$('saveSettings').onclick=async()=>{
  localStorage.setItem('trpg-agent-local-key',$('apiKey').value.trim());
  localStorage.setItem('trpg-agent-model',$('model').value.trim()||'trpg-gpt6');
  localStorage.setItem('trpg-agent-chat-font-size',$('chatFontSize').value);
@@ -939,7 +976,11 @@ $('settingsBtn').onclick=()=>{$('settingsDialog').showModal();checkGM().catch(()
  $('modelLabel').textContent=$('model').value.trim()||'trpg-gpt6';
  applyViewPreferences();
  $('settingsDialog').close();
- err('设置已保存在当前浏览器。')
+ err('设置已保存在当前浏览器。');
+ if(!currentId&&$('apiKey').value.trim()){
+  try{await openInitialConversation();await checkGM()}
+  catch(error){err(error.message)}
+ }
 };$('reloadGM').onclick=async()=>{try{const r=await api('/api/gm/reload',{method:'POST'});gmReady=true;$('gmDetails').textContent=`已重新读取 ${r.sources.length} 份 GM 规范。`;await checkGM()}catch(e){$('gmDetails').textContent=e.message}};
 
 $('renameChat').onclick=openRenameDialog;$('deleteChat').onclick=deleteConversation;
@@ -1059,7 +1100,7 @@ async function deleteConversation(){
 
 $('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('overlay').classList.add('show')};$('overlay').onclick=closeSidebar;$('closeSide').onclick=closeSidebar;
 
-(async()=>{await health();if($('apiKey').value.trim()){try{await checkGM();await refreshList();const r=await api('/api/conversations');if(r.data.length)await openConversation(r.data[0].id);else await newConversation()}catch(e){err(e.message)}}else{$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>欢迎来到 TRPG GM</strong><p>在设置中填写本地 API Key。连接 GM 工作台后，即可使用仓库规范驱动的 GM Sandbox。</p></div>';await checkGM().catch(()=>{})}if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})})();
+(async()=>{await health();if($('apiKey').value.trim()){try{await checkGM();await openInitialConversation()}catch(e){err(e.message)}}else{$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>欢迎来到 TRPG GM</strong><p>在设置中填写本地 API Key。连接 GM 工作台后，即可使用仓库规范驱动的 GM Sandbox。</p></div>';await checkGM().catch(()=>{})}if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})})();
 
 
 $('moreBtn').onclick=()=>$('actionsDialog').showModal();
