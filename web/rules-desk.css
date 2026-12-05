@@ -117,11 +117,21 @@
 .rules-table-group { margin-block: 18px; }
 .rules-table-group h3 { font: 650 16px ui-monospace, monospace; color: var(--accent); }
 .rules-table-entry p { margin-block: 10px; line-height: 1.65; }
-.rules-table-entry summary { overflow-wrap: anywhere; padding-block: 3px; }
+.rules-table-entry { scroll-margin-top: 8px; }
+.rules-table-entry h4 { overflow-wrap: anywhere; font-size: 16px; }
+.rules-table-entry h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rules-table-original summary { cursor: pointer; color: var(--muted); padding-block: 7px; }
+.rules-table-original iframe { display: block; width: 100%; height: min(64vh, 640px); border: 1px solid var(--line); border-radius: 8px; }
+.rules-table-index { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; }
+.rules-table-index ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 6px; padding: 0; }
+.rules-table-index li { display: grid; align-content: start; gap: 4px; padding: 8px; background: var(--panel2); border-radius: 8px; }
+.rules-table-index button { text-align: start; overflow-wrap: anywhere; }
+.rules-table-index small { color: var(--muted); padding-inline: 8px; }
 .rules-table-data { overflow-x: auto; margin-block: 10px; }
-.rules-table-data table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rules-table-data table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; }
 .rules-table-data :is(th, td) { padding: 6px 8px; border: 1px solid var(--line); text-align: start; }
 .rules-table-data th { background: var(--panel2); }
+.rules-table-data td:first-child { font-weight: 650; }
 .rules-lab, .rules-quiz { display: grid; gap: 10px; padding: 14px; margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; }
 .rules-lab { background: var(--bg); }
 .rules-lab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px 16px; }

@@ -63,15 +63,19 @@ desk.innerHTML = `
   </div>
   <div class="rules-panel" id="rules-tables" role="tabpanel" aria-labelledby="rules-tables-tab" hidden>
     <label class="rules-table-filter">查表名<input type="search" data-table-filter placeholder="中文、英文或拼音首字母"></label>
-    <details class="rules-table-pdf">
-      <summary>打开自己的《玩家生存指南》PDF</summary>
-      <p>选择本机 PDF 后，每个条目都可以跳到对应页。页码以印刷版为准，可按文件调整偏移。文件只在当前浏览器读取。</p>
-      <label>本地 PDF <input type="file" data-table-pdf accept=".pdf,application/pdf"></label>
-      <label>页码偏移 <input type="number" data-table-offset value="0" step="1" aria-describedby="rules-table-offset-tip"></label>
-      <small id="rules-table-offset-tip">例如纸本第 7 页对应 PDF 第 8 页时填 1。</small>
-    </details>
-    <div data-tables></div>
+    <div id="rules-table-list" data-tables></div>
     <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
+    <nav class="rules-table-index" aria-labelledby="rules-table-index-title">
+      <h3 id="rules-table-index-title">表格索引与来源</h3>
+      <div data-table-index></div>
+      <details class="rules-table-pdf">
+        <summary>在本页查看自己的《玩家生存指南》PDF</summary>
+        <p>选一次本机 PDF，就能在各表下查看对应的印刷页。文件由当前浏览器读取。</p>
+        <label>本地 PDF <input type="file" data-table-pdf accept=".pdf,application/pdf"></label>
+        <label>页码偏移 <input type="number" data-table-offset value="0" step="1" aria-describedby="rules-table-offset-tip"></label>
+        <small id="rules-table-offset-tip">例如纸本第 7 页对应 PDF 第 8 页时填 1。</small>
+      </details>
+    </nav>
   </div>`;
 const configDialog = document.createElement('dialog');
 configDialog.className = 'dialog rules-subdialog';
@@ -149,11 +153,14 @@ desk.addEventListener('close', () => {
 const tableName = table => table.zh + '[' + table.en + ']';
 const tableFilter = find('[data-table-filter]');
 const tableContainer = find('[data-tables]');
+const tableIndex = find('[data-table-index]');
 const tableOffset = find('[data-table-offset]');
+const pdfSettings = find('.rules-table-pdf');
 const pinyin = new Intl.Collator('zh-CN-u-co-pinyin');
 const sortedTables = [...ruleTables].sort((a, b) =>
   a.initial.localeCompare(b.initial) || pinyin.compare(a.zh, b.zh));
 let rulePdfUrl;
+let pendingPdfEntry;
 
 function tableLink(text, href) {
   const link = make('a', text);
@@ -175,17 +182,70 @@ function renderTableRows(entry) {
     for (const value of values) row.insertCell().textContent = value;
   }
   const wrap = make('div', '', 'rules-table-data');
+  table.setAttribute('aria-labelledby', 'rules-table-title-' + entry.id);
   wrap.append(table);
   return wrap;
 }
 
-function refreshPdfLinks() {
-  const offset = Number(tableOffset.value) || 0;
-  for (const link of tableContainer.querySelectorAll('[data-print-page]')) {
-    const page = Number(link.dataset.printPage) + offset;
-    link.hidden = !rulePdfUrl || !Number.isInteger(page) || page < 1;
-    if (link.hidden) link.removeAttribute('href');
-    else link.href = rulePdfUrl + '#page=' + page;
+function tablePdfSources(entry) {
+  const page = parseInt(entry.pages, 10) + (Number(tableOffset.value) || 0);
+  const options = [];
+  if (rulePdfUrl && Number.isInteger(page) && page >= 1) {
+    options.push(['本地原书', rulePdfUrl + '#page=' + page + '&view=FitH']);
+  }
+  if (entry.screen) options.push(['官方监守屏', wardenScreen + '#page=' + entry.screen + '&view=FitH']);
+  if (entry.sheet) options.push(['官方角色卡', playerSheet + '#view=FitH']);
+  return options;
+}
+
+function renderTableSource(entry) {
+  const container = make('div', '', 'rules-table-original');
+  const sources = tablePdfSources(entry);
+  if (!sources.length) {
+    const button = make('button', '载入本地 PDF 原表', 'ghost');
+    button.type = 'button';
+    button.onclick = () => {
+      pendingPdfEntry = entry.id;
+      pdfSettings.open = true;
+      const file = find('[data-table-pdf]');
+      file.focus();
+      file.click();
+    };
+    container.append(button);
+    return container;
+  }
+  const details = make('details');
+  details.append(make('summary', '在本页查看完整原表'));
+  const links = make('div', '', 'rules-lesson-sources');
+  const preview = make('div');
+  for (const [label, href] of sources) links.append(tableLink('在新页打开' + label, href));
+  details.append(preview, links);
+  details.addEventListener('toggle', () => {
+    if (!details.open) {
+      preview.replaceChildren();
+      return;
+    }
+    if (preview.firstChild) return;
+    // Keep only the open PDF preview in memory. Multiple PDF frames quickly fill a phone screen.
+    for (const open of tableContainer.querySelectorAll('.rules-table-original details[open]')) {
+      if (open !== details) {
+        open.open = false;
+        open.querySelector('iframe')?.remove();
+      }
+    }
+    const frame = make('iframe');
+    frame.title = tableName(entry) + ' PDF 原表';
+    frame.src = sources[0][1];
+    preview.append(frame);
+  });
+  container.append(details);
+  return container;
+}
+
+function refreshTableSources() {
+  for (const entry of sortedTables) {
+    const card = find('#rules-table-' + entry.id);
+    if (card) card.querySelector('.rules-table-original').replaceWith(renderTableSource(entry));
   }
 }
 
@@ -201,42 +261,65 @@ function renderTableIndex() {
       group.append(make('h3', entry.initial));
       tableContainer.append(group);
     }
-    const card = make('details', '', 'rules-source rules-table-entry');
+    const card = make('article', '', 'rules-source rules-table-entry');
     card.id = 'rules-table-' + entry.id;
-    card.append(make('summary', tableName(entry)), make('p', entry.summary));
+    const title = make('h4', tableName(entry));
+    title.id = 'rules-table-title-' + entry.id;
+    title.tabIndex = -1;
+    card.append(title);
+    if (entry.summary) card.append(make('p', entry.summary));
     if (entry.rows) card.append(renderTableRows(entry));
-    const links = make('div', '', 'rules-lesson-sources');
-    links.append(tableLink('《玩家生存指南》' + entry.pages + ' 页', guide));
-    if (entry.screen) links.append(tableLink('查看官方监守屏原表', wardenScreen + '#page=' + entry.screen));
-    if (entry.sheet) links.append(tableLink('查看官方角色卡', playerSheet));
-    const local = tableLink('打开本地 PDF 对应页', '#');
-    local.dataset.printPage = parseInt(entry.pages, 10);
-    links.append(local);
-    card.append(links);
+    if (entry.dice) {
+      const row = {id: entry.id, columns: ['查表用骰', '结果范围'],
+        rows: [[entry.dice, entry.dice === '1d10' ? '00–09' : '00–99']]};
+      card.append(renderTableRows(row));
+    }
+    card.append(renderTableSource(entry));
     group.append(card);
   }
   find('[data-table-empty]').hidden = Boolean(group);
-  refreshPdfLinks();
 }
+
+function renderTableSourcesIndex() {
+  const list = make('ul');
+  for (const entry of sortedTables) {
+    const item = make('li');
+    const button = make('button', tableName(entry), 'ghost');
+    button.type = 'button';
+    button.onclick = () => showRulesTable(entry.id);
+    item.append(button, make('small', '《玩家生存指南》' + entry.pages + ' 页'));
+    list.append(item);
+  }
+  const links = make('div', '', 'rules-lesson-sources');
+  links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
+  tableIndex.append(list, links);
+}
+
 tableFilter.addEventListener('input', renderTableIndex);
-tableOffset.addEventListener('input', refreshPdfLinks);
+tableOffset.addEventListener('input', refreshTableSources);
 find('[data-table-pdf]').addEventListener('change', event => {
   const file = event.target.files[0];
   if (rulePdfUrl) URL.revokeObjectURL(rulePdfUrl);
   rulePdfUrl = file ? URL.createObjectURL(file) : undefined;
-  refreshPdfLinks();
+  refreshTableSources();
+  if (rulePdfUrl && pendingPdfEntry) {
+    showRulesTable(pendingPdfEntry, true);
+    pendingPdfEntry = undefined;
+  }
 });
 renderTableIndex();
+renderTableSourcesIndex();
 
-function showRulesTable(id) {
+function showRulesTable(id, openSource = false) {
   showTab(find('#rules-tables-tab'));
   if (tableFilter.value) {
     tableFilter.value = '';
     renderTableIndex();
   }
   const card = find('#rules-table-' + id);
-  card.open = true;
-  card.querySelector('summary').focus();
+  const source = card.querySelector('.rules-table-original details');
+  if (source && (openSource || !ruleTables.find(entry => entry.id === id).rows)) source.open = true;
+  card.querySelector('h4').focus({preventScroll: true});
   card.scrollIntoView({block: 'start'});
 }
 
