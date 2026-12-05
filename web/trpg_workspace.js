@@ -764,7 +764,7 @@
       if (/素质保证|当前机械状态/.test(section.title)) {
         const qa = [...copy.querySelectorAll("table")].find(table => {
           const labels = [...table.querySelectorAll("th")].map(cell => cell.textContent);
-          return labels.some(label => /素质|Quality/i.test(label)) && labels.some(label => /QA|数值/.test(label));
+          return /^(素质|Quality)$/i.test(labels[0]?.trim()) && labels.some(label => /QA|数值/.test(label));
         });
         if (qa) {
           const labels = [...qa.querySelectorAll("th")].map(cell => cell.textContent);
@@ -798,11 +798,12 @@
 
           // Keep the original questionnaire and corrections together behind one disclosure.
           const history = node("div", "workspace-sheet-copy");
+          const qaWrapper = qa.closest(".message-table") || qa;
           for (const item of [...copy.children]) {
-            if (item === qa) break;
+            if (item === qaWrapper) break;
             if (!/^初始 QA$/.test(item.textContent.trim())) history.append(item);
           }
-          qa.remove();
+          qaWrapper.remove();
           for (const [key, value] of triangleResourceValues(copy)) resources.set(key, value);
           qaBlock = sheetBlock("素质保证（QA）", display);
           if (!resourcesOnly) {
@@ -984,7 +985,7 @@
           : /格$/.test(slots) ? slots : slots + " 格"));
         list.append(item);
       }
-      if (list.childElementCount) table.replaceWith(list);
+      if (list.childElementCount) (table.closest(".message-table") || table).replaceWith(list);
     }
   }
 
