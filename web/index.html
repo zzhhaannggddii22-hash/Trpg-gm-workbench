@@ -493,11 +493,13 @@ async function recoverGmTurn(conversationId,key,{waitAttempts=0,showMissing=fals
   if(turn.status==='completed'){
    const text=extractTurnText(turn);
    try{if(!turn.delivery_acknowledged)await api('/api/gm/turns/'+turn.turn_id+'/acknowledge',{method:'POST'})}catch(_){}
+   busySessions.delete(conversationId);finishGeneration(conversationId);setBusy();
    removePendingTurn(conversationId);
    if(currentId===conversationId){clearTurnRecovery();await refreshConversationView(conversationId)}
    return {status:'completed',text,turn}
   }
   if(turn.status==='failed_retryable'){
+   busySessions.delete(conversationId);finishGeneration(conversationId);setBusy();
    if(currentId===conversationId)showTurnRecovery('GM 回合没有完成：'+(turn.error||'可沿用原玩家消息 key 安全重试。'),conversationId,key,true);
    return {status:'failed_retryable',turn}
   }
@@ -806,11 +808,68 @@ $('renameChat').onclick=openRenameDialog;$('deleteChat').onclick=deleteConversat
 $('exportChat').onclick=()=>exportConversation('json');
 
 
+
+async function exportCompleteArchive(){
+ if(!currentId){err('请先打开一个会话。');return}
+ try{
+  err('正在生成完整会话归档…');
+  const archive=await api('/api/conversations/'+currentId+'/archive');
+  const safe=($('currentTitle').textContent||'TRPG Session').replace(/[\\/:*?"<>|]/g,'_').slice(0,70);
+  downloadFile((safe||'TRPG Session')+'-完整归档.json','application/json;charset=utf-8',JSON.stringify(archive,null,2));
+  err('完整归档已导出：包含聊天记录、GM Session、事件账本、摘要、提案、回合交付与 Runtime checkpoint。')
+ }catch(e){err('归档导出失败：'+e.message)}
+}
+async function importCompleteArchive(file){
+ if(file.size>64*1024*1024){err('归档文件超过 64 MiB 导入上限。');return}
+ try{
+  err('正在读取归档并恢复关联数据…');
+  const archive=JSON.parse(await file.text());
+  const result=await api('/api/conversations/import',{method:'POST',body:JSON.stringify(archive)});
+  await refreshList();await openConversation(result.conversation_id);
+  err(result.notice||'归档已恢复为独立会话。')
+ }catch(e){err('归档导入失败：'+e.message)}
+}
+function openMessageSearch(){
+ if(!currentId){err('请先打开一个会话。');return}
+ $('messageSearchInput').value='';$('messageSearchResults').innerHTML='';
+ $('messageSearchCount').textContent='输入关键词搜索当前会话的全部消息。';
+ $('messageSearchDialog').showModal();setTimeout(()=>$('messageSearchInput').focus(),40)
+}
+function renderMessageSearchResults(){
+ const query=$('messageSearchInput').value.trim();const results=$('messageSearchResults');results.innerHTML='';
+ if(!query){$('messageSearchCount').textContent='输入关键词搜索当前会话的全部消息。';return}
+ const lower=query.toLocaleLowerCase();const matches=[];
+ history.forEach((message,index)=>{
+  const content=String(message.content||'');const position=content.toLocaleLowerCase().indexOf(lower);
+  if(position>=0)matches.push({message,index,position})
+ });
+ $('messageSearchCount').textContent='找到 '+matches.length+' 条匹配消息';
+ matches.slice(0,120).forEach(match=>{
+  const item=document.createElement('button');item.type='button';item.className='message-search-result';
+  const meta=document.createElement('strong');const date=match.message.created_at?new Date(match.message.created_at):null;
+  meta.textContent=(match.message.role==='user'?'玩家':'GM')+(date&&!Number.isNaN(date.getTime())?' · '+date.toLocaleString():'');
+  const snippet=document.createElement('span');const content=String(match.message.content||'');
+  const start=Math.max(0,match.position-85),end=Math.min(content.length,match.position+query.length+150);
+  if(start>0)snippet.append(document.createTextNode('…'));
+  snippet.append(document.createTextNode(content.slice(start,match.position)));
+  const mark=document.createElement('mark');mark.textContent=content.slice(match.position,match.position+query.length);snippet.append(mark);
+  snippet.append(document.createTextNode(content.slice(match.position+query.length,end)+(end<content.length?'…':'')));
+  item.append(meta,snippet);
+  item.onclick=()=>{
+   $('messageSearchDialog').close();
+   const target=$('chat').querySelector('.msg[data-message-index="'+match.index+'"]');
+   if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('search-hit');setTimeout(()=>target.classList.remove('search-hit'),2200)}
+  };
+  results.append(item)
+ });
+ if(matches.length>120){const note=document.createElement('div');note.className='search-count';note.textContent='仅显示前 120 条匹配结果，请缩小关键词范围。';results.append(note)}
+}
+
 function downloadFile(filename,type,content){
  const blob=new Blob([content],{type});
  const url=URL.createObjectURL(blob);
- const a=document.createElement('a');
- a.href=url;a.download=filename;a.click();
+ const a=document.createElement('a');a.href=url;a.download=filename;
+ document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 function exportConversation(format='json'){
@@ -890,6 +949,10 @@ $('moreSearchMessages').onclick=()=>{$('actionsDialog').close();openMessageSearc
 $('archiveFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await importCompleteArchive(file)});
 $('closeMessageSearch').onclick=()=>$('messageSearchDialog').close();
 $('messageSearchInput').addEventListener('input',renderMessageSearchResults);
+$('moreExportArchive').onclick=()=>{$('actionsDialog').close();exportCompleteArchive()};
+$('moreImportArchive').onclick=()=>{$('actionsDialog').close();$('archiveFile').click()};
+$('moreSearchMessages').onclick=()=>{$('actionsDialog').close();openMessageSearch()};
+$('archiveFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await importCompleteArchive(file)});
 $('turnRecoveryAction').onclick=()=>{};
 document.addEventListener('click',async e=>{
  const button=e.target.closest('.copy-code');if(!button)return;
@@ -905,9 +968,10 @@ window.addEventListener('online',()=>health());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){health();if(currentId)checkPendingTurnRecovery(currentId,history).catch(()=>{})}});
 setInterval(()=>health(),12000);
 setInterval(()=>updateConnectionStatus(),1000);
+setInterval(()=>{if(connectionOnline&&currentId&&busySessions.has(currentId)&&!controllers.has(currentId))checkPendingTurnRecovery(currentId,history).catch(()=>{})},5000);
 
 $('jumpLatest').onclick=()=>{shouldAutoScroll=true;scroll(true)};
-$('chat').addEventListener('scroll',()=>{shouldAutoScroll=nearBottom();updateJumpLatest()});
+$('chat').addEventListener('scroll',()=>{shouldAutoScroll=nearBottom();updateJumpLatest();scheduleReadingPositionSave()});
 if(window.visualViewport){
  const updateViewport=()=>document.documentElement.style.setProperty('--app-height',window.visualViewport.height+'px');
  window.visualViewport.addEventListener('resize',updateViewport);
@@ -916,6 +980,7 @@ if(window.visualViewport){
 }
 window.addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('sidebar').classList.add('open');$('overlay').classList.add('show');$('sessionSearch').focus()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&currentId){e.preventDefault();openMessageSearch()}
  if(e.key==='Escape')closeSidebar()
 });
 $('chatFontSize').addEventListener('input',applyViewPreferences);
