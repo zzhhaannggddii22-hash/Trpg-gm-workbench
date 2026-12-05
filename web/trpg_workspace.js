@@ -201,25 +201,59 @@
 
   function renderNpcs(container) {
     const npcs = state.data.npcs || [];
+    const notes = state.data.player_notes?.npcs || [];
+    const publicSection = node("section");
+    publicSection.append(node("div", "workspace-section-title", "GM 确认的公开人物"));
     if (!npcs.length) {
-      empty(container, "当前没有结构化的公开 NPC 记录",
-        "NPC 面板只展示 Session 的 player_visible.npcs 投影，不会读取 GM_ONLY 人物卡，也不会从叙事文本中擅自推断人物档案。伙伴的实时资源请看“人物”。");
-      return;
+      publicSection.append(node("div", "workspace-muted", "当前没有结构化的公开 NPC 投影。这里只展示明确公开的人物事实，不读取 GM_ONLY 人物卡。"));
+    } else {
+      const grid = node("div", "workspace-grid");
+      npcs.forEach((npc) => {
+        const card = node("article", "workspace-card");
+        const title = npc.title ? npc.name + " · " + npc.title : npc.name;
+        card.append(node("h3", "", title || "未命名人物"));
+        const meta = [npc.role, npc.status, npc.location].filter(Boolean).join(" · ");
+        if (meta) card.append(node("div", "workspace-muted", meta));
+        if (npc.description) card.append(node("p", "workspace-card-copy", npc.description));
+        if (npc.relationship) card.append(node("div", "workspace-note", "关系：" + npc.relationship));
+        if (npc.last_seen) card.append(node("div", "workspace-muted", "最近出现：" + npc.last_seen));
+        if (npc.notes) card.append(node("p", "workspace-note", npc.notes));
+        grid.append(card);
+      });
+      publicSection.append(grid);
     }
-    const grid = node("div", "workspace-grid");
-    npcs.forEach((npc) => {
-      const card = node("article", "workspace-card");
-      const title = npc.title ? npc.name + " · " + npc.title : npc.name;
-      card.append(node("h3", "", title || "未命名人物"));
-      const meta = [npc.role, npc.status, npc.location].filter(Boolean).join(" · ");
-      if (meta) card.append(node("div", "workspace-muted", meta));
-      if (npc.description) card.append(node("p", "workspace-card-copy", npc.description));
-      if (npc.relationship) card.append(node("div", "workspace-note", "关系：" + npc.relationship));
-      if (npc.last_seen) card.append(node("div", "workspace-muted", "最近出现：" + npc.last_seen));
-      if (npc.notes) card.append(node("p", "workspace-note", npc.notes));
-      grid.append(card);
-    });
-    container.append(grid);
+    container.append(publicSection);
+
+    const notesSection = node("section");
+    const head = node("div", "workspace-note-head");
+    head.append(node("div", "workspace-section-title", "我的 NPC 记录 · 非战役 CANON"));
+    const add = node("button", "workspace-add-note", "＋ 记录 NPC");
+    add.type = "button"; add.addEventListener("click", () => openNoteEditor("npc"));
+    head.append(add); notesSection.append(head);
+    if (!notes.length) {
+      notesSection.append(node("div", "workspace-muted", "这里可以记录已经遇见的人物、关系和观察。记录只属于玩家备忘，不会被当作 GM 核验过的事实。"));
+    } else {
+      const list = node("div", "workspace-note-list");
+      notes.forEach((note) => {
+        const card = node("article", "workspace-note-card");
+        const title = node("div", "workspace-note-head");
+        title.append(node("strong", "", note.name || "未命名人物"), node("span", "workspace-note-tag", "个人记录"));
+        card.append(title);
+        const meta = [note.role, note.status, note.location].filter(Boolean).join(" · ");
+        if (meta) card.append(node("div", "workspace-muted", meta));
+        if (note.description) card.append(node("p", "workspace-card-copy", note.description));
+        if (note.relationship) card.append(node("div", "workspace-note", "关系：" + note.relationship));
+        if (note.notes) card.append(node("p", "workspace-note", note.notes));
+        const actions = node("div", "workspace-note-actions");
+        const edit = node("button", "ghost", "编辑");
+        edit.type = "button"; edit.addEventListener("click", () => openNoteEditor("npc", note));
+        const remove = node("button", "ghost", "删除");
+        remove.type = "button"; remove.addEventListener("click", () => deleteNote("npc", note));
+        actions.append(edit, remove); card.append(actions); list.append(card);
+      });
+      notesSection.append(list);
+    }
+    container.append(notesSection);
   }
 
   function renderValue(container, label, value) {
@@ -294,7 +328,37 @@
     container.append(facts);
     const visibility = state.data.visibility || {};
     container.append(node("div", "workspace-footnote",
-      "数据来源：Session 的 player_visible 投影。GM_ONLY、隐藏敌对计划和主持专用状态不属于此面板。"));
+      "公开状态来源：Session 的 player_visible 投影。GM_ONLY、隐藏敌对计划和主持专用状态不属于此面板。"));
+
+    const notesSection = node("section");
+    const head = node("div", "workspace-note-head");
+    head.append(node("div", "workspace-section-title", "我的世界笔记 · 非战役 CANON"));
+    const add = node("button", "workspace-add-note", "＋ 添加世界笔记");
+    add.type = "button"; add.addEventListener("click", () => openNoteEditor("world"));
+    head.append(add); notesSection.append(head);
+    const notes = state.data.player_notes?.world || [];
+    if (!notes.length) {
+      notesSection.append(node("div", "workspace-muted", "可把地点、线索、势力和任务整理在这里。个人笔记不会自动成为世界真相或注入 GM 上下文。"));
+    } else {
+      const list = node("div", "workspace-note-list");
+      notes.forEach((note) => {
+        const card = node("article", "workspace-note-card");
+        const title = node("div", "workspace-note-head");
+        title.append(node("strong", "", note.title || "未命名记录"),
+          node("span", "workspace-note-tag", note.category || "世界笔记"));
+        card.append(title);
+        if (note.body) card.append(node("p", "workspace-card-copy", note.body));
+        if (note.tags?.length) card.append(node("div", "workspace-muted", note.tags.join(" · ")));
+        const actions = node("div", "workspace-note-actions");
+        const edit = node("button", "ghost", "编辑");
+        edit.type = "button"; edit.addEventListener("click", () => openNoteEditor("world", note));
+        const remove = node("button", "ghost", "删除");
+        remove.type = "button"; remove.addEventListener("click", () => deleteNote("world", note));
+        actions.append(edit, remove); card.append(actions); list.append(card);
+      });
+      notesSection.append(list);
+    }
+    container.append(notesSection);
   }
 
   function eventTitle(event) {
@@ -305,6 +369,8 @@
       system_applied: "状态更新",
       system_operation: "系统操作",
       proposal_rejected: "提案已拒绝",
+      player_note_saved: "玩家笔记已保存",
+      player_note_deleted: "玩家笔记已删除",
     })[event.type] || event.type;
   }
 
@@ -325,6 +391,7 @@
       else if (payload.campaign_title) item.append(node("p", "", payload.campaign_title));
       else if (payload.field_names?.length) item.append(node("p", "", "更新字段：" + payload.field_names.join("、")));
       else if (payload.operation) item.append(node("p", "", "操作：" + payload.operation));
+      else if (payload.title) item.append(node("p", "", payload.title + (payload.note_type ? " · " + payload.note_type : "")));
       const card = payload.player_card;
       if (card && typeof card === "object") {
         item.append(node("pre", "workspace-event-card", safeSummary(card)));
@@ -334,6 +401,98 @@
     container.append(list);
   }
 
+
+  function setFormValue(id, value) {
+    const field = $(id);
+    if (field) field.value = value === null || value === undefined ? "" : String(value);
+  }
+
+  function openNoteEditor(type, note = null) {
+    $("workspaceNoteType").value = type;
+    $("workspaceNoteId").value = note?.id || "";
+    const isNpc = type === "npc";
+    $("workspaceNpcFields").hidden = !isNpc;
+    $("workspaceWorldFields").hidden = isNpc;
+    $("workspaceNoteTitle").textContent = (note ? "编辑" : "新增") + (isNpc ? " NPC 个人记录" : "世界个人笔记");
+    $("workspaceNoteStatus").textContent = "个人记录与 Campaign CANON 分离，不会自动发送给 GM。";
+    if (isNpc) {
+      setFormValue("workspaceNpcName", note?.name);
+      setFormValue("workspaceNpcRole", note?.role);
+      setFormValue("workspaceNpcStatus", note?.status);
+      setFormValue("workspaceNpcLocation", note?.location);
+      setFormValue("workspaceNpcRelationship", note?.relationship);
+      setFormValue("workspaceNpcDescription", note?.description);
+      setFormValue("workspaceNpcNotes", note?.notes);
+    } else {
+      setFormValue("workspaceWorldTitle", note?.title);
+      setFormValue("workspaceWorldCategory", note?.category);
+      setFormValue("workspaceWorldBody", note?.body);
+      setFormValue("workspaceWorldTags", Array.isArray(note?.tags) ? note.tags.join(", ") : "");
+    }
+    $("workspaceNoteDialog").showModal();
+  }
+
+  async function saveNote() {
+    if (!state.data || !state.conversationId) return;
+    const type = $("workspaceNoteType").value;
+    const fields = type === "npc" ? {
+      name: $("workspaceNpcName").value.trim(),
+      role: $("workspaceNpcRole").value.trim(),
+      status: $("workspaceNpcStatus").value.trim(),
+      location: $("workspaceNpcLocation").value.trim(),
+      relationship: $("workspaceNpcRelationship").value.trim(),
+      description: $("workspaceNpcDescription").value.trim(),
+      notes: $("workspaceNpcNotes").value.trim()
+    } : {
+      title: $("workspaceWorldTitle").value.trim(),
+      category: $("workspaceWorldCategory").value.trim(),
+      body: $("workspaceWorldBody").value.trim(),
+      tags: $("workspaceWorldTags").value.split(",").map(tag => tag.trim()).filter(Boolean)
+    };
+    if ((type === "npc" && !fields.name) || (type === "world" && (!fields.title || !fields.body))) {
+      $("workspaceNoteStatus").textContent = type === "npc" ? "请填写人物名称。" : "请填写标题和内容。";
+      return;
+    }
+    $("workspaceNoteSave").disabled = true;
+    $("workspaceNoteStatus").textContent = "正在保存…";
+    try {
+      await mutateNote(type, "save", fields, $("workspaceNoteId").value || null);
+      $("workspaceNoteDialog").close();
+      await refresh();
+    } catch (error) {
+      $("workspaceNoteStatus").textContent = error.message;
+    } finally {
+      $("workspaceNoteSave").disabled = false;
+    }
+  }
+
+  async function deleteNote(type, note) {
+    if (!note?.id || !window.confirm("删除这条个人记录？不会修改 Campaign 文件或正式世界状态。")) return;
+    try {
+      await mutateNote(type, "delete", {}, note.id);
+      await refresh();
+    } catch (error) {
+      window.alert("删除失败：" + error.message);
+    }
+  }
+
+  async function mutateNote(type, action, fields, noteId) {
+    const response = await fetch("/api/gm/workspace/" + encodeURIComponent(state.conversationId) + "/notes", {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        note_type: type, action, fields, note_id: noteId,
+        expected_revision: state.data.session.state_revision
+      })
+    });
+    if (!response.ok) {
+      let detail = "HTTP " + response.status;
+      try { detail = (await response.json()).detail || detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    return response.json();
+  }
+
   function init() {
     $("workspaceBtn")?.addEventListener("click", () => {
       const active = state.conversationId || document.body.dataset.conversationId;
@@ -341,6 +500,9 @@
     });
     $("workspaceRefresh")?.addEventListener("click", refresh);
     $("workspaceClose")?.addEventListener("click", () => $("workspaceDialog").close());
+    $("workspaceNoteClose")?.addEventListener("click", () => $("workspaceNoteDialog").close());
+    $("workspaceNoteCancel")?.addEventListener("click", () => $("workspaceNoteDialog").close());
+    $("workspaceNoteSave")?.addEventListener("click", saveNote);
     $("workspaceDialog")?.addEventListener("click", (event) => {
       if (event.target === $("workspaceDialog")) $("workspaceDialog").close();
     });
