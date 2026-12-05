@@ -213,7 +213,8 @@ RESULT_INSTRUCTIONS = (
 PLAN_TOOL = tool(PLAN, TurnSubmission,
     "默认一次提交意图和 outcome，包括可直接提出的澄清、玩家选择或骰面请求。"
     "如须先取工具结果，可在同批提交不带 outcome 的计划及独立工具调用，拿到结果后用 finish_gm_turn。"
-    "逐项保留玩家行动原话并登记条件，填上需独立判断的 L3 NPC。"
+    "逐项保留玩家行动原话并登记条件。日常对话和小动作由 GM 演绎，npc_ids 留空。"
+    "重大自主行动、复杂战斗和需要角色经历或关系支撑的较长发言，按需登记 L3。"
     "玩家在回答待续问题时用 resume 并保留原行动，明确改计划时用 abandon_pending。"
     + RESULT_INSTRUCTIONS)
 FINISH_TOOL = tool(FINISH, Finish, "提交玩家可见回合结果。" + RESULT_INSTRUCTIONS)

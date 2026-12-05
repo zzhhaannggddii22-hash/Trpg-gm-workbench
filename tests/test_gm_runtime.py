@@ -3932,7 +3932,12 @@ def test_structured_turn_call_count_and_replay(monkeypatch, protocol, refused, n
         assert event["description"] == ("你翻过窗台。" if refused else opening)
 
 
-def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
+@pytest.mark.parametrize(("action", "focus", "performed"), [
+    ("我和艾妮娅闲聊，随口问她喜欢什么茶", None, "艾妮娅凑过来闻了闻。「这个香，给我留一杯？」"),
+    ("我随口问艾妮娅，能不能从头讲她和塔莎是怎么认识的", "portrayal", "艾妮娅拿样品盒当桌子，坐下来讲起她与塔莎的相识。"),
+    ("横梁又滑下来，我请艾妮娅用她会的办法助我挡住", "tactical", "艾妮娅站稳双脚，伸手去抵横梁。"),
+])
+def test_structured_turn_delegates_only_substantial_l3_work(monkeypatch, action, focus, performed):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
@@ -3946,19 +3951,16 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
     assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
 
     actor = "npc.anya_lowen"
-    action = "我问艾妮娅要不要先休息"
-    plan = {"intent": "action", "goal": "确认同伴是否想休息", "npc_ids": [actor], "actions": [{"quote": action}]}
-    handoff = {"actors": [{"actor_id": actor, "focus": "choice", "decision": "要不要先休息",
-                           "observation": "同伴询问她要不要先休息。"}]}
-    performed = "艾妮娅点头，靠在石墙上。"
-    finish = {"actions": [{"action": 1, "outcome": "accepted", "narration": performed, "ruling": "人物自行决定"}],
-              "scene_changed": False}
+    plan = {"intent": "action", "goal": action, "npc_ids": [actor] if focus else [], "actions": [{"quote": action}]}
+    handoff = {"actors": [{"actor_id": actor, "focus": focus, "decision": action,
+                           "observation": "同伴向她开口。"}]}
+    finish = {"actions": [{"action": 1, "outcome": "accepted", "narration": performed, "ruling": "当场回应"}], "scene_changed": False}
     requests = []
     workers = []
 
     async def run_actor(_client, session_id, _binding, _scene, actors, **kwargs):
         assert session_id == sid
-        assert len(actors) == 1 and actors[0]["actor_id"] == actor
+        assert len(actors) == 1 and actors[0]["actor_id"] == actor and actors[0]["focus"] == focus
         workers.append(actor)
         return ({"performances": [{"actor_id": actor, "performance": performed}]},
                 {"elapsed_ms": 0, "workers": [{"actor_id": actor, "status": "ok"}]})
@@ -3967,7 +3969,11 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
         body = kwargs["json"]
         requests.append(body)
         tools = {tool["name"] for tool in body["tools"]}
-        if len(requests) == 1:
+        if focus is None:
+            assert appmod.l3_npc.TOOL_NAME not in tools
+            assert len(requests) == 1
+            calls = [(appmod.gm_turn.PLAN, {**plan, "outcome": finish})]
+        elif len(requests) == 1:
             assert appmod.gm_turn.FINISH not in tools
             # Provider order is arbitrary. The plan must be validated before the worker is dispatched.
             calls = [(appmod.l3_npc.TOOL_NAME, handoff), (appmod.gm_turn.PLAN, plan)]
@@ -3990,8 +3996,8 @@ def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
     assert response.is_success, response.text
     result = response.json()
     assert result["choices"][0]["message"]["content"] == performed
-    assert result["trpg_runtime"]["upstream_calls"] == len(requests) == 2
-    assert workers == [actor]
+    assert result["trpg_runtime"]["upstream_calls"] == len(requests) == (2 if focus else 1)
+    assert workers == ([actor] if focus else [])
 
 
 def test_structured_continuity_joins_scene_search_and_rollback(monkeypatch):
