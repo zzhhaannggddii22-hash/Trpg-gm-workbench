@@ -2766,6 +2766,10 @@ def sse_chunk(text: str, model: str, request_id: str, finish_reason=None, role=F
 async def web_ui():
     return FileResponse(WEB_DIR / "index.html", media_type="text/html; charset=utf-8")
 
+@app.get("/trpg-workspace.js")
+async def trpg_workspace_script():
+    return FileResponse(WEB_DIR / "trpg_workspace.js", media_type="application/javascript; charset=utf-8")
+
 
 @app.get("/manifest.webmanifest")
 async def web_manifest():
