@@ -598,7 +598,7 @@
       headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({
         note_type: type, action, fields, note_id: noteId,
-        expected_revision: state.data.session.state_revision
+        expected_revision: state.data.session.workspace_revision
       })
     });
     if (!response.ok) {
