@@ -14,7 +14,8 @@
 
 | 对象 | 核心字段 | 含义 |
 |---|---|---|
-| Claim（命题） | `claim_id`、`proposition`、`nature`、`status`、`scope` | 一项可被支持、反驳或保持未知的具体命题 |
+| Information Item（获知信息） | 信息 ID、信息内容、信息性质、首次获得时间、玩家认知状态、已知细节 | 接收者实际接触到的内容与理解范围；不代表内容客观为真 |
+| Claim（命题） | `claim_id`、`proposition`、`nature`、`status`、`scope` | 世界中可被支持、反驳或保持未知的具体命题 |
 | Source（来源） | `source_id`、规范名称/别名、`source_kind`、`knowledge_basis`、可靠性/局限 | 谁或什么提供信息，以及它为何可能知道 |
 | Evidence Root（证据根） | `root_claim_or_event`、`source_ref` | 信息最初依据的独立来源；转述、复制和摘要沿用原根 |
 | Presentation / Acquisition（呈现/获取） | `presented_event_id`、`recipient_scope`、`presented_content_ref` | 谁在何时实际接触了什么内容及其精度 |
@@ -98,7 +99,8 @@ NPC 陈述、信息获取和玩家实际获知是不同事件。重要记录至�
 | `presented_content_ref` | 可定位的原话、忠实摘要或消息片段 |
 | `supported_details` / `precision_limit` | 呈现实际支持的时间、地点、人物、动作、顺序、数量、否定信息及原始精度 |
 | `knowledge_basis` / `disclosure_condition` | 来源为何知道，以及何种条件允许其披露；不清楚则 UNKNOWN |
-| `received_at` / `understanding_state` | 实际接触时点与接收者理解程度；按需记录，不与命题真实性合并 |
+| `detection_event_id` / `trigger_basis` | （仅事故记录）发现污染的事件及触发审计的依据 |
+| 首次获得时间 / 玩家认知状态 | 实际接触时点与理解程度；按需记录，不与命题真实性合并 |
 
 玩家说“某 NPC 告诉过我 X”，但找不到该 NPC 的实际呈现事件时，只能保留 PLAYER_CLAIM / UNVERIFIED，不能创建 NPC_STATEMENT。NPC 陈述只证明其说过，不证明内容客观为真；“S 说过 P”与“P”是两个命题。呈现事件只支持实际说出的内容：不能把“约九点”精确成 21:08，不能把“20:50 前离开”补成 20:47，也不能从“没看见”推导“确认没有”。
 
