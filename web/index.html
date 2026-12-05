@@ -441,7 +441,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .chat-resource-delta[data-tone="cost"]{color:#ef9b97}
 :root[data-theme="light"] .chat-resource-delta[data-tone="gain"]{color:#256c4e}
 :root[data-theme="light"] .chat-resource-delta[data-tone="cost"]{color:#a03e3e}
-</style></head><body>
 .bubble .message-table{overflow-x:auto;max-width:100%;margin:12px 0;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
 .bubble .message-table table{display:table;margin:0;min-width:100%;width:max-content;border-collapse:separate;border-spacing:0}
 .bubble .message-table th,.bubble .message-table td{border:0;border-bottom:1px solid var(--line);min-width:0;max-width:24ch;padding:9px 12px}
@@ -463,6 +462,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-journal .workspace-card{gap:6px}
 .workspace-journal .workspace-card-head{align-items:baseline}
 .workspace-journal button{align-self:flex-start;padding:5px 9px;font-size:11px}
+
+.composer-actions{display:flex;gap:6px;align-items:flex-start;margin-bottom:5px;flex-wrap:wrap}
+.composer-actions>button{min-height:28px;padding:4px 8px;font-size:12px;color:var(--muted)}
+.composer-actions .composer-tools{margin:0}
+.pending-action{padding:8px 11px;margin:0 0 7px;max-height:min(120px,20dvh);overflow:auto;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:9px;background:var(--panel);overflow-wrap:anywhere}
+.pending-action strong{display:block;color:var(--accent2);font-size:12px}
+.pending-action p{margin:3px 0 0;font-size:12px;white-space:pre-wrap}
+.pending-action small{display:block;margin-top:3px;color:var(--muted)}
+.correction-receipt{width:fit-content;max-width:100%;margin:5px 0 0;padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+#correctionReason{width:100%;min-height:76px;background:var(--bg);border:1px solid var(--line);border-radius:9px;resize:vertical}
+#correctionField[hidden]{display:none}
+.search-scope{display:flex;gap:7px}
+.search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
 </style><link rel="stylesheet" href="/trpg-roll-chat.css"></head><body>
 
 <div class="shell">
@@ -480,18 +492,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <button class="ghost" id="searchThisSession" type="button">搜索</button>
   <button class="ghost" id="notebookBtn" type="button" aria-haspopup="dialog">笔记</button>
   <button class="ghost" id="workspaceBtn" type="button" aria-haspopup="dialog">信息</button>
-  <button class="ghost" id="chatRollToggle" type="button" aria-controls="chatRollTools" aria-expanded="false" hidden>检定</button>
 </div>
 
 <div class="chat-stage"><section class="chat" id="chat" tabindex="-1"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div></section><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></div>
 
-<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
+<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><section class="pending-action" id="testModeBanner" hidden aria-live="polite"><strong>测试模式</strong><p id="testModeStatus"></p></section><section class="pending-action" id="pendingAction" hidden aria-live="polite"></section><div class="composer-actions"><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
 <button class="ghost" type="button" data-format="heading" title="标题">H</button>
 <button class="ghost" type="button" data-format="bold" title="粗体"><strong>B</strong></button>
 <button class="ghost" type="button" data-format="italic" title="斜体"><em>I</em></button>
 <button class="ghost" type="button" data-format="quote" title="引用块">❝</button>
 <button class="ghost" type="button" data-format="list" title="项目列表">≡</button>
-</div></details><div class="composer"><textarea id="message" rows="1" placeholder="描述你的行动，或直接和 GM 交谈…"></textarea><button class="primary send composer-action" id="send" type="button" aria-label="发送" title="发送"><span class="send-glyph" aria-hidden="true"></span></button><button class="composer-action" id="stop" type="button" aria-label="停止生成" title="停止生成" hidden disabled><span class="stop-glyph" aria-hidden="true"></span></button></div><div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="modelLabel">trpg-gpt6</span></div><div class="error" id="error"></div></div></div>
+</div></details><button class="ghost" id="chatRollToggle" type="button" aria-controls="chatRollTools" aria-expanded="false" hidden>检定</button><button class="ghost" id="correctionBtn" type="button" aria-haspopup="dialog">回合更正</button></div><div class="composer"><textarea id="message" rows="1" placeholder="描述你的行动，或直接和 GM 交谈…"></textarea><button class="primary send composer-action" id="send" type="button" aria-label="发送" title="发送"><span class="send-glyph" aria-hidden="true"></span></button><button class="composer-action" id="stop" type="button" aria-label="停止生成" title="停止生成" hidden disabled><span class="stop-glyph" aria-hidden="true"></span></button></div><div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="modelLabel">trpg-gpt6</span></div><div class="error" id="error"></div></div></div>
 
 </main></div>
 
@@ -525,6 +536,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     </div></section>
     <section class="action-group"><h3>其他</h3><div class="action-grid">
       <button id="moreTheme" type="button">切换日光模式</button>
+      <button id="testEntry" type="button" aria-haspopup="dialog">开启测试模式</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
       <button id="moreExportArchive" type="button">导出完整归档<span>聊天 + GM 状态 + 事件账本</span></button>
       <button id="moreExportJson" type="button">导出聊天 JSON<span>仅聊天消息结构</span></button>
@@ -625,7 +637,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="dialog-body" id="workspaceContent" role="tabpanel" aria-labelledby="workspaceTab-npcs" tabindex="0"><div class="workspace-empty">选择一个会话后，这里会显示当前桌的公开状态。</div></div>
 </dialog>
 
-<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索当前会话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
+<dialog class="dialog" id="correctionDialog" aria-labelledby="correctionTitle">
+ <div class="dialog-head"><span id="correctionTitle">回合更正</span><button id="closeCorrection" class="ghost" type="button" aria-label="关闭">✕</button></div>
+ <div class="dialog-body"><p class="context-summary" id="correctionImpact" role="status"></p><div class="field" id="correctionField" hidden><label for="correctionReason">更正原因</label><textarea id="correctionReason" rows="2" maxlength="350" placeholder="说明哪里需要更正"></textarea></div></div>
+ <div class="dialog-foot"><button class="danger" id="applyCorrection" type="button" disabled>确认撤销变更</button></div>
+</dialog>
+<dialog class="dialog" id="testEntryDialog" aria-labelledby="testEntryTitle">
+ <div class="dialog-head"><span id="testEntryTitle">开启测试模式</span><button id="closeTestEntry" class="ghost" type="button" aria-label="关闭">✕</button></div>
+ <div class="dialog-body"><p class="context-summary">新开一个测试会话。自动检查 GM 资料、模型配置和日志，随后发起测试开场。测试回合会记录详细诊断。</p></div>
+ <div class="dialog-foot"><button class="primary" id="runTestEntry" type="button">开启测试模式</button></div>
+</dialog>
+<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索对话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><div class="search-scope" role="group" aria-label="搜索范围"><button id="searchCurrentScope" type="button" aria-pressed="true">本场</button><button id="searchCampaignScope" type="button" aria-pressed="false">本战役</button></div><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
 <dialog class="dialog" id="renameDialog">
   <div class="dialog-head"><span>重命名对话</span><button class="ghost" id="closeRename" aria-label="关闭">✕</button></div>
   <div class="dialog-body"><div class="field"><label for="renameInput">对话名称</label><input id="renameInput" type="text" maxlength="100" autocomplete="off"></div></div>
@@ -804,7 +826,54 @@ function renderMessage(role,text,typing=false,meta={}){
  chat.append(wrap);scroll();return bubble
 }
 let chatRenderVersion = 0;
-function renderConversationMessages(messages, checks, resourceCards=[]) {
+let turnTools={};
+
+function showTurnTools(data={}){
+ turnTools=data;
+ $('testModeBanner').hidden=!data.test_mode;
+ $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
+ if(!data.test_mode)$('testModeStatus').textContent='';
+ else if(!$('testModeStatus').textContent)$('testModeStatus').textContent='测试回合会记录详细诊断。';
+ const card=$('pendingAction');
+ card.replaceChildren();
+ const pending=data.pending;
+ card.hidden=!pending;
+ if(!pending)return;
+ const labels={roll:'等待骰面',choice:'等待选择',clarification:'等待确认',condition:'等待条件满足',rule_review:'等待规则核对'};
+ const title=document.createElement('strong');
+ title.textContent=labels[pending.wait]||'待裁定行动';
+ const prompt=document.createElement('p');
+ prompt.textContent=pending.prompt;
+ card.append(title,prompt);
+ if(pending.roll_name||pending.actions?.length){
+  const details=document.createElement('small');
+  details.textContent=[pending.roll_name,...(pending.actions||[])].filter(Boolean).join(' · ');
+  card.append(details);
+ }
+}
+
+function mountCorrectionNotes(notes=[]){
+ const chat=$('chat');
+ const anchors=new Map();
+ for(const note of notes){
+  const entry=document.createElement('p');
+  entry.className='correction-receipt';
+  entry.textContent='已更正 · '+note.reason;
+  const key=String(note.message_id);
+  const anchor=anchors.get(key)||(note.message_id&&chat.querySelector('[data-message-id="'+CSS.escape(key)+'"]'));
+  if(anchor){
+   if(anchor.classList.contains('msg'))anchor.append(entry);
+   else anchor.after(entry);
+   anchors.set(key,entry);
+  }else{
+   const wrapper=document.createElement('div');
+   wrapper.className='msg';
+   wrapper.append(entry);
+   chat.append(wrapper);
+  }
+ }
+}
+function renderConversationMessages(messages, checks, resourceCards=[], corrections=[]) {
  const chat=$('chat');
  const id=currentId;
  const version=++chatRenderVersion;
@@ -842,6 +911,7 @@ function renderConversationMessages(messages, checks, resourceCards=[]) {
  while(nextCard<cards.length)chat.append(rolls.render(cards[nextCard++]));
  if(!messages.length&&!cards.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';
  mountResourceCards(resourceCards,rolls.mountedResources);
+ mountCorrectionNotes(corrections);
  updateJumpLatest();
  rolls.mountControls($('chatRollTools'),$('chatRollToggle'));
  rolls.mountChoices();
@@ -941,8 +1011,8 @@ function renderList(items){
 
 async function refreshList(){const r=await api('/api/conversations');renderList(r.data);return r.data}
 
-async function createConversation(){
- return api('/api/conversations',{method:'POST',body:JSON.stringify({title:'新对话'})})
+async function createConversation(title='新对话'){
+ return api('/api/conversations',{method:'POST',body:JSON.stringify({title})})
 }
 async function newConversation(){
  const conversation=await createConversation();
@@ -966,6 +1036,7 @@ async function openConversation(id){
  if(currentId&&currentId!==id)saveDraft();
  saveReadingPosition();
  const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
+ showTurnTools();
  $('chatRollToggle').hidden=true;$('chatRollTools').hidden=true;
  clearTurnRecovery();
  $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取中…';
@@ -987,7 +1058,8 @@ async function openConversation(id){
    $('modePill').title='规则系统 · '+$('modePill').textContent
   }
   $('currentTitle').textContent=r.conversation.title;
-  renderConversationMessages(r.messages,r.checks||gm?.session,r.resource_cards);
+  showTurnTools(r.turn_tools);
+  renderConversationMessages(r.messages,r.checks||gm?.session,r.resource_cards,turnTools.corrections);
   restoreDraft(id);
   renderList((await api('/api/conversations')).data);
   if(seq===openSequence){
@@ -1008,7 +1080,8 @@ async function refreshConversationView(conversationId){
  if(seq!==openSequence||currentId!==conversationId)return;
  const previousTop=$('chat').scrollTop;const wasNear=nearBottom();
  history=r.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
- renderConversationMessages(r.messages,r.checks,r.resource_cards);
+ showTurnTools(r.turn_tools);
+ renderConversationMessages(r.messages,r.checks,r.resource_cards,turnTools.corrections);
  if(wasNear){shouldAutoScroll=true;scroll(true)}
  else{shouldAutoScroll=false;$('chat').scrollTop=Math.min(previousTop,Math.max(0,$('chat').scrollHeight-$('chat').clientHeight));updateJumpLatest()}
 }
@@ -1091,7 +1164,7 @@ async function recoverGmTurn(conversationId,key,{waitAttempts=0,showMissing=fals
 }
 async function checkPendingTurnRecovery(conversationId,messages){
  const pendingKey=readPendingTurnKey(conversationId);
- if((!$('gmMode').checked&&!pendingKey)||!messages?.length||!connectionOnline)return;
+ if((!$('gmMode').checked&&!turnTools.test_mode&&!pendingKey)||!messages?.length||!connectionOnline)return;
  const lastUser=[...messages].reverse().find(m=>m.role==='user');
  if(!lastUser)return;
  const key=pendingKey||String(lastUser.id);
@@ -1112,7 +1185,7 @@ async function retryPersistedGmTurn(conversationId,key){
   const messages=loaded.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
   const lastUser=[...loaded.messages].reverse().find(m=>m.role==='user');
   if(!lastUser||String(lastUser.id)!==String(key))throw Error('会话最新玩家消息已变化。请刷新会话后再决定是否重试。');
- if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages,loaded.checks,loaded.resource_cards);scroll(true)}
+ if(currentId===conversationId){history=messages;showTurnTools(loaded.turn_tools);renderConversationMessages(loaded.messages,loaded.checks,loaded.resource_cards,turnTools.corrections);scroll(true)}
   const requestMessages=messages.map(m=>({role:m.role,content:m.content}));
   const bubble=currentId===conversationId?renderMessage('assistant','',true):null;
   const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},signal:retryController.signal,body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
@@ -1138,9 +1211,9 @@ async function retryPersistedGmTurn(conversationId,key){
 
 async function sendMessage(command){
  const text=command||$('message').value.trim();if(!text)return;
- const isGM=Boolean(command)||$('gmMode').checked;
+ const isGM=Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode);
  if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}
- if(isGM&&!gmReady){err('GM 规范尚未就绪。');openGMReadiness();return}
+ if(isGM&&!gmReady&&!turnTools.test_mode){err('GM 规范尚未就绪。');openGMReadiness();return}
  try{if(!currentId)await newConversation()}catch(e){err(e.message);return}
  const conversationId=currentId;shouldAutoScroll=true;const requestModel=$('model').value.trim()||'trpg-gpt6';
  if(busySessions.has(conversationId)){err('当前会话仍在生成中；你可以切换到其他会话。');return}
@@ -1819,7 +1892,9 @@ async function importCompleteArchive(file){
  }catch(e){err('归档导入失败：'+e.message)}
 }
 const messageSearchQueries=new Map();
+const messageSearchScopes=new Map();
 let messageSearchConversationId=null;
+let searchRequest=null;
 
 function jumpToMessage(id,index){
  const selector=id==null?'data-message-index="'+index+'"':'data-message-id="'+CSS.escape(String(id))+'"';
@@ -1838,45 +1913,80 @@ function openMessageSearch(){
  if(!currentId){err('请先打开一个会话。');return}
  if(!$('messageSearchDialog').open)$('messageSearchDialog').showModal();
  messageSearchConversationId=currentId;
+ $('searchCampaignScope').disabled=!turnTools.campaign_id;
  $('messageSearchInput').value=messageSearchQueries.get(currentId)||'';
  renderMessageSearchResults();
  $('messageSearchInput').focus();
  $('messageSearchInput').select()
 }
-function renderMessageSearchResults(){
+
+function addSearchResults(matches,truncated){
  const results=$('messageSearchResults');
- results.replaceChildren();
- if(messageSearchConversationId!==currentId)return;
- const input=$('messageSearchInput');
- const query=input.value.trim();
- if(query)messageSearchQueries.set(currentId,input.value);
- else messageSearchQueries.delete(currentId);
- if(!query){$('messageSearchCount').textContent='输入关键词搜索当前会话的全部消息。';return}
- const lower=query.toLocaleLowerCase();const matches=[];
- history.forEach((message,index)=>{
-  const content=String(message.content||'');const position=content.toLocaleLowerCase().indexOf(lower);
-  if(position>=0)matches.push({message,index,position})
- });
- $('messageSearchCount').textContent='找到 '+matches.length+' 条匹配消息';
- matches.slice(0,120).forEach(match=>{
-  const item=document.createElement('button');item.type='button';item.className='message-search-result';
-  const meta=document.createElement('strong');const date=match.message.created_at?new Date(match.message.created_at):null;
-  meta.textContent=(match.message.role==='user'?'玩家':'GM')+(date&&!Number.isNaN(date.getTime())?' · '+date.toLocaleString():'');
-  const snippet=document.createElement('span');const content=String(match.message.content||'');
-  const start=Math.max(0,match.position-85),end=Math.min(content.length,match.position+query.length+150);
-  if(start>0)snippet.append(document.createTextNode('…'));
-  snippet.append(document.createTextNode(content.slice(start,match.position)));
-  const mark=document.createElement('mark');mark.textContent=content.slice(match.position,match.position+query.length);snippet.append(mark);
-  snippet.append(document.createTextNode(content.slice(match.position+query.length,end)+(end<content.length?'…':'')));
+ $('messageSearchCount').textContent=truncated?'显示前 120 条匹配消息':'找到 '+matches.length+' 条匹配消息';
+ for(const match of matches){
+  const item=document.createElement('button');
+  item.type='button';
+  item.className='message-search-result';
+  const meta=document.createElement('strong');
+  const date=match.created_at?new Date(match.created_at):null;
+  meta.textContent=[match.title,match.role==='user'?'玩家':'GM',date&&!Number.isNaN(date.getTime())?date.toLocaleString():'']
+   .filter(Boolean).join(' · ');
+  const snippet=document.createElement('span');
+  const mark=document.createElement('mark');
+  mark.textContent=match.match;
+  snippet.append(match.before,mark,match.after);
   item.append(meta,snippet);
-  item.onclick=()=>{
-   $('messageSearchDialog').close();
+  item.onclick=async()=>{
    if(messageSearchConversationId!==currentId)return;
-   jumpToMessage(match.message.id,match.index)
+   $('messageSearchDialog').close();
+   if(match.conversation_id&&match.conversation_id!==currentId){
+    await openConversation(match.conversation_id);
+    if(match.conversation_id!==currentId)return;
+   }
+   jumpToMessage(match.id,match.index)
   };
   results.append(item)
- });
- if(matches.length>120){const note=document.createElement('div');note.className='search-count';note.textContent='仅显示前 120 条匹配结果，请缩小关键词范围。';results.append(note)}
+ }
+}
+
+async function renderMessageSearchResults(){
+ searchRequest?.abort();
+ $('messageSearchResults').replaceChildren();
+ const conversationId=messageSearchConversationId;
+ if(conversationId!==currentId)return;
+ const campaign=Boolean(turnTools.campaign_id&&messageSearchScopes.get(conversationId));
+ $('searchCurrentScope').setAttribute('aria-pressed',String(!campaign));
+ $('searchCampaignScope').setAttribute('aria-pressed',String(campaign));
+ const input=$('messageSearchInput');
+ const query=input.value.trim();
+ messageSearchQueries.set(conversationId,input.value);
+ const status=$('messageSearchCount');
+ if(!query){
+  status.textContent=campaign?'输入关键词搜索本战役的相关会话。':'输入关键词搜索本场对话。';
+  return
+ }
+ if(campaign){
+  const request=new AbortController();
+  searchRequest=request;
+  status.textContent='正在搜索本战役…';
+  try{
+   const data=await api('/api/conversations/'+encodeURIComponent(conversationId)+'/campaign-search?q='+encodeURIComponent(query),{signal:request.signal});
+   if(!request.signal.aborted&&currentId===conversationId&&$('messageSearchDialog').open)addSearchResults(data.results,data.truncated);
+  }catch(e){if(!request.signal.aborted&&currentId===conversationId)status.textContent=e.message}
+  return
+ }
+ const lower=query.toLocaleLowerCase();
+ const matches=[];
+ for(const [index,message] of history.entries()){
+  const content=String(message.content||'');
+  const position=content.toLocaleLowerCase().indexOf(lower);
+  if(position<0)continue;
+  const start=Math.max(0,position-85),end=Math.min(content.length,position+query.length+150);
+  matches.push({...message,index,before:(start?'…':'')+content.slice(start,position),
+   match:content.slice(position,position+query.length),after:content.slice(position+query.length,end)+(end<content.length?'…':'')});
+  if(matches.length>120)break
+ }
+ addSearchResults(matches.slice(0,120),matches.length>120)
 }
 
 function downloadFile(filename,type,content){
@@ -1924,7 +2034,7 @@ async function deleteConversation(){
  if(!confirm('确定删除这段对话及其本地历史？'))return;
  try{
   await api('/api/conversations/'+currentId,{method:'DELETE'});
-  currentId=null;history=[];shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
+  currentId=null;history=[];showTurnTools();shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
   $('currentTitle').textContent='新对话';
   $('modePill').textContent='自由规则';
   $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>对话已删除</strong><p>新建一桌，继续探索。</p></div>';
@@ -1983,6 +2093,102 @@ $('sessionSearch').addEventListener('input',()=>renderList(cachedConversations))
 
 $('message').addEventListener('input',()=>{autoHeight();saveDraft()});
 $('closeMessageSearch').onclick=()=>$('messageSearchDialog').close();
+$('messageSearchDialog').addEventListener('close',()=>searchRequest?.abort());
+$('searchCurrentScope').onclick=()=>{messageSearchScopes.set(currentId,false);renderMessageSearchResults()};
+$('searchCampaignScope').onclick=()=>{messageSearchScopes.set(currentId,true);renderMessageSearchResults()};
+
+let correctionPreview=null;
+let correctionRequest=0;
+$('correctionBtn').onclick=async()=>{
+ const id=currentId;
+ if(!id){err('请先打开一个会话。');return}
+ const seq=++correctionRequest;
+ correctionPreview=null;
+ $('correctionImpact').textContent='正在检查可更正的回合…';
+ $('correctionField').hidden=true;
+ $('correctionReason').value='';
+ $('applyCorrection').disabled=true;
+ $('correctionDialog').showModal();
+ try{
+  if(!turnTools.campaign_id)throw Error('请在正式战役中使用回合更正。');
+  const session=await readConversationCampaign(id);
+  const path='/api/gm/sessions/'+session.id+'/state/rollback';
+  const preview=await api(path);
+  if(seq!==correctionRequest||currentId!==id||!$('correctionDialog').open)return;
+  correctionPreview={id,path,preview};
+  const parts=[];
+  if(preview.scene)parts.push('场景和人物位置');
+  if(preview.world)parts.push(preview.world_record_count?preview.world_record_count+' 条世界记录':'世界状态');
+  $('correctionImpact').textContent='将撤销最近一次可更正回合中的'+parts.join('、')+'。原消息会保留，并附上更正原因。';
+  $('correctionField').hidden=false;
+  $('correctionReason').focus();
+ }catch(e){
+  if(seq===correctionRequest&&currentId===id)$('correctionImpact').textContent=e.message
+ }
+};
+$('closeCorrection').onclick=()=>$('correctionDialog').close();
+$('correctionReason').addEventListener('input',()=>{
+ $('applyCorrection').disabled=!correctionPreview||!$('correctionReason').value.trim()
+});
+$('applyCorrection').onclick=async()=>{
+ const target=correctionPreview;
+ const reason=$('correctionReason').value.trim();
+ if(!target||!reason||currentId!==target.id)return;
+ $('applyCorrection').disabled=true;
+ $('correctionReason').disabled=true;
+ try{
+  const {expected_revision,event_id}=target.preview;
+  await api(target.path,{method:'POST',body:JSON.stringify({expected_revision,event_id,reason})});
+  $('correctionDialog').close();
+  await refreshConversationView(target.id);
+  if(currentId===target.id)err('更正已记录。');
+ }catch(e){
+  $('correctionImpact').textContent=e.message;
+  correctionPreview=null;
+ }finally{$('correctionReason').disabled=false}
+};
+
+$('testEntry').onclick=async()=>{
+ $('actionsDialog').close();
+ if(!turnTools.test_mode){
+  $('testEntryDialog').showModal();
+  return
+ }
+ const id=currentId;
+ try{
+  await api('/api/conversations/'+encodeURIComponent(id)+'/test-mode',{method:'PATCH',body:JSON.stringify({enabled:false})});
+  await refreshConversationView(id);
+  if(currentId===id)err('测试模式已结束。');
+ }catch(e){if(currentId===id)err(e.message)}
+};
+$('closeTestEntry').onclick=()=>$('testEntryDialog').close();
+$('runTestEntry').onclick=async()=>{
+ if(!$('apiKey').value.trim()){
+  $('testEntryDialog').close();
+  $('settingsDialog').showModal();
+  err('请先在设置中填写本地 API Key。');
+  return
+ }
+ const button=$('runTestEntry');
+ button.disabled=true;
+ try{
+  const created=await createConversation('GM 开场测试');
+  $('testEntryDialog').close();
+  const checks=await api('/api/conversations/'+encodeURIComponent(created.id)+'/test-mode',{
+   method:'PATCH',body:JSON.stringify({enabled:true})
+  });
+  await openConversation(created.id);
+  if(currentId!==created.id||!turnTools.test_mode)return;
+  const results=[
+   'GM 资料 '+(checks.gm_ready?'就绪（'+checks.available_sources+' 份）':'缺失 '+checks.missing_sources+' 份'),
+   '上游模型 '+(checks.upstream_configured?'已配置':'未配置'),
+   '详细日志 '+(checks.diagnostics_available?'已启用':'不可用')
+  ];
+  $('testModeStatus').textContent=results.join(' · ');
+  if(checks.gm_ready&&checks.upstream_configured)await sendMessage('测试开场');
+ }catch(e){err(e.message)}
+ finally{button.disabled=false}
+};
 $('messageSearchInput').addEventListener('input',renderMessageSearchResults);
 $('messageSearchInput').addEventListener('keydown',event=>{
  if(event.isComposing||event.key!=='Enter')return;

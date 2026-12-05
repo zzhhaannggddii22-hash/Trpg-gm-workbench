@@ -27,7 +27,7 @@ APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
 from server import (
-    campaign_journal, campaign_world, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
+    campaign_journal, campaign_world, conversation_tools, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
     retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
 )
 
@@ -5131,7 +5131,91 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
         workspace_views.apply_legacy_campaign_titles(conn, [conversation], _campaign_root, _campaign_system)
         checks = roll_choices.conversation_rolls(conn, conversation_id)
         resource_cards = session_cards.conversation_resource_changes(conn, conversation_id)
-    return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks, "resource_cards": resource_cards}
+        session = conn.execute("SELECT id,mode,binding_json FROM gm_sessions WHERE conversation_id=?",
+                               (conversation_id,)).fetchone()
+        turn_tools = {}
+        if session:
+            binding = json.loads(session["binding_json"])
+            if session["mode"] in ("sandbox", "daggerheart_test") and binding.get("test_mode") is True:
+                turn_tools["test_mode"] = True
+        if session and session["mode"] == "campaign":
+            turn_tools = {
+                "campaign_id": json.loads(session["binding_json"]).get("campaign_id"),
+                "pending": conversation_tools.pending_view(_latest_gm_decision(conn, session["id"])),
+                "corrections": conversation_tools.correction_notes(conn, session["id"]),
+            }
+    return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks,
+            "resource_cards": resource_cards, "turn_tools": turn_tools}
+
+
+@app.get("/api/conversations/{conversation_id}/campaign-search")
+async def search_campaign_messages(conversation_id: str, q: str,
+                                   authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    query = q.strip()
+    if not 1 <= len(query) <= 160:
+        raise HTTPException(status_code=400, detail="关键词长度须在 1 至 160 字之间。")
+    with db_connect() as conn:
+        conn.execute("BEGIN")
+        session = conn.execute("SELECT mode,binding_json FROM gm_sessions WHERE conversation_id=?",
+                               (conversation_id,)).fetchone()
+        campaign_id = json.loads(session["binding_json"]).get("campaign_id") if session else None
+        if not campaign_id or session["mode"] != "campaign":
+            raise HTTPException(status_code=409, detail="当前会话尚未关联战役。")
+        results, truncated = conversation_tools.search_campaign(
+            conn, campaign_id, query, _history_scope, _history_message_content,
+        )
+        if results:
+            ids = list(dict.fromkeys(item["conversation_id"] for item in results))
+            placeholders = ",".join("?" for _ in ids)
+            titles = [dict(row) for row in conn.execute(
+                f"SELECT id,title,title_is_custom FROM conversations WHERE id IN ({placeholders})", ids,
+            )]
+            workspace_views.apply_legacy_campaign_titles(conn, titles, _campaign_root, _campaign_system)
+            titles_by_id = {row["id"]: row["title"] for row in titles}
+            for item in results:
+                item["title"] = titles_by_id.get(item["conversation_id"], "")
+    return {"results": results, "truncated": truncated}
+
+
+@app.patch("/api/conversations/{conversation_id}/test-mode")
+async def set_conversation_test_mode(conversation_id: str, request: Request,
+                                     authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    body = await request.json()
+    enabled = body.get("enabled") if isinstance(body, dict) else None
+    if type(enabled) is not bool:
+        raise HTTPException(status_code=400, detail="需要明确开启或结束测试模式。")
+    session = ensure_gm_session(conversation_id)
+    status = await gm_status(authorization) if enabled else {}
+    checks = {
+        "gm_ready": status.get("ready") is True,
+        "available_sources": len(status.get("sources", [])),
+        "missing_sources": len(status.get("missing", [])),
+        "upstream_configured": bool(UPSTREAM_BASE_URL and UPSTREAM_API_KEY),
+        "diagnostics_available": getattr(request.app.state, "gm_diagnostics", None) is not None,
+    }
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT mode,binding_json FROM gm_sessions WHERE id=?", (session["id"],)).fetchone()
+        if not row or row["mode"] not in ("sandbox", "daggerheart_test"):
+            raise HTTPException(status_code=409, detail="请在独立测试会话中开启测试模式。")
+        binding = json.loads(row["binding_json"])
+        if enabled:
+            binding["test_mode"] = True
+        else:
+            binding.pop("test_mode", None)
+        conn.execute("UPDATE gm_sessions SET binding_json=?,updated_at=? WHERE id=?",
+                     (json.dumps(binding, ensure_ascii=False), now_iso(), session["id"]))
+    queued = getattr(request.app.state, "gm_diagnostics", None)
+    if queued is not None:
+        diagnostics.TurnDiagnostics(queued, "", uuid.uuid4().hex, time.perf_counter(),
+                                    context_build_ms=0, stream=False, detailed=True).event(
+            "gm_test_mode_checked" if enabled else "gm_test_mode_ended",
+            conversation_id=conversation_id, **(checks if enabled else {}),
+        )
+    log.info("gm_test_mode conversation=%s enabled=%s checks=%s", conversation_id, enabled, checks if enabled else {})
+    return {"enabled": enabled, **checks}
 
 
 ARCHIVE_FORMAT = "trpg-gm-conversation-archive"
@@ -6415,44 +6499,66 @@ async def patch_gm_session_state(session_id: str, request: Request, authorizatio
     return {"state": current, "state_revision": revision}
 
 
+def _campaign_rollback_target(conn, session_id, expected=None, event_id=None):
+    row = conn.execute("SELECT mode,state_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="GM session not found")
+    if row["mode"] != "campaign" or (expected is not None and row["state_revision"] != expected):
+        raise HTTPException(status_code=409, detail="回滚需要当前战役版本，请刷新后重试。")
+    event = conn.execute(
+        "SELECT id,event_type,payload_json,idempotency_key,provenance FROM gm_events WHERE session_id=? AND state_revision=? "
+        "AND event_type IN ('campaign_world_changed','campaign_scene_changed') ORDER BY id DESC LIMIT 1",
+        (session_id, row["state_revision"]),
+    ).fetchone()
+    if not event or conn.execute(
+        "SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing' LIMIT 1", (session_id,),
+    ).fetchone():
+        raise HTTPException(status_code=409, detail="当前版本没有可回滚的更新，或仍有回合正在处理。")
+    payload = json.loads(event["payload_json"])
+    scene_before = payload.get("scene_before")
+    if event["event_type"] == "campaign_scene_changed":
+        if "before" not in payload:
+            raise HTTPException(status_code=409, detail="此场景变更缺少可恢复快照。")
+        scene_before = {"campaign_play": payload["before"],
+                        scene_continuity.STATE_KEY: payload["locations_before"]}
+    if scene_before is not None:
+        if conn.execute(
+            "SELECT COUNT(*) FROM gm_events WHERE session_id=? AND id>? AND event_type='assistant_narration'",
+            (session_id, event["id"]),
+        ).fetchone()[0] != 1:
+            raise HTTPException(status_code=409, detail="此场景变更之后已有新的叙事。")
+    if event_id is not None and event["id"] != event_id:
+        raise HTTPException(status_code=409, detail="待更正的回合已变化，请重新预览。")
+    return row, event, payload, scene_before
+
+
+@app.get("/api/gm/sessions/{session_id}/state/rollback")
+async def preview_campaign_rollback(session_id: str, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    with db_connect() as conn:
+        row, event, payload, scene_before = _campaign_rollback_target(conn, session_id)
+    records = payload.get("previous_records") or {}
+    return {"expected_revision": row["state_revision"], "event_id": event["id"],
+            "scene": scene_before is not None, "world": event["event_type"] == "campaign_world_changed",
+            "world_record_count": sum(len(items) for items in records.values())}
+
+
 @app.post("/api/gm/sessions/{session_id}/state/rollback")
 async def rollback_campaign_state(session_id: str, request: Request, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     body = await request.json()
     expected = body.get("expected_revision") if isinstance(body, dict) else None
     reason = body.get("reason") if isinstance(body, dict) else None
+    event_id = body.get("event_id") if isinstance(body, dict) else None
+    if event_id is not None and type(event_id) is not int:
+        raise HTTPException(status_code=400, detail="更正记录编号无效。")
     if type(expected) is not int or not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 350:
         raise HTTPException(status_code=400, detail="需要当前版本号和简短的回滚原因。")
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute("SELECT mode,state_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="GM session not found")
-        if row["mode"] != "campaign" or row["state_revision"] != expected:
-            raise HTTPException(status_code=409, detail="回滚需要当前战役版本，请刷新后重试。")
-        event = conn.execute(
-            "SELECT id,event_type,payload_json,idempotency_key,provenance FROM gm_events WHERE session_id=? AND state_revision=? "
-            "AND event_type IN ('campaign_world_changed','campaign_scene_changed') ORDER BY id DESC LIMIT 1",
-            (session_id, expected),
-        ).fetchone()
-        if not event or conn.execute(
-            "SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing' LIMIT 1", (session_id,),
-        ).fetchone():
-            raise HTTPException(status_code=409, detail="当前版本没有可回滚的更新，或仍有回合正在处理。")
+        row, event, payload, scene_before = _campaign_rollback_target(conn, session_id, expected, event_id)
         state = get_session_state(dict(row))
-        payload = json.loads(event["payload_json"])
-        scene_before = payload.get("scene_before")
-        if event["event_type"] == "campaign_scene_changed":
-            if "before" not in payload:
-                raise HTTPException(status_code=409, detail="此场景变更缺少可恢复快照。")
-            scene_before = {"campaign_play": payload["before"],
-                            scene_continuity.STATE_KEY: payload["locations_before"]}
         if scene_before is not None:
-            if conn.execute(
-                "SELECT COUNT(*) FROM gm_events WHERE session_id=? AND id>? AND event_type='assistant_narration'",
-                (session_id, event["id"]),
-            ).fetchone()[0] != 1:
-                raise HTTPException(status_code=409, detail="此场景变更之后已有新的叙事。")
             for key, previous in scene_before.items():
                 if previous is None or (key == "campaign_play" and not previous):
                     state.pop(key, None)
@@ -6470,7 +6576,9 @@ async def rollback_campaign_state(session_id: str, request: Request, authorizati
                         else:
                             world[group][key] = previous
         revision, stamp = expected + 1, now_iso()
-        correction = {"reverted_event_id": event["id"], "reason": reason.strip()}
+        latest_message_id = session_cards.latest_message_id(conn, session_id)
+        correction = {"reverted_event_id": event["id"], "reason": reason.strip(),
+                      "message_id": latest_message_id}
         if event["provenance"] == "confirmed_turn" and event["idempotency_key"]:
             key = event["idempotency_key"].rsplit(":", 1)[0] + ":decision"
             decision = conn.execute(
@@ -6604,6 +6712,8 @@ async def bind_daggerheart_test_session(session_id: str, authorization: str | No
             raise HTTPException(status_code=409, detail="Only an isolated Sandbox session can be test-bound")
         binding = {"system_id": "daggerheart", "ruleset_version": "Chinese 1.3",
                    "scope": "synthetic_test_fixture_only", "expansions": {"hope_and_fear_expansion": False}}
+        if json.loads(session["binding_json"]).get("test_mode") is True:
+            binding["test_mode"] = True
         conn.execute("UPDATE gm_sessions SET mode='daggerheart_test',binding_json=?,updated_at=? WHERE id=?",
                      (json.dumps(binding, ensure_ascii=False), stamp, session_id))
         conn.execute("INSERT INTO gm_system_states(session_id,system_id,ruleset_version,runtime_session_id,state_json,runtime_snapshot_json,runtime_source_revision,state_revision,created_at,updated_at) "
@@ -7093,7 +7203,10 @@ async def chat_completions(request: Request, authorization: str | None = Header(
         diagnostic_queue = getattr(request.app.state, "gm_diagnostics", None)
         turn_diagnostic = None
         if diagnostic_queue is not None:
-            detailed = request.app.state.gm_diagnostics_detailed
+            session_test_mode = session["mode"] in ("sandbox", "daggerheart_test") and (
+                json.loads(session["binding_json"]).get("test_mode") is True
+            )
+            detailed = request.app.state.gm_diagnostics_detailed or session_test_mode
             turn_diagnostic = diagnostics.TurnDiagnostics(
                 diagnostic_queue, turn["id"], request_id, request_started,
                 context_build_ms=context_build_ms, stream=bool(body.get("stream", False)), detailed=detailed)
