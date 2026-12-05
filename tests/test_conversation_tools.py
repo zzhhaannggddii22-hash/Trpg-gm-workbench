@@ -235,3 +235,19 @@ def test_assisted_search_limits_sources_to_the_current_campaign(monkeypatch):
         payload = response.json()
         assert payload["answer"] == "调查员。"
         assert {source["message_id"] for source in payload["sources"] if "message_id" in source} == expected
+
+
+def test_conversation_archive_keeps_messages_and_can_be_reversed():
+    cid = make_conversation()
+    post_message(cid, "保留归档中的记录")
+    path = f"/api/conversations/{cid}"
+    assert client.patch(path + "/archived", headers=AUTH, json={"archived": True}).is_success
+    visible = client.get("/api/conversations", headers=AUTH).json()["data"]
+    assert cid not in {item["id"] for item in visible}
+    entries = client.get("/api/conversations?include_archived=true", headers=AUTH).json()["data"]
+    assert next(item for item in entries if item["id"] == cid)["archived_at"]
+    assert client.get(path, headers=AUTH).json()["messages"][0]["content"] == "保留归档中的记录"
+    assert client.get(path + "/archive", headers=AUTH).is_success
+    assert client.patch(path + "/archived", headers=AUTH, json={"archived": False}).is_success
+    visible = client.get("/api/conversations", headers=AUTH).json()["data"]
+    assert next(item for item in visible if item["id"] == cid)["archived_at"] is None

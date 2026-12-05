@@ -383,6 +383,12 @@
       container.querySelectorAll('.sheet-choices button')[index]?.focus();
     }));
     const sheet = sheets[state.selectedSheet];
+    const publicInfo = state.view === "sheets" ? state.data.npcs?.find(npc => npc.name === sheet.name) : null;
+    renderSheet(container, sheet, sheetData.system_id, renderMarkdown, publicInfo, state.sheetGroup,
+      group => { state.sheetGroup = group; return render(); });
+  }
+
+  function renderSheet(container, sheet, systemId, markdown, publicInfo, selectedGroup = "概览", onSelect) {
     const card = node("article", "workspace-sheet");
     const header = node("header", "sheet-header");
     const identityBlock = node("div", "sheet-identity");
@@ -390,7 +396,7 @@
     identityBlock.append(node("div", "workspace-muted", label), node("h2", "", sheet.name));
     const identity = sheet.identity || {};
     const identityTags = node("div", "sheet-rule-tags");
-    const isDaggerheart = sheetData.system_id === "daggerheart";
+    const isDaggerheart = systemId === "daggerheart";
     const classLevel = node("div", "sheet-class-level");
     for (const field of ["职业", "等级", "子职业", "种族", "社群", "Playbook", "职类", "背景", "ARC", "初始职级", "血统", "起源", "职能"]) {
       if (!identity[field]) continue;
@@ -406,26 +412,28 @@
     if (classLevel.childElementCount) header.append(classLevel);
     card.append(header);
     const groups = ["概览", "能力", "领域卡", "装备", "背景"].filter(group =>
-      sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && sheet.role === "npc"));
+      sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && publicInfo));
     if (groups.length === 0) {
       empty(card, "暂无已登记的机制");
       container.append(card);
       return;
     }
-    if (!groups.includes(state.sheetGroup)) state.sheetGroup = groups[0];
+    if (!groups.includes(selectedGroup)) selectedGroup = groups[0];
     if (groups.length > 1) {
       const names = isDaggerheart ? { "概览": "属性经历", "能力": "职业能力", "装备": "装备物品" }
-        : { "装备": sheetData.system_id === "cairn" ? "库存" : "装备物品",
-            "能力": sheetData.system_id === "triangle_agency" ? "ARC 能力" : sheetData.system_id === "mothership" ? "技能" : "能力" };
-      card.append(renderChoiceBar("人物卡内容", groups.map(group => names[group] ?? group), groups.indexOf(state.sheetGroup), index => {
-        state.sheetGroup = groups[index];
-        render();
+        : { "装备": systemId === "cairn" ? "库存" : "装备物品",
+            "能力": systemId === "triangle_agency" ? "ARC 能力" : systemId === "mothership" ? "技能" : "能力" };
+      card.append(renderChoiceBar("人物卡内容", groups.map(group => names[group] ?? group), groups.indexOf(selectedGroup), index => {
+        if (onSelect) onSelect(groups[index]);
+        else {
+          card.remove();
+          renderSheet(container, sheet, systemId, markdown, publicInfo, groups[index]);
+        }
         container.querySelectorAll('.workspace-sheet .sheet-choices button')[index]?.focus();
       }));
     }
     const body = node("div", "workspace-sheet-body");
-    if (state.sheetGroup === "背景" && sheet.role === "npc") {
-      const publicInfo = state.view === "sheets" ? state.data.npcs?.find(npc => npc.name === sheet.name) : null;
+    if (selectedGroup === "背景" && sheet.role === "npc") {
       const fields = [["身份", publicInfo?.title || publicInfo?.role], ["地点", publicInfo?.location],
         ["关系", publicInfo?.relationship], ["简介", publicInfo?.description]].filter(([, value]) => value);
       if (fields.length) {
@@ -437,19 +445,19 @@
         body.append(block);
       } else if (!sheet.groups?.["背景"]?.length) empty(body, "暂无公开背景");
     }
-    if (state.sheetGroup === "概览" && sheet.stats?.length) {
+    if (selectedGroup === "概览" && sheet.stats?.length) {
       const tiles = node("dl", "sheet-stat-grid");
       for (const stat of sheet.stats) tiles.append(sheetStat(stat.label, stat.value));
       body.append(tiles);
     }
-    for (const section of sheet.groups?.[state.sheetGroup] || []) {
+    for (const section of sheet.groups?.[selectedGroup] || []) {
       const block = node("section", "workspace-sheet-section");
-      block.dataset.group = state.sheetGroup;
+      block.dataset.group = selectedGroup;
       if (section.title) block.append(node("h3", "", section.title));
       const copy = node("div", "workspace-sheet-copy");
-      copy.innerHTML = renderMarkdown(section.body);
-      if (state.sheetGroup === "能力" || state.sheetGroup === "领域卡" || state.sheetGroup === "装备") {
-        formatSheetEntries(copy, state.sheetGroup);
+      copy.innerHTML = markdown(section.body);
+      if (selectedGroup === "能力" || selectedGroup === "领域卡" || selectedGroup === "装备") {
+        formatSheetEntries(copy, selectedGroup);
       }
       if (/属性|战斗数值|建卡数值|行动点|豁免|素质保证/.test(section.title)) {
         for (const table of copy.querySelectorAll("table")) {
@@ -1421,7 +1429,7 @@
           $("workspaceStatus").textContent = "同步失败，正在等待下一次更新";
       }
     }, 5000);
-    window.TRPGWorkspace = { open, refresh, setSession };
+    window.TRPGWorkspace = { open, refresh, setSession, renderSheet };
   }
 
   init();

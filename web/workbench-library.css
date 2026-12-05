@@ -98,3 +98,22 @@
   .library-book, .library-campaign-card { transition: none; }
   .library-book:hover, .library-campaign-card:hover { transform: none; }
 }
+
+.library-tabs .library-teaching-tab { margin-inline-start: auto; }
+.rules-desk .rules-tabs[hidden] { display: none; }
+
+.library-character-card { min-height: 104px; border-inline-start: 2px solid var(--accent); align-content: start; }
+#archiveFolder .conv-list { max-height: 32dvh; }
+.conversation-folder .conv { gap: 5px; padding: 2px 4px 2px 7px; }
+.conversation-folder button.conv-title { border: 0; color: inherit; background: transparent; min-width: 0; min-height: 36px; padding: 6px 4px; text-align: start; }
+.conversation-folder .conv-actions { opacity: 0; color: var(--muted); border: 0; padding: 0; font-size: 18px; width: 32px; height: 34px; flex: none; }
+.conversation-folder .conv:hover .conv-actions,
+.conversation-folder .conv:focus-within .conv-actions,
+.conversation-folder .conv-actions[aria-expanded="true"] { opacity: 1; }
+#conversationMenu { position: fixed; inset: auto; margin: 0; width: min(184px, calc(100vw - 16px)); padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); color: var(--text); box-shadow: 0 12px 34px #0005; }
+#conversationMenu:popover-open { display: grid; gap: 2px; }
+#conversationMenu button { border: 0; background: transparent; text-align: start; border-radius: 7px; min-height: 38px; padding: 6px 10px; }
+#conversationMenu button:hover { background: var(--panel); }
+#conversationMenu button.danger { color: var(--danger); }
+#conversationMenu button span { float: inline-end; color: var(--muted); }
+@media (hover: none) { .conversation-folder .conv-actions { opacity: .8; min-height: 40px; } }

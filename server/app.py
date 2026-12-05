@@ -157,7 +157,10 @@ def init_db():
         conn.execute("""CREATE TABLE IF NOT EXISTS conversations (
             id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL)""")
-        if "title_is_custom" not in {row["name"] for row in conn.execute("PRAGMA table_info(conversations)")}:
+        conversation_columns = {row["name"] for row in conn.execute("PRAGMA table_info(conversations)")}
+        if "archived_at" not in conversation_columns:
+            conn.execute("ALTER TABLE conversations ADD COLUMN archived_at TEXT")
+        if "title_is_custom" not in conversation_columns:
             conn.execute("ALTER TABLE conversations ADD COLUMN title_is_custom INTEGER NOT NULL DEFAULT 0")
         conn.execute("""CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id TEXT NOT NULL,
@@ -6221,12 +6224,15 @@ def _resume_scene_name(campaign_id: str, scene_id: Any) -> str:
 
 
 @app.get("/api/conversations")
-async def list_conversations(authorization: str | None = Header(default=None), resume: bool = False):
+async def list_conversations(authorization: str | None = Header(default=None), resume: bool = False,
+                             include_archived: bool = False):
     check_local_auth(authorization)
     with db_connect() as conn:
-        rows = conn.execute("SELECT c.id, c.title, c.title_is_custom, c.created_at, c.updated_at, COUNT(m.id) AS message_count "
-                            "FROM conversations c LEFT JOIN messages m ON m.conversation_id=c.id "
-                            "GROUP BY c.id ORDER BY c.updated_at DESC").fetchall()
+        rows = conn.execute("SELECT c.id, c.title, c.title_is_custom, c.created_at, c.updated_at, c.archived_at, "
+                            "COUNT(m.id) AS message_count FROM conversations c "
+                            "LEFT JOIN messages m ON m.conversation_id=c.id "
+                            "WHERE (? OR c.archived_at IS NULL) GROUP BY c.id ORDER BY c.updated_at DESC",
+                            (include_archived,)).fetchall()
         conversations = [dict(row) for row in rows]
         workspace_views.apply_legacy_campaign_titles(conn, conversations, _campaign_root, _campaign_system)
         if resume:
@@ -6962,6 +6968,21 @@ async def rename_conversation(conversation_id: str, request: Request, authorizat
     return {"id": conversation_id, "title": title}
 
 
+@app.patch("/api/conversations/{conversation_id}/archived")
+async def archive_conversation(conversation_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    body = await request.json()
+    archived = body.get("archived") if isinstance(body, dict) else None
+    if type(archived) is not bool:
+        raise HTTPException(400, "请选择归档或取消归档。")
+    with db_connect() as conn:
+        cursor = conn.execute("UPDATE conversations SET archived_at=CASE WHEN ? THEN COALESCE(archived_at, ?) END "
+                              "WHERE id=?", (archived, now_iso(), conversation_id))
+        if not cursor.rowcount:
+            raise HTTPException(404, "Conversation not found")
+    return {"id": conversation_id, "archived": archived}
+
+
 @app.delete("/api/conversations/{conversation_id}")
 async def delete_conversation(conversation_id: str, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
@@ -7021,10 +7042,27 @@ def _workbench_cast(campaign_id):
         return {}
 
 
+def _workbench_registered_sheets(conn, campaign):
+    campaign_id = campaign["id"]
+    binding = {"campaign_id": campaign_id, "system_id": campaign["system_id"]}
+    session = {"mode": "campaign", "binding_json": json.dumps(binding)}
+    saved = conn.execute(
+        "SELECT s.* FROM gm_sessions s JOIN conversations c ON c.id=s.conversation_id "
+        "WHERE s.mode='campaign' AND json_extract(s.binding_json,'$.campaign_id')=? "
+        "ORDER BY c.archived_at IS NOT NULL,c.updated_at DESC LIMIT 1", (campaign_id,),
+    ).fetchone()
+    if saved:
+        session = dict(saved)
+    data = workspace_views.read_character_sheets(
+        session, get_session_state if saved else lambda _: {}, _campaign_root(), _safe_campaign_source,
+    )
+    return [sheet for sheet in data["sheets"] if sheet["role"] == "pc" or sheet.get("is_l3")]
+
+
 app.include_router(workbench_library.create_router(
     check_local_auth, lambda: db_connect(), _workbench_rule_roots, lambda: _discover_campaigns(),
     _workbench_cast, lambda: GM_L3_NPC_ENABLED and l3_npc.configured_provider() is not None,
-    extract_response_text, AUTHORING_WORKFLOWS, now_iso, _campaign_root,
+    extract_response_text, AUTHORING_WORKFLOWS, now_iso, _workbench_registered_sheets, _campaign_root,
 ))
 
 

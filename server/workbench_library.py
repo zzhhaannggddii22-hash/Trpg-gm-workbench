@@ -130,7 +130,7 @@ class PlaywallUpdate(BaseModel):
 
 
 def create_router(check_auth, connect, roots, discover, cast_for, l3_available, extract_response, workflows, now,
-                  campaign_root):
+                  registered_sheets, campaign_root):
     def require_auth(authorization: str | None = Header(default=None)):
         check_auth(authorization)
 
@@ -280,7 +280,16 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
     @router.get("/rules/{system_id}")
     def rule_details(system_id: str):
         rule = require_rule(system_id)
+        with connect() as conn:
+            drafts = [dict(row) for row in conn.execute(
+                "SELECT id,title FROM managed_campaigns WHERE system_id=?", (system_id,))]
+            titles = dict(conn.execute("SELECT campaign_id,title FROM campaign_titles"))
+            archived = {row[0] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
+        campaigns = [*drafts, *({"id": item["id"], "title": titles.get(item["id"], item["title"])}
+                     for item in discover() if item["system_id"] == system_id
+                     and item["kind"] == "campaign" and item["id"] not in archived)]
         return {"id": rule["id"], "name": rule["name"],
+                "campaigns": sorted(campaigns, key=lambda item: item["title"].casefold()),
                 "documents": [{"path": path, "readable": file.suffix.lower() != ".pdf"}
                               for path, file in rule_documents(rule).items()]}
 
@@ -330,7 +339,17 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         with connect() as conn:
             cards = conn.execute("SELECT * FROM character_cards WHERE system_id=? ORDER BY name COLLATE NOCASE,id",
                                  (system_id,))
-            return {"cards": [dict(card) for card in cards]}
+            manual = [dict(card) for card in cards]
+            archived = {row[0] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
+            titles = dict(conn.execute("SELECT campaign_id,title FROM campaign_titles"))
+            registered = []
+            for item in discover():
+                if item["system_id"] != system_id or item["kind"] != "campaign" or item["id"] in archived:
+                    continue
+                for sheet in registered_sheets(conn, item):
+                    registered.append({"campaign_id": item["id"], "campaign_title": titles.get(item["id"], item["title"]),
+                                       "system_id": system_id, "sheet": sheet})
+        return {"cards": manual, "registered_cards": registered}
 
     @router.post("/rules/{system_id}/cards", status_code=201)
     def create_card(system_id: str, body: CardForm):
@@ -389,13 +408,15 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         with connect() as conn:
             campaign = require_campaign(conn, campaign_id)
             cards = attached_cards(conn, campaign_id)
+            sheets = registered_sheets(conn, campaign) if campaign["kind"] != "draft" else []
             conversations = [dict(row) for row in conn.execute(
-                "SELECT c.id,c.title FROM conversations c JOIN gm_sessions s ON s.conversation_id=c.id "
+                "SELECT c.id,c.title,c.archived_at FROM conversations c JOIN gm_sessions s ON s.conversation_id=c.id "
                 "WHERE s.mode='campaign' AND json_extract(s.binding_json,'$.campaign_id')=? "
                 "ORDER BY c.updated_at DESC", (campaign_id,)
             )]
         cast = cast_for(campaign_id) if campaign["kind"] != "draft" else {}
-        return {**campaign, "cards": cards, "conversations": conversations, "l3_available": l3_available(),
+        return {**campaign, "cards": cards, "registered_sheets": sheets,
+                "conversations": conversations, "l3_available": l3_available(),
                 "cast": [{"id": item["id"], "name": item["name"], "builtin_l3": "l3_agent" in item}
                          for item in cast.values()]}
 

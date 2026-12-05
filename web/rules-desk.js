@@ -34,7 +34,7 @@ desk.innerHTML = `
   <div class="rules-tabs" role="tablist" aria-label="规则功能">
     <button type="button" role="tab" id="rules-search-tab" aria-controls="rules-search" aria-selected="true">查找</button>
     <button type="button" role="tab" id="rules-ask-tab" aria-controls="rules-ask" aria-selected="false" tabindex="-1">询问</button>
-    <button type="button" role="tab" id="rules-learn-tab" aria-controls="rules-learn" aria-selected="false" tabindex="-1">教学</button>
+
     <button type="button" role="tab" id="rules-tables-tab" aria-controls="rules-tables" aria-selected="false" tabindex="-1">表格</button>
     ${archiveSource ? '<button type="button" role="tab" id="rules-playwall-tab" aria-controls="rules-playwall" aria-selected="false" tabindex="-1">Playwall</button>' : ''}
   </div>
@@ -62,7 +62,7 @@ desk.innerHTML = `
     </form>
     <p data-ask-status role="status"></p><div data-answer></div>
   </div>
-  <div class="rules-panel" id="rules-learn" role="tabpanel" aria-labelledby="rules-learn-tab" hidden>
+  <div class="rules-panel" id="rules-learn" aria-label="教学" hidden>
     <div class="rules-course">
       <label for="rules-lesson-picker">课程</label><select id="rules-lesson-picker"></select>
       <progress max="${coreLessonCount}" aria-label="核心课进度"></progress>
@@ -141,6 +141,7 @@ const tabs = [...desk.querySelectorAll('[role=tab]')];
 let request;
 let generation = 0;
 let configRequest;
+let showLookup = () => {};
 
 function make(tag, text, className) {
   const node = document.createElement(tag);
@@ -156,7 +157,10 @@ function showTab(tab, focus = false) {
     item.tabIndex = active ? 0 : -1;
     find('#' + item.getAttribute('aria-controls')).hidden = !active;
   }
-  find('[data-reset-progress]').hidden = tab.id !== 'rules-learn-tab';
+  find('.rules-tabs').hidden = false;
+  find('#rules-learn').hidden = true;
+  find('[data-reset-progress]').hidden = true;
+  showLookup();
   if (focus) tab.focus();
   if (tab.id === 'rules-ask-tab') refreshConfig();
   if (tab.id === 'rules-playwall-tab') playwall.refresh();
@@ -928,11 +932,24 @@ const playwall = archiveSource ? bindPlaywall() : null;
 
 return {
   id,
-  mount(api, container) {
+  mount(api, container, mode, activateLookup) {
     request = api;
+    showLookup = activateLookup;
     container.append(desk);
     playwall?.bindConversation(document.body.dataset.conversationId || '');
-    if (find('#rules-ask-tab').getAttribute('aria-selected') === 'true') refreshConfig();
+    if (mode === 'teaching') {
+      find('.rules-tabs').hidden = true;
+      for (const tab of tabs) find('#' + tab.getAttribute('aria-controls')).hidden = true;
+      find('#rules-learn').hidden = false;
+      find('[data-reset-progress]').hidden = false;
+    } else {
+      const active = tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0];
+      find('.rules-tabs').hidden = false;
+      for (const tab of tabs) find('#' + tab.getAttribute('aria-controls')).hidden = tab !== active;
+      find('#rules-learn').hidden = true;
+      find('[data-reset-progress]').hidden = true;
+      if (active.id === 'rules-ask-tab') refreshConfig();
+    }
   },
   dispose() {
     lifecycle.abort();
@@ -946,12 +963,12 @@ return {
 }
 
 window.TRPGRules = {
-  mount(api, container, id = 'mothership') {
+  mount(api, container, id, mode, activateLookup) {
     if (!Object.hasOwn(systems, id)) return;
     if (activeDesk?.id !== id) {
       activeDesk?.dispose();
       activeDesk = createDesk(id);
     }
-    activeDesk.mount(api, container);
+    activeDesk.mount(api, container, mode, activateLookup);
   },
 };

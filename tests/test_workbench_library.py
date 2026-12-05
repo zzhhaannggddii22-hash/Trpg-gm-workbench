@@ -154,3 +154,16 @@ def test_attached_l3_cards_only_load_for_the_selected_registered_actor():
     assert client.put(l3_path, headers=AUTH, json={"loaded": False}).status_code == 204
     with appmod.db_connect() as conn:
         assert appmod.workbench_library.loaded_profiles(conn, campaign) == {}
+
+def test_registered_sheets_are_shared_between_campaign_and_rule_pool():
+    campaign_id = "Daggerheart_The_Unfinished_Journey"
+    path = "/api/workbench"
+    rule = client.get(path + "/rules/daggerheart", headers=AUTH).json()
+    assert campaign_id in {item["id"] for item in rule["campaigns"]}
+    campaign = client.get(path + f"/campaigns/{campaign_id}", headers=AUTH).json()
+    sheets = campaign["registered_sheets"]
+    assert {sheet["name"] for sheet in sheets if sheet["role"] == "pc"} == {"藏法"}
+    assert {sheet["name"] for sheet in sheets if sheet.get("is_l3")} == {"艾妮娅·洛温", "莉赛特·维兰"}
+    cards = client.get(path + "/rules/daggerheart/cards", headers=AUTH).json()["registered_cards"]
+    assert [card["sheet"] for card in cards if card["campaign_id"] == campaign_id] == sheets
+

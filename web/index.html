@@ -243,8 +243,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #themeBtn{border-color:transparent;color:var(--accent);font:22px/1 "Segoe UI Symbol",sans-serif}
 #themeBtn:hover,#themeBtn:focus-visible{border-color:var(--line)}
 .title-row{display:flex;align-items:center;gap:4px;min-width:0}
-#renameChat{flex:none;width:27px;height:26px;padding:0;color:var(--muted);border-color:transparent}
-#renameChat:hover,#renameChat:focus-visible{color:var(--text);border-color:var(--line)}
 #modePill{overflow:hidden;text-overflow:ellipsis}
 .copy-message{font-size:11px;padding:0;color:var(--muted);border:0}
 .copy-message:hover{color:var(--text);background:var(--panel2)}
@@ -591,7 +589,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 .search-assist-source strong{color:var(--text)}
 .search-assist-source button{justify-self:start;padding:4px 8px;font-size:12px}
 .search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
-</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=43"><link rel="stylesheet" href="/rules-desk.css"><link rel="stylesheet" href="/workbench-library.css"></head><body>
+</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=43"><link rel="stylesheet" href="/rules-desk.css"><link rel="stylesheet" href="/workbench-library.css?v=2"></head><body>
 
 <div class="shell">
 
@@ -606,13 +604,17 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
     </details>
     <button class="workbench-nav-item" id="sideRules" type="button" aria-controls="workbenchLibrary">规则</button>
     <button class="workbench-nav-item" id="sideCampaigns" type="button" aria-controls="workbenchLibrary">战役管理</button>
+    <details class="conversation-folder" id="archiveFolder">
+      <summary>归档文件夹</summary>
+      <div class="conv-list" id="archivedConvList"></div>
+    </details>
   </nav>
   <div class="side-foot"><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div>
 </aside>
 
 <div class="overlay" id="overlay"></div>
 
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="工作台菜单" aria-label="工作台菜单" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><span id="workspacePageLabel" hidden></span><div class="title-wrap" id="chatTitleGroup"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="工作台菜单" aria-label="工作台菜单" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><span id="workspacePageLabel" hidden></span><div class="title-wrap" id="chatTitleGroup"><div class="title-row"><div class="title" id="currentTitle">新对话</div></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
 
 <div class="chat-view" id="conversationPage">
 <div class="toolbar">
@@ -662,9 +664,9 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
       <button id="moreLoadSession" type="button">读取<span>续读会话或导入归档</span></button>
       <button id="moreNewCampaign" type="button">新团<span>新开战役或模组</span></button>
       <button id="showSessionList" type="button">会话列表</button>
-      <button id="moreDelete" class="danger" type="button">删除当前对话<span>删除本地历史记录</span></button>
     </div></section>
     <section class="action-group"><h3>会话信息</h3><div class="action-grid">
+      <button id="moreRuleLookup" type="button" aria-haspopup="dialog">查阅规则<span>打开规则页签</span></button>
       <button id="moreInspect" type="button">查看上下文<span>查看本轮请求与来源</span></button>
       <button id="moreTurnRecovery" type="button" hidden>恢复回合报错</button>
       <button id="moreCopyAll" type="button">复制完整记录<span>复制当前对话全部文本</span></button>
@@ -675,12 +677,21 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
       <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>骰子测试桌</button>
       <button id="sheetPreviewEntry" type="button" aria-haspopup="dialog" hidden>人物卡测试桌</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
-      <button id="moreExport" type="button" aria-haspopup="dialog">导出</button>
     </div></section>
   </div>
 </dialog>
+<dialog class="dialog" id="ruleLookupDialog" aria-labelledby="ruleLookupTitle">
+  <div class="dialog-head"><span id="ruleLookupTitle">查阅规则</span><button class="ghost" id="closeRuleLookup" type="button" aria-label="关闭">✕</button></div>
+  <div class="dialog-body"><p id="ruleLookupStatus" role="status"></p><div class="action-grid" id="ruleLookupOptions"></div></div>
+</dialog>
+<div id="conversationMenu" popover aria-label="对话操作">
+  <button type="button" data-conversation-action="rename">重命名</button>
+  <button type="button" data-conversation-action="export">导出 <span aria-hidden="true">›</span></button>
+  <button type="button" data-conversation-action="archive">归档</button>
+  <button type="button" data-conversation-action="delete" class="danger">删除</button>
+</div>
 <dialog class="dialog" id="exportDialog" aria-labelledby="exportTitle">
-  <div class="dialog-head"><span id="exportTitle">选择导出方式</span><button class="ghost" id="closeExport" type="button" aria-label="返回更多操作">返回</button></div>
+  <div class="dialog-head"><span id="exportTitle">选择导出方式</span><button class="ghost" id="closeExport" type="button" aria-label="关闭导出">关闭</button></div>
   <div class="dialog-body"><div class="action-grid">
       <button id="moreExportArchive" type="button">导出完整归档<span>聊天 + GM 状态 + 事件账本</span></button>
       <button id="moreExportJson" type="button">导出聊天 JSON<span>仅聊天消息结构</span></button>
@@ -1186,40 +1197,113 @@ async function copyWithFeedback(button,text,label='复制'){
  }
 }
 
+let conversationMenuTarget;
+let renameTarget;
+let exportTarget;
+
 function renderList(items){
  cachedConversations=items||[];
- const list=$('convList');
- const query=$('sessionSearch')?.value.trim().toLocaleLowerCase()||'';
- const visible=cachedConversations.filter(c=>(c.title||'').toLocaleLowerCase().includes(query));
- list.innerHTML='';
- if(!visible.length){
-  const empty=document.createElement('div');
-  empty.className='list-empty';
-  empty.textContent=query?'没有匹配的对话':'还没有对话';
-  list.append(empty);
-  return
- }
- for(const c of visible){
-  const row=document.createElement('div');
-  row.className='conv'+(c.id===currentId?' active':'');
-  row.dataset.conversationId=c.id;
-  const title=document.createElement('div');
-  title.className='conv-title';
-  title.textContent=c.title||'未命名对话';
-  row.append(title);
-  if(busySessions.has(c.id)){
-   const indicator=document.createElement('span');
-   indicator.className='conv-working';
-   indicator.title='正在生成';
-   row.append(indicator)
+ const menu=$('conversationMenu');
+ if(menu.matches(':popover-open'))menu.hidePopover();
+ const query=$('sessionSearch').value.trim().toLocaleLowerCase();
+ const visible=cachedConversations.filter(chat=>(chat.title||'').toLocaleLowerCase().includes(query));
+ for(const [id,archived] of [['convList',false],['archivedConvList',true]]){
+  const list=$(id);
+  list.replaceChildren();
+  const chats=visible.filter(chat=>Boolean(chat.archived_at)===archived);
+  if(archived)chats.sort((a,b)=>b.archived_at.localeCompare(a.archived_at));
+  for(const chat of chats){
+   const row=document.createElement('div');
+   row.className='conv'+(chat.id===currentId?' active':'');
+   row.dataset.conversationId=chat.id;
+   const title=document.createElement('button');
+   title.className='conv-title ghost';
+   title.type='button';
+   title.textContent=chat.title||'未命名对话';
+   title.title=title.textContent;
+   title.onclick=()=>openConversation(chat.id);
+   row.append(title);
+   if(busySessions.has(chat.id)){
+    const indicator=document.createElement('span');
+    indicator.className='conv-working';
+    indicator.title='正在生成';
+    row.append(indicator);
+   }
+   const actions=document.createElement('button');
+   actions.type='button';
+   actions.className='conv-actions ghost';
+   actions.textContent='⋯';
+   actions.setAttribute('aria-label',title.textContent+'的操作');
+   actions.setAttribute('aria-controls','conversationMenu');
+   actions.setAttribute('aria-expanded','false');
+   actions.onclick=()=>openConversationMenu(chat,actions);
+   row.append(actions);
+   list.append(row);
   }
-  row.title=c.title||'未命名对话';
-  row.onclick=()=>openConversation(c.id);
-  list.append(row)
+  if(!chats.length){
+   const empty=document.createElement('div');
+   empty.className='list-empty';
+   empty.textContent=query?'没有匹配的对话':archived?'暂无归档对话':'还没有对话';
+   list.append(empty);
+  }
  }
 }
 
-async function refreshList(){const r=await api('/api/conversations');renderList(r.data);return r.data}
+async function refreshList(){
+ const response=await api('/api/conversations?include_archived=true');
+ renderList(response.data);
+ return response.data.filter(chat=>!chat.archived_at);
+}
+
+function openConversationMenu(chat, button){
+ const menu=$('conversationMenu');
+ if(menu.matches(':popover-open')){
+  const same=conversationMenuTarget?.button===button;
+  menu.hidePopover();
+  if(same)return;
+ }
+ conversationMenuTarget={chat,button};
+ menu.querySelector('[data-conversation-action="archive"]').textContent=chat.archived_at?'取消归档':'归档';
+ menu.showPopover();
+ button.setAttribute('aria-expanded','true');
+ const rect=button.getBoundingClientRect();
+ menu.style.left=Math.max(8,Math.min(rect.right+4,window.innerWidth-menu.offsetWidth-8))+'px';
+ menu.style.top=Math.max(8,Math.min(rect.top,window.innerHeight-menu.offsetHeight-8))+'px';
+ menu.querySelector('button').focus({preventScroll:true});
+}
+
+$('conversationMenu').addEventListener('beforetoggle',event=>{
+ if(event.newState==='closed')conversationMenuTarget?.button.setAttribute('aria-expanded','false');
+});
+$('conversationMenu').addEventListener('keydown',event=>{
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+ const buttons=[...$('conversationMenu').querySelectorAll('button')];
+ const index=buttons.indexOf(document.activeElement);
+ const target={ArrowDown:(index+1)%buttons.length,ArrowUp:(index+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1};
+ event.preventDefault();
+ buttons[target[event.key]].focus();
+});
+$('conversationMenu').onclick=async event=>{
+ const action=event.target.closest('[data-conversation-action]')?.dataset.conversationAction;
+ if(!action||!conversationMenuTarget)return;
+ const {chat,button}=conversationMenuTarget;
+ $('conversationMenu').hidePopover();
+ button.focus({preventScroll:true});
+ if(action==='rename')openRenameDialog(chat);
+ if(action==='export'){
+  exportTarget=chat;
+  $('exportDialog').showModal();
+ }
+ if(action==='delete')await deleteConversation(chat);
+ if(action==='archive'){
+  try{
+   await api('/api/conversations/'+encodeURIComponent(chat.id)+'/archived',{
+    method:'PATCH',body:JSON.stringify({archived:!chat.archived_at})
+   });
+   await refreshList();
+  }catch(error){err(error.message)}
+ }
+};
 
 async function createConversation(title='新对话'){
  return api('/api/conversations',{method:'POST',body:JSON.stringify({title})})
@@ -1247,13 +1331,14 @@ async function openConversation(id,{reveal=true}={}){
  if(currentId&&currentId!==id)saveDraft();
  saveReadingPosition();
  const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
+ currentRuleSystem=null;
  showTurnTools();
  $('chatRollToggle').hidden=true;$('chatRollTools').hidden=true;
  clearTurnRecovery();
  $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取中…';
  $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';
  updateJumpLatest();
- setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeMobileSidebar();
+ setBusy();$('sidebar').querySelectorAll('.conv[data-conversation-id]').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeMobileSidebar();
  try{
   const r=await api('/api/conversations/'+id);
   if(seq!==openSequence||currentId!==id)return;
@@ -1264,6 +1349,7 @@ async function openConversation(id,{reveal=true}={}){
   if(seq!==openSequence||currentId!==id)return;
   if(gm){
    const mode=gm.session.mode;const binding=JSON.parse(gm.session.binding_json||'{}');
+   currentRuleSystem=binding.system_id||(mode==='daggerheart_test'?'daggerheart':null);
    const system=r.conversation.system_name||binding.system_name||binding.system_id;
    $('modePill').textContent=system||(mode==='daggerheart_test'?'匕首心':mode==='campaign'?'规则未声明':'自由规则');
    $('modePill').title='规则系统 · '+$('modePill').textContent
@@ -1272,7 +1358,7 @@ async function openConversation(id,{reveal=true}={}){
   showTurnTools(r.turn_tools);
   renderConversationMessages(r.messages,r.checks||gm?.session,r.resource_cards,turnTools.corrections);
   restoreDraft(id);
-  renderList((await api('/api/conversations')).data);
+  await refreshList();
   if(seq===openSequence){
    restoreReadingPosition(id);err();setBusy();updateConnectionStatus();
    checkPendingTurnRecovery(id,r.messages).catch(()=>{});
@@ -2080,17 +2166,16 @@ $('settingsBtn').onclick=()=>$('settingsDialog').showModal();$('closeSettings').
  }
 };$('reloadGM').onclick=async()=>{try{const r=await api('/api/gm/reload',{method:'POST'});gmReady=true;$('gmDetails').textContent=`已重新读取 ${r.sources.length} 份 GM 规范。`;await checkGM()}catch(e){$('gmDetails').textContent=e.message}};
 
-$('renameChat').onclick=openRenameDialog;$('searchThisSession').onclick=openMessageSearch;
+$('searchThisSession').onclick=openMessageSearch;
 
 
 
 
-async function exportCompleteArchive(){
- if(!currentId){err('请先打开一个会话。');return}
+async function exportCompleteArchive(chat){
  try{
   err('正在生成完整会话归档…');
-  const archive=await api('/api/conversations/'+currentId+'/archive');
-  const safe=($('currentTitle').textContent||'TRPG Session').replace(/[\\/:*?"<>|]/g,'_').slice(0,70);
+  const archive=await api('/api/conversations/'+encodeURIComponent(chat.id)+'/archive');
+  const safe=(chat.title||'TRPG Session').replace(/[\\/:*?"<>|]/g,'_').slice(0,70);
   downloadFile((safe||'TRPG Session')+'-完整归档.json','application/json;charset=utf-8',JSON.stringify(archive,null,2));
   err('完整归档已导出：包含聊天记录、GM Session、事件账本、摘要、提案、回合交付与 Runtime checkpoint。')
  }catch(e){err('归档导出失败：'+e.message)}
@@ -2267,15 +2352,15 @@ function downloadFile(filename,type,content){
  document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-function exportConversation(format='json'){
- if(!currentId){err('请先打开一个会话。');return}
- const title=$('currentTitle').textContent||'TRPG Session';
+async function exportConversation(chat,format='json'){
+ const {messages}=await api('/api/conversations/'+encodeURIComponent(chat.id));
+ const title=chat.title||'TRPG Session';
  const safeTitle=title.replace(/[\\/:*?"<>|]/g,'_').slice(0,70)||'TRPG Session';
  if(format==='md'){
-  const body=history.map(m=>'## '+(m.role==='user'?'玩家':'GM')+'\n\n'+m.content).join('\n\n---\n\n');
+  const body=messages.map(m=>'## '+(m.role==='user'?'玩家':'GM')+'\n\n'+m.content).join('\n\n---\n\n');
   downloadFile(safeTitle+'.md','text/markdown;charset=utf-8','# '+title+'\n\n'+body+'\n')
  }else{
-  downloadFile('trpg-session-'+currentId.slice(0,8)+'.json','application/json',JSON.stringify({exported_at:new Date().toISOString(),conversation_id:currentId,title,messages:history},null,2))
+  downloadFile('trpg-session-'+chat.id.slice(0,8)+'.json','application/json',JSON.stringify({exported_at:new Date().toISOString(),conversation_id:chat.id,title,messages},null,2))
  }
 }
 async function copyConversation(){
@@ -2284,27 +2369,29 @@ async function copyConversation(){
  try{await navigator.clipboard.writeText(text);err('完整对话已复制。')}
  catch(_){const field=document.createElement('textarea');field.value=text;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const ok=document.execCommand('copy');field.remove();err(ok?'完整对话已复制。':'复制失败，请使用 Markdown 导出。')}
 }
-function openRenameDialog(){
- if(!currentId){err('请先打开一个会话。');return}
- $('renameInput').value=$('currentTitle').textContent;
+function openRenameDialog(chat){
+ renameTarget=chat;
+ $('renameInput').value=chat.title;
  $('renameDialog').showModal();
  setTimeout(()=>$('renameInput').select(),30)
 }
 async function saveRename(){
  const name=$('renameInput').value.trim();
- if(!currentId||!name)return;
+ const target=renameTarget;
+ if(!target||!name)return;
  try{
-  await api('/api/conversations/'+currentId,{method:'PATCH',body:JSON.stringify({title:name})});
-  $('currentTitle').textContent=name;
+  await api('/api/conversations/'+encodeURIComponent(target.id),{method:'PATCH',body:JSON.stringify({title:name})});
+  if(currentId===target.id)$('currentTitle').textContent=name;
   $('renameDialog').close();
   await refreshList()
  }catch(e){err(e.message)}
 }
-async function deleteConversation(){
- if(!currentId)return;
- if(!confirm('确定删除这段对话及其本地历史？'))return;
+async function deleteConversation(chat){
+ if(!confirm('确定删除「'+chat.title+'」及其本地历史？'))return;
  try{
-  await api('/api/conversations/'+currentId,{method:'DELETE'});
+  await api('/api/conversations/'+encodeURIComponent(chat.id),{method:'DELETE'});
+  if(currentId!==chat.id){await refreshList();return}
+  ++openSequence;
   currentId=null;history=[];showTurnTools();shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
   $('currentTitle').textContent='新对话';
   $('modePill').textContent='自由规则';
@@ -2329,18 +2416,28 @@ $('overlay').onclick=()=>closeMobileSidebar(true);
 $('moreBtn').onclick=()=>$('actionsDialog').showModal();
 $('closeRollPreview').onclick=()=>$('rollPreviewDialog').close();
 $('closeActions').onclick=()=>$('actionsDialog').close();
-$('moreExport').onclick=()=>{$('actionsDialog').close();$('exportDialog').showModal()};
-$('closeExport').onclick=()=>{$('exportDialog').close();$('actionsDialog').showModal();$('moreExport').focus()};
 $('exportDialog').addEventListener('cancel',event=>{event.preventDefault();$('closeExport').click()});
-$('moreExportJson').onclick=()=>{$('exportDialog').close();exportConversation('json')};
-$('moreExportMd').onclick=()=>{$('exportDialog').close();exportConversation('md')};
+$('closeExport').onclick=()=>$('exportDialog').close();
+for(const [id,format] of [['moreExportArchive','archive'],['moreExportJson','json'],['moreExportMd','md']]){
+ $(id).onclick=async()=>{
+  const target=exportTarget;
+  $('exportDialog').close();
+  if(!target)return;
+  try{
+   if(format==='archive')await exportCompleteArchive(target);
+   else await exportConversation(target,format);
+  }catch(error){err(error.message)}
+ };
+}
 $('moreCopyAll').onclick=()=>{copyConversation();$('actionsDialog').close()};
 $('moreCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign()};
 let workbenchView='chat';
+let workbenchLocation='';
+let currentRuleSystem=null;
 const workbenchSections={rules:'规则',campaigns:'战役管理'};
 const workbenchCallbacks={
- api,openConversation,
- renderMarkdown:(target,value)=>{target.innerHTML=markdown(value)},
+ api,openConversation,navigate:navigateWorkbench,
+ markdown,renderMarkdown:(target,value)=>{target.innerHTML=markdown(value)},
  openAuthoring:async(id,prompt)=>{
   $('conversationFolder').open=true;
   if(!await openConversation(id)||currentId!==id||workbenchView!=='chat')return;
@@ -2350,9 +2447,11 @@ const workbenchCallbacks={
   $('message').focus();
  }
 };
-function displayWorkbench(view){
+function displayWorkbench(view,id,tab){
  const chat=view==='chat';
- if(view===workbenchView)return;
+ const address=[view,id,tab].join('/');
+ if(address===workbenchLocation)return;
+ workbenchLocation=address;
  if(!chat&&workbenchView==='chat'){
   saveDraft();
   saveReadingPosition();
@@ -2374,19 +2473,50 @@ function displayWorkbench(view){
   if(currentId)restoreReadingPosition(currentId);
   $('chat').focus({preventScroll:true});
  }else{
-  window.TRPGWorkbench.open(view,workbenchCallbacks);
+  window.TRPGWorkbench.open(view,workbenchCallbacks,id,tab);
  }
 }
-function navigateWorkbench(view){
- if(view!==workbenchView){
-  window.history.pushState(null,'','#'+view);
-  displayWorkbench(view);
- }else if(view!=='chat')window.TRPGWorkbench.open(view,workbenchCallbacks);
+function navigateWorkbench(view,id,tab){
+ const hash=[view,id,tab].filter(Boolean).map(encodeURIComponent).join('/');
+ if(location.hash!=='#'+hash)window.history.pushState(null,'','#'+hash);
+ const address=[view,id,tab].join('/');
+ if(address===workbenchLocation&&view!=='chat')window.TRPGWorkbench.open(view,workbenchCallbacks,id,tab);
+ else displayWorkbench(view,id,tab);
 }
 function readWorkbenchLocation(){
- const view=location.hash.slice(1);
- displayWorkbench(Object.hasOwn(workbenchSections,view)?view:'chat');
+ try{
+  const [view,id,tab]=location.hash.slice(1).split('/').map(decodeURIComponent);
+  if(Object.hasOwn(workbenchSections,view)){displayWorkbench(view,id,tab);return}
+ }catch(error){if(!(error instanceof URIError))throw error}
+ displayWorkbench('chat');
 }
+$('closeRuleLookup').onclick=()=>$('ruleLookupDialog').close();
+$('moreRuleLookup').onclick=async()=>{
+ $('actionsDialog').close();
+ const dialog=$('ruleLookupDialog');
+ const options=$('ruleLookupOptions');
+ const status=$('ruleLookupStatus');
+ options.replaceChildren();
+ status.textContent='正在读取规则系统…';
+ dialog.showModal();
+ try{
+  const {rules}=await api('/api/workbench/rules');
+  if(!dialog.open)return;
+  status.textContent=rules.length?'选择规则系统':'暂无已装载的规则。';
+  const sorted=[...rules].sort((a,b)=>Number(b.id===currentRuleSystem)-Number(a.id===currentRuleSystem));
+  for(const rule of sorted){
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent=rule.name;
+   if(rule.id===currentRuleSystem)button.className='primary';
+   button.onclick=()=>{
+    dialog.close();
+    navigateWorkbench('rules',rule.id,'lookup');
+   };
+   options.append(button);
+  }
+ }catch(error){if(dialog.open)status.textContent=error.message}
+};
 $('sideRules').onclick=()=>{closeMobileSidebar();navigateWorkbench('rules')};
 $('sideCampaigns').onclick=()=>{closeMobileSidebar();navigateWorkbench('campaigns')};
 $('sideConversations').onclick=event=>{
@@ -2412,7 +2542,6 @@ function openGMReadiness(){
 }
 $('moreGMReady').onclick=()=>{$('actionsDialog').close();openGMReadiness()};
 $('closeGMReady').onclick=()=>$('gmReadyDialog').close();
-$('moreDelete').onclick=()=>{$('actionsDialog').close();deleteConversation()};
 $('closeCampaign').onclick=()=>$('campaignDialog').close();
 $('cancelCampaign').onclick=()=>$('campaignDialog').close();
 $('confirmCampaign').onclick=()=>confirmCampaignBinding();
@@ -2564,7 +2693,6 @@ $('messageSearchInput').addEventListener('keydown',event=>{
  const firstResult=$('messageSearchResults').querySelector('button');
  if(firstResult){event.preventDefault();firstResult.click()}
 });
-$('moreExportArchive').onclick=()=>{$('exportDialog').close();exportCompleteArchive()};
 $('archiveFile').addEventListener('change',async event=>{
  const file=event.target.files?.[0];
  event.target.value='';
@@ -2615,4 +2743,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=39"></script><script type="module" src="/rules-desk.js"></script><script src="/workbench-library.js"></script></body></html>
+</script><script src="/trpg-workspace.js?v=45"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=2"></script></body></html>
