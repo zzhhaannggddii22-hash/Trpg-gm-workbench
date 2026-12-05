@@ -449,80 +449,25 @@ def test_plain_chat_remains_direct_passthrough(monkeypatch):
     assert 'tools' not in captured[0][1]
 
 
-def test_gm_source_soft_budget_warns_without_truncating(monkeypatch, tmp_path):
-    root = tmp_path / 'workbench'
-    runtime = root / appmod.GM_FILES['GM Runtime Context']
-    runtime.parent.mkdir(parents=True, exist_ok=True)
-    runtime.write_text('# Runtime\n' + ('x' * 100), encoding='utf-8')
-    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
-    monkeypatch.setattr(appmod, '_resolve_workbench_path', lambda: {'resolved': True, 'path': str(root)})
-    monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
-    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 50)
-    appmod.GM_SOURCE_CACHE.clear()
+def test_gm_source_threshold_warns_without_deferring_selected_sections(monkeypatch, tmp_path, caplog):
+    root = tmp_path / "workbench"
+    runtime = root / appmod.GM_FILES["GM Runtime Context"]
+    runtime.parent.mkdir(parents=True)
+    runtime.write_text("# Runtime\n" + "r" * 100, encoding="utf-8")
+    evidence = root / appmod.GM_ROUTED_FILES["证据与知情"]
+    evidence_text = "## 运行摘编\n" + "保密的证据正文。" * 150
+    evidence.write_text(evidence_text, encoding="utf-8")
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    monkeypatch.setattr(appmod, "GM_GM_SOURCE_MAX_CHARS", 100)
 
-    bundle, sources = appmod._read_gm_sources(selected_labels={'GM Runtime Context'})
-    assert ('x' * 100) in bundle
-    assert sources[0]['budget_warnings']
-    assert '超过 50 字符预警线' in sources[0]['budget_warnings'][0]
+    bundle, sources = appmod._read_gm_sources(selected_labels={"证据与知情"})
 
-
-def test_gm_source_hard_budget_defers_optional_sections_with_warning(monkeypatch, tmp_path):
-    root = tmp_path / 'workbench'
-    runtime = root / appmod.GM_FILES['GM Runtime Context']
-    runtime.parent.mkdir(parents=True, exist_ok=True)
-    runtime.write_text('# Runtime\n' + ('r' * 100), encoding='utf-8')
-    fairness = root / appmod.GM_FILES['公正裁决']
-    fairness.parent.mkdir(parents=True, exist_ok=True)
-    fairness.write_text('# Fairness\n\n## 运行摘编\n公平约束。', encoding='utf-8')
-    evidence = root / appmod.GM_ROUTED_FILES['证据与知情']
-    evidence.parent.mkdir(parents=True, exist_ok=True)
-    evidence.write_text('## 运行摘编\n' + ('证据账本规则。' * 150), encoding='utf-8')
-
-    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
-    monkeypatch.setattr(appmod, '_resolve_workbench_path', lambda: {'resolved': True, 'path': str(root)})
-    monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
-    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 10000)
-    appmod.GM_SOURCE_CACHE.clear()
-    bundle, sources = appmod._read_gm_sources(
-        max_chars=1000,
-        selected_labels={'GM Runtime Context', '公正裁决', '证据与知情'},
-    )
-    by_path = {item['path']: item for item in sources}
-    assert '公平约束' in bundle
-    assert by_path[appmod.GM_FILES['公正裁决']]['loaded']
-    assert not by_path[appmod.GM_ROUTED_FILES['证据与知情']]['loaded']
-    assert any('延后可选专项摘编' in warning
-               for source in sources for warning in source.get('budget_warnings', []))
-
-
-
-def test_gm_source_soft_target_defers_optional_sections_with_warning(monkeypatch, tmp_path):
-    root = tmp_path / 'workbench'
-    runtime = root / appmod.GM_FILES['GM Runtime Context']
-    runtime.parent.mkdir(parents=True, exist_ok=True)
-    runtime.write_text('# Runtime\n' + ('r' * 100), encoding='utf-8')
-    fairness = root / appmod.GM_FILES['公正裁决']
-    fairness.parent.mkdir(parents=True, exist_ok=True)
-    fairness.write_text('# Fairness\n\n## 运行摘编\n公平约束。', encoding='utf-8')
-    evidence = root / appmod.GM_ROUTED_FILES['证据与知情']
-    evidence.parent.mkdir(parents=True, exist_ok=True)
-    evidence.write_text('## 运行摘编\n' + ('证据账本规则。' * 150), encoding='utf-8')
-
-    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
-    monkeypatch.setattr(appmod, '_resolve_workbench_path', lambda: {'resolved': True, 'path': str(root)})
-    monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
-    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 500)
-    appmod.GM_SOURCE_CACHE.clear()
-    bundle, sources = appmod._read_gm_sources(
-        max_chars=10000,
-        selected_labels={'GM Runtime Context', '公正裁决', '证据与知情'},
-    )
-    by_path = {item['path']: item for item in sources}
-    assert '公平约束' in bundle
-    assert by_path[appmod.GM_FILES['公正裁决']]['loaded']
-    assert not by_path[appmod.GM_ROUTED_FILES['证据与知情']]['loaded']
-    assert any('规范资料包超过 500 字符目标预算' in warning
-               for source in sources for warning in source.get('budget_warnings', []))
+    assert evidence_text in bundle
+    assert next(item for item in sources if item["name"] == "证据与知情")["loaded"]
+    assert not next(item for item in sources if item["name"] == "公正裁决")["loaded"]
+    assert "scope=gm_sources" in caplog.text
+    assert "threshold=100" in caplog.text
+    assert "保密的证据正文" not in caplog.text
 
 
 def test_preflight_loads_all_protected_gm_core_summaries(monkeypatch, tmp_path):
@@ -1223,40 +1168,48 @@ def test_status_reports_separate_campaign_root(monkeypatch, tmp_path):
     assert response.json()["campaigns"][0]["id"] == "Example"
 
 
-def test_campaign_preload_is_bounded_and_non_priority_files_are_deferred(monkeypatch, tmp_path):
+def test_campaign_preload_warns_and_preserves_complete_entry_files(monkeypatch, tmp_path, caplog):
     campaign = tmp_path / "knowledge" / "repo" / "Campaigns" / "LongCampaign"
     (campaign / "Sessions").mkdir(parents=True)
-    (campaign / "README.md").write_text("# Campaign\\n" + "A" * 12000, encoding="utf-8")
+    entry = "# Campaign\n" + "A" * 12000
+    runtime = "# State\n" + "S" * 12000
+    (campaign / "README.md").write_text(entry, encoding="utf-8")
+    (campaign / "CAMPAIGN_STATE.md").write_text(runtime, encoding="utf-8")
     (campaign / "Sessions" / "SESSION_01_LOG.md").write_text("B" * 20000, encoding="utf-8")
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", campaign.parents[1])
     monkeypatch.setattr(appmod, "GM_CAMPAIGN_CONTEXT_MAX_CHARS", 5000)
+
     bundle, sources = appmod._load_campaign_bundle("LongCampaign")
-    assert len(bundle) < 6000
-    log_source = next(x for x in sources if x["path"].endswith("SESSION_01_LOG.md"))
-    assert log_source["loaded"] is False
+
+    assert entry in bundle and runtime in bundle
+    assert all(not source["truncated"] for source in sources if source["loaded"])
+    log_source = next(source for source in sources if source["path"].endswith("SESSION_01_LOG.md"))
+    assert not log_source["loaded"]
+    assert "scope=campaign_entries" in caplog.text
+    assert "threshold=5000" in caplog.text
 
 
-def test_recent_dialogue_budget_preserves_latest_message(monkeypatch, tmp_path):
-    # This tests the bounded selection helper through a synthetic session/context.
-    monkeypatch.setattr(appmod, "GM_RECENT_MESSAGES", 16)
-    monkeypatch.setattr(appmod, "GM_RECENT_CONTEXT_MAX_CHARS", 100)
-    messages = [{"role": "user", "content": "old " * 100},
-                {"role": "assistant", "content": "answer " * 20},
-                {"role": "user", "content": "LATEST"}]
-    recent = []
-    total = 0
-    for item in reversed(messages[-appmod.GM_RECENT_MESSAGES:]):
-        size = len(item["content"])
-        if recent and total + size > appmod.GM_RECENT_CONTEXT_MAX_CHARS:
-            break
-        if not recent and size > appmod.GM_RECENT_CONTEXT_MAX_CHARS:
-            item = {**item, "content": item["content"][-appmod.GM_RECENT_CONTEXT_MAX_CHARS:]}
-            size = len(item["content"])
-        recent.append(item); total += size
-    recent.reverse()
-    assert recent[-1]["content"] == "LATEST"
-    assert total <= appmod.GM_RECENT_CONTEXT_MAX_CHARS
+def test_context_threshold_warns_without_cutting_dialogue_or_summary(monkeypatch, caplog):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    summary = "历史摘要正文" * 600
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET summary_text=? WHERE id=?", (summary, session["id"]))
+    monkeypatch.setattr(appmod, "GM_CONTEXT_MAX_CHARS", 100)
+    monkeypatch.setattr(appmod, "GM_RECENT_CONTEXT_MAX_CHARS", 50)
+    messages = [{"role": "user", "content": "早些时候。" * 100},
+                {"role": "assistant", "content": "回答。" * 150},
+                {"role": "user", "content": "本轮输入。" * 100}]
 
+    assembled, inspector = appmod.build_gm_context(cid, messages)
+
+    assert assembled[1:] == messages
+    assert summary in assembled[0]["content"]
+    assert not inspector["history_truncated"]
+    assert inspector["context_budget"]["gm_sources_budget_mode"] == "warning_only"
+    assert "scope=recent_dialogue" in caplog.text
+    assert "scope=assembled_context" in caplog.text
+    assert "历史摘要正文" not in caplog.text
 
 
 def test_formal_test_opening_sends_both_skills_and_only_selected_card_sections(monkeypatch):
@@ -1537,16 +1490,16 @@ def test_bound_daggerheart_first_packet_loads_only_relevant_short_rule_sections(
 
 
 
-@pytest.mark.parametrize("fits", [True, False], ids=["fits", "limited"])
+@pytest.mark.parametrize("over_threshold", [False, True], ids=["normal", "warning"])
 @pytest.mark.parametrize("view", ["source", "full"])
-def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, fits, view):
+def test_whole_skill_read_reaches_provider_unmodified_above_threshold(monkeypatch, caplog, over_threshold, view):
     import asyncio
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     relative = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
     appmod._resolve_workbench_path()
     original = (appmod.GM_WORKBENCH_PATH / relative).read_text(encoding="utf-8")
-    context_limit = len(original) + 128000 if fits else min(4500, len(original))
+    context_threshold = 100 if over_threshold else len(original) + 128000
     captured = []
 
     async def emit(_text):
@@ -1562,8 +1515,8 @@ def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, 
         return {"output_text": "已按原文处理。"}
 
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
-    monkeypatch.setattr(appmod, "GM_CONTEXT_MAX_CHARS", context_limit)
-    monkeypatch.setattr(appmod, "GM_TOOL_OUTPUT_MAX_CHARS", 1000)
+    monkeypatch.setattr(appmod, "GM_CONTEXT_MAX_CHARS", context_threshold)
+    monkeypatch.setattr(appmod, "GM_TOOL_OUTPUT_MAX_CHARS", context_threshold)
     monkeypatch.setattr(appmod, "_stream_upstream_json", upstream)
     _, trace = asyncio.run(appmod.run_gm_orchestration(
         [{"role": "user", "content": "完整导入人物模拟 Skill。"}], sid, stream_callback=emit))
@@ -1571,14 +1524,29 @@ def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, 
     assert output["view"] == view
     assert output["chars"] == len(original)
     assert trace["tool_calls"][0]["excerpt_chars"] == len(output["excerpt"])
-    if fits:
-        assert output["excerpt"] == original
-        assert not output["truncated"] and output["next_offset"] is None
-    else:
-        assert 1000 < output["next_offset"] < len(original)
-        assert output["excerpt"] == original[:output["next_offset"]]
-        assert output["truncated"] and output["truncation_reason"] == "remaining_context_budget"
+    assert output["excerpt"] == original
+    assert not output["truncated"] and output["next_offset"] is None
+    assert ("gm_upstream_request_size_warning" in caplog.text) == over_threshold
+    assert ("scope=tool_output" in caplog.text) == over_threshold
 
+
+def test_unpaged_source_read_returns_complete_large_document(monkeypatch, tmp_path):
+    relative = "GM_Training/LONG_RULES.md"
+    source = tmp_path / relative
+    source.parent.mkdir(parents=True)
+    content = "# Rules\n" + "规则正文。" * 2500
+    source.write_text(content, encoding="utf-8")
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path)
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+
+    whole = appmod.execute_gm_tool("read_knowledge_source", {"path": relative}, sid)
+    assert whole["excerpt"] == content
+    assert not whole["truncated"] and whole["next_offset"] is None
+
+    page = appmod.execute_gm_tool(
+        "read_knowledge_source", {"path": relative, "max_chars": 500, "offset": 200}, sid)
+    assert page["excerpt"] == content[200:700]
+    assert page["truncated"] and page["next_offset"] == 700
 
 
 def test_path_only_skill_read_uses_brief_but_full_and_section_are_available():
@@ -2071,17 +2039,6 @@ def test_trpg_workspace_notes_round_trip_through_complete_archive():
 
 
 
-def test_gm_core_summaries_fail_closed_instead_of_being_truncated(monkeypatch, tmp_path):
-    root = tmp_path / "workbench"
-    for relative in appmod.GM_FILES.values():
-        write_gm_fixture(root / relative, "# GM source\n\n## Core section\n" + ("完整运行约束。" * 120))
-    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
-    with pytest.raises(appmod.HTTPException) as exc:
-        appmod._read_gm_sources(max_chars=100, selected_labels=set(appmod.GM_FILES))
-    assert exc.value.status_code == 413
-    assert "未截断" in exc.value.detail
-
-
 def test_campaign_adapter_validation_uses_manifest_declared_ids_and_assertions(tmp_path):
     campaign = tmp_path / "campaign"
     campaign.mkdir()
@@ -2307,7 +2264,7 @@ def test_gm_preflight_completion_requires_current_engineering_receipt(monkeypatc
     assert "资料" in reason
 
 
-def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypatch, tmp_path):
+def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypatch, tmp_path, caplog):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
     root = tmp_path / "workbench"
@@ -2395,7 +2352,7 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
             "gm_preflight_read": [
                 {"path": "README.md", "purpose": "Campaign premise", "required": True},
                 {"path": "CAMPAIGN_STATE.md", "purpose": "Campaign canon", "required": True},
-                {"path": "GM_PREP.md", "purpose": "GM preparation", "required": True},
+                {"path": "GM_PREP.md", "purpose": "GM preparation", "required": True, "max_chars": 1},
             ],
         },
     }
@@ -2424,13 +2381,16 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
     assert inspector["workflow_only_request"] is True
     assert "CUSTOM_CAMPAIGN_CANON_FACT" in prompt
     assert "CUSTOM_CAMPAIGN_PREP_FACT" in prompt
+    assert "scope=preflight_campaign_source" in caplog.text
+    assert "threshold=1" in caplog.text
     assert "CUSTOM_SYSTEM_RULE_FACT" in prompt
     assert all(
         source["loaded"] and not source["truncated"]
         for source in inspector["sources"]
         if source["path"] in appmod.GM_FILES.values()
     )
-    assert any(source["path"].endswith("/GM_PREP.md") and source["loaded"] for source in inspector["sources"])
+    assert any(source["path"].endswith("/GM_PREP.md") and source["loaded"] and not source["truncated"]
+               for source in inspector["sources"])
     assert any(
         source["path"] == "Systems/CustomRules/PREFLIGHT.md" and source["loaded"]
         for source in inspector["sources"]

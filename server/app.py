@@ -73,6 +73,12 @@ logging.basicConfig(
 )
 log = logging.getLogger("trpg-agent")
 
+
+def _warn_gm_context_size(scope: str, chars: int, threshold: int, *, session_id: str | None = None) -> None:
+    if chars > threshold:
+        log.warning("gm_context_size_warning scope=%s session_id=%s chars=%s threshold=%s",
+                    scope, session_id, chars, threshold)
+
 app = FastAPI(title=APP_NAME, version="0.8.24-dev")
 DATA_DIR = APP_ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -560,8 +566,7 @@ def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict
         relative = str(entry.get("path") or "")
         try:
             result = _read_bound_campaign_source(
-                session_id, relative, entry.get("max_chars"),
-                section=entry.get("section"), sections=tuple(entry.get("sections") or ()),
+                session_id, relative, section=entry.get("section"), sections=tuple(entry.get("sections") or ()),
                 access_mode="gm_preflight",
             )
         except Exception as exc:
@@ -570,8 +575,9 @@ def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict
             sources.append({"path": relative, "name": entry.get("purpose", relative), "loaded": False,
                             "truncated": False, "reason": str(exc)})
             continue
-        if entry.get("required", True) and result.get("truncated"):
-            raise ValueError("Required Campaign GM Preflight source was truncated: " + relative)
+        threshold = entry.get("max_chars")
+        if type(threshold) is int and threshold > 0:
+            _warn_gm_context_size("preflight_campaign_source", result["chars"], threshold, session_id=session_id)
         visibility = str(entry.get("visibility") or "GM_ONLY")
         header = "\n\n===== CAMPAIGN GM PREFLIGHT SOURCE [" + visibility + "]: " + result["path"] + " =====\n"
         header += "用途：" + str(entry.get("purpose") or "当前战役准备资料") + "\n"
@@ -709,7 +715,6 @@ def _load_campaign_bundle(campaign_id: str, include_entries: bool = True) -> tup
              and not any(part.startswith(".") or part in {".git", "__pycache__"} for part in x.parts)]
     files.sort(key=lambda x: (0 if str(x.relative_to(folder)).replace("\\", "/") in entry_paths else 1, str(x)))
     sections, sources, total = [], [], 0
-    per_file_budget = 5000
     for path in files:
         rel_from_folder = str(path.relative_to(folder)).replace("\\", "/")
         rel = str(path.relative_to(workbench_root)).replace("\\", "/")
@@ -721,15 +726,11 @@ def _load_campaign_bundle(campaign_id: str, include_entries: bool = True) -> tup
         except (OSError, UnicodeError) as exc:
             raise HTTPException(status_code=503, detail=f"Campaign file cannot be read: {path.name}: {exc}")
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-        remaining = min(per_file_budget, GM_CAMPAIGN_CONTEXT_MAX_CHARS - total)
-        if remaining <= 0:
-            sources.append({"path": rel, "loaded": False, "reason": "Campaign 入口资料预算已用完"})
-            continue
-        chosen = raw if len(raw) <= remaining else raw[:remaining] + "\n\n[Campaign 入口资料预算截断；完整文件仍可按需读取。]"
-        sections.append(f"===== CAMPAIGN SOURCE: {rel} | SHA256 {digest} =====\n{chosen}")
-        sources.append({"path": rel, "loaded": True, "chars": len(chosen),
-                        "revision": digest, "truncated": len(chosen) < len(raw)})
-        total += len(chosen)
+        sections.append(f"===== CAMPAIGN SOURCE: {rel} | SHA256 {digest} =====\n{raw}")
+        sources.append({"path": rel, "loaded": True, "chars": len(raw),
+                        "revision": digest, "truncated": False})
+        total += len(raw)
+    _warn_gm_context_size("campaign_entries", total, GM_CAMPAIGN_CONTEXT_MAX_CHARS)
     if include_entries and not any(x["loaded"] and x["path"].endswith("/README.md") for x in sources):
         raise HTTPException(status_code=503, detail="Campaign README.md is missing or unreadable")
     return "\n\n".join(sections), sources
@@ -830,7 +831,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 card_path = str(card_entry.get("path") or "")
                 card_sections = tuple(card_entry.get("context_sections") or ("## 开场表演片段",))
                 card = _read_bound_campaign_source(
-                    session["id"], card_path, opening_character=True, sections=card_sections,
+                    session["id"], card_path, sections=card_sections,
                     access_mode="opening",
                 )
                 if not card["excerpt"]:
@@ -967,30 +968,10 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         normalized = normalized[-1:]
     # The campaign inventory precedes targeted reads. Keep the record with the actual excerpt.
     sources = list({item["path"]: item for item in sources}.values())
-    recent = []
-    recent_chars = 0
-    for item in reversed(normalized[-GM_RECENT_MESSAGES:]):
-        item_chars = len(str(item.get("content", "")))
-        if recent and recent_chars + item_chars > GM_RECENT_CONTEXT_MAX_CHARS:
-            break
-        if not recent and item_chars > GM_RECENT_CONTEXT_MAX_CHARS and item.get("role") != "user":
-            item = {**item, "content": str(item.get("content", ""))[-GM_RECENT_CONTEXT_MAX_CHARS:]}
-            item_chars = len(item["content"])
-        recent.append(item)
-        recent_chars += item_chars
-    recent.reverse()
-    original_recent_chars = recent_chars
-    latest_user_chars = next((len(str(item.get("content", ""))) for item in reversed(normalized)
-                              if item.get("role") == "user"), 0)
+    recent = normalized[-GM_RECENT_MESSAGES:]
+    recent_chars = sum(len(item["content"]) for item in recent)
+    _warn_gm_context_size("recent_dialogue", recent_chars, GM_RECENT_CONTEXT_MAX_CHARS, session_id=session["id"])
     mandatory_bundle = campaign_source_bundle + system_rules_bundle + opening_section
-    fixed_chars = len(system_prefix) + len(route_block) + len(state_block)
-    available = GM_CONTEXT_MAX_CHARS - fixed_chars - len(mandatory_bundle)
-    if available < latest_user_chars:
-        raise HTTPException(status_code=413, detail=(
-            f"当前必需 Campaign/Session 上下文占用 {fixed_chars + len(mandatory_bundle)} 字符，"
-            f"无法完整保留本轮玩家输入 {latest_user_chars} 字符；未发送上游请求。"
-        ))
-    gm_budget_warnings = []
     # Preflight and the explicit start gate are workflow-only for Campaign loading,
     # but still receive the compact Session-Invariant fairness brief.
     if preflight_only:
@@ -1000,42 +981,18 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     else:
         gm_selected_labels = set(context_route["selected_sources"])
     gm_bundle, gm_sources = _read_gm_sources(
-        max_chars=available - latest_user_chars,
         selected_labels=gm_selected_labels,
         route_reason=context_route["reason"],
     )
-    gm_budget_warnings = [warning for source in gm_sources
-                          for warning in source.get("budget_warnings", [])]
     sources += gm_sources
-    if gm_budget_warnings:
-        route_block += "\n\n资料装配预警（GM 内部）： " + "；".join(gm_budget_warnings)
     gm_source_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
-    core_budget = min(gm_source_limit, available - latest_user_chars)
-    recent_budget = min(recent_chars, available - len(gm_bundle))
-    while recent and recent_chars > recent_budget and len(recent) > 1:
-        removed = recent.pop(0)
-        recent_chars -= len(str(removed.get("content", "")))
-    if recent_chars > recent_budget and recent:
-        item = recent[-1]
-        content = str(item.get("content", ""))
-        keep = max(0, recent_budget)
-        item["content"] = content[-keep:] if keep else ""
-        recent_chars = len(item["content"])
-    source_bundle = mandatory_bundle + gm_bundle
-    source_bundle_chars = len(source_bundle)
-    remaining_for_summary = max(0, GM_CONTEXT_MAX_CHARS - fixed_chars - source_bundle_chars - recent_chars)
-    summary_text = str(session.get("summary_text") or "")[-3000:]
+    summary_text = str(session.get("summary_text") or "")
     summary_block = ""
-    if summary_text and remaining_for_summary > 120 and not opening_section:
-        summary_block = "\n\n===== 旧历史摘要（压缩索引，非权威事实来源）=====\n" + _truncate_context_text(
-            summary_text, max(0, remaining_for_summary - len("\n\n===== 旧历史摘要（压缩索引，非权威事实来源）=====\n"))
-        )
+    if summary_text and not opening_section:
+        summary_block = "\n\n===== 旧历史摘要（压缩索引，非权威事实来源）=====\n" + summary_text
     system_prompt = system_prefix + gm_bundle + route_block + mandatory_bundle + state_block + summary_block
     assembled_chars = len(system_prompt) + recent_chars
-    if assembled_chars > GM_CONTEXT_MAX_CHARS:
-        raise HTTPException(status_code=503, detail=(
-            f"必需运行约束仍超出上下文预算：{assembled_chars} > {GM_CONTEXT_MAX_CHARS} chars；未发送上游请求。"
-        ))
+    _warn_gm_context_size("assembled_context", assembled_chars, GM_CONTEXT_MAX_CHARS, session_id=session["id"])
     result = [{"role": "system", "content": system_prompt}] + recent
     context_blocks = [
         {"name": "运行指令与 Session 状态", "priority": 100,
@@ -1044,10 +1001,10 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         {"name": "Campaign 与人物资料", "priority": 100, "chars": len(campaign_source_bundle), "loaded": bool(campaign_source_bundle)},
         {"name": "系统规则资料", "priority": 110, "chars": len(system_rules_bundle), "loaded": bool(system_rules_bundle)},
         {"name": "本轮开场 GM_ONLY 资料", "priority": 120, "chars": len(opening_section), "loaded": bool(opening_section)},
-        {"name": "GM 核心规范", "priority": 90, "chars": len(gm_bundle), "budget_chars": core_budget,
-         "soft_limit_chars": gm_source_limit, "hard_available_chars": max(0, available - latest_user_chars),
+        {"name": "GM 核心规范", "priority": 90, "chars": len(gm_bundle), "budget_chars": gm_source_limit,
+         "soft_limit_chars": gm_source_limit,
          "protected": True, "compression_policy": "exact_no_truncation_no_summarization",
-         "budget_mode": "mandatory_fail_closed", "loaded": bool(gm_bundle)},
+         "budget_mode": "warning_only", "loaded": bool(gm_bundle)},
         {"name": "近期对话", "priority": 80, "chars": recent_chars, "budget_chars": GM_RECENT_CONTEXT_MAX_CHARS, "loaded": bool(recent)},
         {"name": "历史摘要", "priority": 20, "chars": len(summary_block), "loaded": bool(summary_block)},
     ]
@@ -1067,13 +1024,12 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                            "gm_sources_chars": gm_source_limit,
                            "gm_sources_soft_limit_chars": gm_source_limit,
                            "gm_sources_loaded_chars": len(gm_bundle),
-                           "gm_sources_budget_mode": "protected_mandatory_fail_closed",
+                           "gm_sources_budget_mode": "warning_only",
                            "gm_core_sources_protected": True,
                            "gm_core_sources_compression_policy": "exact_no_truncation_no_summarization",
                            "campaign_chars": GM_CAMPAIGN_CONTEXT_MAX_CHARS,
                            "recent_chars": GM_RECENT_CONTEXT_MAX_CHARS},
-        "context_warnings": gm_budget_warnings,
-        "history_truncated": history_has_older or len(messages) > len(recent) or recent_chars < original_recent_chars,
+        "history_truncated": history_has_older or len(messages) > len(recent),
         "history_has_older": history_has_older,
         "summary_kind": "deterministic_excerpt_not_canon" if session.get("summary_text") else None,
         "assembled_at": now_iso(),
@@ -1132,7 +1088,7 @@ def extract_response_text(payload: dict[str, Any]) -> str:
 
 
 
-GM_SOURCE_CACHE: dict[tuple[Any, ...], tuple[dict[str, str], list[dict[str, Any]]]] = {}
+GM_SOURCE_CACHE: dict[tuple[Any, ...], tuple[str, list[dict[str, Any]]]] = {}
 DAGGERHEART_CONTEXT_CACHE: dict[tuple[Any, ...], tuple[str, list[dict[str, Any]]]] = {}
 DAGGERHEART_CONTEXT_FILES = {
     "Daggerheart Roll Runtime 规则流程": "Systems/Daggerheart/Runtime/ROLL_RUNTIME_SPEC.md",
@@ -1322,32 +1278,8 @@ def _read_source_text(relative: str) -> tuple[str, str]:
         raise RuntimeError(f"本地读取失败（{local_error}）；GitHub 在线回退也失败（{remote_exc}）") from remote_exc
 
 
-def _truncate_context_text(text: str, max_chars: int) -> str:
-    """Truncate only at a nearby structural or sentence boundary and report the cut."""
-    if max_chars <= 0:
-        return ""
-    if len(text) <= max_chars:
-        return text
-    marker = "\n\n[按上下文优先级截断；完整原文保留，可按需读取。]"
-    if max_chars <= len(marker) + 80:
-        return text[:max_chars]
-    content_limit = max_chars - len(marker)
-    candidate = text[:content_limit]
-    boundary = max(candidate.rfind("\n\n"), candidate.rfind("\n"))
-    if boundary < int(content_limit * 0.65):
-        boundary = max(candidate.rfind("。"), candidate.rfind("！"), candidate.rfind("？"),
-                       candidate.rfind(". "), candidate.rfind("; "), candidate.rfind("；"))
-    if boundary < int(content_limit * 0.45):
-        boundary = content_limit
-    return candidate[:boundary].rstrip() + marker
-
-
-def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | None = None,
+def _read_gm_sources(selected_labels: set[str] | None = None,
                      route_reason: str = "本轮任务路由") -> tuple[str, list[dict[str, Any]]]:
-    # GM_GM_SOURCE_MAX_CHARS is a soft package target: optional supplements defer above it.
-    # Mandatory base sources are never truncated; the total request budget remains the hard ceiling.
-    source_warning_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
-    hard_budget = GM_CONTEXT_MAX_CHARS if max_chars is None else max(0, max_chars)
     selected_labels = (selected_labels or set()) | {"GM Runtime Context"}
     catalog = {**GM_FILES, **{label: path for label, path in GM_ROUTED_FILES.items() if label in selected_labels}}
     selected_files = [(label, relative, GM_WORKBENCH_PATH / relative)
@@ -1357,7 +1289,7 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
     cache_key = (tuple(label for label, _, _ in selected_files), file_signature)
     cached = GM_SOURCE_CACHE.get(cache_key) if len(file_signature) == len(selected_files) else None
     if cached is None:
-        chunks_by_label: dict[str, str] = {}
+        chunks = []
         records = []
         for label, relative, _ in selected_files:
             try:
@@ -1374,84 +1306,30 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
                 raise HTTPException(status_code=503, detail=f"GM Skill 缺少运行章节：{relative} / " + "、".join(sorted(missing)))
             if not chosen:
                 raise HTTPException(status_code=503, detail=f"GM 权威资料为空：{relative}")
-            chunks_by_label[label] = f"\n\n===== 权威来源：{label}（{relative}）=====\n" + chosen
+            chunks.append(f"\n\n===== 权威来源：{label}（{relative}）=====\n" + chosen)
             records.append({"name": label, "path": relative, "chars": len(chosen), "source": source_mode,
                             "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
                             "sections": included_headings,
                             "loaded": True, "truncated": False, "excerpt_only": bool(headings),
                             "reason": "本轮任务所需的 Skill 运行摘编" if headings else "每轮运行入口"})
+        bundle = "".join(chunks)
         if len(file_signature) == len(selected_files) and all(item["source"] == "local" for item in records):
             if len(GM_SOURCE_CACHE) >= 32:
                 GM_SOURCE_CACHE.clear()
-            GM_SOURCE_CACHE[cache_key] = (chunks_by_label, records)
+            GM_SOURCE_CACHE[cache_key] = (bundle, records)
     else:
-        chunks_by_label, records = cached
+        bundle, records = cached
 
-    # All selected GM_FILES are mandatory. Routed supplements are admitted in declared
-    # priority order while space remains; none is silently cut in the middle.
-    mandatory_labels = [label for label, _, _ in selected_files if label in GM_FILES]
-    optional_labels = [label for label, _, _ in selected_files if label not in GM_FILES]
-    included_labels = set(mandatory_labels)
-    bundle = "".join(chunks_by_label[label] for label in mandatory_labels)
-    if len(bundle) > hard_budget:
-        raise HTTPException(status_code=413, detail=(
-            f"必需 GM 基础规范需要 {len(bundle)} 字符，但本轮总上下文只剩 {hard_budget} 字符；"
-            "核心规范和玩家输入均未截断，未发送上游请求。请减少本轮输入或 Campaign 必需资料占用。"
-        ))
-
-    requested_chars = len(bundle) + sum(len(chunks_by_label[label]) for label in optional_labels)
-    deferred_for_budget = []
-    for label in optional_labels:
-        candidate = bundle + chunks_by_label[label]
-        if len(candidate) <= hard_budget and len(candidate) <= source_warning_limit:
-            bundle = candidate
-            included_labels.add(label)
-        else:
-            deferred_for_budget.append(label)
-
-    warnings = []
-    if requested_chars > source_warning_limit:
-        warnings.append(
-            f"GM 规范资料包请求 {requested_chars} 字符，超过 {source_warning_limit} 字符预警线；"
-            "当前总上下文允许时已完整装入，不按预警线截断。"
-        )
-    if deferred_for_budget:
-        if hard_budget <= source_warning_limit:
-            reason = "本轮总上下文剩余空间不足"
-        else:
-            reason = f"规范资料包超过 {source_warning_limit} 字符目标预算"
-        warnings.append(
-            reason + "，已按路由优先级延后可选专项摘编：" + "、".join(deferred_for_budget)
-            + "。未截断已装入的规范；需要相关细则时应按需读取原文。"
-        )
-
+    _warn_gm_context_size("gm_sources", len(bundle), GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS)
     by_label = {item["name"]: item for item in records}
-    sources = []
-    for label, relative in catalog.items():
-        if label in by_label and label in included_labels:
-            sources.append(dict(by_label[label]))
-        elif label in selected_labels and label in by_label:
-            sources.append({
-                "name": label, "path": relative, "chars": 0, "source": "deferred",
-                "revision": by_label[label].get("revision"), "sections": [],
-                "loaded": False, "truncated": False,
-                "reason": "本轮规范资料包软预算或总上下文预算不足，已明确延后；需要时通过 read_knowledge_source 定向读取。"
-            })
-        else:
-            sources.append({
-                "name": label, "path": relative, "chars": 0, "source": "deferred", "revision": None,
-                "sections": [], "loaded": False, "truncated": False,
-                "reason": f"本轮任务路由（{route_reason}）延后该资料；需要时可读取。"
-            })
-    if warnings:
-        log.warning(
-            "gm_source_budget_warning requested_chars=%s loaded_chars=%s soft_limit=%s "
-            "hard_available=%s deferred=%s details=%s",
-            requested_chars, len(bundle), source_warning_limit, hard_budget,
-            deferred_for_budget, "；".join(warnings),
-        )
-    if warnings and sources:
-        sources[0]["budget_warnings"] = warnings
+    sources = [
+        dict(by_label[label]) if label in by_label else {
+            "name": label, "path": relative, "chars": 0, "source": "deferred", "revision": None,
+            "sections": [], "loaded": False, "truncated": False,
+            "reason": f"本轮任务路由（{route_reason}）延后该资料；需要时可读取。",
+        }
+        for label, relative in catalog.items()
+    ]
     return bundle, sources
 
 def build_gm_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1739,14 +1617,14 @@ def _named_markdown_section(raw: str, section: str) -> str:
     return _extract_markdown_sections(raw, (candidates[0].rstrip(),), exact=True)
 
 
-def _source_window(text: str, offset: int, max_chars: int | None, *, whole: bool) -> tuple[int, int]:
+def _source_window(text: str, offset: int, max_chars: int | None) -> tuple[int, int]:
     if type(offset) is not int or offset < 0:
         raise ValueError("offset must be a non-negative integer")
     if max_chars is not None and (type(max_chars) is not int or max_chars < 1):
         raise ValueError("max_chars must be a positive integer")
     start = min(len(text), offset)
     if max_chars is None:
-        return start, len(text) if whole else min(len(text), start + 8000)
+        return start, len(text)
     return start, min(len(text), start + max_chars)
 
 
@@ -1810,8 +1688,7 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
         section = brief_heading
     if section is not None:
         raw = _named_markdown_section(raw, section)
-    is_skill = rel_path.name.upper() == "SKILL.MD" or rel_path.name.upper().endswith("_SKILL.MD")
-    start, end = _source_window(raw, offset, max_chars, whole=section is not None or view == "full" or is_skill)
+    start, end = _source_window(raw, offset, max_chars)
     return {"path": str(candidate.relative_to(root)).replace("\\", "/"),
             "chars": len(raw), "sha256": digest, "section": section,
             "offset": start, "excerpt": raw[start:end], "truncated": end < len(raw),
@@ -2099,7 +1976,7 @@ def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
     }
 
 def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
-                                *, opening_character: bool = False, section: str | None = None,
+                                *, section: str | None = None,
                                 sections: tuple[str, ...] = (),
                                 access_mode: str = "interactive") -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
@@ -2158,7 +2035,7 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
         raw = "\n\n".join(_named_markdown_section(raw, heading) for heading in sections)
     elif section is not None:
         raw = _named_markdown_section(raw, section)
-    start, end = _source_window(raw, offset, max_chars, whole=opening_character or section is not None or bool(sections))
+    start, end = _source_window(raw, offset, max_chars)
     return {"path": candidate.relative_to(_campaign_root().resolve().parent).as_posix(),
             "chars": len(raw), "sha256": digest, "section": section,
             "offset": start, "excerpt": raw[start:end], "truncated": end < len(raw),
@@ -2988,12 +2865,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             "证据与知情" in context_route.get("selected_sources", ())
         )
         round_limit = min(round_limit, 3 if needs_followup_lookup else 2)
-    output_limit = GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS if preflight_mode else GM_TOOL_OUTPUT_MAX_CHARS
+    output_warning_threshold = GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS if preflight_mode else GM_TOOL_OUTPUT_MAX_CHARS
     call_limit = GM_PREFLIGHT_MAX_TOOL_CALLS if preflight_mode else 12
-    short_result_limit = 12000 if preflight_mode else 6000
     document_tools = {"read_knowledge_source", "read_campaign_source"}
     tool_output_chars = 0
-    short_tool_output_chars = 0
     total_tool_calls = 0
     provider_requests: list[dict[str, Any]] = []
     tool_schemas = [tool for tool in GM_TOOL_SCHEMAS
@@ -3019,6 +2894,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             entry["history_has_older"] = bool(context_inspector.get("history_has_older"))
             entry["context_route"] = context_inspector["context_route"]
         provider_requests.append(entry)
+        if len(serialized) > GM_CONTEXT_MAX_CHARS:
+            log.warning("gm_upstream_request_size_warning session_id=%s round=%s chars=%s bytes=%s threshold=%s",
+                        session_id, len(provider_requests), len(serialized), size, GM_CONTEXT_MAX_CHARS)
         return len(serialized), size
 
     def record_provider(payload: dict[str, Any]) -> None:
@@ -3141,14 +3019,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 total_tool_calls += 1
                 key = (call.get("name"), json.dumps(call.get("arguments"), sort_keys=True, ensure_ascii=False))
                 reading_document = call.get("name") in document_tools
-                context_remaining = max(0, GM_CONTEXT_MAX_CHARS - effective_input_chars - tool_output_chars)
-                budget = context_remaining
-                if not reading_document:
-                    budget = min(budget, short_result_limit, max(0, output_limit - short_tool_output_chars))
-                if budget < 400:
-                    result = {"error": "本回合资料读取预算已用完，请根据已得资料回答。"}
-                    status = "budget_exhausted"
-                elif call.get("name") not in round_tool_names:
+                if call.get("name") not in round_tool_names:
                     result = {"error": "tool unavailable in the current session"}
                     status = "rejected"
                 elif key in seen:
@@ -3168,24 +3039,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         result = {"error": str(exc)}
                         status = "rejected"
                 result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
-                if len(result_json) > budget and isinstance(result.get("excerpt"), str) and budget >= 400:
-                    # Keep the body and pagination fields together when JSON framing consumes part of the budget.
-                    excerpt = result["excerpt"]
-                    while len(result_json) > budget and excerpt:
-                        excerpt = excerpt[:max(0, len(excerpt) - (len(result_json) - budget) - 20)]
-                        result = {**result, "excerpt": excerpt, "truncated": True,
-                                  "next_offset": result["offset"] + len(excerpt),
-                                  "truncation_reason": "remaining_context_budget"}
-                        result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
-                    if not excerpt:
-                        result_json = ""
-                if not result_json or len(result_json) > budget:
-                    result = {"error": "本回合剩余资料预算不足，无法发送原文片段。"}
-                    result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
-                    status = "budget_exhausted"
+                previous_tool_output_chars = tool_output_chars
                 tool_output_chars += len(result_json)
-                if not reading_document:
-                    short_tool_output_chars += len(result_json)
+                if previous_tool_output_chars <= output_warning_threshold:
+                    _warn_gm_context_size("tool_output", tool_output_chars, output_warning_threshold,
+                                          session_id=session_id)
                 tool_trace = {"name": call.get("name"), "status": status,
                               "result_chars": len(result_json)}
                 if reading_document and status == "rejected":
@@ -3197,7 +3055,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 if reading_document and isinstance(result.get("excerpt"), str):
                     tool_trace["excerpt_chars"] = len(result["excerpt"])
                     for field in ("path", "section", "view", "chars", "offset", "next_offset", "source_role",
-                                  "truncated", "truncation_reason", "sha256"):
+                                  "truncated", "sha256"):
                         if field in result:
                             tool_trace[field] = result[field]
                 if call.get("name") == "search_knowledge" and isinstance(result, dict):
