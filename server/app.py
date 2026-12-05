@@ -27,7 +27,7 @@ APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
 from server import (
-    campaign_world, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
+    campaign_journal, campaign_world, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
     roll_workflow, scene_continuity, session_cards, workspace_views,
 )
 
@@ -1400,6 +1400,13 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         )
     if binding_conflict:
         system_prefix += "\n" + binding_conflict + " 暂缓依赖系统规则的裁定，照常处理可独立确认的现场事实。\n"
+    if re.search(r"表格|可视化|进度条|条形图|柱状图|时间线", _last_user_message_text(messages)):
+        system_prefix += (
+            "\n应玩家要求，可输出 Markdown 表格；需要图表时，用单独的 trpg-visual 代码围栏包裹 JSON。"
+            '格式 {"type":"bar|progress|timeline","title":"标题","items":[{"label":"名称","value":2,"max":6}]}。'
+            "type 选一个，bar 的 max 可省略，每项可加 detail，timeline 项仅需 label 和可选 detail。"
+            "只使用本轮可确认的数据。"
+        )
     state_block = "" if authoring else (
         "\n\n===== 当前 GM Session 状态（以服务端绑定记录为准）=====\n"
         + json.dumps(context_state, ensure_ascii=False, separators=(",", ":"))
@@ -4082,6 +4089,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     allow_scene_change = live_campaign_turn and live_scene and not live_scene["opening"] and request_key
     if not allow_scene_change:
         tool_schemas = [tool for tool in tool_schemas if tool["name"] != "stage_campaign_scene"]
+    tracked = []
+    if live_campaign_turn and session_binding.get("status") == "active" and session_binding.get("campaign_id") and request_key:
+        with db_connect() as conn:
+            journal = campaign_journal.read(conn, session_id, session_binding["campaign_id"])
+        tracked = [{key: item[key] for key in ("kind", "title", "status")}
+                   for item in journal[:16]]
+        if not structured:
+            tool_schemas.append(campaign_journal.with_known_entries(campaign_journal.TOOL, tracked))
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
     l3_actor_ids = live_scene.get("l3_actor_ids", []) if live_campaign_turn and live_scene else []
     direct_dialogue = (
@@ -4089,11 +4104,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         and bool(live_scene and live_scene["current"].get("cast_ids"))
         and not live_scene.get("candidates")
         and _explicit_campaign_lookup_target(request_text) is None
+        and not re.search(r"记下|登记|更新.*(?:线索|任务)|(?:线索|任务).*登记", request_text)
     )
     l3_audit = {"batch_count": 0, "elapsed_ms": 0.0, "workers": []}
     scene_update = None
     scene_rejected = False
     session_handoff = None
+    journal_entries = []
     ready_to_narrate = False
     followup_actor_id = None
     dialogue_prefix = ""
@@ -4170,7 +4187,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             round_tools = [] if finish_live_turn else [
                 tool for tool in tool_schemas
                 if not (live_campaign_turn and round_no == 2)
-                or tool["name"] in followup_lookup_tools | {"stage_campaign_scene"}
+                or tool["name"] in followup_lookup_tools | {"stage_campaign_scene", campaign_journal.TOOL["name"]}
             ]
             already_consulted = {worker["actor_id"] for worker in l3_audit["workers"]}
             remaining_actors = [actor_id for actor_id in l3_actor_ids if actor_id not in already_consulted]
@@ -4195,9 +4212,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                or (tool["name"] == "stage_campaign_scene" and plan and plan.actions
                                    and not plan.wait and not remaining_actors)]
                 if plan is None:
-                    round_tools.append(gm_turn.PLAN_TOOL)
+                    round_tools.append(campaign_journal.with_known_entries(gm_turn.PLAN_TOOL, tracked))
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
-                    round_tools.append(gm_turn.FINISH_TOOL)
+                    round_tools.append(campaign_journal.with_known_entries(gm_turn.FINISH_TOOL, tracked))
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -4273,6 +4290,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         **session_handoff, "campaign_id": session_binding["campaign_id"],
                         "state_revision": (context_inspector or {}).get("state_revision"),
                     }
+                if journal_entries:
+                    completed_trace["_journal_entries"] = journal_entries
                 if l3_audit["batch_count"]:
                     completed_trace["l3_npc_batch"] = l3_audit
                 text_out, completed_trace, diagnostic_panel = _attach_test_start_diagnostics(text_out, context_inspector, completed_trace)
@@ -4345,7 +4364,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             lookup_count = 0
             batch_names = [call.get("name") for call in calls]
             if (batch_names.count(l3_npc.TOOL_NAME) == 1 and l3_npc.TOOL_NAME in round_tool_names
-                    and all(name in followup_lookup_tools | {l3_npc.TOOL_NAME, gm_turn.PLAN}
+                    and all(name in followup_lookup_tools | {l3_npc.TOOL_NAME, gm_turn.PLAN, campaign_journal.TOOL["name"]}
                             for name in batch_names)):
                 lookups = []
                 selected = set(seen)
@@ -4429,10 +4448,16 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 raise ValueError("请分别提交已确认进展、未决行动、潜在方向和检索词。")
                             session_handoff = {key: [item.strip() for item in items] for key, items in args.items()}
                             result = {"staged": True}
+                        elif call.get("name") == campaign_journal.TOOL["name"]:
+                            entries = campaign_journal.stage(call.get("arguments"))
+                            if len(journal_entries) + len(entries) > 4:
+                                raise ValueError("每轮最多登记四条任务或线索。")
+                            journal_entries.extend(entries)
+                            result = {"staged": True, "instruction": "最终答复原样包含每条 excerpt。"}
                         elif call.get("name") == l3_npc.TOOL_NAME:
                             if sum(other.get("name") == l3_npc.TOOL_NAME for other in calls) > 1:
                                 raise ValueError("同一拍只提交一批。独立人物放进同一个 actors 列表")
-                            allowed_batch = followup_lookup_tools | {l3_npc.TOOL_NAME}
+                            allowed_batch = followup_lookup_tools | {l3_npc.TOOL_NAME, campaign_journal.TOOL["name"]}
                             if structured:
                                 if plan is None or plan.wait:
                                     raise ValueError("请先提交有效计划并登记要征询的人物。")
@@ -4635,6 +4660,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 history.append({"role": "assistant", "content": None, "tool_calls": chat_tool_calls})
                 history.extend(chat_tool_results)
             if decision:
+                journal_entries = [entry.model_dump() for entry in outcome.journal if entry.visible_status()]
+                decision["outcome"].pop("journal", None)
                 decision_trace = {
                     "rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
                     "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
@@ -4647,6 +4674,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     decision_trace["l3_npc_batch"] = l3_audit
                 if scene_update:
                     decision_trace["_scene_update"] = scene_update
+                if journal_entries:
+                    decision_trace["_journal_entries"] = journal_entries
                 return answer, decision_trace
             if l3_audit.get("dialogue", {}).get("completed"):
                 return dialogue_prefix, {
@@ -5548,6 +5577,9 @@ async def read_trpg_workspace(conversation_id: str,
             "WHERE session_id=? ORDER BY created_at,id LIMIT 400", (session["id"],)
         ).fetchall()
         recap = _workspace_recap(conn, conversation_id, session["id"])
+        journal = campaign_journal.read(
+            conn, session["id"], json.loads(row["binding_json"]).get("campaign_id")
+        ) if row and row["mode"] == "campaign" else []
     if not conversation or not row:
         raise HTTPException(status_code=404, detail="Conversation or GM session not found")
 
@@ -5798,6 +5830,7 @@ async def read_trpg_workspace(conversation_id: str,
         "npcs": npcs,
         "world": safe_world,
         "milestones": milestones,
+        "journal": journal,
         "recap": recap,
         "map": safe_map,
         "prepared_maps": [{"id": key, "title": item["title"]} for key, item in prepared.items()],
@@ -6560,9 +6593,10 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     scene_update = trace.pop("_scene_update", None)
     decision = trace.pop("_gm_decision", None)
     session_handoff = trace.pop("_session_handoff", None)
+    journal_entries = trace.pop("_journal_entries", None)
     response["trpg_runtime"] = trace
     with db_connect() as conn:
-        if scene_update or decision or session_handoff is not None:
+        if scene_update or decision or session_handoff is not None or journal_entries:
             conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
         if not row:
@@ -6666,6 +6700,15 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                  current_revision, f"{request_key}:decision", stamp),
             )
             trace["gm_turn_status"] = decision["outcome"]["wait"] or "resolved"
+        if journal_entries and revision_row:
+            binding = json.loads(revision_row["binding_json"])
+            if binding.get("status") == "active" and binding.get("campaign_id"):
+                count = campaign_journal.commit(
+                    conn, session_id, binding["campaign_id"], journal_entries, answer,
+                    assistant_message_id, current_revision, request_key, stamp,
+                )
+                if count:
+                    trace["campaign_journal_items"] = count
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                      "VALUES(?,?,?,?,?,?,?,?)",
                      (session_id, "assistant_narration", "gm", "model_output",

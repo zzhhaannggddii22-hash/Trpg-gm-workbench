@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from server.campaign_journal import Entry as JournalEntry
+
 
 PLAN = "plan_gm_turn"
 FINISH = "finish_gm_turn"
@@ -106,6 +108,11 @@ class Finish(TurnModel):
     prompt: Prose | None = Field(default=None, description="告知玩家下一步的必要问题、所需骰面或待核依据。")
     narration: Prose | None = Field(default=None, description="无玩家行动时可用的玩家可见回应。")
     roll_request: RollRequest | None = Field(default=None, description="等待骰面时登记行动编号、检定和规则。")
+    journal: list[JournalEntry] = Field(default_factory=list, max_length=4, description=(
+        "仅当玩家已确认新的任务、任务进展或线索时填写。相同事项沿用标题。"
+        "任务用 open、waiting（说明等待谁或什么）或 resolved，线索用 confirmed。"
+        "每条 excerpt 必须来自玩家可见答复的逐字原文。"
+    ))
 
     def resolve(self, plan, prior=None):
         outcomes = {}

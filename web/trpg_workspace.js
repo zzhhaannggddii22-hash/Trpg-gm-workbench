@@ -42,6 +42,7 @@
   let copyText;
   let formatTextarea;
   let openRecapSetup;
+  let jumpToMessage;
   let notebook;
   const notebookDrafts = new Map();
 
@@ -55,6 +56,7 @@
     copyText = helpers.copyWithFeedback;
     formatTextarea = helpers.formatTextarea;
     openRecapSetup = helpers.openRecapSetup;
+    jumpToMessage = helpers.jumpToMessage;
     state.view = view;
     state.sheets = null;
     setSession(conversationId);
@@ -198,6 +200,7 @@
     }
     else if (state.tab === "npcs") renderNpcs(content);
     else if (state.tab === "world") renderWorld(content);
+    else if (state.tab === "journal") renderJournal(content);
     else if (state.tab === "map") renderMap(content);
     else if (state.tab === "rolls") renderRolls(content);
     else renderRecap(content);
@@ -208,6 +211,42 @@
     box.append(node("strong", "", title));
     if (detail) box.append(node("p", "", detail));
     container.append(box);
+  }
+
+  function renderJournal(container) {
+    const entries = state.data.journal || [];
+    if (!entries.length) {
+      empty(container, "暂无任务或线索", "正式战役中，GM 会在有明确进展时登记。");
+      return;
+    }
+    const statusLabels = { open: "进行中", waiting: "等待回应", resolved: "已完成", confirmed: "已确认" };
+    for (const [label, match] of [
+      ["待处理任务", item => item.kind === "task" && item.status !== "resolved"],
+      ["已确认线索", item => item.kind === "clue"],
+      ["已完成任务", item => item.kind === "task" && item.status === "resolved"],
+    ]) {
+      const items = entries.filter(match);
+      if (!items.length) continue;
+      const group = node("section", "workspace-journal");
+      group.append(node("h2", "workspace-section-title", label));
+      for (const item of items) {
+        const card = node("article", "workspace-card");
+        const heading = node("div", "workspace-card-head");
+        heading.append(node("h3", "", item.title), node("span", "workspace-source", statusLabels[item.status]));
+        card.append(heading, node("p", "workspace-card-copy", item.excerpt));
+        if (item.message_id && jumpToMessage) {
+          const source = node("button", "ghost", "查看原话");
+          source.type = "button";
+          source.onclick = () => {
+            $("workspaceDialog").close();
+            jumpToMessage(item.message_id);
+          };
+          card.append(source);
+        }
+        group.append(card);
+      }
+      container.append(group);
+    }
   }
 
   function resource(container, label, current, maximum) {

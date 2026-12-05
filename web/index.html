@@ -285,7 +285,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-meta[hidden]{display:none}
 .workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:0 18px 12px;color:var(--muted);font-size:11px}
 .workspace-tabs[hidden]{display:none}
-.workspace-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 18px 12px}
+.workspace-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 18px 12px}
 .workspace-tabs button{padding:9px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font-size:12px}
 .workspace-tabs button.active{border-color:var(--accent);background:var(--panel);color:var(--text);font-weight:650}
 .workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -340,7 +340,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  .workspace-dialog[open],.message-search-dialog[open]{bottom:var(--keyboard-inset,0px);max-height:calc(var(--app-height,100dvh) - 12px)}
  .workspace-dialog input:not([type=hidden]),.workspace-dialog textarea,.workspace-dialog select,.message-search-dialog input{font-size:16px}
  .workspace-dialog>.dialog-head button,.workspace-dialog>.dialog-foot button,.message-search-dialog>.dialog-head button{min-height:40px}
- .workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr));padding:0 12px 10px;gap:5px}
+ .workspace-tabs{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 10px;gap:5px}
  .workspace-tabs button{font-size:11px;min-height:40px;padding:9px 4px}
  .workspace-grid{grid-template-columns:1fr}
  .workspace-section-title{grid-column:auto}
@@ -442,6 +442,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 :root[data-theme="light"] .chat-resource-delta[data-tone="gain"]{color:#256c4e}
 :root[data-theme="light"] .chat-resource-delta[data-tone="cost"]{color:#a03e3e}
 </style></head><body>
+.bubble .message-table{overflow-x:auto;max-width:100%;margin:12px 0;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.bubble .message-table table{display:table;margin:0;min-width:100%;width:max-content;border-collapse:separate;border-spacing:0}
+.bubble .message-table th,.bubble .message-table td{border:0;border-bottom:1px solid var(--line);min-width:0;max-width:24ch;padding:9px 12px}
+.bubble .message-table tbody tr:last-child td{border-bottom:0}
+.bubble .message-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--panel2) 62%,transparent)}
+.message-visual{min-width:min(22rem,64vw);max-width:100%;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.message-visual figcaption{margin-bottom:12px;font-weight:650;line-height:1.4}
+.message-visual ul,.message-visual ol{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.message-visual li{min-width:0}
+.message-visual-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92em}
+.message-visual-value{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.message-visual-track{height:7px;margin-top:4px;border-radius:8px;background:var(--panel2);overflow:hidden}
+.message-visual-track span{height:100%;display:block;border-radius:inherit;background:var(--accent)}
+.message-visual small{display:block;margin-top:3px;color:var(--muted)}
+.message-visual ol{margin-inline-start:5px;padding-inline-start:12px;border-inline-start:2px solid var(--line)}
+.message-visual ol li{position:relative}
+.message-visual ol li::before{content:"";position:absolute;inset-block-start:.55em;inset-inline-start:-17px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.workspace-journal{display:grid;gap:8px;min-width:0}
+.workspace-journal .workspace-card{gap:6px}
+.workspace-journal .workspace-card-head{align-items:baseline}
+.workspace-journal button{align-self:flex-start;padding:5px 9px;font-size:11px}
 </style><link rel="stylesheet" href="/trpg-roll-chat.css"></head><body>
 
 <div class="shell">
@@ -596,6 +617,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="workspace-tabs" role="tablist" aria-label="其他信息">
     <button type="button" role="tab" aria-selected="true" class="active" id="workspaceTab-npcs" aria-controls="workspaceContent" tabindex="0" data-workspace-tab="npcs">NPC</button>
     <button type="button" role="tab" aria-selected="false" id="workspaceTab-world" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="world">世界</button>
+    <button type="button" role="tab" aria-selected="false" id="workspaceTab-journal" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="journal">任务与线索</button>
     <button type="button" role="tab" aria-selected="false" id="workspaceTab-map" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="map">地图</button>
     <button type="button" role="tab" aria-selected="false" id="workspaceTab-rolls" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="rolls">检定</button>
     <button type="button" role="tab" aria-selected="false" id="workspaceTab-recap" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="recap">总结</button>
@@ -645,13 +667,53 @@ function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 function markdownInline(source){let text=escapeHtml(source);text=text.replace(/\x60([^\x60]+)\x60/g,'<code>$1</code>');text=text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');text=text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/~~(.+?)~~/g,'<del>$1</del>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');return text}
 function splitTableRow(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split(/(?<!\\)\|/).map(cell=>cell.trim().replace(/\\\|/g,'|'))}
 function isTableDivider(line){return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line)}
-function markdown(source){
+function renderMessageVisual(source){
+ if(source.length>12000)return '';
+ let chart;
+ try{chart=JSON.parse(source)}catch(_){return ''}
+ const {type,title,items}=chart||{};
+ const validText=(value,limit)=>typeof value==='string'&&value.trim()&&value.length<=limit;
+ if(!['bar','progress','timeline'].includes(type)||!validText(title,100)||!Array.isArray(items)||!items.length||items.length>12)return '';
+ if(items.some(item=>!item||!validText(item.label,100)||(item.detail!=null&&!validText(item.detail,220))))return '';
+ const timeline=type==='timeline';
+ if(!timeline&&items.some(item=>!Number.isFinite(item.value)||item.value<0||
+   (type==='progress'&&item.max==null)||(item.max!=null&&(!Number.isFinite(item.max)||item.max<=0||item.value>item.max))))return '';
+ const scale=timeline?1:Math.max(1,...items.map(item=>item.max??item.value));
+ const list=timeline?'ol':'ul';
+ const rows=items.map(item=>{
+  const label=escapeHtml(item.label);
+  const detail=item.detail?'<small>'+escapeHtml(item.detail)+'</small>':'';
+  if(timeline)return '<li><strong>'+label+'</strong>'+detail+'</li>';
+  const max=type==='progress'?item.max:scale;
+  const value=String(item.value)+(item.max!=null?' / '+item.max:'');
+  const width=Math.round(item.value/max*100);
+  return '<li><div class="message-visual-label"><span>'+label+'</span><strong class="message-visual-value">'+value+
+    '</strong></div><div class="message-visual-track" aria-hidden="true"><span style="width:'+width+'%"></span></div>'+detail+'</li>';
+ });
+ return '<figure class="message-visual"><figcaption>'+escapeHtml(title)+'</figcaption><'+list+'>'+rows.join('')+'</'+list+'></figure>';
+}
+function markdown(source,{streaming=false}={}){
  const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');const out=[];let i=0;
  while(i<lines.length){const line=lines[i];if(!line.trim()){i++;continue}
-  if(line.trim().startsWith(String.fromCharCode(96).repeat(3))){const language=line.trim().slice(3).trim();i++;const body=[];while(i<lines.length&&!lines[i].trim().startsWith(String.fromCharCode(96).repeat(3)))body.push(lines[i++]);if(i<lines.length)i++;out.push('<pre><button class="copy-code" type="button">复制代码</button><code'+(language?' data-language="'+escapeHtml(language)+'"':'')+'>'+escapeHtml(body.join('\n'))+'</code></pre>');continue}
+  if(line.trim().startsWith(String.fromCharCode(96).repeat(3))){
+   const language=line.trim().slice(3).trim();
+   i++;
+   const body=[];
+   while(i<lines.length&&!lines[i].trim().startsWith(String.fromCharCode(96).repeat(3)))body.push(lines[i++]);
+   const closed=i<lines.length;
+   if(closed)i++;
+   const content=body.join('\n');
+   if(language==='trpg-visual'){
+    if(!closed&&streaming)continue;
+    const visual=closed&&renderMessageVisual(content);
+    if(visual){out.push(visual);continue}
+   }
+   out.push('<pre><button class="copy-code" type="button">复制代码</button><code'+(language?' data-language="'+escapeHtml(language)+'"':'')+'>'+escapeHtml(content)+'</code></pre>');
+   continue
+  }
   const heading=line.match(/^(#{1,6})\s+(.+)$/);if(heading){const level=heading[1].length;out.push('<h'+level+'>'+markdownInline(heading[2])+'</h'+level+'>');i++;continue}
   if(/^\s*(---+|___+|\*\*\*+)\s*$/.test(line)){out.push('<hr>');i++;continue}
-  if(i+1<lines.length&&line.includes('|')&&isTableDivider(lines[i+1])){const headers=splitTableRow(line);i+=2;const rows=[];while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitTableRow(lines[i]));i++}out.push('<table><thead><tr>'+headers.map(cell=>'<th>'+markdownInline(cell)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+headers.map((_,column)=>'<td>'+markdownInline(row[column]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>');continue}
+  if(i+1<lines.length&&line.includes('|')&&isTableDivider(lines[i+1])){const headers=splitTableRow(line);i+=2;const rows=[];while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitTableRow(lines[i]));i++}out.push('<div class="message-table" role="region" aria-label="表格" tabindex="0"><table><thead><tr>'+headers.map(cell=>'<th scope="col">'+markdownInline(cell)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+headers.map((_,column)=>'<td>'+markdownInline(row[column]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>');continue}
   if(/^\s*>/.test(line)){const quote=[];while(i<lines.length&&/^\s*>/.test(lines[i]))quote.push(lines[i++].replace(/^\s*>\s?/,''));out.push('<blockquote>'+quote.map(markdownInline).join('<br>')+'</blockquote>');continue}
   const listMatch=line.match(/^\s*([-*+]|\d+[.)])\s+(.+)$/);if(listMatch){const ordered=/^\d/.test(listMatch[1]);const items=[];while(i<lines.length){const match=lines[i].match(/^\s*([-*+]|\d+[.)])\s+(.+)$/);if(!match||/^\d/.test(match[1])!==ordered)break;items.push('<li>'+markdownInline(match[2])+'</li>');i++}out.push(ordered?'<ol>'+items.join('')+'</ol>':'<ul>'+items.join('')+'</ul>');continue}
   const paragraph=[];while(i<lines.length&&lines[i].trim()&&!/^(#{1,6})\s+.+$/.test(lines[i])&&!/^\s*(---+|___+|\*\*\*+)\s*$/.test(lines[i])&&!/^\s*>/.test(lines[i])&&!/^\s*([-*+]|\d+[.)])\s+.+$/.test(lines[i])&&!(i+1<lines.length&&lines[i].includes('|')&&isTableDivider(lines[i+1]))&&!lines[i].trim().startsWith(String.fromCharCode(96).repeat(3))){paragraph.push(lines[i++])}if(paragraph.length)out.push('<p>'+paragraph.map(markdownInline).join('<br>')+'</p>');
@@ -1056,7 +1118,7 @@ async function retryPersistedGmTurn(conversationId,key){
   const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},signal:retryController.signal,body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
   if(!response.ok)throw Error('HTTP '+response.status+': '+await response.text());
   turnId=response.headers.get('X-TRPG-Turn-ID')||'';
-  await readSseStream(response,delta=>{answer+=delta;if(bubble){bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);scroll()}},{requireDone:true});
+  await readSseStream(response,delta=>{answer+=delta;if(bubble){bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer,{streaming:true});scroll()}},{requireDone:true});
   if(turnId)try{await api('/api/gm/turns/'+turnId+'/acknowledge',{method:'POST'})}catch(_){}
   removePendingTurn(conversationId);
   if(currentId===conversationId){clearTurnRecovery();await refreshConversationView(conversationId)}
@@ -1103,7 +1165,7 @@ async function sendMessage(command){
   if(!response.ok)throw Error('HTTP '+response.status+': '+await response.text());
   turnId=response.headers.get('X-TRPG-Turn-ID')||'';
   await readSseStream(response,delta=>{
-   answer+=delta;bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);
+   answer+=delta;bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer,{streaming:true});
    if(currentId===conversationId)scroll()
   },{requireDone:isGM});
   if(answer){
@@ -1682,7 +1744,7 @@ function openWorkspaceView(view){
   $('apiKey').focus();
   return
  }
- if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId,view,{markdown,copyWithFeedback,formatTextarea,openRecapSetup});
+ if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId,view,{markdown,copyWithFeedback,formatTextarea,openRecapSetup,jumpToMessage});
  else err('其他信息加载失败。请刷新页面后重试。')
 }
 $('workspaceBtn').onclick=()=>openWorkspaceView('workspace');
@@ -1759,6 +1821,19 @@ async function importCompleteArchive(file){
 const messageSearchQueries=new Map();
 let messageSearchConversationId=null;
 
+function jumpToMessage(id,index){
+ const selector=id==null?'data-message-index="'+index+'"':'data-message-id="'+CSS.escape(String(id))+'"';
+ const target=$('chat').querySelector('.msg['+selector+']');
+ if(!target)return;
+ if(target.querySelector('.bubble.long-collapsed'))target.querySelector('.long-message-toggle')?.click();
+ shouldAutoScroll=false;
+ target.tabIndex=-1;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ target.classList.add('search-hit');
+ setTimeout(()=>target.classList.remove('search-hit'),2200)
+}
+
 function openMessageSearch(){
  if(!currentId){err('请先打开一个会话。');return}
  if(!$('messageSearchDialog').open)$('messageSearchDialog').showModal();
@@ -1797,17 +1872,7 @@ function renderMessageSearchResults(){
   item.onclick=()=>{
    $('messageSearchDialog').close();
    if(messageSearchConversationId!==currentId)return;
-   const selector=match.message.id==null?'data-message-index="'+match.index+'"':'data-message-id="'+CSS.escape(String(match.message.id))+'"';
-   const target=$('chat').querySelector('.msg['+selector+']');
-   if(!target)return;
-   const collapsed=target.querySelector('.bubble.long-collapsed');
-   if(collapsed)target.querySelector('.long-message-toggle')?.click();
-   shouldAutoScroll=false;
-   target.tabIndex=-1;
-   target.focus({preventScroll:true});
-   target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-   target.classList.add('search-hit');
-   setTimeout(()=>target.classList.remove('search-hit'),2200)
+   jumpToMessage(match.message.id,match.index)
   };
   results.append(item)
  });
