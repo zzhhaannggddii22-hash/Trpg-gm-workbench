@@ -161,3 +161,13 @@
 - 完整归档不复制 `knowledge/` 中的规则、模组和 Campaign 源文件；这些资料继续由独立知识库管理。
 - Service Worker 缓存键更新至 `trpg-gm-shell-v9`。
 - 验证：当前内嵌 JavaScript 语法检查通过；76 个 HTML 控件 ID 无重复，脚本引用无缺失。新增后端归档与重启恢复测试；本轮执行环境无法连接 GitHub 下载仓库，因此未运行完整 pytest 或真机浏览器测试。
+## v0.8.24-dev · TRPG 专属工作区
+
+- 新增独立工作区入口与单独客户端模块 `web/trpg_workspace.js`，与聊天消息渲染隔离。
+- 人物页读取 Campaign Quick Resource State / 已绑定系统 Runtime 的公开资源投影。
+- NPC 与世界页仅读取 Session `player_visible` 投影，不读 GM_ONLY 文件、不将叙事文本自动转成事实。
+- 新增 NPC 个人观察与世界个人笔记：存于 GM Session `player_notes`，带 Revision 乐观锁和独立事件来源；明确不是 Campaign CANON，也不自动进入 GM 上下文。
+- 记录页过滤工具观察、Preflight 内部记录和 Runtime host events，只保留经筛选的玩家可见事件/结果。
+- 新增安全投影 API 与个人记录 API；导入完整归档时，个人笔记随 GM Session state 一并保留。
+- 更新服务端版本至 `0.8.24-dev`，Service Worker 缓存键更新至 `trpg-gm-shell-v10`。
+- 静态验证：两个前端脚本语法通过，106 个 HTML ID 无重复，脚本 DOM 引用无缺失；新增 4 项后端工作区/笔记测试。本轮没有运行完整 pytest 或真实浏览器端到端测试。
