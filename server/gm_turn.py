@@ -185,17 +185,26 @@ class Finish(TurnModel):
         return "\n\n".join(parts), pending
 
 
+class TurnSubmission(Plan):
+    outcome: Finish | None = Field(default=None, description=(
+        "本轮依现有上下文可以完成时，直接填完整结果。只有需要先调用资料、人物或换景工具时才留空。"
+    ))
+
+
 def tool(name, model, description):
     return {"type": "function", "name": name, "description": description, "strict": False,
             "parameters": model.model_json_schema()}
 
 
-PLAN_TOOL = tool(PLAN, Plan,
-    "先登记本轮意图。提问和试探只回答。逐项保留玩家行动原话，将只有在前置结果成立时才做的行动放在后面。"
-    "需要重要人物自主判断时登记本轮可用的 L3 NPC。"
-    "玩家在回答待续问题时用 resume 并保留原行动，明确改计划时用 abandon_pending。")
-FINISH_TOOL = tool(FINISH, Finish,
-    "提交玩家可见回合结果。先依规则判断是否检定，每项记录裁定依据，已检定才填 check。"
+RESULT_INSTRUCTIONS = (
+    "先依规则判断是否检定，每项记录裁定依据，已检定才填 check。"
     "检定结果和需要持续记录的世界变化用对应叙事片段的原文。"
-    "等条件明确后只提交实际触发的行动，其他分支不写进叙事。"
-    "来源冲突时依桌规及绑定版本核验。会改变裁定的冲突仍未解决时填 rule_review；需玩家澄清时填 clarification。")
+    "只提交实际触发的行动。会影响裁定的来源冲突仍未解决时填 rule_review，需玩家澄清时填 clarification。"
+)
+PLAN_TOOL = tool(PLAN, TurnSubmission,
+    "默认一次提交意图和 outcome，包括可直接提出的澄清、玩家选择或骰面请求。"
+    "如须先取工具结果，可在同批提交不带 outcome 的计划及独立工具调用，拿到结果后用 finish_gm_turn。"
+    "逐项保留玩家行动原话并登记条件，填上需独立判断的 L3 NPC。"
+    "玩家在回答待续问题时用 resume 并保留原行动，明确改计划时用 abandon_pending。"
+    + RESULT_INSTRUCTIONS)
+FINISH_TOOL = tool(FINISH, Finish, "提交玩家可见回合结果。" + RESULT_INSTRUCTIONS)

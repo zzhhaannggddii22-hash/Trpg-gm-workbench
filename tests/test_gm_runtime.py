@@ -3808,8 +3808,10 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
 
 
 @pytest.mark.parametrize("protocol", ["responses", "chat_completions"])
-@pytest.mark.parametrize("refused", [False, True])
-def test_structured_turn_rejects_untriggered_action_and_replays(monkeypatch, protocol, refused):
+@pytest.mark.parametrize(("refused", "needs_lookup", "invalid_first"), [
+    (False, False, False), (True, False, False), (False, False, True), (True, True, False),
+])
+def test_structured_turn_call_count_and_replay(monkeypatch, protocol, refused, needs_lookup, invalid_first):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", protocol)
@@ -3831,23 +3833,29 @@ def test_structured_turn_rejects_untriggered_action_and_replays(monkeypatch, pro
     second = {"action": 2, "outcome": "completed", "narration": "你翻过窗台。敏捷检定成功。",
               "ruling": "窗台狭窄，立足不稳", "world_change": "你翻过窗台。",
               "check": {"name": "敏捷", "rule": "动作检定", "result": "敏捷检定成功", "source": "gm_quick"}}
-    calls = [(appmod.gm_turn.PLAN, plan), (appmod.gm_turn.FINISH, {"actions": [first, second]})]
-    if not refused:
-        calls.append((appmod.gm_turn.FINISH, {"actions": [first]}))
+    outcome = {"actions": [first, second] if refused else [first]}
+    rounds = [[(appmod.gm_turn.PLAN, {**plan, "outcome": outcome})]]
+    if invalid_first:
+        rounds.insert(0, [(appmod.gm_turn.PLAN, {**plan, "outcome": {"actions": [first, second]}})])
+    if needs_lookup:
+        rounds = [[(appmod.gm_turn.PLAN, plan), ("inspect_session", {})],
+                  [(appmod.gm_turn.FINISH, outcome)]]
     requests = []
 
     async def upstream(_client, _url, **kwargs):
         body = kwargs["json"]
         requests.append(body)
-        name, args = calls[len(requests) - 1]
-        assert name in {tool.get("function", tool)["name"] for tool in body["tools"]}
-        arguments = json.dumps(args, ensure_ascii=False)
-        call_id = f"decision-{len(requests)}"
-        if protocol == "responses":
-            output = {"output": [{"type": "function_call", "call_id": call_id, "name": name, "arguments": arguments}]}
-        else:
-            output = {"choices": [{"message": {"tool_calls": [{"type": "function", "id": call_id,
-                       "function": {"name": name, "arguments": arguments}}]}}]}
+        tools = {tool.get("function", tool)["name"] for tool in body["tools"]}
+        calls = []
+        for index, (name, args) in enumerate(rounds[len(requests) - 1]):
+            assert name in tools
+            arguments = json.dumps(args, ensure_ascii=False)
+            call_id = f"decision-{len(requests)}-{index}"
+            if protocol == "responses":
+                calls.append({"type": "function_call", "call_id": call_id, "name": name, "arguments": arguments})
+            else:
+                calls.append({"type": "function", "id": call_id, "function": {"name": name, "arguments": arguments}})
+        output = {"output": calls} if protocol == "responses" else {"choices": [{"message": {"tool_calls": calls}}]}
         return appmod.httpx.Response(200, json=output)
 
     monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
@@ -3864,11 +3872,14 @@ def test_structured_turn_rejects_untriggered_action_and_replays(monkeypatch, pro
     answer = result["choices"][0]["message"]["content"]
     assert opening in answer and ("翻过窗台" in answer) == refused
     assert result["trpg_runtime"]["gm_turn_status"] == "resolved"
-    assert len(requests) == len(calls)
-    if not refused:
-        assert result["trpg_runtime"]["tool_calls"][1]["status"] == "rejected"
+    expected_calls = 1 + int(needs_lookup or invalid_first)
+    assert result["trpg_runtime"]["upstream_calls"] == len(requests) == expected_calls
+    if invalid_first:
+        assert result["trpg_runtime"]["tool_calls"][0]["status"] == "rejected"
+    if needs_lookup:
+        assert result["trpg_runtime"]["tool_calls"][1]["status"] == "executed"
     assert send().json() == result
-    assert len(requests) == len(calls)
+    assert len(requests) == expected_calls
 
     workspace = client.get(f"/api/gm/workspace/{cid}", headers=AUTH).json()
     assert len(workspace["rolls"]) == int(refused)
@@ -3883,6 +3894,66 @@ def test_structured_turn_rejects_untriggered_action_and_replays(monkeypatch, pro
         state = json.loads(conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])
         [event] = state["campaign_world"]["events"].values()
         assert event["description"] == ("你翻过窗台。" if refused else opening)
+
+
+def test_structured_turn_batches_plan_and_npc_before_final_ruling(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).raise_for_status()
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+
+    actor = "npc.anya_lowen"
+    action = "我问艾妮娅要不要先休息"
+    plan = {"intent": "action", "goal": "确认同伴是否想休息", "npc_ids": [actor], "actions": [{"quote": action}]}
+    handoff = {"actors": [{"actor_id": actor, "focus": "choice", "decision": "要不要先休息",
+                           "observation": "同伴询问她要不要先休息。"}]}
+    performed = "艾妮娅点头，靠在石墙上。"
+    finish = {"actions": [{"action": 1, "outcome": "accepted", "narration": performed, "ruling": "人物自行决定"}]}
+    requests = []
+    workers = []
+
+    async def run_actor(_client, session_id, _binding, _scene, actors, **kwargs):
+        assert session_id == sid
+        assert len(actors) == 1 and actors[0]["actor_id"] == actor
+        workers.append(actor)
+        return ({"performances": [{"actor_id": actor, "performance": performed}]},
+                {"elapsed_ms": 0, "workers": [{"actor_id": actor, "status": "ok"}]})
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        requests.append(body)
+        tools = {tool["name"] for tool in body["tools"]}
+        if len(requests) == 1:
+            assert appmod.gm_turn.FINISH not in tools
+            # Provider order is arbitrary. The plan must be validated before the worker is dispatched.
+            calls = [(appmod.l3_npc.TOOL_NAME, handoff), (appmod.gm_turn.PLAN, plan)]
+        else:
+            assert workers == [actor]
+            assert any(performed in item.get("output", "") for item in body["input"])
+            calls = [(appmod.gm_turn.FINISH, finish)]
+        assert all(name in tools for name, _ in calls)
+        output = [{"type": "function_call", "call_id": f"decision-{len(requests)}-{index}",
+                   "name": name, "arguments": json.dumps(args)} for index, (name, args) in enumerate(calls)]
+        return appmod.httpx.Response(200, json={"output": output})
+
+    monkeypatch.setattr(appmod, "_run_l3_batch", run_actor)
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                json={"role": "user", "content": action}).raise_for_status()
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": "npc-batch"},
+                           json={"conversation_id": cid, "messages": []})
+    assert response.is_success, response.text
+    result = response.json()
+    assert result["choices"][0]["message"]["content"] == performed
+    assert result["trpg_runtime"]["upstream_calls"] == len(requests) == 2
+    assert workers == [actor]
 
 
 def test_structured_turn_resume_keeps_only_unsettled_actions():

@@ -4174,9 +4174,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             ]
             already_consulted = {worker["actor_id"] for worker in l3_audit["workers"]}
             remaining_actors = [actor_id for actor_id in l3_actor_ids if actor_id not in already_consulted]
-            if structured:
-                remaining_actors = [actor for actor in remaining_actors if plan and actor in plan.npc_ids and not plan.wait]
-            elif l3_audit["batch_count"]:
+            if structured and plan:
+                remaining_actors = [actor for actor in remaining_actors if actor in plan.npc_ids and not plan.wait]
+            elif not structured and l3_audit["batch_count"]:
                 remaining_actors = [actor_id for actor_id in remaining_actors if actor_id == followup_actor_id]
             remaining_slots = min(len(remaining_actors), l3_npc.MAX_ACTORS - len(already_consulted))
             reacting_to = [worker["actor_id"] for worker in l3_audit["workers"] if worker["status"] == "ok"]
@@ -4345,7 +4345,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             lookup_count = 0
             batch_names = [call.get("name") for call in calls]
             if (batch_names.count(l3_npc.TOOL_NAME) == 1 and l3_npc.TOOL_NAME in round_tool_names
-                    and all(name in followup_lookup_tools | {l3_npc.TOOL_NAME} for name in batch_names)):
+                    and all(name in followup_lookup_tools | {l3_npc.TOOL_NAME, gm_turn.PLAN}
+                            for name in batch_names)):
                 lookups = []
                 selected = set(seen)
                 for index, call in indexed_calls:
@@ -4370,6 +4371,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     lookup_task = asyncio.create_task(asyncio.to_thread(read_lookups))
                     lookup_count = len(lookups)
                     indexed_calls.sort(key=lambda item: item[1].get("name") != l3_npc.TOOL_NAME)
+            if structured:
+                # A plan can authorize NPC handoffs in the same provider response.
+                indexed_calls.sort(key=lambda item: item[1].get("name") != gm_turn.PLAN)
             for call_index, call in indexed_calls:
                 total_tool_calls += 1
                 key = (call.get("name"), json.dumps(call.get("arguments"), sort_keys=True, ensure_ascii=False))
@@ -4386,29 +4390,34 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     seen.add(key)
                     try:
                         stable_tool_key = f"{request_key}:tool:{round_no}:{call_index}:{call.get('name')}:{hashlib.sha256(json.dumps(call.get('arguments') or {}, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]}" if request_key else ""
-                        if call.get("name") == gm_turn.PLAN:
-                            if len(calls) != 1:
-                                raise ValueError("请单独提交本轮计划，再按计划调用工具。")
-                            proposed = gm_turn.Plan.model_validate(call.get("arguments"))
-                            proposed.check(request_text, pending, l3_actor_ids)
+                        if call.get("name") in {gm_turn.PLAN, gm_turn.FINISH}:
+                            if call.get("name") == gm_turn.PLAN:
+                                if batch_names.count(gm_turn.PLAN) != 1:
+                                    raise ValueError("每轮只提交一份计划。")
+                                proposed = gm_turn.TurnSubmission.model_validate(call.get("arguments"))
+                                proposed.check(request_text, pending, l3_actor_ids)
+                                outcome = proposed.outcome
+                                if outcome is not None and proposed.npc_ids:
+                                    raise ValueError("请在人物工具返回结果后提交涉及该人物的裁定。")
+                            else:
+                                proposed = plan
+                                outcome = gm_turn.Finish.model_validate(call.get("arguments"))
+                            if outcome is not None:
+                                if len(calls) != 1:
+                                    raise ValueError("请在依赖的工具返回结果后单独提交裁定。")
+                                answer, next_pending = outcome.resolve(proposed, pending)
+                                if scene_update and not outcome.actions:
+                                    raise ValueError("换景须对应本轮已确认的行动。")
+                                if next_pending is None and pending and proposed.intent in ("question", "tentative") and not proposed.abandon_pending:
+                                    next_pending = pending
+                                scene_continuity.check_delivery(answer, scene_update, scene_rejected)
+                                decision = {
+                                    "plan": proposed.model_dump(exclude={"outcome"}), "outcome": outcome.model_dump(),
+                                    "pending": next_pending, "prior_decision_id": prior_decision_id,
+                                    "expected_revision": session_row["state_revision"],
+                                    "binding_json": session_row["binding_json"],
+                                }
                             plan = proposed
-                            result = {"accepted": True}
-                        elif call.get("name") == gm_turn.FINISH:
-                            if len(calls) != 1:
-                                raise ValueError("请先完成裁定所需工具，再单独提交回合结果。")
-                            outcome = gm_turn.Finish.model_validate(call.get("arguments"))
-                            answer, next_pending = outcome.resolve(plan, pending)
-                            if scene_update and not outcome.actions:
-                                raise ValueError("换景须对应本轮已确认的行动。")
-                            if next_pending is None and pending and plan.intent in ("question", "tentative") and not plan.abandon_pending:
-                                next_pending = pending
-                            scene_continuity.check_delivery(answer, scene_update, scene_rejected)
-                            decision = {
-                                "plan": plan.model_dump(), "outcome": outcome.model_dump(),
-                                "pending": next_pending, "prior_decision_id": prior_decision_id,
-                                "expected_revision": session_row["state_revision"],
-                                "binding_json": session_row["binding_json"],
-                            }
                             result = {"accepted": True}
                         elif call.get("name") == "stage_session_handoff":
                             args = call.get("arguments")
@@ -4423,9 +4432,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         elif call.get("name") == l3_npc.TOOL_NAME:
                             if sum(other.get("name") == l3_npc.TOOL_NAME for other in calls) > 1:
                                 raise ValueError("同一拍只提交一批。独立人物放进同一个 actors 列表")
-                            if any(
-                                   other.get("name") not in followup_lookup_tools | {l3_npc.TOOL_NAME}
-                                   for other in calls):
+                            allowed_batch = followup_lookup_tools | {l3_npc.TOOL_NAME}
+                            if structured:
+                                if plan is None or plan.wait:
+                                    raise ValueError("请先提交有效计划并登记要征询的人物。")
+                                allowed_batch.add(gm_turn.PLAN)
+                            if any(name not in allowed_batch for name in batch_names):
                                 raise ValueError("先确认本批裁定或场景变化，再决定是否仍需独立人物判断")
                             args = call.get("arguments")
                             properties = next(tool["parameters"]["properties"] for tool in round_tools
@@ -4451,13 +4463,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     {key: value for key, value in actor.items() if key != "speaker_label"}
                                     if isinstance(actor, dict) else actor for actor in actors
                                 ]
+                            eligible_actors = ([actor for actor in remaining_actors if actor in plan.npc_ids]
+                                               if structured else remaining_actors)
                             actors = l3_npc.validate_handoffs(
-                                {"actors": actors}, remaining_actors, live_scene["current"]["cast_ids"],
+                                {"actors": actors}, eligible_actors, live_scene["current"]["cast_ids"],
                                 dialogue=bool(dialogue_order),
                             )
                             if len(actors) > remaining_slots or (dialogue_order and len(actors) > 2):
                                 raise ValueError("已达到本轮 L3 人物数量上限")
-                            if structured and l3_audit["batch_count"] == 1 and len(actors) != len(remaining_actors):
+                            if structured and l3_audit["batch_count"] == 1 and len(actors) != len(eligible_actors):
                                 raise ValueError("本轮最后一个人物批次须包含计划中所有尚未征询的人物。")
                             proposed_followup = args.get("followup_actor_id")
                             next_actor_id = proposed_followup if (
