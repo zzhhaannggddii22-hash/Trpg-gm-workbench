@@ -4094,3 +4094,72 @@ def test_structured_turn_resume_keeps_only_unsettled_actions():
                                        "resume": True, "actions": pending["actions"]})
     resumed.check("我掷出 8 和 5", pending, [])
     assert [item.quote for item in resumed.actions] == ["翻窗"]
+
+def test_retrieval_assist_runs_in_background_and_indexes_verified_aliases(monkeypatch, tmp_path):
+    import asyncio
+
+    assist = appmod.retrieval_assist
+    cache = assist.Cache()
+    monkeypatch.setattr(appmod, "_RETRIEVAL_ASSIST", cache)
+    monkeypatch.setattr(appmod, "GM_RETRIEVAL_ASSIST", True)
+    campaign = tmp_path / "Campaigns" / "prefetch-test"
+    campaign.mkdir(parents=True)
+    source_path = campaign / "guide.md"
+    source_path.write_text("## 索道\n先拉两下铃绳。", encoding="utf-8")
+    secret_path = campaign / "GM_ONLY.md"
+    secret_path.write_text("## 隐藏机关\n只供主持备团。", encoding="utf-8")
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(json.dumps({
+        "campaign_id": campaign.name,
+        "lookup_sections": [
+            {"id": "ropeway", "name": "索道", "path": source_path.name, "section": "## 索道"},
+            {"id": "secret", "name": "隐藏机关", "path": secret_path.name, "section": "## 隐藏机关"},
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: campaign.parent)
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path)
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    binding = {"campaign_id": campaign.name, "status": "active"}
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), sid))
+    snapshot = appmod._retrieval_snapshot(sid)
+
+    async def use_cache():
+        started = asyncio.Event()
+        release = asyncio.Event()
+        calls = []
+
+        async def choose(candidates, hint):
+            calls.append(hint)
+            assert [candidate.heading for candidate in candidates] == ["## 索道"]
+            started.set()
+            await release.wait()
+            return {0: ("坐吊篮",)}
+
+        args = (sid, "你看到一座索道。", False, appmod._retrieval_snapshot,
+                appmod._retrieval_catalog, appmod._prepare_retrieval_sources, choose)
+        cache.offer(*args)
+        assert cache.hits(sid, snapshot, "索道") == []
+        await asyncio.wait_for(started.wait(), 3)
+        assert cache.hits(sid, snapshot, "坐吊篮") == []
+        assert "先拉两下铃绳" in cache.hits(sid, snapshot, "查看索道")[0].excerpt
+
+        release.set()
+        await cache.tasks[sid]
+        cache.offer(*args)
+        await cache.tasks[sid]
+        assert calls == ["你看到一座索道。"]
+
+    asyncio.run(use_cache())
+    [item] = appmod._retrieval_hits(sid, "我想坐吊篮过去")
+    assert item.metadata["read_path"] == "guide.md"
+    alias_results = appmod._search_knowledge("坐吊篮", session_id=sid)["results"]
+    assert alias_results[0]["match"] == "assistant_alias"
+    assert "先拉两下铃绳" in alias_results[0]["excerpt"]
+
+    new_scene = (*snapshot[:-1], {"location_name": "山顶", "cast_ids": []})
+    assert cache.hits(sid, new_scene, "坐吊篮") == []
+    assert cache.hits(sid, new_scene, "坐吊篮", aliases_only=True)
+    source_path.write_text("## 索道\n已封闭。", encoding="utf-8")
+    assert cache.hits(sid, snapshot, "坐吊篮") == []
+    assert cache.hits(sid, snapshot, "坐吊篮", aliases_only=True) == []
+

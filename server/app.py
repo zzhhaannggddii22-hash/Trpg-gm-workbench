@@ -28,7 +28,7 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     campaign_journal, campaign_world, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
-    roll_workflow, scene_continuity, session_cards, workspace_views,
+    retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -1443,7 +1443,24 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     _warn_gm_context_size("recent_dialogue", recent_chars, GM_RECENT_CONTEXT_MAX_CHARS, session_id=session["id"])
     if compacted_ids:
         route_block += ("\n近期摘录保留原发言角色和顺序。核对省略部分时，用 inspect_session 的 message_id 读取原文。")
-    mandatory_bundle = campaign_source_bundle + system_rules_bundle + opening_section
+    prepared_block = ""
+    explicit_lookup = any(item.get("load_reason") == "manifest_explicit_lookup" for item in sources)
+    if live_play and not (opening_request or workflow_only or binding_conflict or explicit_lookup):
+        existing_sections = {(item["path"], heading) for item in sources if item["loaded"]
+                             for heading in item.get("sections", ())}
+        whole_files = {item["path"] for item in sources if item["loaded"] and not item.get("sections")}
+        for item in _retrieval_hits(session["id"], _last_user_message_text(messages)):
+            ref = item.metadata
+            if ref["path"] in whole_files or (ref["path"], ref["section"]) in existing_sections:
+                continue
+            prepared_block += (
+                f"\n\n===== 本轮预选原文章节（仅供 GM，披露遵循本桌边界） | {ref['path']} | {ref['section']} =====\n"
+                + item.excerpt
+            )
+            sources.append({**ref, "name": item.candidate.name, "sections": [ref["section"]],
+                            "chars": len(item.excerpt), "loaded": True, "source": "local",
+                            "load_reason": "background_retrieval"})
+    mandatory_bundle = campaign_source_bundle + system_rules_bundle + opening_section + prepared_block
     # Preflight and the explicit start gate are workflow-only for Campaign loading,
     # but still receive the compact Session-Invariant fairness brief.
     if preflight_only:
@@ -1473,6 +1490,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         {"name": "Campaign 与人物资料", "priority": 100, "chars": len(campaign_source_bundle), "loaded": bool(campaign_source_bundle)},
         {"name": "系统规则资料", "priority": 110, "chars": len(system_rules_bundle), "loaded": bool(system_rules_bundle)},
         {"name": "本轮开场 GM_ONLY 资料", "priority": 120, "chars": len(opening_section), "loaded": bool(opening_section)},
+        {"name": "后台预选资料", "priority": 85, "chars": len(prepared_block), "loaded": bool(prepared_block)},
         {"name": "GM 核心规范", "priority": 90, "chars": len(gm_bundle), "budget_chars": gm_source_limit,
          "soft_limit_chars": gm_source_limit,
          "protected": True, "compression_policy": "exact_no_truncation_no_summarization",
@@ -2156,6 +2174,150 @@ def _campaign_rule_binding(root: Path, manifest: dict[str, Any]) -> dict[str, st
         return {}
 
 
+
+_RETRIEVAL_ASSIST = retrieval_assist.Cache()
+GM_RETRIEVAL_ASSIST = os.getenv("GM_RETRIEVAL_ASSIST", "true").strip().lower() in {"1", "true", "yes", "on"}
+GM_RETRIEVAL_AI = os.getenv("GM_RETRIEVAL_AI", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _retrieval_snapshot(session_id):
+    with db_connect() as conn:
+        row = conn.execute("SELECT mode,binding_json,state_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+    if not row or row["mode"] != "campaign":
+        return None
+    binding = json.loads(row["binding_json"])
+    campaign_id = binding.get("campaign_id")
+    if not isinstance(campaign_id, str) or binding.get("status") != "active":
+        return None
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / campaign_id).resolve()
+    if root == campaign_root or not root.is_relative_to(campaign_root):
+        return None
+    manifest_path = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json")
+    raw = manifest_path.read_bytes()
+    manifest = json.loads(raw)
+    if manifest.get("campaign_id") != campaign_id:
+        return None
+    system_id, conflict = _resolve_session_system("campaign", binding)
+    if conflict:
+        return None
+    rules = _campaign_rule_binding(root, manifest)
+    version = str(rules.get("ruleset_version") or binding.get("ruleset_version") or "")
+    system_scope = (SYSTEM_FOLDERS.get(_system_id_key(system_id or "")), version, GM_WORKBENCH_PATH.resolve())
+    scene = get_session_state(dict(row)).get("campaign_play") or {}
+    return campaign_id, root, hashlib.sha256(raw).hexdigest(), system_scope, scene
+
+
+def _retrieval_catalog(snapshot, hint):
+    _campaign_id, root, revision, (system_folder, _version, workbench), scene = snapshot
+    raw = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != revision:
+        return []
+    manifest = json.loads(raw)
+    entries = _live_campaign_entries(manifest)
+    active = {scene.get("scene_id"), *scene.get("cast_ids", [])}
+    restricted = {
+        str(item.get("path") or "").replace("\\", "/").casefold()
+        for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
+    }
+    ranked = []
+    for entry in entries.values():
+        relative = entry["path"]
+        lowered = relative.casefold()
+        if lowered in restricted or re.search(r"gm[_ -]?only|主持人专用", lowered):
+            continue
+        try:
+            path = _safe_campaign_source(root, relative)
+        except ValueError:
+            continue
+        if not path.is_file() or path.stat().st_size > 200_000 or _knowledge_source_kind(relative) != "reference":
+            continue
+        for heading in entry["sections"][:4]:
+            terms = (entry["name"], *entry["aliases"][:8], heading.lstrip("# "))
+            hits = sum(retrieval_assist.terms_match(hint, (term,)) for term in terms)
+            candidate = retrieval_assist.Candidate(entry["name"][:100], heading, terms, relative, path, "campaign")
+            ranked.append((hits * 4 + int(entry["id"] in active), candidate))
+    if system_folder:
+        rules_root = (workbench / "Systems" / system_folder / "Rule_Reference").resolve()
+        if rules_root.is_relative_to(workbench):
+            for path in sorted(rules_root.glob("*.md"))[:16]:
+                if path.resolve() != path or path.stat().st_size > 160_000:
+                    continue
+                relative = path.relative_to(workbench).as_posix()
+                text = path.read_text(encoding="utf-8")
+                for heading in re.findall(r"(?m)^#{2,4} [^\r\n]{2,110}\r?$", text):
+                    heading = heading.rstrip()
+                    name = heading.lstrip("# ")
+                    candidate = retrieval_assist.Candidate(path.stem, heading, (name,), relative, path, "system")
+                    ranked.append((4 * int(retrieval_assist.terms_match(hint, (name,))), candidate))
+    ranked.sort(key=lambda item: -item[0])
+    # Keep some bound-rule choices available even in campaigns with many registered sections.
+    selected = [item for _, item in ranked if item.scope == "campaign"][:24]
+    selected += [item for _, item in ranked if item.scope == "system"][:8]
+    rank = {item: index for index, (_, item) in enumerate(ranked)}
+    return sorted(selected, key=rank.__getitem__)[:retrieval_assist.MAX_CANDIDATES]
+
+
+def _prepare_retrieval_sources(session_id, candidates, choices):
+    prepared = []
+    for index, aliases in choices.items():
+        item = candidates[index]
+        try:
+            stamp = retrieval_assist.file_stamp(item.path)
+            if item.scope == "campaign":
+                source = _read_bound_campaign_source(
+                    session_id, item.relative, 850, section=item.heading, exact_heading=True)
+            else:
+                source = _read_knowledge_source(session_id, item.relative, 850, section=item.heading, local_only=True)
+            if source["excerpt"] and stamp == retrieval_assist.file_stamp(item.path):
+                metadata = {"path": source["path"], "section": item.heading, "revision": source["sha256"],
+                            "truncated": source["truncated"], "read_path": item.relative, "scope": item.scope,
+                            "read_tool": "read_campaign_source" if item.scope == "campaign" else "read_knowledge_source"}
+                prepared.append(retrieval_assist.PreparedSource(item, stamp, metadata, source["excerpt"], aliases))
+        except (OSError, ValueError, RuntimeError):
+            continue
+    return prepared
+
+
+def _retrieval_hits(session_id, query, *, aliases_only=False):
+    if not GM_RETRIEVAL_ASSIST:
+        return []
+    entries = _RETRIEVAL_ASSIST.aliases if aliases_only else _RETRIEVAL_ASSIST.ready
+    if session_id not in entries:
+        return []
+    try:
+        snapshot = _retrieval_snapshot(session_id)
+        return _RETRIEVAL_ASSIST.hits(session_id, snapshot, query, aliases_only=aliases_only) if snapshot else []
+    except (OSError, ValueError, RuntimeError, sqlite3.Error):
+        return []
+
+
+def _queue_retrieval_preparation(session_id, answer, trace):
+    route = (trace.get("provider_requests") or [{}])[0].get("context_route") or {}
+    ordinary = route.get("profile") in LIVE_CAMPAIGN_PROFILES
+    gate = trace.get("workflow_gate") or {}
+    opening = route.get("profile") in {"opening", "preflight"} and (
+        gate.get("start_request") or gate.get("preflight_request") and gate.get("status") == "passed"
+    )
+    if not (ordinary or opening):
+        return
+    lookup_missed = any(
+        call.get("name") == "search_knowledge" and not call.get("result_paths")
+        or call.get("name") in {"read_campaign_source", "read_knowledge_source"} and call.get("status") == "rejected"
+        for call in trace.get("tool_calls", ())
+    )
+    refresh = lookup_missed or bool(trace.get("gm_turn_status") == "rule_review"
+                                     or trace.get("campaign_world_updated") or trace.get("campaign_journal_items"))
+    choose = None
+    if GM_RETRIEVAL_AI and workspace_views.recap_configured():
+        async def choose(candidates, hint):
+            return await retrieval_assist.model_choices(
+                candidates, hint, url=workspace_views.RECAP_BASE_URL, mode=workspace_views.RECAP_API_MODE,
+                model=workspace_views.RECAP_MODEL, key=workspace_views.RECAP_API_KEY,
+                parse_response=extract_response_text)
+    _RETRIEVAL_ASSIST.offer(session_id, _narration_only(answer)[:700], refresh, _retrieval_snapshot,
+                            _retrieval_catalog, _prepare_retrieval_sources, choose)
+
 def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
                       authoring: bool = False, scope: str | None = None) -> dict[str, Any]:
     if not isinstance(query, str) or len(query.strip()) < 2 or len(query) > 120:
@@ -2249,6 +2411,14 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             except (OSError, ValueError) as exc:
                 campaign_search_available = False
                 warnings.append(f"战役资料登记不可读：{exc}")
+    if session_id and not authoring and not binding_conflict and scope != "gm":
+        indexed_paths = {(hit["path"], hit["section"]) for hit in hits}
+        for item in _retrieval_hits(session_id, query, aliases_only=True):
+            ref = item.metadata
+            if (not scope or scope == ref["scope"]) and (ref["path"], ref["section"]) not in indexed_paths:
+                hits.append({**ref, "excerpt": item.excerpt[:500], "offset": 0, "source": "local",
+                             "source_role": "retrieved_reference_not_canon", "kind": "reference",
+                             "match": "assistant_alias"})
     indexed_sections = {(hit["read_path"].casefold(), hit["section"]) for hit in hits}
     local_files = _knowledge_local_files()
     workbench = GM_WORKBENCH_PATH.resolve()
@@ -2507,7 +2677,8 @@ def _unique_campaign_reference(entries: dict[str, dict[str, Any]], target: str) 
 
 def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                            *, section: str | None = None, view: str | None = None,
-                           authoring: bool = False, expected_revision: str | None = None) -> dict[str, Any]:
+                           authoring: bool = False, expected_revision: str | None = None,
+                           local_only: bool = False) -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     normalized = relative.strip().replace("\\", "/")
@@ -2562,7 +2733,7 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
         raise ValueError("source file is outside the Workbench")
     if candidate.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES or (candidate.is_file() and candidate.stat().st_size > 2_000_000):
         raise ValueError("source file type or size is not allowed")
-    raw, source_mode = _read_source_text(normalized)
+    raw, source_mode = (candidate.read_text(encoding="utf-8"), "local") if local_only else _read_source_text(normalized)
     if len(raw) > 2_000_000:
         raise ValueError("source file size is not allowed")
     digest = _knowledge_revision(raw, expected_revision)
@@ -6784,6 +6955,7 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                     (session_id, "campaign_world_changed", "gm", "confirmed_turn",
                      json.dumps(world_receipt, ensure_ascii=False), current_revision, f"{request_key}:world", stamp),
                 )
+                trace["campaign_world_updated"] = True
             for item in actions:
                 if item["check"]:
                     check = gm_turn.Check.model_validate(item["check"])
@@ -6827,6 +6999,11 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
         update_deterministic_summary(conversation_id, session_id, assistant_message_id)
     except Exception:
         log.exception("gm_history_summary_update_failed")
+    if GM_RETRIEVAL_ASSIST:
+        try:
+            _queue_retrieval_preparation(session_id, answer, trace)
+        except Exception as exc:
+            log.debug("gm_retrieval_enqueue_skipped error_type=%s", type(exc).__name__)
     return response
 
 
