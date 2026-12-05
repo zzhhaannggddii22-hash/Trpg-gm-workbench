@@ -154,7 +154,7 @@ def test_text_only_check_can_be_reissued_in_the_bound_system(monkeypatch):
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET binding_json=json_set(binding_json,'$.status','active') WHERE id=?", (sid,))
     command = appmod.conversation_tools.REISSUE_CHECK
-    post_message(conversation_id, "请进行一次察觉检定，这次测试用 1d20。", role="assistant")
+    post_message(conversation_id, "请进行一次察觉检定，难度 12。这次测试用 1d20。", role="assistant")
     url = f"/api/conversations/{conversation_id}"
     assert client.get(url, headers=AUTH).json()["turn_tools"]["reissue_check"] is True
     rollback = client.get(f"/api/gm/sessions/{sid}/state/rollback", headers=AUTH)
@@ -165,25 +165,37 @@ def test_text_only_check_can_be_reissued_in_the_bound_system(monkeypatch):
     async def upstream(_client, _url, **kwargs):
         body = kwargs["json"]
         calls.append(body)
-        assert any(tool["name"] == appmod.gm_turn.PLAN for tool in body["tools"])
-        assert any("前一条回复里的临时骰式" in item.get("content", "") for item in body["input"])
-        plan = {"intent": "action", "goal": "观察水面", "npc_ids": [], "actions": [{"quote": command}],
-                "outcome": {"actions": [], "scene_changed": False, "wait": "roll", "prompt": "请做本能检定。",
-                            "roll_request": {"action": 1, "name": "察觉", "rule": "匕首心",
-                                             "reason": "观察水面", "system_input": {"trait": "本能", "difficulty": 12}}}}
-        return appmod.httpx.Response(200, json={"output": [{"type": "function_call", "call_id": "reissue",
-            "name": appmod.gm_turn.PLAN, "arguments": json.dumps(plan, ensure_ascii=False)}]})
+        assert [tool["name"] for tool in body["tools"]] == [appmod.campaign_checks.REISSUE_TOOL]
+        assert len(body["input"]) == 2 and "cangfa" in body["input"][0]["content"]
+        plan = {"action": "观察水面", "trait": "本能", "actor_id": "cangfa"}
+        return appmod.httpx.Response(200, request=appmod.httpx.Request("POST", _url),
+            json={"output": [{"type": "function_call", "call_id": "reissue",
+            "name": appmod.campaign_checks.REISSUE_TOOL, "arguments": json.dumps(plan, ensure_ascii=False)}]})
 
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
     monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
-    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
     message_id = post_message(conversation_id, command)
-    completed = client.post("/v1/chat/completions",
-        headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id)},
-        json={"conversation_id": conversation_id, "messages": []})
+
+    def send():
+        return client.post("/v1/chat/completions",
+            headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id)},
+            json={"conversation_id": conversation_id, "messages": []})
+
+    async def stalled(*args, **kwargs):
+        await appmod.asyncio.sleep(1)
+
+    with monkeypatch.context() as timeout:
+        timeout.setattr(appmod, "CHECK_REISSUE_TIMEOUT_SECONDS", 0.01)
+        timeout.setattr(appmod.httpx.AsyncClient, "post", stalled)
+        timed_out = send()
+    assert timed_out.status_code == 502 and "安全重试" in timed_out.json()["detail"]
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    completed = send()
     assert completed.is_success, completed.text
     assert len(calls) == 1
     check = client.get(url, headers=AUTH).json()["turn_tools"]["check"]
-    assert (check["trait"], check["modifier"], check["difficulty"]) == ("本能", 2, None)
+    assert (check["trait"], check["modifier"], check["difficulty"]) == ("本能", 2, 12)
+    assert send().json() == completed.json()
+    assert len(calls) == 1

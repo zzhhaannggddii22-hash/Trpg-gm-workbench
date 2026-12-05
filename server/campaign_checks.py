@@ -13,6 +13,7 @@ from server import session_cards
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 EVENT = "campaign_check_confirmed"
+REISSUE_TOOL = "identify_previous_check"
 
 
 class CheckOptions(BaseModel):
@@ -50,6 +51,14 @@ class DaggerheartChoices(BaseModel):
     modifier: int = Field(default=0, ge=-20, le=20)
 
 
+class ReissuedCheck(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    action: Label
+    trait: Label
+    actor_id: Label
+
+
 @dataclass
 class DaggerheartCheck:
     request: DaggerheartRequest
@@ -58,6 +67,19 @@ class DaggerheartCheck:
     modifier: int
     experiences: dict
     abilities: dict
+
+    @staticmethod
+    def bound_traits(resources, sheets):
+        players = {}
+        for actor_id, actor in resources.get("characters", {}).items():
+            if actor.get("role") != "player":
+                continue
+            sheet = sheets.get(actor.get("runtime_character_id", actor_id), {})
+            if (sheet.get("sheet_id") and sheet["sheet_id"] == actor.get("source_sheet_id")
+                    and sheet.get("sheet_revision") == actor.get("source_revision")):
+                traits = sheet.get("static_sheet", {}).get("traits", {})
+                players[actor_id] = [name for name, value in traits.items() if type(value) is int]
+        return {actor: traits for actor, traits in players.items() if traits}
 
     @classmethod
     def prepare(cls, parameters, resources, sheets):
