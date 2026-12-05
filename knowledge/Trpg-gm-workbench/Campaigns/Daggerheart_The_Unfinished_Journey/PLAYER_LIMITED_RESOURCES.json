@@ -1,0 +1,20 @@
+{
+  "cangfa-channel-raw-power": {
+    "name": "引导原力",
+    "owner": "苍法",
+    "kind": "ability",
+    "recovery": "long_rest",
+    "remaining": 1,
+    "maximum": 1,
+    "detail": "每次长休恢复 1 次。"
+  },
+  "cangfa-unleash-chaos": {
+    "name": "释放混沌",
+    "owner": "苍法",
+    "kind": "ability",
+    "recovery": "session",
+    "remaining": 2,
+    "maximum": 2,
+    "detail": "上限等于施法属性（本能）。标记 1 压力后，可将此卡的指示物补满。在人物属性变动后更新上限。"
+  }
+}

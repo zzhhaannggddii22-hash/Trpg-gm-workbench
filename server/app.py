@@ -29,7 +29,7 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
-    l3_combat, l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
+    l3_combat, l3_npc, limited_resources, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
     scene_continuity, session_cards, workbench_library, workspace_views, world_simulation,
 )
 
@@ -4653,6 +4653,7 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
         if getattr(adapter_module, "CAMPAIGN_CHECK", None):
             state["preflight_receipt"]["campaign_check"] = True
         current_binding["status"] = "active"
+        limited_resources.start_session(conn, session_id, now_iso())
         new_revision = int(current["state_revision"]) + 1
         stamp = now_iso()
         conn.execute(
@@ -6511,6 +6512,7 @@ async def continue_campaign_session(conversation_id: str, request: Request,
             "runtime_source_revision,state_revision,?,? FROM gm_system_states WHERE session_id=?",
             (new_session, source["id"], new_session, stamp, stamp, source["id"]),
         )
+        limited_resources.continue_session(conn, source["id"], new_session, stamp, lambda: uuid.uuid4().hex)
         receipt = {field: handoff[field] for field in (
             "campaign_id", "scene", "confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries",
         ) if field in handoff}
@@ -7050,7 +7052,7 @@ async def import_conversation_archive(request: Request,
 
                 for item in rows_by_table["gm_workspace_notes"]:
                     note_type = str(item.get("note_type") or "")
-                    if note_type not in {"npc", "world", "notebook"}:
+                    if note_type not in {"npc", "world", "notebook", "resource"}:
                         raise HTTPException(status_code=400, detail="Archive workspace note has an invalid note_type")
                     try:
                         note_data = json.loads(item.get("note_json") or "{}")
@@ -7506,6 +7508,9 @@ async def read_trpg_workspace(conversation_id: str,
             "SELECT id,note_type,note_json,created_at,updated_at FROM gm_workspace_notes "
             "WHERE session_id=? ORDER BY created_at,id LIMIT 400", (session["id"],)
         ).fetchall()
+        campaign_id = json.loads(row["binding_json"]).get("campaign_id") if row and row["mode"] == "campaign" else None
+        defaults = limited_resources.templates(campaign_id, _campaign_root()) if campaign_id else {}
+        counters = limited_resources.read(conn, session["id"], defaults)
         recap = _workspace_recap(conn, conversation_id, session["id"])
         journal = campaign_journal.read(
             conn, session["id"], json.loads(row["binding_json"]).get("campaign_id")
@@ -7757,6 +7762,7 @@ async def read_trpg_workspace(conversation_id: str,
             "gm": gm_resources,
         },
         "characters": character_rows,
+        "limited_resources": counters,
         "npcs": npcs,
         "world": safe_world,
         "milestones": milestones,
@@ -7775,6 +7781,22 @@ async def read_trpg_workspace(conversation_id: str,
         },
     }
 
+
+
+@app.post("/api/gm/workspace/{conversation_id}/resources")
+def mutate_limited_resources(conversation_id: str, body: limited_resources.Change,
+                             authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session["id"],)).fetchone()
+        if row is None:
+            raise HTTPException(404, "找不到会话。")
+        campaign_id = json.loads(row["binding_json"]).get("campaign_id") if row["mode"] == "campaign" else None
+        defaults = limited_resources.templates(campaign_id, _campaign_root()) if campaign_id else {}
+        limited_resources.change(conn, row, defaults, body, now_iso(), lambda: uuid.uuid4().hex)
+    return {"updated": True}
 
 
 @app.get("/api/gm/workspace/{conversation_id}/character-sheets")
