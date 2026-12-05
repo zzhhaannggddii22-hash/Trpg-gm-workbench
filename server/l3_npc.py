@@ -51,6 +51,7 @@ IMMEDIATE_ATTACK = {
 }
 MAX_DIALOGUE_CHARS = 260
 MAX_DIALOGUE_CONTEXT = 3600
+RECALL_INSTRUCTIONS = "recalled_experiences 是此人亲历的旧事。相关时自然承接，现场以本拍观察和实际裁定为准。"
 
 DIALOGUE_INSTRUCTIONS = (
     "演绎当前 NPC 在这一拍的公开回应。挑她在此刻留意的人或物，让它改变她怎么接话。"
@@ -405,12 +406,21 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
         {"role": "user", "content": json.dumps(context, ensure_ascii=False, separators=(",", ":"))},
     ]
     request_chars = sum(len(item["content"]) for item in messages)
+    context_limit = MAX_DIALOGUE_CONTEXT if dialogue else MAX_INPUT_CHARS
+    if context.get("recalled_experiences"):
+        if request_chars + len(RECALL_INSTRUCTIONS) + 1 <= context_limit:
+            messages[0]["content"] += "\n" + RECALL_INSTRUCTIONS
+            request_chars += len(RECALL_INSTRUCTIONS) + 1
+        else:
+            base_context = {key: value for key, value in context.items() if key != "recalled_experiences"}
+            messages[1]["content"] = json.dumps(base_context, ensure_ascii=False, separators=(",", ":"))
+            request_chars = sum(len(item["content"]) for item in messages)
     audit = {"actor_id": context["actor_id"], "focus": context["focus"], "input_chars": request_chars,
              "source_chars": sum(len(item["excerpt"]) for item in context["sources"]),
              "skill_chars": len(skill), "model_called": False}
     result = {"actor_id": context["actor_id"], "status": "unavailable"}
     try:
-        if request_chars > (MAX_DIALOGUE_CONTEXT if dialogue else MAX_INPUT_CHARS):
+        if request_chars > context_limit:
             audit["status"] = "context_limit"
             return result, audit
         if not dialogue and request_chars > INPUT_REFERENCE_MAX_CHARS:

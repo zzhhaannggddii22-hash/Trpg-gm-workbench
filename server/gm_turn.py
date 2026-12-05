@@ -153,6 +153,14 @@ class BattlefieldUpdate(TurnModel):
     evidence: ShortText = Field(description="逐字摘录本轮叙事中目标的出现、位置变化或离场。")
 
 
+class NPCMemory(TurnModel):
+    actor_ids: Annotated[list[ShortText], Field(min_length=1, max_length=4, description="明确亲历的在场 NPC。")]
+    kind: Literal["observation", "commitment"]
+    excerpt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=160)] = Field(
+        description="最终正文的连续原文，记重要的亲历、亲耳听见的交代或已经做出的承诺。"
+    )
+
+
 class Finish(TurnModel):
     actions: Annotated[list[ResolvedAction], Field(max_length=6)]
     scene_changed: bool | None = Field(default=None, description="已发生换景或人物登离场填 true，先登记移动。现场不变填 false。")
@@ -177,6 +185,10 @@ class Finish(TurnModel):
     battlefield_updates: list[BattlefieldUpdate] = Field(default_factory=list, max_length=8, description=(
         "更新当前地点已发生的敌人登离场或相对距离变化。距离用在场 NPC ID 和 reach。"
         "优先沿用账本 ID，新敌人可给独立 ID 和名字。"
+    ))
+    npc_memories: list[NPCMemory] = Field(default_factory=list, max_length=4, description=(
+        "只登记值得下次继续用的亲历。只列正文能确认亲眼见到、亲耳听到或亲口承诺的角色。"
+        "在场不等于知情。独处时的耳语或秘密仅登记给实际知情者。"
     ))
 
     @model_validator(mode="before")
@@ -326,18 +338,22 @@ for schema in (SCENE_PLAN_TOOL["parameters"]["$defs"]["Finish"], SCENE_FINISH_TO
     schema["required"].append("scene_changed")
 
 
-def with_combat_followup(tool_schema, enabled, *, battlefield=False):
-    if enabled and battlefield:
-        return tool_schema
+def live_tool(tool_schema, *, combat_followup=False, battlefield=False, memory_actors=()):
     schema = deepcopy(tool_schema)
     parameters = schema["parameters"]
     definitions = parameters["$defs"]
     finish = definitions["Finish"] if schema["name"] == PLAN else parameters
-    if not enabled:
+    if not combat_followup:
         finish["properties"].pop("npc_combat_followup")
         definitions.pop("NPCCombatFollowup")
         definitions.pop("WakeTarget")
     if not battlefield:
         finish["properties"].pop("battlefield_updates")
         definitions.pop("BattlefieldUpdate")
+    if memory_actors:
+        field = definitions["NPCMemory"]["properties"]["actor_ids"]["items"]
+        field["enum"] = list(memory_actors)
+    else:
+        finish["properties"].pop("npc_memories")
+        definitions.pop("NPCMemory")
     return schema
