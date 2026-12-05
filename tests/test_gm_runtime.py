@@ -4147,7 +4147,7 @@ def test_structured_turn_resume_keeps_only_unsettled_actions():
     resumed.check("我掷出 8 和 5", pending, [])
     assert [item.quote for item in resumed.actions] == ["翻窗"]
 
-def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch, tmp_path):
+def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch, tmp_path, capsys):
     import asyncio
 
     assist = appmod.retrieval_assist
@@ -4197,6 +4197,10 @@ def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch,
 
     asyncio.run(use_cache())
     assert model_calls == []
+    assert appmod._retrieval_hits(sid, "我想坐吊篮过去") == []
+    assert not appmod._search_knowledge("坐吊篮", session_id=sid)["results"]
+    with capsys.disabled():
+        print("BENCH alias_before=miss")
     batch_path = f"/api/gm/workspace/{cid}/retrieval-aliases"
     result = client.post(batch_path, headers=AUTH, json={"topic": "索道"})
     assert result.status_code == 200, result.text
@@ -4214,6 +4218,8 @@ def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch,
     alias_results = appmod._search_knowledge("坐吊篮", session_id=new_session)["results"]
     assert alias_results[0]["match"] == "assistant_alias"
     assert "先拉两下铃绳" in alias_results[0]["excerpt"]
+    with capsys.disabled():
+        print(f"BENCH alias_after=hit prepared_source_bytes={len(item.excerpt.encode())}")
 
     source_path.write_text("## 索道\n已封闭。", encoding="utf-8")
     assert appmod._retrieval_hits(new_session, "坐吊篮") == []
@@ -4320,8 +4326,11 @@ def test_critical_scene_sources_require_complete_reads_before_ruling(monkeypatch
     )
 
 
-def test_background_dispatch_commits_with_single_model_call_and_reads_later(monkeypatch):
+def test_background_dispatch_commits_with_single_model_call_and_reads_later(monkeypatch, capsys):
     import asyncio
+    import time
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
 
     work = appmod.background_work
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
@@ -4364,11 +4373,38 @@ def test_background_dispatch_commits_with_single_model_call_and_reads_later(monk
                        json={"conversation_id": cid, "messages": []}).json() == response.json()
     assert len(packets) == 1
 
+    # Measure exact extra JSON bytes in an ordinary request, with both tools registered.
+    for protocol in ("responses", "chat_completions"):
+        monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", protocol)
+        async def ordinary(_client, _url, **kwargs):
+            body = kwargs["json"]
+            visible = lambda tool: tool.get("function", tool)["name"]
+            baseline = {**body, "tools": [item for item in body["tools"]
+                                         if visible(item) not in {work.DISPATCH, work.READ}]}
+            size = lambda value: len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
+            with capsys.disabled():
+                print(f"BENCH {protocol} payload_bytes={size(body)} fixed_tool_bytes={size(body)-size(baseline)}")
+            call = {"name": appmod.gm_turn.PLAN, "arguments": json.dumps(outcome)}
+            if protocol == "responses":
+                return appmod.httpx.Response(200, json={"output": [{"type": "function_call",
+                                                     "call_id": "ordinary", **call}]})
+            return appmod.httpx.Response(200, json={"choices": [{"message": {"tool_calls": [
+                {"id": "ordinary", "type": "function", "function": call}]}}]})
+        monkeypatch.setattr(appmod.httpx.AsyncClient, "post", ordinary)
+        client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                    json={"role": "user", "content": "门还是开着吗？"}).raise_for_status()
+        later = client.post("/v1/chat/completions", headers={**headers, "X-Client-Turn-Key": protocol},
+                            json={"conversation_id": cid, "messages": []})
+        assert later.is_success, later.text
+
     called = []
+    started = threading.Event()
 
     async def run_aliases(sid, topic, *, require_active):
         assert sid == session["id"] and topic == job_topic and require_active
         called.append(topic)
+        started.set()
+        await asyncio.sleep(30)
         return {"processed": 1, "aliases": 3, "remaining": 0}
 
     monkeypatch.setattr(appmod, "_run_alias_batch", run_aliases)
@@ -4378,7 +4414,25 @@ def test_background_dispatch_commits_with_single_model_call_and_reads_later(monk
         assert work.read(conn, session["id"], job["binding_json"], {})["jobs"][0]["status"] == "running"
         assert "error" in work.read(conn, "other-session", job["binding_json"], {"job_id": job_id})
     assert called == []
-    result = asyncio.run(appmod._execute_background_work(job))
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        began = time.monotonic()
+        future = executor.submit(lambda: asyncio.run(appmod._execute_background_work(job)))
+        assert started.wait(5)
+        for index in range(2):
+            user = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                               json={"role": "user", "content": "门还是开着吗？"})
+            user.raise_for_status()
+            turn_started = time.monotonic()
+            later = client.post("/v1/chat/completions",
+                                headers={**headers, "X-Client-Turn-Key": f"during-work-{index}"},
+                                json={"conversation_id": cid, "messages": []})
+            assert later.is_success, later.text
+            assert not future.done()
+            with capsys.disabled():
+                print(f"BENCH during_worker={index+1} gm_ms={(time.monotonic()-turn_started)*1000:.1f}")
+        result = future.result(timeout=32)
+        with capsys.disabled():
+            print(f"BENCH worker_seconds={time.monotonic()-began:.2f}")
     work.finish(appmod.db_connect, job_id, result=result)
     with appmod.db_connect() as conn:
         [saved] = work.read(conn, session["id"], job["binding_json"], {"job_id": job_id})["jobs"]
