@@ -8,6 +8,8 @@
 .rules-desk h2, .rules-desk h3, .rules-desk h4 { margin: 0; }
 .rules-desk h2 { font-size: 21px; }
 .rules-desk h2 small { color: var(--accent); font-size: 13px; }
+.rules-header-actions { display: flex; gap: 8px; align-items: center; }
+.rules-header-actions [data-reset-progress] { font-size: 13px; padding-inline: 10px; }
 .rules-desk h3 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.02em; }
 .rules-desk h4 { font-size: 15px; }
 .rules-desk a { color: var(--accent); }
@@ -69,7 +71,6 @@
 .rules-course progress { width: 100%; height: 7px; accent-color: var(--accent); grid-column: 1 / -1; }
 .rules-progress-row { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .rules-progress-row small { color: var(--muted); }
-.rules-progress-row button { margin-inline-start: auto; font-size: 13px; padding: 5px 10px; }
 .rules-exchange { display: grid; gap: 8px; margin: 12px 0 16px; line-height: 1.7; }
 .rules-exchange p { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
 .rules-student { justify-self: end; max-width: 91%; background: var(--user); }
@@ -92,10 +93,12 @@
 .rules-flow li::before { content: counter(lesson-step, decimal-leading-zero); display: block; color: var(--accent); font: 12px ui-monospace, monospace; margin-bottom: 6px; }
 .rules-flow small { display: block; color: var(--muted); margin-top: 4px; line-height: 1.5; }
 .rules-teaching { margin-block: 22px 16px; }
+.rules-lesson-opening { color: var(--muted); line-height: 1.65; margin: 8px 0 16px; }
 .rules-teaching p, .rules-lesson-details p { margin: 7px 0 0; line-height: 1.75; }
 .rules-teaching p + p { margin-top: 11px; }
-.rules-lesson-details section { margin-block: 14px; }
+.rules-lesson-details section { margin-block: 12px; padding: 12px; background: var(--panel2); border-radius: 8px; }
 .rules-lesson-details summary { min-height: 32px; line-height: 32px; }
+.rules-lesson-sources { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-block: 12px 4px; font-size: 13px; }
 .rules-lab, .rules-quiz { display: grid; gap: 10px; padding: 14px; margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; }
 .rules-lab { background: var(--bg); }
 .rules-lab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px 16px; }

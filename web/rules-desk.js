@@ -1,4 +1,4 @@
-import {guide, lessons, coreLessonCount} from './mothership-lessons.js';
+import {guide, playerAids, lessons, coreLessonCount} from './mothership-lessons.js';
 
 const root = '/api/rules/mothership';
 const progressKey = 'trpg-mothership-lesson-progress';
@@ -8,7 +8,10 @@ desk.setAttribute('aria-labelledby', 'ruleDeskTitle');
 desk.innerHTML = `
   <header class="dialog-head">
     <div><h2 id="ruleDeskTitle">母舰 <small>1E</small></h2></div>
-    <button class="ghost" type="button" data-close aria-label="关闭规则">✕</button>
+    <div class="rules-header-actions">
+      <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" hidden disabled>清空课程记录</button>
+      <button class="ghost" type="button" data-close aria-label="关闭规则">✕</button>
+    </div>
   </header>
   <div class="rules-tabs" role="tablist" aria-label="规则功能">
     <button type="button" role="tab" id="rules-search-tab" aria-controls="rules-search" aria-selected="true">查找</button>
@@ -50,7 +53,6 @@ desk.innerHTML = `
       <progress max="${coreLessonCount}" aria-label="核心课进度"></progress>
       <div class="rules-progress-row">
         <small data-progress role="status"></small>
-        <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" disabled>清空课程记录</button>
       </div>
     </div>
     <article data-lesson></article>
@@ -110,6 +112,7 @@ function showTab(tab, focus = false) {
     item.tabIndex = active ? 0 : -1;
     find('#' + item.getAttribute('aria-controls')).hidden = !active;
   }
+  find('[data-reset-progress]').hidden = tab.id !== 'rules-learn-tab';
   if (focus) tab.focus();
   if (tab.id === 'rules-ask-tab') refreshConfig();
 }
@@ -237,13 +240,15 @@ askForm.addEventListener('submit', async event => {
 function readProgress() {
   try {
     const values = JSON.parse(localStorage.getItem(progressKey) || '[]');
-    return new Set(values.filter(value => Number.isInteger(value) && value >= 0 && value < lessons.length));
+    return new Set(values.filter(value => value === 'intro' ||
+      (Number.isInteger(value) && value >= 0 && value < lessons.length - 1)));
   } catch {
     return new Set();
   }
 }
 
 const completed = readProgress();
+const progressId = index => index === 0 ? 'intro' : index - 1;
 const picker = find('#rules-lesson-picker');
 const destination = find('[data-lesson]');
 const resetButton = find('[data-reset-progress]');
@@ -261,7 +266,7 @@ lessons.forEach((lesson, index) => {
 picker.append(coreOptions, optionalOptions);
 
 function progress() {
-  const core = [...completed].filter(index => index < coreLessonCount).length;
+  const core = lessons.slice(0, coreLessonCount).filter((_, index) => completed.has(progressId(index))).length;
   find('progress').value = core;
   find('[data-progress]').textContent =
     '核心课 ' + core + ' / ' + coreLessonCount + ' · 选修课 ' + (completed.size - core) + ' / ' + (lessons.length - coreLessonCount);
@@ -293,7 +298,7 @@ window.addEventListener('storage', event => {
   else progress();
 });
 
-function quiz(lesson, lessonNumber) {
+function quiz(lesson, lessonId) {
   const [question, options, correct, explanation] = lesson.quiz;
   const card = make('section', '', 'rules-quiz');
   card.append(make('h4', '随堂练习'), make('p', question));
@@ -308,7 +313,7 @@ function quiz(lesson, lessonNumber) {
       button.dataset.choice = passed ? 'correct' : 'retry';
       feedback.textContent = passed ? '答对了。' + explanation : '再试一次。想想这一课的判定条件。';
       if (passed) {
-        completed.add(lessonNumber);
+        completed.add(lessonId);
         try { localStorage.setItem(progressKey, JSON.stringify([...completed])); } catch {}
         progress();
       }
@@ -402,16 +407,25 @@ function renderLesson(index, focus = false) {
   const teaching = make('section', '', 'rules-teaching');
   teaching.append(make('h4', '怎么用这条规则'), ...lesson.teaching.map(paragraph => make('p', paragraph)));
   const details = make('details', '', 'rules-lesson-details');
-  details.append(make('summary', '规则详情与例外'));
+  details.open = index === 0;
+  details.append(make('summary', index === 0 ? '完整跑团示例' : '规则详情与例外'));
   for (const [heading, explanation] of lesson.details) {
     const block = make('section');
     block.append(make('h4', heading), make('p', explanation));
     details.append(block);
   }
-  details.append(reference);
-  destination.replaceChildren(title, exchange, flow, teaching, details);
+  const sources = make('div', '', 'rules-lesson-sources');
+  sources.append(reference);
+  if (lesson.aid) {
+    const aid = make('a', lesson.aid);
+    Object.assign(aid, {href: playerAids, target: '_blank', rel: 'noopener noreferrer'});
+    sources.append(aid);
+  }
+  details.append(sources);
+  const opening = make('p', lesson.opening, 'rules-lesson-opening');
+  destination.replaceChildren(title, opening, exchange, flow, teaching, details);
   if (lesson.lab) destination.append(renderLab(lesson.lab));
-  destination.append(quiz(lesson, index));
+  destination.append(quiz(lesson, progressId(index)));
   find('[data-previous]').disabled = index === 0 || index === coreLessonCount;
   find('[data-next]').textContent = index === coreLessonCount - 1 ? '浏览选修课' : '下一课';
   find('[data-next]').disabled = index === lessons.length - 1;
