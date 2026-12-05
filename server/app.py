@@ -755,7 +755,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
             try:
                 opening_path, opening_text, opening_sha256, opening_headings = _load_campaign_opening_brief(binding["campaign_id"])
             except Exception as exc:
-                raise HTTPException(status_code=503, detail=f"Canonical Campaign opening source could not be loaded; no upstream request was sent: {exc}") from exc
+                raise HTTPException(status_code=503, detail=f"Campaign opening source could not be loaded; no upstream request was sent: {exc}") from exc
             opening_section = (
                 f"\n\n===== 本轮正式开场主持资料（GM ONLY；仅供当前主持，不得原文展示） | {opening_path} | SHA256 {opening_sha256} =====\n"
                 + opening_text
@@ -763,36 +763,50 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
             sources.append({"name": opening_path, "path": opening_path, "chars": len(opening_text),
                             "source": "local", "revision": opening_sha256, "loaded": True,
                             "truncated": False, "sections": opening_headings,
-                            "load_reason": "explicit_start_or_opening_restart"})
-            pc_card = _read_bound_campaign_source(session["id"], "PC_CANGFA.md", section="身份")
-            pc_sections = pc_card["excerpt"]
-            if not pc_sections:
-                raise HTTPException(status_code=503, detail="Bound PC profile has no readable start sections; no upstream request was sent.")
-            opening_section += (f"\n\n===== 本轮玩家角色运行资料（只供主持依据；不得替玩家决定行动） | {pc_card['path']} | SHA256 {pc_card['sha256']} =====\n"
-                                + pc_sections)
-            sources.append({"name": pc_card["path"], "path": pc_card["path"], "chars": len(pc_sections),
-                            "source": "local", "revision": pc_card["sha256"], "loaded": True,
-                            "truncated": pc_card["truncated"],
-                            "sections": [line.strip() for line in pc_sections.splitlines() if line.startswith("#")],
-                            "load_reason": "campaign_manifest_read_on_start_only"})
+                            "load_reason": "manifest_opening_source"})
+
             campaign_root = (_campaign_root() / binding["campaign_id"]).resolve()
-            manifest_path = (campaign_root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
-            if not manifest_path.is_relative_to(campaign_root) or not manifest_path.is_file():
-                raise HTTPException(status_code=503, detail="Campaign start manifest is unavailable; no upstream request was sent.")
+            manifest_path = _safe_campaign_source(campaign_root, "PREFLIGHT_RUNTIME_MANIFEST.json")
             start_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            start_cards = {str(entry.get("path", "")) for entry in start_manifest.get("read_on_start_only", [])}
-            if binding["campaign_id"] == "Daggerheart_The_Unfinished_Journey" and not OPENING_CHARACTER_CARDS <= start_cards:
-                raise HTTPException(status_code=503, detail="战役 Manifest 缺少已批准的开场人物卡。")
-            for relative in sorted(OPENING_CHARACTER_CARDS & start_cards):
-                card = _read_bound_campaign_source(session["id"], relative, opening_character=True)
-                card_sections = card["excerpt"]
-                opening_section += (f"\n\n===== 本场在场伙伴人物资料（只供主持依据） | {card['path']} | SHA256 {card['sha256']} =====\n"
-                                    + card_sections)
-                sources.append({"name": card["path"], "path": card["path"], "chars": len(card_sections),
+            campaign_adapter = start_manifest.get("campaign_adapter") or {}
+
+            pc_profile = campaign_adapter.get("opening_pc_profile") or {}
+            if pc_profile:
+                pc_card = _read_bound_campaign_source(
+                    session["id"], str(pc_profile.get("path") or ""),
+                    section=pc_profile.get("section"),
+                    sections=tuple(pc_profile.get("sections") or ()),
+                )
+                if not pc_card["excerpt"]:
+                    raise HTTPException(status_code=503, detail="Campaign PC opening profile is empty; no upstream request was sent.")
+                opening_section += (
+                    f"\n\n===== 本轮玩家角色运行资料（仅供 GM；不得替玩家决定行动） | {pc_card['path']} | SHA256 {pc_card['sha256']} =====\n"
+                    + pc_card["excerpt"]
+                )
+                sources.append({"name": pc_card["path"], "path": pc_card["path"], "chars": len(pc_card["excerpt"]),
+                                "source": "local", "revision": pc_card["sha256"], "loaded": True,
+                                "truncated": pc_card["truncated"],
+                                "sections": [line.rstrip() for line in pc_card["excerpt"].splitlines() if line.startswith("#")],
+                                "load_reason": "campaign_manifest_opening_pc_profile"})
+
+            for card_entry in campaign_adapter.get("opening_character_cards", []) or []:
+                card_path = str(card_entry.get("path") or "")
+                card_sections = tuple(card_entry.get("context_sections") or ("## 开场表演片段",))
+                card = _read_bound_campaign_source(
+                    session["id"], card_path, opening_character=True, sections=card_sections
+                )
+                if not card["excerpt"]:
+                    raise HTTPException(status_code=503, detail="Campaign opening character excerpt is empty: " + card_path)
+                opening_section += (
+                    f"\n\n===== 本场在场人物资料（仅供 GM） | {card['path']} | SHA256 {card['sha256']} =====\n"
+                    + card["excerpt"]
+                )
+                sources.append({"name": card["path"], "path": card["path"], "chars": len(card["excerpt"]),
                                 "source": "local", "revision": card["sha256"], "loaded": True,
-                                "truncated": card["truncated"] or len(card_sections) < len(card["excerpt"]),
-                                "sections": [line.strip() for line in card_sections.splitlines() if line.startswith("#")],
-                                "load_reason": "manifest_on_start_character_in_scene"})
+                                "truncated": card["truncated"],
+                                "sections": [line.rstrip() for line in card["excerpt"].splitlines() if line.startswith("#")],
+                                "load_reason": "campaign_manifest_opening_character_card"})
+
         if campaign_status == "active" and "主 GM Skill（现场运行）" in context_route["selected_sources"]:
             play_bundle, play_sources = _load_campaign_play_context(
                 session["id"], binding["campaign_id"], location_path=opening_path_hint,
@@ -808,6 +822,26 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                         "战役资料确定既定事实，本桌进展确定当下局面；根据两者主持未预写的行动、感知和后果。"
                         "GM_ONLY 文件仅供主持，不得向玩家泄露其中的秘密或原文。"
                         "其他战役、草稿、旧版本不能覆盖当前战役 CANON。")
+        if preflight_only:
+            engineering_report = _inspect_campaign_preflight(session["id"])
+            engineering_blockers = _campaign_preflight_blockers(engineering_report)
+            if not engineering_blockers:
+                campaign_prep, campaign_prep_sources = _load_campaign_gm_preflight_sources(session["id"])
+                system_adapter, _adapter_path = _load_system_preflight_adapter(
+                    str(engineering_report.get("system_id") or ""),
+                    str(engineering_report.get("system_adapter_path") or ""),
+                )
+                system_prep, system_prep_sources = _load_system_gm_preflight_sources(system_adapter)
+                campaign_source_bundle += "\n\n===== GM Preflight：本战役准备资料 =====\n" + campaign_prep
+                system_rules_bundle += "\n\n===== GM Preflight：当前系统运行资料 =====\n" + system_prep
+                sources += campaign_prep_sources + system_prep_sources
+            system_scope = (
+                "当前正在执行 GM Preflight。先理解本桌的身份、系统规则、战役 CANON、Session 状态、"
+                "PC/NPC 人物模型、知识边界、场景准备、资源与运行限制。区分已发生、已准备但未发生、"
+                "玩家未知、GM-only、UNKNOWN 和 DISPUTED。需要时使用只读资料工具定向补读。"
+                "最后必须调用 complete_gm_preflight 提交 READY、READY_WITH_LIMITS 或 BLOCKED 及简短说明。"
+                "本阶段不初始化资源、不呈现场景、不推进剧情，也不代表玩家已授权开始。"
+            )
     if session["mode"] == "daggerheart_test" and binding.get("system_id") == "daggerheart":
         system_scope = ("Daggerheart /《匕首之心》Core Set，中文版 1.3；Hope & Fear 扩展关闭。"
                         "当前仅为隔离的合成测试桌，不是正式 Campaign，不得引用或修改正式人物卡与战役 CANON。"
@@ -919,7 +953,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
     gm_budget_warnings = []
     # Preflight and the explicit start gate are workflow-only for Campaign loading,
     # but still receive the compact Session-Invariant fairness brief.
-    if workflow_only:
+    if preflight_only:
+        gm_selected_labels = set(GM_FILES)
+    elif workflow_only:
         gm_selected_labels = {"GM Runtime Context", "公正裁决"}
     else:
         gm_selected_labels = set(context_route["selected_sources"])
