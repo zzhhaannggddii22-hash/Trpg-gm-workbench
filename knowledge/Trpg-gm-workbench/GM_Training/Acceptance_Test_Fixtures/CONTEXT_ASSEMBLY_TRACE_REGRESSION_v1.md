@@ -1,3 +1,3 @@
-# 文件已迁移
+# 测试资料已迁移
 
-此资料已集中归档。请从 [GM_Training/Testing/Fixtures](https://github.com/zzhhaannggddii22-hash/Trpg-gm-workbench/blob/main/GM_Training/Testing/Fixtures/README.md) 进入新权威目录。固定历史 ref 夹具例外见新目录索引。
+[查看现行归档入口](../Testing/Fixtures/CONTEXT_ASSEMBLY_TRACE_REGRESSION_v1.md)。

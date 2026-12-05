@@ -4,6 +4,8 @@
 > 当前客户端：现有网页端，作为开发与最终验收界面；手机端/PWA 暂停。
 > 性质：独立实验，不属于正式 GM Runtime，不改变任何 Campaign CANON。
 
+历史评审记录收录于[设计评审档案](../../GM_Training/REVIEWS/Design_Reviews/README.md)。
+
 ## 目标
 
 让现有 GM Workbench 能力在新的后端架构中得到正确、稳定、按需的使用：

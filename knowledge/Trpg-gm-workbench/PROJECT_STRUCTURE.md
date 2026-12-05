@@ -31,7 +31,8 @@
 | 通用主持原则、GM Skill、人物/叙事能力、跨系统训练、跨系统人物卡展示原则 | `GM_Training/` | 任一具体系统目录 |
 | 规则、术语、机制、官方裁定、系统专属适配 | `Systems/<System>/` | 通用 GM Skill、其他系统目录 |
 | 战役人物、模组、CANON、NPC 关系、Session 与 Runtime 状态 | `Campaigns/<Campaign>/` | Systems、通用 Research |
-| 跨系统研究、尚未验证的方法 | `Research/` | 已稳定的规范入口 |\n| 技术可行性实验、独立 Agent 原型与性能验证 | `Experiments/` | 正式 GM Runtime、Campaign CANON |
+| 跨系统研究、尚未验证的方法 | `Research/` | 已稳定的规范入口 |
+| 技术可行性实验、独立 Agent 原型与性能验证 | `Experiments/` | 正式 GM Runtime、Campaign CANON |
 | 系统专属研究、历史审查、系统专属模板（含人物卡展示规范与渲染模板） | 对应 `Systems/<System>/` 子目录 | 顶层 Research、GM_Training（跨系统原则除外） |
 | 自动化代码、夹具解析、Markdown 导航检查 | `tests/` | GM 运行规范 |
 
@@ -43,6 +44,7 @@
 - `Testing/`：测试资料中心，按 Fixtures、Execution_Prompts、Reports、Baselines 分类。
 - `Optimization_Reports/`：性能计划、工程优化方案与实施记录。
 - `Training_Logs/`：实际训练样本、反馈与开放问题。
+- `REVIEWS/`：实桌复盘与历史评审入口。一次性评审任务和工程阶段评审归入 [Design_Reviews/](GM_Training/REVIEWS/Design_Reviews/README.md)。
 - `MICRO_SANDBOX_LAB/`：跨系统、NON-CANON 的可玩微型箱庭训练子项目。
 
 执行提示词与操作者协议虽集中归档，但公开仓库不提供访问控制；标记 GM-only 只表示使用权限边界，不代表文件对公众保密。
@@ -64,7 +66,14 @@
 - `Research/`：该系统的专属研究与历史审查。
 - `Templates/`：只适用于该系统的历史或当前模板。
 
-## Experiments 内部组织\n\n- `Experiments/` 只保存尚未进入正式运行体系的技术验证与原型。\n- 每个实验必须有独立 README，说明目标、边界、最小验证路线、验收标准与性能风险。\n- 实验不得覆盖或改写 GM_Training、Systems、Campaigns 中的权威规则、准则和状态；验证通过后再单独评估是否迁移。\n- 当前 GM / NPC Agent 实验位于 `Experiments/GM_NPC_Agent/`。\n\n## Campaigns 内部组织
+## Experiments 内部组织
+
+- `Experiments/` 只保存尚未进入正式运行体系的技术验证与原型。
+- 每个实验必须有独立 README，说明目标、边界、最小验证路线、验收标准与性能风险。
+- 实验不得覆盖或改写 GM_Training、Systems、Campaigns 中的权威规则、准则和状态；验证通过后再单独评估是否迁移。
+- 当前 GM / NPC Agent 实验位于 `Experiments/GM_NPC_Agent/`。
+
+## Campaigns 内部组织
 
 每个 Campaign 必须通过 `SYSTEM_BINDING.md` 绑定唯一 system_id 与规则版本。非 CANON 测试短团可以归档在 Campaign 内，但必须明确标记测试性质、非 CANON 边界和禁止继承的状态。
 

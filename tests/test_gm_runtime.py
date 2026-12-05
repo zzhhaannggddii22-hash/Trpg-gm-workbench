@@ -3700,7 +3700,7 @@ def test_live_and_authoring_reference_tools_follow_the_current_phase():
 
 @pytest.mark.parametrize("authoring", [False, True])
 @pytest.mark.parametrize("remote", [False, True])
-def test_gm_knowledge_tools_exclude_test_materials(monkeypatch, tmp_path, authoring, remote):
+def test_gm_knowledge_tools_exclude_test_material_and_historical_reviews(monkeypatch, tmp_path, authoring, remote):
     sid = appmod.ensure_gm_session(make_conversation())["id"]
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?",
@@ -3711,6 +3711,11 @@ def test_gm_knowledge_tools_exclude_test_materials(monkeypatch, tmp_path, author
         "GM_Training/Acceptance_Test_Fixtures/ORACLE.md",
         "GM_Training/Acceptance_Reports/ORACLE.md",
         "Systems/Cairn/Testing/ORACLE.md",
+        "GM_Training/REVIEWS/Design_Reviews/OLD_REVIEW.md",
+        "GM_Training/ADVANCED_AI_REVIEW_BRIEF_2026-12-01.md",
+        "GM_Training/REVIEWS/ADVANCED_AI_REVIEW_BRIEF_2026-12-01.md",
+        "GM_Training/ROLL_WORKFLOW_REVIEW.md",
+        "Systems/Cairn/Research/Archive/OLD_REVIEW.md",
     )
     reference = "GM_Training/04_EVALUATION_FRAMEWORK.md"
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)

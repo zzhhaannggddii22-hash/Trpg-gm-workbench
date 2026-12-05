@@ -74,7 +74,7 @@
 
 ## 6. 运行报告模板
 
-首次有实际产生且获准保存的报告时，创建 `GM_Training/Acceptance_Reports/GM_Benchmark/`。一轮调用一份 Markdown，以 `GMB-RUN-YYYYMMDD-HHMMSS-NN.md` 命名。取本地登记日期时间，以可用序号区分，遇到同名先读回核对。按原范围保存历史报告，复跑另建文件。原始对话中的私密材料只保存于获准位置，报告引用其证据位置。
+首次有实际产生且获准保存的报告时，创建 `GM_Training/Testing/Reports/GM_Benchmark/`。一轮调用一份 Markdown，以 `GMB-RUN-YYYYMMDD-HHMMSS-NN.md` 命名。取本地登记日期时间，以可用序号区分，遇到同名先读回核对。按原范围保存历史报告，复跑另建文件。原始对话中的私密材料只保存于获准位置，报告引用其证据位置。
 
 ```markdown
 # <Run ID>｜GM Benchmark

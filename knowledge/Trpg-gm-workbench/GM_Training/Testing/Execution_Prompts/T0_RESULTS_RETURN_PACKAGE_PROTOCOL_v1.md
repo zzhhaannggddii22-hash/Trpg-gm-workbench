@@ -30,7 +30,7 @@
 
 ## 4. 交付
 - 将 ZIP 作为附件交回发起任务的用户/独立复核者，确保其能实际取得文件。
-- 在 GitHub 的 `GM_Training/Acceptance_Reports/` 新建结果报告，注明 ZIP 文件名、SHA-256、测试基线 commit、执行范围、证据等级、评分结果和限制。
+- 在 GitHub 的 `GM_Training/Testing/Reports/` 新建结果报告，注明 ZIP 文件名、SHA-256、测试基线 commit、执行范围、证据等级、评分结果和限制。
 - GitHub 报告可引用 ZIP，但不能用报告摘要代替原始 ZIP 交付。
 - 保留 2026-11-24 的 PREPARATION / NOT STARTED 历史报告，不覆盖其事实。
 

@@ -1763,10 +1763,17 @@ RUNTIME_SKILL_PATHS = frozenset(path.casefold() for path in GM_FILES.values())
 
 def _knowledge_matches_phase(relative: str, authoring: bool) -> bool:
     path = relative.casefold()
-    # Operators load fixtures and scoring material separately from the GM's references.
+    # Test material and historical design reviews have separate repository indexes.
     if path.startswith((
         "gm_training/testing/", "gm_training/acceptance_test_fixtures/", "gm_training/acceptance_reports/",
-    )) or (path.startswith("systems/") and "/testing/" in path):
+        "gm_training/reviews/design_reviews/",
+    )) or (path.startswith("systems/") and ("/testing/" in path or "/research/archive/" in path)):
+        return False
+    if path in {
+        "gm_training/advanced_ai_review_brief_2026-12-01.md",
+        "gm_training/reviews/advanced_ai_review_brief_2026-12-01.md",
+        "gm_training/roll_workflow_review.md",
+    }:
         return False
     if authoring:
         return path not in RUNTIME_SKILL_PATHS and not (
