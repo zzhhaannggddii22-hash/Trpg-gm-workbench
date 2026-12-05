@@ -232,7 +232,7 @@ $('apiKey').value=localStorage.getItem('trpg-agent-local-key')||'';$('model').va
 
 const auth=()=>({Authorization:`Bearer ${$('apiKey').value.trim()}`,'Content-Type':'application/json'});
 
-function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').textContent=busy?'本会话生成中…':'发送 ↑'}
+function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').textContent=busy?'本会话生成中…':'发送 ↑';updateConnectionStatus()}
 
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{...auth(),...(opts.headers||{})}});if(!r.ok){let t=await r.text();let msg=t;try{msg=JSON.parse(t).detail||JSON.parse(t).error?.message||t}catch(_){}throw Error(`HTTP ${r.status}: ${msg}`)}return r.status===204?null:r.json()}
 
@@ -535,7 +535,8 @@ async function retryPersistedGmTurn(conversationId,key){
  if(!$('apiKey').value.trim()){err('请先填写本地 API Key。');$('settingsDialog').showModal();return}
  busySessions.add(conversationId);setBusy();setGenerationStarted(conversationId);
  if(currentId===conversationId){$('turnRecoveryText').textContent='正在使用原玩家消息 key 重试…';$('turnRecoveryAction').disabled=true;err('')}
- let answer='',turnId='';
+ let answer='',turnId='',keepBusyUntilServerSettles=false;
+ const retryController=new AbortController();controllers.set(conversationId,retryController);
  try{
   const loaded=await api('/api/conversations/'+conversationId);
   const messages=loaded.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
@@ -544,7 +545,7 @@ async function retryPersistedGmTurn(conversationId,key){
   if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages);scroll(true)}
   const requestMessages=messages.map(m=>({role:m.role,content:m.content}));
   const bubble=currentId===conversationId?renderMessage('assistant','',true):null;
-  const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
+  const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},signal:retryController.signal,body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
   if(!response.ok)throw Error('HTTP '+response.status+': '+await response.text());
   turnId=response.headers.get('X-TRPG-Turn-ID')||'';
   await readSseStream(response,delta=>{answer+=delta;if(bubble){bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);scroll()}});
@@ -553,9 +554,13 @@ async function retryPersistedGmTurn(conversationId,key){
   if(currentId===conversationId){clearTurnRecovery();await refreshConversationView(conversationId)}
  }catch(e){
   const status=await recoverGmTurn(conversationId,key,{waitAttempts:8,showMissing:true}).catch(()=>({status:'unavailable'}));
-  if(status.status!=='completed'&&currentId===conversationId)err('回合恢复状态：'+status.status+'。'+e.message)
+  keepBusyUntilServerSettles=status.status==='processing';
+  if(status.status==='unavailable'&&currentId===conversationId)showTurnRecovery('暂时无法确认回合状态。可以使用原玩家消息 key 安全重试；服务端会拦截重复回合。',conversationId,key,true);
+  if(status.status!=='completed'&&status.status!=='processing'&&currentId===conversationId)err('回合恢复状态：'+status.status+'。'+e.message)
  }finally{
-  busySessions.delete(conversationId);controllers.delete(conversationId);finishGeneration(conversationId);setBusy();
+  controllers.delete(conversationId);
+  if(!keepBusyUntilServerSettles){busySessions.delete(conversationId);finishGeneration(conversationId)}
+  setBusy();
   await refreshList().catch(()=>{});
   if(currentId===conversationId){await refreshConversationView(conversationId).catch(()=>{});restoreDraft(conversationId)}
  }
@@ -574,7 +579,7 @@ async function sendMessage(){
  turnHistory.push({role:'user',content:text});history=turnHistory;
  busySessions.add(conversationId);setGenerationStarted(conversationId);
  const turnController=new AbortController();controllers.set(conversationId,turnController);setBusy();
- let answer='',savedUser=null,turnId='',bubble=renderMessage('assistant','',true);
+ let answer='',savedUser=null,turnId='',keepBusyUntilServerSettles=false,bubble=renderMessage('assistant','',true);
  try{
   savedUser=await saveMessage(conversationId,'user',text);
   const userWrap=userBubble.closest('.msg');if(userWrap)userWrap.dataset.messageId=String(savedUser.message_id);
@@ -598,6 +603,8 @@ async function sendMessage(){
   if(isGM&&savedUser?.message_id){
    const recovery=await recoverGmTurn(conversationId,savedUser.message_id,{waitAttempts:10,showMissing:true}).catch(()=>({status:'unavailable'}));
    if(recovery.status==='completed'){answer=recovery.text||answer;removePendingTurn(conversationId)}
+   else if(recovery.status==='processing')keepBusyUntilServerSettles=true;
+   else if(recovery.status==='unavailable'&&currentId===conversationId)showTurnRecovery('暂时无法确认回合状态。可以使用原玩家消息 key 安全重试；服务端会拦截重复回合。',conversationId,savedUser.message_id,true);
    else if(currentId===conversationId)err('本轮连接中断，已检查服务端回合状态：'+recovery.status+'。不会重复发送玩家行动。')
   }else if(e.name==='AbortError'){
    if(answer){const partial=answer+'\n\n[已停止生成]';try{await saveMessage(conversationId,'assistant',partial)}catch(_){}}
@@ -609,7 +616,9 @@ async function sendMessage(){
  }finally{
   bubble.dataset.copyText=answer||bubble.dataset.copyText||'';bubble.classList.remove('typing');
   bubble.closest('.msg')?.querySelectorAll('.message-actions button').forEach(button=>button.disabled=!bubble.dataset.copyText);
-  busySessions.delete(conversationId);controllers.delete(conversationId);finishGeneration(conversationId);setBusy();
+  controllers.delete(conversationId);
+  if(!keepBusyUntilServerSettles){busySessions.delete(conversationId);finishGeneration(conversationId)}
+  setBusy();
   await refreshList().catch(()=>{});
   if(currentId===conversationId){
    try{await refreshConversationView(conversationId)}catch(e){err('消息刷新失败：'+e.message)}
