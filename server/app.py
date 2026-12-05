@@ -26,7 +26,10 @@ from pydantic import ValidationError
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import campaign_world, diagnostics, l3_npc, roll_choices, roll_narration, roll_workflow, scene_continuity, workspace_views
+from server import (
+    campaign_world, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
+    roll_workflow, scene_continuity, workspace_views,
+)
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -1591,6 +1594,7 @@ SHARED_KNOWLEDGE_DOCS = frozenset({
     "CAPABILITY_TRANSFER.md", "ISSUE_TRACKING.md",
 })
 AUTHORING_PROFILES = frozenset({"module_selection", "design", "prep"})
+GM_STRUCTURED_TURNS = os.getenv("GM_STRUCTURED_TURNS", "true").lower() in {"1", "true", "yes", "on"}
 LIVE_CAMPAIGN_PROFILES = frozenset({"scene", "character_scene", "rules", "rules_scene", "rules_character"})
 AUTHORING_METHOD_PATHS = frozenset({
     *(GM_ROUTED_FILES[label].casefold() for label in ("模组设计", "备团", "备团复核")),
@@ -3828,6 +3832,15 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
     return chat_payload
 
 
+def _latest_gm_decision(conn, session_id):
+    return conn.execute(
+        "SELECT id, payload_json, state_revision FROM gm_events WHERE session_id=? AND event_type=? "
+        "AND id > COALESCE((SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'), 0) "
+        "ORDER BY id DESC LIMIT 1",
+        (session_id, gm_turn.EVENT, session_id),
+    ).fetchone()
+
+
 async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, request_key: str = "", stream_callback=None,
                                conversation_id: str | None = None,
                                original_history: list[dict[str, Any]] | None = None,
@@ -3974,12 +3987,35 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     preflight_mode = preflight_request or _is_preflight_session(session_id)
     round_limit = GM_PREFLIGHT_TOOL_MAX_ROUNDS if preflight_mode else GM_TOOL_MAX_ROUNDS
     live_campaign_turn = campaign_mode and not preflight_mode and context_route.get("profile") in LIVE_CAMPAIGN_PROFILES
+    structured = (
+        GM_STRUCTURED_TURNS and live_campaign_turn and session_binding.get("status") == "active"
+        and bool(request_key)
+        and not any(source.get("load_reason") == "manifest_explicit_lookup"
+                    for source in (context_inspector or {}).get("sources", ()))
+    )
     if live_campaign_turn:
         # Rule and evidence routes may need to verify a new lead discovered after a search and read.
         needs_followup_lookup = context_route.get("needs_system_rules") or (
             "证据与知情" in context_route.get("selected_sources", ())
         )
         round_limit = min(round_limit, 3 if needs_followup_lookup else 2)
+    plan = None
+    decision = None
+    pending = None
+    prior_decision_id = None
+    if structured:
+        round_limit += 2
+        with db_connect() as conn:
+            previous = _latest_gm_decision(conn, session_id)
+        if previous:
+            prior_decision_id = previous["id"]
+            pending = json.loads(previous["payload_json"]).get("pending")
+        if pending:
+            history += [{"role": "system", "content": (
+                "这是上一轮已保存的待续行动。玩家正在回答该问题时续接并沿用未处理行动。"
+                "玩家明确改计划时放弃旧行动。若世界状态已有变化，先据现状核验。"
+                "待续内容：" + json.dumps(pending, ensure_ascii=False)
+            )}]
     output_warning_threshold = GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS if preflight_mode else GM_TOOL_OUTPUT_MAX_CHARS
     call_limit = GM_PREFLIGHT_MAX_TOOL_CALLS if preflight_mode else 12
     document_tools = {"read_knowledge_source", "read_campaign_source"}
@@ -4016,7 +4052,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
     l3_actor_ids = live_scene.get("l3_actor_ids", []) if live_campaign_turn and live_scene else []
     direct_dialogue = (
-        live_campaign_turn and context_route.get("casual_dialogue")
+        live_campaign_turn and not structured and context_route.get("casual_dialogue")
         and bool(live_scene and live_scene["current"].get("cast_ids"))
         and not live_scene.get("candidates")
         and _explicit_campaign_lookup_target(request_text) is None
@@ -4095,7 +4131,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
 
     async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
         for round_no in range(round_limit + 1):
-            finish_live_turn = live_campaign_turn and (round_no == round_limit or ready_to_narrate or direct_dialogue)
+            finish_live_turn = live_campaign_turn and not structured and (
+                round_no == round_limit or ready_to_narrate or direct_dialogue
+            )
             round_tools = [] if finish_live_turn else [
                 tool for tool in tool_schemas
                 if not (live_campaign_turn and round_no == 2)
@@ -4103,20 +4141,30 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             ]
             already_consulted = {worker["actor_id"] for worker in l3_audit["workers"]}
             remaining_actors = [actor_id for actor_id in l3_actor_ids if actor_id not in already_consulted]
-            if l3_audit["batch_count"]:
+            if structured:
+                remaining_actors = [actor for actor in remaining_actors if plan and actor in plan.npc_ids and not plan.wait]
+            elif l3_audit["batch_count"]:
                 remaining_actors = [actor_id for actor_id in remaining_actors if actor_id == followup_actor_id]
             remaining_slots = min(len(remaining_actors), l3_npc.MAX_ACTORS - len(already_consulted))
             reacting_to = [worker["actor_id"] for worker in l3_audit["workers"] if worker["status"] == "ok"]
-            dialogue_available = (round_no == 0 and not context_route.get("needs_system_rules")
+            dialogue_available = (not structured and round_no == 0 and not context_route.get("needs_system_rules")
                                   and bool(live_scene and live_scene["current"].get("cast_ids")))
-            if (not finish_live_turn and not dialogue_attempted and round_no < 2 and not scene_update
+            if (not finish_live_turn and not dialogue_attempted and (structured or round_no < 2) and not scene_update
                     and not scene_rejected and remaining_slots > 0
-                    and (l3_audit["batch_count"] == 0 or (l3_audit["batch_count"] == 1 and reacting_to))):
+                    and (l3_audit["batch_count"] == 0 or (l3_audit["batch_count"] == 1 and (structured or reacting_to)))):
                 followup_candidates = remaining_actors if round_no == 0 and remaining_slots > 1 else []
                 round_tools.append(l3_npc.tool_schema(
                     remaining_actors, reacting_to, remaining_slots, dialogue_available, followup_candidates,
-                    scene_opening_available=round_no == 0 and not test_start and not save_request,
+                    scene_opening_available=not structured and round_no == 0 and not test_start and not save_request,
                 ))
+            if structured:
+                round_tools = [tool for tool in round_tools if tool["name"] in followup_lookup_tools | {l3_npc.TOOL_NAME}
+                               or (tool["name"] == "stage_campaign_scene" and plan and plan.actions
+                                   and not plan.wait and not remaining_actors)]
+                if plan is None:
+                    round_tools.append(gm_turn.PLAN_TOOL)
+                elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
+                    round_tools.append(gm_turn.FINISH_TOOL)
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -4154,6 +4202,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 payload = response.json()
             record_provider(payload)
             calls = _responses_tool_calls(payload) if UPSTREAM_API_MODE == "responses" else _chat_tool_calls(payload)
+            if not calls and structured:
+                retry_tool = gm_turn.PLAN if plan is None else gm_turn.FINISH
+                if round_no == round_limit:
+                    raise RuntimeError("GM 回合没有提交可校验的决定或结果，请重试。")
+                history.append({"role": "system", "content": (
+                    f"这轮以工具回执交付。请先完成所有需要的工具，再调用 {retry_tool}。"
+                )})
+                continue
             if not calls:
                 text_out = extract_response_text(payload) if UPSTREAM_API_MODE == "responses" else str((payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
                 if save_request:
@@ -4192,7 +4248,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 return text_out, completed_trace
             if streamed_text:
                 raise RuntimeError("上游在纯叙事轮返回了工具调用")
-            if finish_live_turn or round_no >= round_limit or total_tool_calls + len(calls) > call_limit:
+            if structured and total_tool_calls + len(calls) > call_limit:
+                raise RuntimeError("GM 回合达到工具次数上限，请重试。")
+            if not structured and (finish_live_turn or round_no >= round_limit or total_tool_calls + len(calls) > call_limit):
                 if save_request:
                     raise RuntimeError("本次 Session 交接未完成，请重试保存。")
                 if any(call.get("name") == "stage_campaign_scene" for call in calls):
@@ -4295,7 +4353,31 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     seen.add(key)
                     try:
                         stable_tool_key = f"{request_key}:tool:{round_no}:{call_index}:{call.get('name')}:{hashlib.sha256(json.dumps(call.get('arguments') or {}, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]}" if request_key else ""
-                        if call.get("name") == "stage_session_handoff":
+                        if call.get("name") == gm_turn.PLAN:
+                            if len(calls) != 1:
+                                raise ValueError("请单独提交本轮计划，再按计划调用工具。")
+                            proposed = gm_turn.Plan.model_validate(call.get("arguments"))
+                            proposed.check(request_text, pending, l3_actor_ids)
+                            plan = proposed
+                            result = {"accepted": True}
+                        elif call.get("name") == gm_turn.FINISH:
+                            if len(calls) != 1:
+                                raise ValueError("请先完成裁定所需工具，再单独提交回合结果。")
+                            outcome = gm_turn.Finish.model_validate(call.get("arguments"))
+                            answer, next_pending = outcome.resolve(plan, pending)
+                            if scene_update and not outcome.actions:
+                                raise ValueError("换景须对应本轮已确认的行动。")
+                            if next_pending is None and pending and plan.intent in ("question", "tentative") and not plan.abandon_pending:
+                                next_pending = pending
+                            scene_continuity.check_delivery(answer, scene_update, scene_rejected)
+                            decision = {
+                                "plan": plan.model_dump(), "outcome": outcome.model_dump(),
+                                "pending": next_pending, "prior_decision_id": prior_decision_id,
+                                "expected_revision": session_row["state_revision"],
+                                "binding_json": session_row["binding_json"],
+                            }
+                            result = {"accepted": True}
+                        elif call.get("name") == "stage_session_handoff":
                             args = call.get("arguments")
                             expected = {"confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"}
                             if (not isinstance(args, dict) or set(args) != expected
@@ -4342,6 +4424,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             )
                             if len(actors) > remaining_slots or (dialogue_order and len(actors) > 2):
                                 raise ValueError("已达到本轮 L3 人物数量上限")
+                            if structured and l3_audit["batch_count"] == 1 and len(actors) != len(remaining_actors):
+                                raise ValueError("本轮最后一个人物批次须包含计划中所有尚未征询的人物。")
                             proposed_followup = args.get("followup_actor_id")
                             next_actor_id = proposed_followup if (
                                 not dialogue_order and args.get("ready_to_narrate") is not True
@@ -4503,6 +4587,20 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if UPSTREAM_API_MODE == "chat_completions":
                 history.append({"role": "assistant", "content": None, "tool_calls": chat_tool_calls})
                 history.extend(chat_tool_results)
+            if decision:
+                decision_trace = {
+                    "rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
+                    "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
+                    "provider_usage": usage_records, "provider_models": provider_models,
+                    "tool_output_chars": tool_output_chars, "provider_requests": provider_requests,
+                    "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
+                    "workflow_gate": workflow_gate, "_gm_decision": decision,
+                }
+                if l3_audit["batch_count"]:
+                    decision_trace["l3_npc_batch"] = l3_audit
+                if scene_update:
+                    decision_trace["_scene_update"] = scene_update
+                return answer, decision_trace
             if l3_audit.get("dialogue", {}).get("completed"):
                 return dialogue_prefix, {
                     "rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
@@ -5967,28 +6065,34 @@ async def rollback_campaign_state(session_id: str, request: Request, authorizati
             raise HTTPException(status_code=409, detail="当前版本没有可回滚的更新，或仍有回合正在处理。")
         state = get_session_state(dict(row))
         payload = json.loads(event["payload_json"])
+        scene_before = payload.get("scene_before")
         if event["event_type"] == "campaign_scene_changed":
-            if "before" not in payload or conn.execute(
+            if "before" not in payload:
+                raise HTTPException(status_code=409, detail="此场景变更缺少可恢复快照。")
+            scene_before = {"campaign_play": payload["before"],
+                            scene_continuity.STATE_KEY: payload["locations_before"]}
+        if scene_before is not None:
+            if conn.execute(
                 "SELECT COUNT(*) FROM gm_events WHERE session_id=? AND id>? AND event_type='assistant_narration'",
                 (session_id, event["id"]),
             ).fetchone()[0] != 1:
-                raise HTTPException(status_code=409, detail="此场景变更缺少可恢复快照，或之后已有新的叙事。")
-            for key, previous in (("campaign_play", payload["before"]),
-                                  (scene_continuity.STATE_KEY, payload["locations_before"])):
-                if previous:
-                    state[key] = previous
-                else:
+                raise HTTPException(status_code=409, detail="此场景变更之后已有新的叙事。")
+            for key, previous in scene_before.items():
+                if previous is None or (key == "campaign_play" and not previous):
                     state.pop(key, None)
-        elif payload["initialized"]:
-            state.pop(campaign_world.STATE_KEY, None)
-        else:
-            world = state[campaign_world.STATE_KEY]
-            for group, records in payload["previous_records"].items():
-                for key, previous in records.items():
-                    if previous is None:
-                        world[group].pop(key, None)
-                    else:
-                        world[group][key] = previous
+                else:
+                    state[key] = previous
+        if event["event_type"] == "campaign_world_changed":
+            if payload["initialized"]:
+                state.pop(campaign_world.STATE_KEY, None)
+            else:
+                world = state[campaign_world.STATE_KEY]
+                for group, records in payload["previous_records"].items():
+                    for key, previous in records.items():
+                        if previous is None:
+                            world[group].pop(key, None)
+                        else:
+                            world[group][key] = previous
         revision, stamp = expected + 1, now_iso()
         state["campaign_state_correction"] = {"revision": revision, "reverted_revision": expected,
                                               "reason": reason.strip(), "type": event["event_type"]}
@@ -6383,10 +6487,11 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     response = chat_response(answer, HOST_MODEL, "chatcmpl-" + uuid.uuid4().hex[:16])
     trace = {**trace, "turn_id": turn_id, "turn_status": "committed"}
     scene_update = trace.pop("_scene_update", None)
+    decision = trace.pop("_gm_decision", None)
     session_handoff = trace.pop("_session_handoff", None)
     response["trpg_runtime"] = trace
     with db_connect() as conn:
-        if scene_update or session_handoff is not None:
+        if scene_update or decision or session_handoff is not None:
             conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
         if not row:
@@ -6401,6 +6506,12 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
         revision_row = conn.execute("SELECT state_revision,state_json,binding_json FROM gm_sessions WHERE id=?",
                                     (session_id,)).fetchone()
         current_revision = int(revision_row["state_revision"]) if revision_row else 0
+        if decision:
+            previous = _latest_gm_decision(conn, session_id)
+            if (current_revision != decision["expected_revision"]
+                    or revision_row["binding_json"] != decision["binding_json"]
+                    or (previous["id"] if previous else None) != decision["prior_decision_id"]):
+                raise HTTPException(status_code=409, detail="本轮所依据的战役状态或上一轮决定已变化，请重试。")
         if session_handoff is not None:
             binding = json.loads(revision_row["binding_json"])
             state = json.loads(revision_row["state_json"] or "{}")
@@ -6436,6 +6547,54 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                                          "evidence": scene_update["evidence"], "turn_id": turn_id}, ensure_ascii=False),
                              current_revision, f"{request_key}:scene", stamp))
                 trace["campaign_scene_changed"] = True
+        if decision:
+            actions = decision["outcome"]["actions"]
+            changes = {
+                f"turn.{turn_id}.{item['action']}": {"kind": "player_action", "description": item["world_change"]}
+                for item in actions if item["world_change"]
+            }
+            if changes:
+                changed_scene = trace.get("campaign_scene_changed", False)
+                if not changed_scene:
+                    state = json.loads(revision_row["state_json"] or "{}")
+                    current_revision += 1
+                before = state.get(campaign_world.STATE_KEY)
+                update = campaign_world.WorldUpdate.model_validate({"reason": "本轮已确认的行动后果", "events": changes})
+                state[campaign_world.STATE_KEY] = campaign_world.apply_update(before, update)
+                conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                             (json.dumps(state, ensure_ascii=False), current_revision, stamp, session_id))
+                world_receipt = {
+                    "reason": update.reason, "initialized": before is None,
+                    "previous_records": {"events": dict.fromkeys(changes)},
+                }
+                if changed_scene:
+                    world_receipt["scene_before"] = {"campaign_play": scene_update["before"],
+                                                      scene_continuity.STATE_KEY: scene_update["locations_before"]}
+                conn.execute(
+                    "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                    "VALUES(?,?,?,?,?,?,?,?)",
+                    (session_id, "campaign_world_changed", "gm", "confirmed_turn",
+                     json.dumps(world_receipt, ensure_ascii=False), current_revision, f"{request_key}:world", stamp),
+                )
+            for item in actions:
+                if item["check"]:
+                    check = gm_turn.Check.model_validate(item["check"])
+                    conn.execute(
+                        "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                        "VALUES(?,?,?,?,?,?,?,?)",
+                        (session_id, "system_operation", "gm", "confirmed_turn",
+                         json.dumps({"operation": check.name, "player_card": check.player_card(),
+                                     "message_id": assistant_message_id}, ensure_ascii=False),
+                         current_revision, f"{request_key}:check:{item['action']}", stamp),
+                    )
+            receipt = {key: decision[key] for key in ("plan", "outcome", "pending")}
+            conn.execute(
+                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (session_id, gm_turn.EVENT, "gm", "model_adjudication", json.dumps(receipt, ensure_ascii=False),
+                 current_revision, f"{request_key}:decision", stamp),
+            )
+            trace["gm_turn_status"] = decision["outcome"]["wait"] or "resolved"
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                      "VALUES(?,?,?,?,?,?,?,?)",
                      (session_id, "assistant_narration", "gm", "model_output",
@@ -6620,12 +6779,14 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "assembled_input_chars": trace.get("assembled_input_chars", sum(len(str(m.get("content", ""))) for m in messages)),
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "first_text_ms": first_text_ms,
-                             "delivery_mode": "buffered_until_scene_commit" if "_scene_update" in trace else "stream_during_final_round"}
+                             "delivery_mode": ("buffered_until_commit" if "_gm_decision" in trace else
+                                               "buffered_until_scene_commit" if "_scene_update" in trace else
+                                               "stream_during_final_round")}
                     if turn_diagnostic:
                         diagnostic_stage = "save"
                         save_started = time.perf_counter()
                     result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
-                    if result["trpg_runtime"].get("session_saved") or "_scene_update" in trace:
+                    if result["trpg_runtime"].get("session_saved") or "_scene_update" in trace or "_gm_decision" in trace:
                         await enqueue_delta(answer[streamed_chars:])
                     log.info("gm_request_ok rounds=%s tool_calls=%s elapsed=%.3f replay=False", trace.get("rounds"), len(trace.get("tool_calls", [])), time.perf_counter()-started)
                 except Exception as exc:

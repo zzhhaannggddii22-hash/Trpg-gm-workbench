@@ -1,0 +1,201 @@
+"""Contracts for a live GM turn. The host validates order and commits the receipt."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+
+PLAN = "plan_gm_turn"
+FINISH = "finish_gm_turn"
+EVENT = "gm_turn_decision"
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]
+Prose = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)]
+Outcome = Literal["completed", "failed", "accepted", "refused"]
+Wait = Literal["clarification", "rule_review", "choice", "roll", "condition"]
+
+
+class TurnModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Condition(TurnModel):
+    action: Annotated[int, Field(ge=1, le=6)]
+    outcome: Outcome
+
+
+class Action(TurnModel):
+    quote: ShortText = Field(description="玩家原话中的行动片段，保留原文。")
+    target: ShortText | None = None
+    method: ShortText | None = None
+    when: Condition | None = Field(default=None, description="仅当前置行动达到指定结果才做。行动编号从 1 开始。")
+
+
+class Plan(TurnModel):
+    intent: Literal["question", "tentative", "action", "continue_scene"] = Field(description=(
+        "询问 GM 已知情况用 question，试探可行性用 tentative，明确执行或已说出口的角色台词用 action，"
+        "只让环境推进一拍用 continue_scene。"
+    ))
+    goal: ShortText
+    actions: Annotated[list[Action], Field(max_length=6)]
+    npc_ids: Annotated[list[ShortText], Field(max_length=3)]
+    wait: Wait | None = None
+    resume: bool = False
+    abandon_pending: bool = False
+
+    def check(self, player_text, pending, available_actors):
+        if self.resume and self.abandon_pending:
+            raise ValueError("续接与放弃未决行动只能选一项。")
+        if self.resume and not pending:
+            raise ValueError("当前没有可续接的未决行动。")
+        if self.intent == "action" and not self.actions:
+            raise ValueError("已承诺行动须登记行动原话。")
+        if self.intent != "action" and self.actions:
+            raise ValueError("提问、试探和继续观察不登记玩家行动。")
+        if self.wait not in (None, "clarification", "rule_review", "choice"):
+            raise ValueError("计划阶段可停在澄清、核验或选择。")
+        if (len(set(self.npc_ids)) != len(self.npc_ids)
+                or not set(self.npc_ids).issubset(available_actors)):
+            raise ValueError("请选择本轮可用且不重复的 L3 NPC。")
+        if self.npc_ids and (self.wait or self.intent in ("question", "tentative")):
+            raise ValueError("暂停、提问和试探阶段不征询人物行动。")
+        prior_actions = pending["actions"] if self.resume else []
+        carried = [(item["quote"], item["when"]) for item in prior_actions]
+        submitted = [(item.quote, item.when.model_dump() if item.when else None) for item in self.actions]
+        if submitted[:len(carried)] != carried:
+            raise ValueError("续接时请保持剩余行动的顺序与条件。如果玩家改变计划，可放弃旧行动。")
+        prior_quotes = {item["quote"] for item in prior_actions}
+        for number, action in enumerate(self.actions, 1):
+            if action.quote not in player_text and action.quote not in prior_quotes:
+                raise ValueError("行动片段须来自玩家原话或尚未处理的行动。")
+            if action.when and action.when.action >= number:
+                raise ValueError("条件只能引用已经排在前面的行动。")
+
+
+class Check(TurnModel):
+    name: ShortText
+    rule: ShortText = Field(description="所依据的当前桌规则或约定。")
+    result: ShortText = Field(description="经裁定的玩家可见检定结果。")
+    source: Literal["player", "gm_quick"]
+
+    def player_card(self):
+        source = "玩家提供骰面" if self.source == "player" else "GM 快速随机"
+        return {"headline": self.name, "result": self.result, "pending_notice": source}
+
+
+class RollRequest(TurnModel):
+    action: Annotated[int, Field(ge=1, le=6)]
+    name: ShortText
+    rule: ShortText
+    reason: ShortText
+
+
+class ResolvedAction(TurnModel):
+    action: Annotated[int, Field(ge=1, le=6)]
+    outcome: Outcome
+    narration: Prose
+    ruling: ShortText = Field(description="为什么直接处理或需要检定。")
+    check: Check | None = None
+    world_change: ShortText | None = Field(default=None, description=(
+        "只有发生值得持续记忆的变化时填写。逐字摘录本段叙事中实际发生的公开事实。"
+    ))
+
+
+class Finish(TurnModel):
+    actions: Annotated[list[ResolvedAction], Field(max_length=6)]
+    wait: Wait | None = None
+    prompt: Prose | None = Field(default=None, description="告知玩家下一步的必要问题、所需骰面或待核依据。")
+    narration: Prose | None = Field(default=None, description="无玩家行动时可用的玩家可见回应。")
+    roll_request: RollRequest | None = Field(default=None, description="等待骰面时登记行动编号、检定和规则。")
+
+    def resolve(self, plan, prior=None):
+        outcomes = {}
+        skipped = set()
+        by_action = {item.action: item for item in self.actions}
+        if list(by_action) != [item.action for item in self.actions] or list(by_action) != sorted(by_action):
+            raise ValueError("依行动顺序提交各项结果，每项只提交一次。")
+        if any(action > len(plan.actions) for action in by_action):
+            raise ValueError("结果引用了计划以外的行动。")
+        if plan.wait and (self.actions or self.wait != plan.wait):
+            raise ValueError("请按已登记的暂停原因给出玩家需要的下一步。")
+        if bool(self.wait) != bool(self.prompt):
+            raise ValueError("暂停须提供玩家可见的下一步。")
+        if (self.wait == "roll") != bool(self.roll_request):
+            raise ValueError("等待骰面时须登记本次检定的名称、规则和理由。")
+        if plan.resume and prior.get("roll_request") and by_action:
+            roll = prior["roll_request"]
+            check = by_action.get(roll["action"]).check if roll["action"] in by_action else None
+            if check is None or (check.name, check.rule) != (roll["name"], roll["rule"]):
+                raise ValueError("请沿用待结算的检定；若裁定前提变化，暂停说明原因。")
+        if plan.actions and self.narration:
+            raise ValueError("把行动发生的部分写在对应的行动结果中。")
+        if plan.wait and self.narration:
+            raise ValueError("暂停时只呈现玩家需要知道的问题。")
+
+        remaining = []
+        for index, action in enumerate(plan.actions, 1):
+            result = by_action.get(index)
+            condition = action.when
+            if condition and (condition.action in skipped or (
+                    condition.action in outcomes and outcomes[condition.action] != condition.outcome)):
+                if result:
+                    raise ValueError("前置结果不满足条件，不能结算该行动。")
+                skipped.add(index)
+                continue
+            if result and (remaining or (condition and condition.action not in outcomes)):
+                raise ValueError("请先结算前置行动，再处理条件行动。")
+            if result:
+                if result.check and result.check.result not in result.narration:
+                    raise ValueError("行动叙事须如实呈现同一段检定结果。")
+                if result.world_change and result.world_change not in result.narration:
+                    raise ValueError("持续变化须有对应的已发生叙事。")
+                outcomes[index] = result.outcome
+            else:
+                remaining.append((index, action))
+
+        if remaining and not self.wait:
+            raise ValueError("仍有待处理行动，请给出暂停原因和下一步。")
+        if self.wait in ("roll", "condition") and not remaining:
+            raise ValueError("等待骰面或条件时须关联未决行动。")
+        if self.roll_request:
+            index, action = remaining[0]
+            if self.roll_request.action != index or (action.when and action.when.action not in outcomes):
+                raise ValueError("请为当前已触发且尚未结算的行动登记检定。")
+
+        parts = [result.narration for result in self.actions]
+        if self.narration:
+            parts.append(self.narration)
+        if self.prompt:
+            parts.append(self.prompt)
+        if not parts:
+            raise ValueError("回合须提供玩家可见的回应。")
+        pending = None
+        if self.wait:
+            positions = {index: position for position, (index, _) in enumerate(remaining, 1)}
+            continuation = []
+            for _, action in remaining:
+                entry = action.model_dump()
+                dependency = action.when
+                entry["when"] = None
+                if dependency and dependency.action in positions:
+                    entry["when"] = {"action": positions[dependency.action], "outcome": dependency.outcome}
+                continuation.append(entry)
+            pending = {"wait": self.wait, "prompt": self.prompt, "actions": continuation}
+            if self.roll_request:
+                pending["roll_request"] = {**self.roll_request.model_dump(), "action": 1}
+        return "\n\n".join(parts), pending
+
+
+def tool(name, model, description):
+    return {"type": "function", "name": name, "description": description, "strict": False,
+            "parameters": model.model_json_schema()}
+
+
+PLAN_TOOL = tool(PLAN, Plan,
+    "先登记本轮意图。提问和试探只回答。逐项保留玩家行动原话，将只有在前置结果成立时才做的行动放在后面。"
+    "需要重要人物自主判断时登记本轮可用的 L3 NPC。"
+    "玩家在回答待续问题时用 resume 并保留原行动，明确改计划时用 abandon_pending。")
+FINISH_TOOL = tool(FINISH, Finish,
+    "提交玩家可见回合结果。先依规则判断是否检定，每项记录裁定依据，已检定才填 check。"
+    "检定结果和需要持续记录的世界变化用对应叙事片段的原文。"
+    "等条件明确后只提交实际触发的行动，其他分支不写进叙事。"
+    "来源冲突时依桌规及绑定版本核验。会改变裁定的冲突仍未解决时填 rule_review；需玩家澄清时填 clarification。")

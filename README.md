@@ -87,6 +87,12 @@
 - **Daggerheart 测试绑定**：可将独立 Sandbox Session 绑定到合成 Daggerheart Core Set / 中文版 1.3 测试夹具；从本地 Workbench 加载成对的 `chat_runtime_cli.py` 与 `roll_runtime.py`，持久化 Runtime checkpoint 和操作收据。普通检定快速路径不因此改成默认调用 Python Runtime。
 - **故障安全**：Runtime 操作在执行前先写入 `executing` 收据；成功后状态、事件、结果和 checkpoint 同事务提交。进程在执行中崩溃而结果未知时，操作标记为 `indeterminate`，相同操作 ID 不会自动重掷。
 
+## 正式战役的普通行动回合
+
+玩家行动先登记为可校验的计划。提问和试探可直接答复，条件行动依据前序行动的已确认结果依次处理。GM 使用当前桌规则给出检定或直接推进的理由，必要时保存待澄清、待核规则、待玩家选择或待掷骰的行动。已登记的 L3 NPC 在计划选中后走现有独立模拟流程。
+
+服务端校验条件、换场及公开结果，同步提交回合决定、叙事、公开检定卡与已确认的世界事件。重放已提交回合时复用原结果。普通检定沿用当前桌的玩家骰面或明确标注的 GM 快速随机。进入新流程的正文在提交后交付。若需临时切回旧的工具循环，可设置 `GM_STRUCTURED_TURNS=false` 并重启。
+
 ## 当前 GM Runtime
 
 - **GM Session**：每个既有 conversation 对应一个 Sandbox Session，不重复建立聊天身份。
