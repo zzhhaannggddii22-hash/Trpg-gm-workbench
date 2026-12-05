@@ -149,3 +149,15 @@
 - 初始化只写当前 GM Session SQLite 状态与审计事件，不写 Campaign 文件或跨会话检查点。
 - 初始化具备重复请求幂等保护，不覆盖已存在的活动资源；同时核验 Campaign/Runtime ID、规则版本、Core-only 扩展、Session 未开始状态和开场资料。
 - 初始化后将 Session 绑定状态切换为 active，后续回合注入活动 Quick Resource State，不重复执行开场 Preflight。
+## Web Client P0 · 手机与长战役会话体验
+
+- 手机端保持原生网页客户端；本轮未引入前端框架、运行时或第三方依赖。
+- 增加按会话保存的输入草稿、阅读位置恢复、消息时间与日期分隔、生成耗时和本地服务健康状态。
+- 增加 GM Turn 恢复流程：断线后检查服务端回合，完成回合重新读取并确认交付；`failed_retryable` 使用原玩家消息 key 安全重试；`processing` 持续轮询，不重复发送玩家输入。
+- 服务启动时将上次进程遗留的 `processing` GM Turn 标记为 `failed_retryable`，保留相同幂等 key 以便显式重试。
+- 增加当前会话消息全文搜索、命中定位、Markdown 表格/引用/列表/链接/代码块展示、代码复制、长消息折叠及日期定位。
+- 增加完整会话归档导出/导入：包括会话消息、GM Session、事件、摘要、提案、Turn 与交付、系统状态和 Runtime checkpoint；导入创建独立新会话并重映射关联 ID。
+- 归档导入时，未完成 GM Turn 转为 `failed_retryable`；源会话仍处于 `executing` 的 Runtime 操作收据转为 `indeterminate`，禁止自动重放。
+- 完整归档不复制 `knowledge/` 中的规则、模组和 Campaign 源文件；这些资料继续由独立知识库管理。
+- Service Worker 缓存键更新至 `trpg-gm-shell-v9`。
+- 验证：当前内嵌 JavaScript 语法检查通过；76 个 HTML 控件 ID 无重复，脚本引用无缺失。新增后端归档与重启恢复测试；本轮执行环境无法连接 GitHub 下载仓库，因此未运行完整 pytest 或真机浏览器测试。
