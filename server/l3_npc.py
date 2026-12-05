@@ -17,10 +17,12 @@ MAX_INPUT_CHARS = 20000
 INPUT_REFERENCE_MAX_CHARS = 15000
 MAX_PERFORMANCE_CHARS = 420
 MAX_RULING_CHARS = 160
+MAX_REACTION_CHARS = 160
 MAX_SCENE_OPENING_CHARS = 180
 FOCUSES = ("portrayal", "choice", "tactical", "offstage", "reentry")
 HANDOFF_FIELDS = {"decision": 240, "observation": 1000, "known_history": 900}
 COMBAT_ACTIONS = ("deft_maneuvers", "slumber", "broadsword")
+COMBAT_TERMS = re.compile(r"战斗|袭击|扑向|掩护|睡眠术|灵巧机动|阔剑|(?:攻|打)击")
 COMBAT_HANDOFF = {
     "type": "object", "additionalProperties": False,
     "properties": {
@@ -31,9 +33,20 @@ COMBAT_HANDOFF = {
         "reach": {"enum": ["melee", "adjacent", "close", "far", "out_of_range"]},
         "difficulty": {"type": "integer", "minimum": 0, "maximum": 999},
         "after": {"type": "string", "maxLength": 80, "description": "等待同批已排在前面的 NPC。"},
+        "after_action": {"enum": list(COMBAT_ACTIONS), "description": "只在 after 有值时使用。省略时等其首个动作。"},
         "when": {"enum": ["success", "failure"], "description": "只有该 NPC 达到此结果才执行。"},
+        "portray_if_unavailable": {"type": "boolean", "description": "该动作不可用时，仍有重大自主反应才填 true。"},
     },
     "required": ["action", "target", "reach"],
+}
+IMMEDIATE_ATTACK = {
+    "type": "object", "additionalProperties": False,
+    "properties": {
+        **{key: COMBAT_HANDOFF["properties"][key] for key in ("target", "target_id", "difficulty")},
+        "reach": {"enum": ["melee"], "description": "移动结束后已能立即触及这个敌人。"},
+    },
+    "required": ["target", "reach", "difficulty"],
+    "description": "仅供灵巧机动后立即攻击。GM 确认落点和目标的近战距离，再由人物决定是否出手。",
 }
 MAX_DIALOGUE_CHARS = 260
 MAX_DIALOGUE_CONTEXT = 3600
@@ -99,7 +112,12 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
             combat_fields["target_id"] = {**combat_fields["target_id"], "enum": list(combat_target_ids)}
         else:
             combat_fields.pop("target_id")
-        fields["combat"] = {**COMBAT_HANDOFF, "properties": combat_fields}
+        attack_fields = {**IMMEDIATE_ATTACK["properties"], "target_id": combat_fields.get("target_id")}
+        if not combat_target_ids:
+            attack_fields.pop("target_id")
+        fields["combat"] = {**COMBAT_HANDOFF, "properties": {
+            **combat_fields, "immediate_attack": {**IMMEDIATE_ATTACK, "properties": attack_fields},
+        }}
     if dialogue_available:
         fields["speaker_label"] = {"type": "string", "maxLength": 40,
                                    "description": "仅纯对话需要，使用玩家已知的名字或可辨认的称呼"}
@@ -206,11 +224,24 @@ def validate_registration(entry):
         raise ValueError("L3 NPC 上游配置名称无效")
 
 
+def valid_target(action, fields, required):
+    return (
+        isinstance(action, dict) and set(required) <= action.keys() <= fields.keys()
+        and isinstance(action["target"], str) and 1 <= len(action["target"].strip()) <= 80
+        and ("target_id" not in action or (
+            isinstance(action["target_id"], str) and len(action["target_id"]) <= 80))
+        and action["reach"] in fields["reach"]["enum"]
+        and ("difficulty" not in action or (
+            type(action["difficulty"]) is int and 0 <= action["difficulty"] <= 999))
+    )
+
+
 def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False):
     actors = arguments.get("actors") if isinstance(arguments, dict) and set(arguments) == {"actors"} else None
     if not isinstance(actors, list) or not 1 <= len(actors) <= MAX_ACTORS:
         raise ValueError("每批提交 1–3 名已登记的 L3 人物")
     unique_ids = set()
+    normalized = []
     for actor in actors:
         required = {"actor_id", "focus", "decision", "observation"}
         if dialogue:
@@ -227,21 +258,28 @@ def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False)
             raise ValueError("L3 交接用途无效")
         if "combat" in actor:
             combat = actor["combat"]
-            fields = COMBAT_HANDOFF["properties"]
-            if (focus != "tactical" or not isinstance(combat, dict)
-                    or not set(COMBAT_HANDOFF["required"]) <= combat.keys() <= fields.keys()
+            fields = {**COMBAT_HANDOFF["properties"], "immediate_attack": IMMEDIATE_ATTACK}
+            if (focus != "tactical" or not valid_target(combat, fields, COMBAT_HANDOFF["required"])
                     or combat["action"] not in COMBAT_ACTIONS
-                    or not isinstance(combat["target"], str) or not 1 <= len(combat["target"].strip()) <= 80
-                    or ("target_id" in combat and (not isinstance(combat["target_id"], str)
-                                                  or len(combat["target_id"]) > 80))
-                    or combat["reach"] not in fields["reach"]["enum"]
-                    or ("difficulty" in combat and (type(combat["difficulty"]) is not int
-                                                    or not 0 <= combat["difficulty"] <= 999))
+                    or type(combat.get("portray_if_unavailable", False)) is not bool
+                    or (combat.get("after") and "after_action" in combat and combat["after_action"] not in COMBAT_ACTIONS)
                     or (combat.get("after") and not combat.get("when"))):
                 raise ValueError(f"{actor_id} 的战斗交接须给出可核验的 action、target、reach 和配对的 after/when。")
             if combat.get("after") and (not isinstance(combat["after"], str) or combat["after"] not in unique_ids
                                         or combat["when"] not in fields["when"]["enum"]):
                 raise ValueError(f"{actor_id} 的 after 必须是同批排在前面的 NPC 的完整 actor_id。")
+            # Some providers fill optional slots on every actor. Ignore slots that cannot apply to this action.
+            combat = dict(combat)
+            if not combat.get("after"):
+                combat.pop("after_action", None)
+                combat.pop("when", None)
+            if combat["action"] != "deft_maneuvers" or combat.get("immediate_attack") == {}:
+                combat.pop("immediate_attack", None)
+            if "immediate_attack" in combat and not valid_target(
+                combat["immediate_attack"], IMMEDIATE_ATTACK["properties"], IMMEDIATE_ATTACK["required"],
+            ):
+                raise ValueError("立即攻击须接在灵巧机动之后，并给出移动后的近战目标与难度。")
+            actor = {**actor, "combat": combat}
         if dialogue and (focus != "portrayal" or not isinstance(actor["speaker_label"], str)
                          or not re.fullmatch(r"[\w·（）() -]{1,40}", actor["speaker_label"].strip())):
             raise ValueError("纯对话需要有效的现场人物称呼")
@@ -252,7 +290,8 @@ def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False)
             if not isinstance(value, str) or len(value) > limit or (field in required and not value.strip()):
                 raise ValueError(f"L3 交接字段长度无效：{field}")
         unique_ids.add(actor_id)
-    return actors
+        normalized.append(actor)
+    return normalized
 
 
 def compact_handoffs(arguments):
@@ -264,7 +303,7 @@ def compact_handoffs(arguments):
     ]}
 
 
-def parse_performance(raw, *, dialogue=False, combat_action=None):
+def parse_performance(raw, *, dialogue=False, combat_action=None, conditional=False, immediate_attack=False):
     text = raw.strip()
     fenced = re.fullmatch(r"```(?:json)?[^\S\r\n]*\r?\n(.*?)\r?\n```", text, re.IGNORECASE | re.DOTALL)
     if fenced:
@@ -298,7 +337,19 @@ def parse_performance(raw, *, dialogue=False, combat_action=None):
         if action not in (combat_action, None):
             raise ValueError("NPC 选择了未登记的战斗能力。")
         result["combat_action"] = action
-    if combat_action == "broadsword" and "empower_damage" in fields:
+    if conditional and "fallback_performance" in fields:
+        fallback = fields.pop("fallback_performance")
+        if not isinstance(fallback, str) or len(fallback) > MAX_REACTION_CHARS or re.search(r"[\x00-\x1f<>\[\]*`]", fallback):
+            raise ValueError("条件未成立时的人物反应无效。")
+        if fallback.strip():
+            result["fallback_performance"] = fallback.strip()
+    if immediate_attack and "attack_performance" in fields:
+        attack = fields.pop("attack_performance")
+        if not isinstance(attack, str) or len(attack) > MAX_REACTION_CHARS or re.search(r"[\x00-\x1f<>\[\]*`]", attack):
+            raise ValueError("连续攻击演出无效。")
+        if result.get("combat_action") == "deft_maneuvers" and attack.strip():
+            result["attack_performance"] = attack.strip()
+    if (combat_action == "broadsword" or immediate_attack) and "empower_damage" in fields:
         empower = fields.pop("empower_damage")
         if type(empower) is not bool:
             raise ValueError("伤害加强须填写布尔值。")
@@ -315,7 +366,10 @@ def dialogue_quote(name, reply):
 async def simulate(client, provider, context, timeout, extract_responses_text, *, dialogue=False, skill=""):
     started = time.perf_counter()
     tactical = context.get("focus") == "tactical" and not dialogue
-    combat_action = (context.get("combat") or {}).get("action")
+    combat = context.get("combat") or {}
+    combat_action = combat.get("action")
+    conditional = bool(combat.get("after"))
+    immediate_attack = bool(combat.get("immediate_attack"))
     instructions = DIALOGUE_INSTRUCTIONS if dialogue else NPC_INSTRUCTIONS
     if tactical:
         instructions += (
@@ -325,12 +379,24 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
             "把能力名、数值和条件留给 requires_ruling。公开台词写给现场人物，贴着一个正在发生的动作。"
             "沿用 coordination 中共知的分工，写到准备或尝试。给前置行动失败或目标已受控留出收手的余地。"
         )
+    if context.get("unavailable_action"):
+        instructions += "unavailable_action 中的行动条件已核对。依据余下的可行行动演绎。"
     if combat_action:
         instructions += (
             "接受 combat.action 时将该 ID 原样填入 combat_action，放弃时填 null。"
             "按给出的范围和自己的实时资源决定。消耗、检定、命中和效果由主持端规则执行，表演勿提前写成成功。"
         )
-    if combat_action == "broadsword":
+    if conditional:
+        instructions += (
+            "若前置条件落空，在 fallback_performance 写一小句只依赖现场已知事实的收手、改口或反应，160 字内。"
+            "performance 只写前置条件成立时的尝试。"
+        )
+    if immediate_attack:
+        instructions += (
+            "performance 只写移动。若选择到位后立即用阔剑，另在 attack_performance 写 160 字以内的攻击尝试。"
+            "只移动时省略 attack_performance。"
+        )
+    if combat_action == "broadsword" or immediate_attack:
         instructions += "若选阔剑，愿在命中后支付1压力使用无情猎杀者，填 empower_damage=true，否则填 false。"
     messages = [
         {"role": "system", "content": instructions + ("\n\n" + skill if skill else "")},
@@ -366,7 +432,9 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
         text = (extract_responses_text(payload) if provider.mode == "responses" else
                 (payload.get("choices") or [{}])[0].get("message", {}).get("content"))
         raw = text if isinstance(text, str) else ""
-        result.update(parse_performance(raw, dialogue=dialogue, combat_action=combat_action))
+        result.update(parse_performance(
+            raw, dialogue=dialogue, combat_action=combat_action, conditional=conditional, immediate_attack=immediate_attack,
+        ))
         audit["status"] = result["status"]
     except (TimeoutError, httpx.TimeoutException):
         audit["status"] = "timeout"

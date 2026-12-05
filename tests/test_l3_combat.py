@@ -45,7 +45,7 @@ def test_combat_previews_leave_ledger_intact_and_allow_cancelled_suffix():
     results, checkpoints = l3_combat.stage(
         resources, actors, [{"combat_action": None}, selected[1]], entries, app._load_daggerheart_runtime_module,
     )
-    assert [item["status"] for item in results] == ["declined", "skipped"]
+    assert [item["status"] for item in results] == ["declined", "unavailable"]
     assert checkpoints == []
     assert resources == original
 
@@ -111,3 +111,55 @@ def test_rest_and_spending_fear_update_only_confirmed_targets_and_resources():
     assert updated["combat_sleep"] == {"street": {"watch": "守卫"}}
     assert resources["characters"]["a"]["l3_deft_used"]
     assert resources["gm"]["fear"] == 1
+
+
+def test_maneuver_and_immediate_attack_can_be_adopted_one_step_at_a_time():
+    resources = {
+        "characters": {"a": {"role": "companion", "hope": 1, "hope_max": 6, "stress": 4, "stress_max": 7}},
+        "gm": {"fear": 0},
+    }
+    actions = {"deft_maneuvers": {}, "broadsword": {"trait_value": 2}}
+    entries = {"a": {"l3_agent": {"resource_key": "a", "tactical_actions": actions}}}
+    handoff = {"actor_id": "a", "focus": "tactical", "decision": "冲刺后看是否攻击", "observation": "近战落点可达",
+               "combat": {"action": "deft_maneuvers", "target": "干石板", "reach": "far", "after_action": "broadsword",
+                          "immediate_attack": {"target": "石壳兽", "reach": "melee", "difficulty": 0}}}
+    handoff, = l3_npc.validate_handoffs({"actors": [handoff]}, entries, entries)
+    assert "after_action" not in handoff["combat"]
+    reply = {"actor_id": "a", **l3_npc.parse_performance(
+        '{"combat_action":"deft_maneuvers","performance":"她贴着石板冲过去。","attack_performance":"她顺手挥剑。"}',
+        combat_action="deft_maneuvers", immediate_attack=True,
+    )}
+    results, checkpoints = l3_combat.stage(resources, [handoff], [reply], entries, app._load_daggerheart_runtime_module)
+    assert checkpoints[0]["characters"]["a"]["stress"] == 5
+    assert checkpoints[0]["gm"] == resources["gm"]
+    assert "阔剑" not in l3_combat.format_settlement(results, 1)
+    assert "阔剑" in l3_combat.format_settlement(results, 2)
+    roll = results[1]["roll"]
+    assert roll["choices"]["total"] - roll["dice"]["hope"] - roll["dice"]["fear"] == 4
+    assert l3_combat.public_performances([reply], results)[0]["followup"]["step"] == 2
+    assert "roll" not in l3_combat.gm_receipts(results)[1]
+    assert resources["characters"]["a"]["stress"] == 4
+    assert "已在本次休息后使用" in l3_combat.unavailable_reason(checkpoints[0], "a", handoff["combat"], actions)
+
+
+def test_skipped_action_sends_only_partner_reaction_to_gm():
+    reply = {"actor_id": "a", **l3_npc.parse_performance(
+        '{"combat_action":"broadsword","performance":"她挥剑。","fallback_performance":"她压下剑尖。"}',
+        combat_action="broadsword", conditional=True,
+    )}
+    results = [{"actor_id": "a", "action": "broadsword", "status": "skipped", "after": "b", "depends_on_step": 1}]
+    assert l3_combat.public_performances([reply], results) == [
+        {"actor_id": "a", "status": "ok", "performance": "她压下剑尖。", "depends_on_step": 1},
+    ]
+
+
+def test_tactical_turn_with_difficulty_remains_in_live_scene():
+    binding = {"status": "active", "system_id": "daggerheart"}
+    action = "石壳兽要扑过去了，我留在入口不出手。艾妮娅可以沿干石板用灵巧机动接阔剑，难度 10。让两人各自判断。"
+    actual = app._classify_context_route([{"role": "user", "content": action}], "campaign", binding)
+    assert actual["profile"] == "rules_scene"
+    assert "主 GM Skill（现场运行）" in actual["selected_sources"]
+    question = app._classify_context_route(
+        [{"role": "user", "content": "灵巧机动的规则和难度是什么？"}], "campaign", binding,
+    )
+    assert question["profile"] == "rules"

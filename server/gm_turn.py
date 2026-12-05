@@ -153,7 +153,7 @@ class Finish(TurnModel):
         "任务用 open、waiting（说明等待谁或什么）或 resolved，线索用 confirmed。"
         "每条 excerpt 必须来自玩家可见答复的逐字原文。"
     ))
-    npc_combat_steps: int | None = Field(default=None, ge=0, le=3, description=(
+    npc_combat_steps: int | None = Field(default=None, ge=0, le=6, description=(
         "收到 NPC 战斗暂算时，填写采纳的连续步骤数，从第一步起。0 表示全部撤回。"
         "后半段取消时只叙述仍采纳的动作与骰面。跳过的条件动作不计入步骤。"
     ))

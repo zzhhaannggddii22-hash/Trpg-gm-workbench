@@ -3685,6 +3685,9 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     scene_intent = re.search(
         r"(?i)(?:场景|开场|继续|我(?:走|去|看|问|说|摸|查|调查|尝试|攻击|施法|帮助|移动|行动)|"
         r"玩家行动|现场|叙事|描写|描述|发生了什么|接下来)", text)
+    if (mode == "campaign" and binding.get("status") == "active" and l3_npc.COMBAT_TERMS.search(text)
+            and re.search(r"不出手|各自判断|各自决定|要扑|出剑|(?:让|请).{0,24}(?:挡|攻击|施放|冲|掩护)", text)):
+        scene_intent = True
     if "roll" in triangle_topics and re.search(r"我.{0,8}请求机构", text):
         scene_intent = True
 
@@ -4048,7 +4051,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
     entries = _live_campaign_entries(json.loads(raw_manifest))
     with db_connect() as conn:
         profiles = workbench_library.loaded_profiles(conn, campaign_id)
-    resources = (state.get("quick_resource_state") or {}).get("characters") or {}
+    quick_state = state.get("quick_resource_state") or {}
+    resources = quick_state.get("characters") or {}
     simulation_skill = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
     skill_text, _ = _read_source_text(simulation_skill)
     skill_sections = ("### 9.3 相处气质的现场表达", "### 9.5 说话者声音与动作表演锚点（Runtime）")
@@ -4066,6 +4070,14 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         actor_id = actor["actor_id"]
         entry = entries[actor_id]
         registration = entry.get("l3_agent", {})
+        directive = actor.get("combat")
+        resource_key = registration.get("resource_key")
+        capabilities = registration.get("tactical_actions") or {}
+        reason = l3_combat.unavailable_reason(quick_state, resource_key, directive, capabilities) if directive else ""
+        if reason and not directive.get("portray_if_unavailable"):
+            return ({"actor_id": actor_id, "status": "unavailable"},
+                    {"actor_id": actor_id, "focus": actor["focus"], "status": "combat_precheck",
+                     "reason": reason, "model_called": False, "elapsed_ms": 0})
         profile = profiles.get(actor_id)
         provider = l3_npc.configured_provider(registration.get("provider")) if registration or profile else None
         if provider is None:
@@ -4091,14 +4103,11 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         if profile and profile["profile"]:
             sources.append({"path": f"人物卡池/{profile['id']}", "excerpt": profile["profile"],
                             "sha256": hashlib.sha256(profile["profile"].encode("utf-8")).hexdigest()})
-        own_resources = resources.get(registration.get("resource_key"), {})
+        own_resources = resources.get(resource_key, {})
         resource_fields = ("hope", "hope_max", "stress", "stress_max", "hp_marked", "hp_max",
                            "armor_slots", "armor_slots_marked", "armor_slots_total", "armor_slots_remaining",
                            "evasion", "vulnerable", "l3_deft_used")
-        directive = actor.get("combat")
-        if directive and (directive["action"] not in registration.get("tactical_actions", {})
-                          or own_resources.get("role") != "companion"
-                          or not any(item["sha256"] == own_resources.get("source_sha256") for item in sources)):
+        if directive and not reason and not any(item["sha256"] == own_resources.get("source_sha256") for item in sources):
             return ({"actor_id": actor_id, "status": "unavailable"},
                     {"actor_id": actor_id, "focus": actor["focus"], "status": "combat_source_mismatch",
                      "model_called": False, "elapsed_ms": 0})
@@ -4116,13 +4125,25 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
             context["scene"] = entries[scene["scene_id"]]["name"]
         if not dialogue_order and coordination:
             context["coordination"] = coordination
-        if directive and directive["action"] == "deft_maneuvers":
+        if reason:
+            context.pop("combat")
+            context["unavailable_action"] = {"action": directive["action"], "reason": reason}
+        elif directive and directive.get("immediate_attack"):
+            attack = {"action": "broadsword", **directive["immediate_attack"]}
+            attack_reason = l3_combat.unavailable_reason(quick_state, resource_key, attack, capabilities)
+            if attack_reason:
+                context["combat"] = {key: value for key, value in directive.items() if key != "immediate_attack"}
+                context["unavailable_action"] = {"action": "broadsword", "reason": attack_reason}
+        if directive and not reason and directive["action"] == "deft_maneuvers":
             context["own_resources"]["l3_deft_used"] = bool(own_resources.get("l3_deft_used"))
         deadline = GM_L3_TACTICAL_TIMEOUT_SECONDS if directive else GM_L3_NPC_TIMEOUT_SECONDS
-        return await l3_npc.simulate(
+        result, audit = await l3_npc.simulate(
             client, provider, context, min(REQUEST_TIMEOUT, deadline),
             extract_response_text, dialogue=bool(dialogue_order), skill=simulation_instructions,
         )
+        if reason and result["status"] == "ok":
+            result["portrayal_only"] = True
+        return result, audit
 
     quotes = []
 
@@ -4158,9 +4179,10 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
             state["quick_resource_state"], actors, [result for result, _ in results], entries,
             _load_daggerheart_runtime_module, location=scene_continuity.location(scene),
         )
+    performances = [result for result, _ in results]
     return {
-        "performances": [result for result, _ in results],
-        **({"combat": previews} if previews else {}),
+        "performances": l3_combat.public_performances(performances, previews) if previews else performances,
+        **({"combat": l3_combat.gm_receipts(previews)} if previews else {}),
         **({"quotes": quotes, "dialogue_complete": len(quotes) == len(actors)} if dialogue_order else {}),
         "gm_note": ("performance 是人物自己的现场正文。保留动作与台词的联系和有辨识度的原话。"
                     "两段演出若都在传同一个提醒，保留最贴合现场的一次，让另一人接话、接手或用动作回应。"
@@ -4168,7 +4190,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
                     "按需处理 requires_ruling；确认登离场后登记在场名单。用环境、衔接和实际后果把各段连成一场。"
                     "可沿现场自然写到下一处玩家选择；短暂露面的角色或缺失的演出用现场人物摘编承接。"),
     }, {
-        **({"combat_checkpoints": checkpoints, "combat_revision": row["state_revision"]} if previews else {}),
+        **({"combat_checkpoints": checkpoints, "combat_results": previews,
+            "combat_revision": row["state_revision"]} if previews else {}),
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
         "workers": [audit for _, audit in results],
     }
@@ -5172,7 +5195,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         and session_binding.get("system_id") == "daggerheart"
         and bool(quick_resources.get("active"))
     )
-    if tactical_available and re.search(r"战斗|袭击|扑向|掩护|睡眠术|灵巧机动|(?:攻|打)击", request_text):
+    if tactical_available and l3_npc.COMBAT_TERMS.search(request_text):
         history.append({"role": "system", "content": (
             "如果这拍交由在场 NPC 处理，优先同一批提交 plan_gm_turn 和 simulate_l3_npcs。"
             "若玩家只是观望，由环境和NPC推进，intent=continue_scene，actions=[]。"
@@ -5181,6 +5204,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             "broadsword 是以敏捷在近战范围内使用阔剑。检定型动作须给出难度。"
             "范围、难度和目标由 GM 按现场给定。"
             "将共知的安排填 coordination，待看前一位结果再动手的角色排在后面并填 after 与 when。"
+            "灵巧机动后立即攻击用 immediate_attack。后一个人物如果依赖的是这次攻击，把 after_action 填 broadsword。"
             "角色自己的卡面与资源会自动装配。除非缺少会改变裁定的事实，直接交接，无须重复查角色卡。"
             "scene_opening 可发送玩家已经能感知的一小段现场，暂不写行动结果。"
         )})
@@ -5736,7 +5760,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             if combat:
                                 if batch["combat_revision"] != session_row["state_revision"]:
                                     raise ValueError("战斗资源快照已变更。")
-                                staged_combat = {"checkpoints": batch["combat_checkpoints"], "results": result["combat"]}
+                                staged_combat = {"checkpoints": batch["combat_checkpoints"], "results": batch["combat_results"]}
                                 if not required_this_turn and set(plan.npc_ids) <= {
                                     worker["actor_id"] for worker in batch["workers"]
                                 } | already_consulted:
@@ -5744,10 +5768,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 result["gm_note"] += (
                                     "战斗结果已由规则暂算。按步骤顺序整合，填写 npc_combat_steps。"
                                     "skipped 是前置条件未满足。unavailable 表示没有可采用的规则结果，不能当作角色主动拒绝。"
+                                    "每段带 step 的演出仅用于实际采纳的步骤。followup 是独立的后续动作。"
+                                    "带 depends_on_step 的反应，仅在该步仍被采纳时使用。"
                                     "撤销尚未发生的动作时截去其后的步骤和消耗。"
                                     "用可感知的地形、声音或光线把动作连起来，写清谁先动、另一人看到什么才跟上。"
                                     "保留 Agent 已成立且有个性的原话和贴着原话的小动作，不转述成战术汇报。"
-                                    "正文写发生的事，必要的玩家选择也在正文中。主持端会从已采纳回执在末尾生成战斗结算，正文省略骰式、难度表与资源账。"
+                                    "战斗自然交回玩家时，把开放式问句写在正文。需要玩家确认明确选项时同时填 wait=choice 和 prompt。"
+                                    "主持端会从已采纳回执在末尾生成战斗结算，正文省略骰式、难度表与资源账。"
                                 )
                             if valid_opening:
                                 result["scene_opening"] = scene_opening
