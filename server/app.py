@@ -132,6 +132,8 @@ def db_connect():
 
 def init_db():
     with db_connect() as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
+            campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS conversations (
             id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL)""")
@@ -796,13 +798,38 @@ def _campaign_system(folder: Path) -> tuple[str, str]:
     return system_id, name or binding.get("ruleset_name") or binding.get("ruleset") or system_id
 
 
+def _campaign_catalog(root: Path) -> dict[str, str] | None:
+    path = root / "CAMPAIGN_CATALOG.json"
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(catalog, dict) or any(kind not in ("campaign", "test") for kind in catalog.values()):
+            raise ValueError("invalid catalog entries")
+        return catalog
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="战役目录清单无法读取，请检查 CAMPAIGN_CATALOG.json。") from exc
+
+
+def _campaign_documents(folder: Path) -> list[Path]:
+    root = folder.resolve()
+    return sorted(path for path in folder.rglob("*")
+                  if path.suffix.lower() in CAMPAIGN_DOC_SUFFIXES and path.is_file()
+                  and not any(part.startswith(".") or part == "__pycache__"
+                              for part in path.relative_to(folder).parts)
+                  and path.resolve().is_relative_to(root))
+
+
 def _discover_campaigns() -> list[dict[str, Any]]:
     root = _campaign_root()
     if not root.is_dir():
         return []
+    catalog = _campaign_catalog(root)
     campaigns = []
     for folder in sorted(root.iterdir()):
-        if not folder.is_dir() or folder.name.startswith("."):
+        if (not folder.is_dir() or folder.name.startswith(".")
+                or not folder.resolve().is_relative_to(root.resolve())
+                or (catalog is not None and folder.name not in catalog)):
             continue
         readme = folder / "README.md"
         if not readme.is_file():
@@ -812,12 +839,11 @@ def _discover_campaigns() -> list[dict[str, Any]]:
         except (OSError, UnicodeError):
             continue
         title = next((line.lstrip("# ").strip() for line in raw.splitlines() if line.startswith("#")), folder.name)
-        files = [str(x.relative_to(root.parent)).replace("\\", "/") for x in folder.rglob("*")
-                 if x.is_file() and x.suffix.lower() in CAMPAIGN_DOC_SUFFIXES
-                 and not any(part.startswith(".") or part in {".git", "__pycache__"} for part in x.parts)]
+        files = [path.relative_to(root.parent).as_posix() for path in _campaign_documents(folder)]
         system_id, system_name = _campaign_system(folder)
         campaigns.append({"id": folder.name, "title": title, "path": f"Campaigns/{folder.name}",
                           "system_id": system_id, "system_name": system_name,
+                          "kind": catalog[folder.name] if catalog is not None else "campaign",
                           "file_count": len(files), "files": files[:80]})
     return campaigns
 
@@ -833,8 +859,7 @@ def _load_campaign_bundle(campaign_id: str, include_entries: bool = True) -> tup
     # The preparation stage needs the two entry files. Active play uses the Session,
     # and can request a targeted read of Campaign documents when needed.
     entry_paths = {"README.md", "CAMPAIGN_STATE.md"} if include_entries else set()
-    files = [x for x in folder.rglob("*") if x.is_file() and x.suffix.lower() in CAMPAIGN_DOC_SUFFIXES
-             and not any(part.startswith(".") or part in {".git", "__pycache__"} for part in x.parts)]
+    files = _campaign_documents(folder)
     files.sort(key=lambda x: (0 if str(x.relative_to(folder)).replace("\\", "/") in entry_paths else 1, str(x)))
     sections, sources, total = [], [], 0
     for path in files:
@@ -4750,9 +4775,91 @@ async def append_message(conversation_id: str, request: Request, authorization: 
 async def gm_campaigns(authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     local_ok = _campaign_root().is_dir()
-    campaigns = _discover_campaigns()
+    with db_connect() as conn:
+        archived_ids = {row["campaign_id"] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
+    available = [campaign for campaign in _discover_campaigns() if campaign["id"] not in archived_ids]
     warning = None if local_ok else f"本地 Campaign 目录不存在：{_campaign_root()}；正式战役列表暂不可用。"
-    return {"campaigns": campaigns, "source": "local", "warning": warning}
+    return {"campaigns": [campaign for campaign in available if campaign["kind"] == "campaign"],
+            "test_campaigns": [campaign for campaign in available if campaign["kind"] == "test"],
+            "source": "local", "warning": warning}
+
+
+@app.get("/api/gm/campaign-management")
+async def gm_campaign_management(authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    with db_connect() as conn:
+        ended = {row["campaign_id"]: row["ended_at"] for row in
+                 conn.execute("SELECT campaign_id, ended_at FROM campaign_archives")}
+    active, archived = [], []
+    for campaign in _discover_campaigns():
+        item = {key: campaign[key] for key in ("id", "title", "system_name", "kind")}
+        ended_at = ended.pop(campaign["id"], None)
+        if ended_at:
+            archived.append({**item, "ended_at": ended_at})
+        else:
+            active.append(item)
+    archived.extend({"id": campaign_id, "title": campaign_id, "ended_at": ended_at}
+                    for campaign_id, ended_at in ended.items())
+    archived.sort(key=lambda campaign: campaign["ended_at"], reverse=True)
+    return {"active": active, "archived": archived}
+
+
+@app.patch("/api/gm/campaigns/{campaign_id}/archive")
+async def set_campaign_archive(campaign_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict) or type(body.get("ended")) is not bool:
+        raise HTTPException(status_code=400, detail="请指定有效的战役结束状态。")
+    ended = body["ended"]
+    if ended and not any(campaign["id"] == campaign_id for campaign in _discover_campaigns()):
+        raise HTTPException(status_code=404, detail="找不到此战役。")
+    with db_connect() as conn:
+        if ended:
+            conn.execute("INSERT INTO campaign_archives (campaign_id, ended_at) VALUES (?, ?) "
+                         "ON CONFLICT(campaign_id) DO NOTHING", (campaign_id, now_iso()))
+        else:
+            conn.execute("DELETE FROM campaign_archives WHERE campaign_id=?", (campaign_id,))
+    return {"ended": ended}
+
+
+@app.get("/api/gm/campaigns/{campaign_id}/archive")
+async def gm_campaign_archive(campaign_id: str, path: str | None = None,
+                              authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    with db_connect() as conn:
+        if not conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="档案库中没有此战役。")
+        conversations = [dict(row) for row in conn.execute(
+            "SELECT c.id, c.title FROM conversations c JOIN gm_sessions s ON s.conversation_id=c.id "
+            "WHERE s.mode='campaign' AND json_extract(s.binding_json,'$.campaign_id')=? ORDER BY c.updated_at DESC",
+            (campaign_id,))] if path is None else []
+
+    root = _campaign_root().resolve()
+    folder = root / campaign_id
+    if (folder.parent != root or folder.name.startswith(".") or "\\" in campaign_id
+            or not folder.resolve().is_relative_to(root)):
+        raise HTTPException(status_code=404, detail="找不到战役资料目录。")
+    if path is None:
+        return {"files": [file.relative_to(folder).as_posix() for file in _campaign_documents(folder)],
+                "conversations": conversations}
+
+    if any(part.startswith(".") or part == "__pycache__" for part in path.replace("\\", "/").split("/")):
+        raise HTTPException(status_code=404, detail="找不到此档案文件。")
+    try:
+        source = _safe_campaign_source(folder, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="找不到此档案文件。") from exc
+    if source.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES:
+        raise HTTPException(status_code=404, detail="找不到此档案文件。")
+    try:
+        with source.open(encoding="utf-8") as stream:
+            content = stream.read(200_001)
+    except (OSError, UnicodeError) as exc:
+        raise HTTPException(status_code=503, detail="此档案文件无法读取。") from exc
+    return {"content": content[:200_000], "truncated": len(content) > 200_000}
 
 
 @app.post("/api/gm/sessions/{session_id}/campaign-bind")
@@ -4777,6 +4884,8 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
             return {"bound": True, "campaign": campaign, "status": current.get("status", "preparation"),
                     "sources": current.get("sources", []), "title": conn.execute(
                         "SELECT title FROM conversations WHERE id=?", (row["conversation_id"],)).fetchone()["title"]}
+        if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+            raise HTTPException(status_code=409, detail="此战役已结束。请先在战役档案库恢复战役。")
         sibling_bindings = conn.execute(
             "SELECT binding_json FROM gm_sessions WHERE mode='campaign' AND json_extract(binding_json,'$.campaign_id')=?",
             (campaign_id,),
