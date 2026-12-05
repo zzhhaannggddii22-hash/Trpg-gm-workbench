@@ -28,7 +28,8 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
-    l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, scene_continuity, session_cards, workspace_views,
+    l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
+    scene_continuity, session_cards, workspace_views,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -5704,6 +5705,37 @@ async def web_ui():
 @app.get("/trpg-workspace.js")
 async def trpg_workspace_script():
     return FileResponse(WEB_DIR / "trpg_workspace.js", media_type="application/javascript; charset=utf-8")
+
+
+@app.get("/rules-desk.js")
+@app.get("/mothership-lessons.js")
+@app.get("/rules-desk.css")
+async def rules_desk_asset(request: Request):
+    return FileResponse(WEB_DIR / request.url.path.rsplit("/", 1)[-1])
+
+
+@app.get("/api/rules/mothership/search")
+def search_mothership_rules(q: rules_desk.RuleQuery, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    return {"results": rules_desk.search(_mothership_rule_roots(), q)}
+
+
+@app.get("/api/rules/mothership/status")
+def mothership_rules_status(authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    return {"configured": rules_desk.configured()}
+
+
+@app.post("/api/rules/mothership/ask")
+async def ask_mothership_rules(body: rules_desk.Question, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    return await rules_desk.ask(_mothership_rule_roots(), body.question, extract_response_text)
+
+
+def _mothership_rule_roots():
+    bundled = APP_ROOT / "knowledge" / "Trpg-gm-workbench"
+    _resolve_workbench_path()
+    return [root / "Systems" / "Mothership" / "Rule_Reference" for root in dict.fromkeys((GM_WORKBENCH_PATH, bundled))]
 
 
 @app.get("/trpg-rolls.js")

@@ -505,7 +505,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #correctionField[hidden]{display:none}
 .search-scope{display:flex;gap:7px}
 .search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
-</style><link rel="stylesheet" href="/trpg-roll-chat.css"></head><body>
+</style><link rel="stylesheet" href="/trpg-roll-chat.css"><link rel="stylesheet" href="/rules-desk.css"></head><body>
 
 <div class="shell">
 
@@ -570,11 +570,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <button id="testEntry" type="button" aria-haspopup="dialog">开启测试模式</button>
       <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>检定预览</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
+      <button id="moreRules" type="button" aria-haspopup="dialog">规则</button>
+      <button id="moreExport" type="button" aria-haspopup="dialog">导出</button>
+    </div></section>
+  </div>
+</dialog>
+<dialog class="dialog" id="exportDialog" aria-labelledby="exportTitle">
+  <div class="dialog-head"><span id="exportTitle">选择导出方式</span><button class="ghost" id="closeExport" type="button" aria-label="返回更多操作">返回</button></div>
+  <div class="dialog-body"><div class="action-grid">
       <button id="moreExportArchive" type="button">导出完整归档<span>聊天 + GM 状态 + 事件账本</span></button>
       <button id="moreExportJson" type="button">导出聊天 JSON<span>仅聊天消息结构</span></button>
       <button id="moreExportMd" type="button">导出 Markdown<span>便于阅读和归档</span></button>
-    </div></section>
-  </div>
+  </div></div>
 </dialog>
 <dialog class="dialog" id="loadSessionDialog" aria-labelledby="loadSessionTitle">
   <div class="dialog-head"><span id="loadSessionTitle">读取会话</span><button class="ghost" id="closeLoadSession" type="button" aria-label="关闭">✕</button></div>
@@ -2342,8 +2349,12 @@ $('overlay').onclick=()=>closeMobileSidebar(true);
 $('moreBtn').onclick=()=>$('actionsDialog').showModal();
 $('closeRollPreview').onclick=()=>$('rollPreviewDialog').close();
 $('closeActions').onclick=()=>$('actionsDialog').close();
-$('moreExportJson').onclick=()=>{exportConversation('json');$('actionsDialog').close()};
-$('moreExportMd').onclick=()=>{exportConversation('md');$('actionsDialog').close()};
+$('moreRules').onclick=()=>{$('actionsDialog').close();window.TRPGRules.open(api)};
+$('moreExport').onclick=()=>{$('actionsDialog').close();$('exportDialog').showModal()};
+$('closeExport').onclick=()=>{$('exportDialog').close();$('actionsDialog').showModal();$('moreExport').focus()};
+$('exportDialog').addEventListener('cancel',event=>{event.preventDefault();$('closeExport').click()});
+$('moreExportJson').onclick=()=>{$('exportDialog').close();exportConversation('json')};
+$('moreExportMd').onclick=()=>{$('exportDialog').close();exportConversation('md')};
 $('moreCopyAll').onclick=()=>{copyConversation();$('actionsDialog').close()};
 $('moreCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign()};
 $('moreManageCampaigns').onclick=()=>{
@@ -2526,7 +2537,7 @@ $('messageSearchInput').addEventListener('keydown',event=>{
  const firstResult=$('messageSearchResults').querySelector('button');
  if(firstResult){event.preventDefault();firstResult.click()}
 });
-$('moreExportArchive').onclick=()=>{$('actionsDialog').close();exportCompleteArchive()};
+$('moreExportArchive').onclick=()=>{$('exportDialog').close();exportCompleteArchive()};
 $('archiveFile').addEventListener('change',async event=>{
  const file=event.target.files?.[0];
  event.target.value='';
@@ -2577,4 +2588,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js"></script></body></html>
+</script><script src="/trpg-workspace.js"></script><script type="module" src="/rules-desk.js"></script></body></html>
