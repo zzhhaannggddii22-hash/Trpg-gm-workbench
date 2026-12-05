@@ -908,7 +908,7 @@ async function refreshConversationView(conversationId){
  else{shouldAutoScroll=false;$('chat').scrollTop=Math.min(previousTop,Math.max(0,$('chat').scrollHeight-$('chat').clientHeight));updateJumpLatest()}
 }
 
-async function readSseStream(response,onDelta){
+async function readSseStream(response,onDelta,{requireDone=false}={}){
  if(!response.body)throw Error('浏览器不支持响应流');
  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8');
  let buffer='',done=false;
@@ -932,6 +932,10 @@ async function readSseStream(response,onDelta){
  }
  buffer+=decoder.decode();
  if(buffer.trim()&&!done)await consume(buffer);
+ if(requireDone&&!done){
+  console.warn('gm_stream_missing_done',{turnId:response.headers.get('X-TRPG-Turn-ID')});
+  throw Error('GM 回复流提前结束');
+ }
 }
 
 function extractTurnText(turn){
@@ -1009,7 +1013,7 @@ async function retryPersistedGmTurn(conversationId,key){
   const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},signal:retryController.signal,body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
   if(!response.ok)throw Error('HTTP '+response.status+': '+await response.text());
   turnId=response.headers.get('X-TRPG-Turn-ID')||'';
-  await readSseStream(response,delta=>{answer+=delta;if(bubble){bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);scroll()}});
+  await readSseStream(response,delta=>{answer+=delta;if(bubble){bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);scroll()}},{requireDone:true});
   if(turnId)try{await api('/api/gm/turns/'+turnId+'/acknowledge',{method:'POST'})}catch(_){}
   removePendingTurn(conversationId);
   if(currentId===conversationId){clearTurnRecovery();await refreshConversationView(conversationId)}
@@ -1058,7 +1062,7 @@ async function sendMessage(command){
   await readSseStream(response,delta=>{
    answer+=delta;bubble.dataset.copyText=answer;bubble.innerHTML=markdown(answer);
    if(currentId===conversationId)scroll()
-  });
+  },{requireDone:isGM});
   if(answer){
    if(!isGM)await saveMessage(conversationId,'assistant',answer);
    else if(turnId)try{await api('/api/gm/turns/'+turnId+'/acknowledge',{method:'POST'})}catch(_){}
