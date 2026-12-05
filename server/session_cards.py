@@ -22,12 +22,17 @@ def _text(value, limit):
 
 def resume_cards(conn, scene_name: Callable):
     rows = conn.execute(
-        "SELECT s.conversation_id,s.binding_json,e.created_at,e.payload_json "
+        "SELECT s.conversation_id,s.binding_json,e.id AS save_id,e.created_at,e.payload_json, "
+        "successor.conversation_id AS next_conversation_id,archive.campaign_id AS archived "
         "FROM gm_sessions s LEFT JOIN gm_events e ON e.id=("
         "SELECT MAX(saved.id) FROM gm_events saved WHERE saved.session_id=s.id "
         "AND saved.event_type='campaign_session_saved' AND saved.id>COALESCE(("
         "SELECT MAX(bound.id) FROM gm_events bound WHERE bound.session_id=s.id "
-        "AND bound.event_type='campaign_bound'),0)) WHERE s.mode='campaign'"
+        "AND bound.event_type='campaign_bound'),0)) "
+        "LEFT JOIN gm_events continued ON continued.idempotency_key='continue-campaign:' || s.id "
+        "LEFT JOIN gm_sessions successor ON successor.id=continued.session_id "
+        "LEFT JOIN campaign_archives archive ON archive.campaign_id=json_extract(s.binding_json,'$.campaign_id') "
+        "WHERE s.mode='campaign'"
     )
     cards = {}
     for row in rows:
@@ -41,6 +46,9 @@ def resume_cards(conn, scene_name: Callable):
             scene = _object(saved.get("scene"))
             pending = saved.get("pending_actions")
             card.update(
+                save_id=row["save_id"],
+                can_continue=not row["archived"] and binding.get("status") == "active",
+                next_conversation_id=row["next_conversation_id"],
                 saved_at=row["created_at"],
                 scene=_text(scene.get("location_name"), 100)
                 or scene_name(campaign_id, scene.get("scene_id")),

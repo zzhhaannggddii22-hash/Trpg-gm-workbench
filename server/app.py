@@ -751,7 +751,8 @@ def _campaign_preflight_entries(adapter: dict[str, Any], binding: dict[str, Any]
 def _latest_campaign_handoff(session_id: str, campaign_id: str) -> dict[str, Any] | None:
     with db_connect() as conn:
         row = conn.execute(
-            "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type='campaign_session_saved' "
+            "SELECT payload_json FROM gm_events WHERE session_id=? "
+            "AND event_type IN ('campaign_session_saved','campaign_session_continued') "
             "AND id>COALESCE((SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'),0) "
             "ORDER BY id DESC LIMIT 1", (session_id, session_id),
         ).fetchone()
@@ -5553,6 +5554,134 @@ async def list_conversations(authorization: str | None = Header(default=None), r
     return {"data": conversations}
 
 
+def _next_campaign_session_number(conn, campaign_id: str) -> int:
+    count, highest = conn.execute(
+        "SELECT COUNT(*),MAX(CASE WHEN json_type(binding_json,'$.session_number')='integer' "
+        "THEN json_extract(binding_json,'$.session_number') END) FROM gm_sessions "
+        "WHERE mode='campaign' AND json_extract(binding_json,'$.campaign_id')=?",
+        (campaign_id,),
+    ).fetchone()
+    return max(count, highest or 0) + 1
+
+
+@app.post("/api/conversations/{conversation_id}/continue-campaign")
+async def continue_campaign_session(conversation_id: str, request: Request,
+                                    authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    save_id = body.get("save_id") if isinstance(body, dict) else None
+    if type(save_id) is not int or save_id < 1:
+        raise HTTPException(400, "请选择本场的存档。")
+
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        source = conn.execute("SELECT * FROM gm_sessions WHERE conversation_id=? AND mode='campaign'",
+                              (conversation_id,)).fetchone()
+        if not source:
+            raise HTTPException(404, "找不到该战役会话。")
+        binding = json.loads(source["binding_json"])
+        campaign_id = binding.get("campaign_id")
+        if not campaign_id or binding.get("status") != "active":
+            raise HTTPException(409, "请先在进行中的战役里保存本场。")
+        if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+            raise HTTPException(409, "请先在战役档案库恢复战役。")
+        key = f"continue-campaign:{source['id']}"
+        existing = conn.execute(
+            "SELECT s.conversation_id, NOT EXISTS(SELECT 1 FROM messages m WHERE m.conversation_id=s.conversation_id) "
+            "AS needs_preflight FROM gm_events e JOIN gm_sessions s ON s.id=e.session_id "
+            "WHERE e.idempotency_key=?", (key,),
+        ).fetchone()
+        if existing:
+            return {"conversation_id": existing["conversation_id"], "needs_preflight": bool(existing["needs_preflight"])}
+        saved = conn.execute(
+            "SELECT id,payload_json,state_revision,created_at FROM gm_events WHERE session_id=? "
+            "AND event_type='campaign_session_saved' AND id>COALESCE(("
+            "SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'),0) "
+            "ORDER BY id DESC LIMIT 1", (source["id"], source["id"]),
+        ).fetchone()
+        if not saved or saved["id"] != save_id:
+            raise HTTPException(409, "存档已变化，请重新打开「读取会话」。")
+        handoff = json.loads(saved["payload_json"])
+        if handoff.get("campaign_id") != campaign_id or saved["state_revision"] != source["state_revision"]:
+            raise HTTPException(409, "本场进度已变化，请回到原会话再保存一次。")
+        if conn.execute("SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing'", (source["id"],)).fetchone():
+            raise HTTPException(409, "本场还有回合正在处理，请稍后再试。")
+
+        saved_message_id = handoff.get("message_id")
+        if type(saved_message_id) is not int:
+            legacy_message = conn.execute(
+                "SELECT MIN(m.id) FROM gm_turns t JOIN messages m ON m.conversation_id=t.conversation_id "
+                "WHERE t.id=? AND t.conversation_id=? AND t.status='completed' AND m.role='assistant' "
+                "AND m.id>json_extract(t.request_json,'$.through_message_id') AND m.created_at=?",
+                (handoff.get("turn_id"), conversation_id, saved["created_at"]),
+            ).fetchone()
+            saved_message_id = legacy_message[0]
+        if saved_message_id is None or not conn.execute(
+            "SELECT 1 FROM messages WHERE conversation_id=? AND id=? AND role='assistant'",
+            (conversation_id, saved_message_id),
+        ).fetchone():
+            raise HTTPException(409, "这份旧存档缺少续场所需的回合位置，请回到原会话再保存一次。")
+        later_messages = conn.execute(
+            "SELECT role,content FROM messages WHERE conversation_id=? AND id>? ORDER BY id",
+            (conversation_id, saved_message_id),
+        ).fetchall()
+        if len(later_messages) % 2 or any(
+            user["role"] != "user" or not _is_simple_preflight_request(user["content"]) or reply["role"] != "assistant"
+            for user, reply in zip(later_messages[::2], later_messages[1::2])
+        ):
+            raise HTTPException(409, "保存后还有新消息，请回到原会话核对进度并重新保存。")
+
+        decision = _latest_gm_decision(conn, source["id"])
+        pending = json.loads(decision["payload_json"]).get("pending") if decision else None
+        if pending and conn.execute(
+            "SELECT 1 FROM gm_events WHERE session_id=? AND event_type=? "
+            "AND json_extract(payload_json,'$.decision_id')=?", (source["id"], campaign_checks.EVENT, decision["id"]),
+        ).fetchone():
+            raise HTTPException(409, "本场已确认的检定还在等待裁定，请在原会话完成结算后再保存。")
+
+        number = _next_campaign_session_number(conn, campaign_id)
+        module, protagonist = workspace_views.campaign_title_parts(
+            _campaign_root() / campaign_id, binding.get("campaign_title") or campaign_id,
+        )
+        title = workspace_views.format_campaign_title(module, protagonist, number)
+        new_conversation, new_session, stamp = uuid.uuid4().hex, uuid.uuid4().hex, now_iso()
+        conn.execute("INSERT INTO conversations(id,title,created_at,updated_at) VALUES(?,?,?,?)",
+                     (new_conversation, title, stamp, stamp))
+        conn.execute(
+            "INSERT INTO gm_sessions(id,conversation_id,mode,binding_json,scene_anchor,state_json,state_revision,"
+            "created_at,updated_at) VALUES(?,?,'campaign',?,?,?,?,?,?)",
+            (new_session, new_conversation, json.dumps({**binding, "session_number": number}, ensure_ascii=False),
+             source["scene_anchor"], source["state_json"], source["state_revision"], stamp, stamp),
+        )
+        conn.execute(
+            "INSERT INTO gm_system_states(session_id,system_id,ruleset_version,runtime_session_id,state_json,"
+            "runtime_snapshot_json,runtime_source_revision,state_revision,created_at,updated_at) "
+            "SELECT ?,system_id,ruleset_version,replace(runtime_session_id,?,?),state_json,runtime_snapshot_json,"
+            "runtime_source_revision,state_revision,?,? FROM gm_system_states WHERE session_id=?",
+            (new_session, source["id"], new_session, stamp, stamp, source["id"]),
+        )
+        receipt = {field: handoff[field] for field in (
+            "campaign_id", "scene", "confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries",
+        ) if field in handoff}
+        receipt.update(
+            previous_conversation_id=conversation_id, saved_at=saved["created_at"],
+            journal=[{**item, "message_id": None} for item in campaign_journal.read(conn, source["id"], campaign_id)],
+        )
+        events = [("campaign_session_continued", receipt, key)]
+        if pending:
+            events.append((gm_turn.EVENT, {"pending": pending}, None))
+        conn.executemany(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,"
+            "idempotency_key,created_at) VALUES(?,?,'player','campaign_continuation',?,?,?,?)",
+            [(new_session, name, json.dumps(payload, ensure_ascii=False), source["state_revision"], event_key, stamp)
+             for name, payload, event_key in events],
+        )
+    return {"conversation_id": new_conversation, "needs_preflight": True}
+
+
 @app.post("/api/conversations")
 async def create_conversation(request: Request, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
@@ -6224,12 +6353,7 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
                         "SELECT title FROM conversations WHERE id=?", (row["conversation_id"],)).fetchone()["title"]}
         if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
             raise HTTPException(status_code=409, detail="此战役已结束。请先在战役档案库恢复战役。")
-        sibling_bindings = conn.execute(
-            "SELECT binding_json FROM gm_sessions WHERE mode='campaign' AND json_extract(binding_json,'$.campaign_id')=?",
-            (campaign_id,),
-        ).fetchall()
-        prior_numbers = [json.loads(item["binding_json"]).get("session_number") for item in sibling_bindings]
-        session_number = max([len(sibling_bindings), *(number for number in prior_numbers if type(number) is int)]) + 1
+        session_number = _next_campaign_session_number(conn, campaign_id)
         binding = {"campaign_id": campaign_id, "campaign_title": campaign["title"],
                    "source": "local", "status": "preparation", "sources": sources, "session_number": session_number}
         if campaign.get("system_id"):
@@ -7492,7 +7616,8 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                 "VALUES(?,?,?,?,?,?,?,?)",
                 (session_id, "campaign_session_saved", "gm", "confirmed_turn",
                  json.dumps({**session_handoff, "campaign_id": binding["campaign_id"],
-                             "scene": state.get("campaign_play"), "turn_id": turn_id}, ensure_ascii=False),
+                             "scene": state.get("campaign_play"), "turn_id": turn_id,
+                             "message_id": assistant_message_id}, ensure_ascii=False),
                  current_revision, f"{request_key}:session_saved", stamp),
             )
             trace["session_saved"] = True

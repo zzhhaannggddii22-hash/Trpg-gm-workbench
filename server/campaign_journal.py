@@ -76,7 +76,8 @@ def read(conn, session_id, campaign_id):
     if not campaign_id:
         return []
     rows = conn.execute(
-        "SELECT payload_json,created_at FROM gm_events WHERE session_id=? AND event_type=? "
+        "SELECT event_type,payload_json,created_at FROM gm_events WHERE session_id=? "
+        "AND event_type IN ('campaign_session_continued', ?) "
         "AND id>COALESCE((SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'),0) ORDER BY id",
         (session_id, EVENT, session_id),
     )
@@ -84,6 +85,14 @@ def read(conn, session_id, campaign_id):
     for row in rows:
         payload = json.loads(row["payload_json"])
         if not isinstance(payload, dict) or payload.get("campaign_id") != campaign_id:
+            continue
+        if row["event_type"] == "campaign_session_continued":
+            inherited = payload.get("journal")
+            if isinstance(inherited, list):
+                for item in reversed(inherited):
+                    if isinstance(item, dict) and all(isinstance(item.get(field), str) for field in
+                                                      ("kind", "title", "status", "excerpt")):
+                        current[_key(item)] = item
             continue
         try:
             entries = stage({"entries": payload.get("entries")})

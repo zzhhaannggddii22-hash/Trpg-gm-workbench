@@ -3776,7 +3776,8 @@ def test_daggerheart_preflight_keeps_the_brief_and_start_gate():
 
 
 @pytest.mark.parametrize("lookup_before_receipt", [False, True])
-def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch, lookup_before_receipt):
+@pytest.mark.parametrize("restore_method", ["archive", "next_session", "legacy_save"])
+def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch, lookup_before_receipt, restore_method):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
@@ -3796,6 +3797,16 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     patched = client.patch(f"/api/gm/sessions/{sid}/state", headers=AUTH,
                            json={"expected_revision": state["state_revision"], "state": {"world_facts": facts}})
     assert patched.is_success, patched.text
+    source_state = appmod.ensure_gm_session(cid)
+    evidence = "看守答应在下次涨潮前回来。"
+    previous_message = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                                   json={"role": "assistant", "content": evidence}).json()["message_id"]
+    task = {"kind": "task", "title": "等待看守", "status": "waiting", "excerpt": evidence}
+    with appmod.db_connect() as db:
+        appmod.campaign_journal.commit(db, sid, "Daggerheart_The_Unfinished_Journey", [task], evidence,
+                                      previous_message, source_state["state_revision"], "test-task", appmod.now_iso())
+    pending = {"wait": "choice", "prompt": "要跟上看守吗？", "actions": [{"quote": "跟上看守"}]}
+    appmod.append_gm_event(sid, appmod.gm_turn.EVENT, "gm", "test", {"pending": pending}, source_state["state_revision"])
     handoff = {"confirmed_progress": ["已到达旧钟塔"], "pending_actions": ["仍待调查石道"],
                "possible_directions": ["候选：归途枢纽"], "retrieval_queries": ["主线推进"]}
     sent = []
@@ -3842,10 +3853,39 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
             "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type='campaign_session_saved'", (sid,)
         ).fetchall()
     assert json.loads(saved_event["payload_json"])["turn_id"] == saved_turn
-    archive = client.get(f"/api/conversations/{cid}/archive", headers=AUTH).json()
-    restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
-    assert restored.is_success, restored.text
-    continued = restored.json()["conversation_id"]
+    if restore_method == "archive":
+        archive = client.get(f"/api/conversations/{cid}/archive", headers=AUTH).json()
+        restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
+        assert restored.is_success, restored.text
+        continued = restored.json()["conversation_id"]
+    else:
+        if restore_method == "legacy_save":
+            with appmod.db_connect() as db:
+                db.execute("UPDATE gm_events SET payload_json=json_remove(payload_json,'$.message_id') "
+                           "WHERE session_id=? AND event_type='campaign_session_saved'", (sid,))
+        [source_card] = client.get("/api/conversations?resume=true", headers=AUTH).json()["data"]
+        assert source_card["resume"]["can_continue"]
+        url = f"/api/conversations/{cid}/continue-campaign"
+        body = {"save_id": source_card["resume"]["save_id"]}
+        assert client.post(url, headers=AUTH, json={"save_id": body["save_id"] + 1}).status_code == 409
+        opened = client.post(url, headers=AUTH, json=body)
+        assert opened.is_success, opened.text
+        continued = opened.json()["conversation_id"]
+        assert client.post(url, headers=AUTH, json=body).json() == opened.json()
+        new_session = appmod.ensure_gm_session(continued)
+        assert json.loads(new_session["binding_json"])["session_number"] == 2
+        assert new_session["state_json"] == source_state["state_json"]
+        view = client.get(f"/api/conversations/{continued}", headers=AUTH).json()
+        assert view["messages"] == []
+        assert view["turn_tools"]["pending"]["actions"] == ["跟上看守"]
+        search = client.get(f"/api/conversations/{continued}/campaign-search", headers=AUTH, params={"q": "涨潮"})
+        assert len(search.json()["results"]) == 1
+        assert search.json()["results"][0]["conversation_id"] == cid
+        journal = client.get(f"/api/gm/workspace/{continued}", headers=AUTH).json()["journal"]
+        assert len(journal) == 1 and journal[0]["title"] == task["title"] and journal[0]["excerpt"] == evidence
+        cards = {item["id"]: item["resume"] for item in client.get("/api/conversations?resume=true", headers=AUTH).json()["data"]}
+        assert cards[continued]["saved_at"] is None
+        assert cards[cid]["next_conversation_id"] == continued
     expected_tool = {"name": "complete_gm_preflight",
                      "arguments": {"status": "READY_WITH_LIMITS", "summary": "检查旧钟塔已保存状态",
                                    "known_limits": ["下次行动确认水位。"]}}

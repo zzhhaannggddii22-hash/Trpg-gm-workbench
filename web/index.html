@@ -424,6 +424,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .resume-session-meta time{font-variant-numeric:tabular-nums}
 .resume-session-card[data-saved="true"]{border-inline-start:3px solid color-mix(in srgb,var(--accent) 70%,var(--line))}
 .resume-session-card span{overflow-wrap:anywhere}
+.resume-session-entry{display:grid;gap:5px}
+.resume-session-entry>.resume-session-next{justify-self:end;min-height:44px}
 .chat-resource-card{box-sizing:border-box;align-self:stretch;width:fit-content;max-width:100%;margin-top:3px;padding:8px 11px;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:9px;background:var(--panel);color:var(--text);font-size:12px}
 .msg.user .chat-resource-card{align-self:flex-end}
 .chat-resource-card>h3{margin:0 0 5px;font-size:11px;color:var(--muted);font-weight:600}
@@ -1620,6 +1622,33 @@ async function saveCampaignSession(){
 }
 
 let loadSessionRequest=0;
+let openingNextSession=false;
+async function openNextSavedSession(session,button,request){
+ if(openingNextSession)return;
+ openingNextSession=true;
+ button.disabled=true;
+ const dialog=$('loadSessionDialog');
+ const status=$('loadSessionStatus');
+ status.textContent='正在准备下一场…';
+ try{
+  const result=await api('/api/conversations/'+encodeURIComponent(session.id)+'/continue-campaign',{
+   method:'POST',body:JSON.stringify({save_id:session.resume.save_id})
+  });
+  if(!dialog.open||request!==loadSessionRequest)return;
+  dialog.close();
+  const opened=await openConversation(result.conversation_id);
+  if(result.needs_preflight&&opened?.mode==='campaign'&&currentId===result.conversation_id){
+   await sendMessage('初始化会话');
+  }
+ }catch(e){
+  if(dialog.open&&request===loadSessionRequest)status.textContent=e.message;
+  else err(e.message);
+ }finally{
+  openingNextSession=false;
+  button.disabled=false;
+ }
+}
+
 async function showLoadSessionDialog(){
  const dialog=$('loadSessionDialog');
  const request=++loadSessionRequest;
@@ -1632,8 +1661,10 @@ async function showLoadSessionDialog(){
   const sessions=data.filter(conversation=>conversation.resume)
    .sort((a,b)=>(b.resume.saved_at||'').localeCompare(a.resume.saved_at||''));
   const dateFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
-  $('loadSessionStatus').textContent=sessions.length?'选择一个本地战役会话，读取后会自动执行预检。':'暂无本地战役会话，可以从完整归档读取。';
+  $('loadSessionStatus').textContent=sessions.length?'点击卡片续读原场。已保存的会话也可以开启下一场。':'暂无本地战役会话，可以从完整归档读取。';
   for(const session of sessions){
+   const entry=document.createElement('div');
+   entry.className='resume-session-entry';
    const button=document.createElement('button');
    const title=document.createElement('strong');
    const saved=session.resume;
@@ -1682,7 +1713,17 @@ async function showLoadSessionDialog(){
     const opened=await openConversation(session.id);
     if(opened?.mode==='campaign'&&currentId===session.id)await sendMessage('初始化会话')
    };
-   $('loadSessionChoices').append(button)
+   entry.append(button);
+   if(saved.can_continue){
+    const next=document.createElement('button');
+    next.type='button';
+    next.className='ghost resume-session-next';
+    next.textContent=saved.next_conversation_id?'打开下一场':'从此存档开启下一场';
+    next.setAttribute('aria-label',session.title+' · '+next.textContent);
+    next.onclick=()=>openNextSavedSession(session,next,request);
+    entry.append(next);
+   }
+   $('loadSessionChoices').append(entry);
   }
  }catch(e){
   if(dialog.open&&request===loadSessionRequest)$('loadSessionStatus').textContent=e.message

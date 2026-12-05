@@ -53,3 +53,33 @@ def test_resume_cards_use_latest_save_and_exclude_gm_directions():
     assert card["saved_at"] and card["scene"] == "旧渡口"
     assert card["pending_actions"] == ["等看守回话"]
     assert "GM-only direction" not in response.text
+
+
+def test_continue_campaign_rejects_unsaved_changes_and_already_confirmed_checks():
+    conversation = make_conversation()
+    session = appmod.ensure_gm_session(conversation)["id"]
+    campaign = "Daggerheart_The_Unfinished_Journey"
+    assert client.post(f"/api/gm/sessions/{session}/campaign-bind", headers=AUTH,
+                       json={"campaign_id": campaign}).is_success
+    assert appmod._initialize_campaign_quick_state(session, start_authorized=True)["initialized"]
+    revision = appmod.ensure_gm_session(conversation)["state_revision"]
+    messages_url = f"/api/conversations/{conversation}/messages"
+    next_url = f"/api/conversations/{conversation}/continue-campaign"
+    decision = appmod.append_gm_event(session, appmod.gm_turn.EVENT, "gm", "test",
+                                      {"pending": {"wait": "roll"}}, revision)
+    appmod.append_gm_event(session, appmod.campaign_checks.EVENT, "player", "test",
+                           {"decision_id": decision}, revision)
+    saved_message = client.post(messages_url, headers=AUTH, json={"role": "assistant", "content": "本场已保存。"})
+    save_id = appmod.append_gm_event(
+        session, "campaign_session_saved", "gm", "test",
+        {"campaign_id": campaign, "message_id": saved_message.json()["message_id"]}, revision,
+    )
+    body = {"save_id": save_id}
+    for role, content in [("user", "初始化会话"), ("assistant", "预检完成。")]:
+        assert client.post(messages_url, headers=AUTH, json={"role": role, "content": content}).is_success
+    response = client.post(next_url, headers=AUTH, json=body)
+    assert response.status_code == 409 and "等待裁定" in response.json()["detail"]
+    assert client.post(messages_url, headers=AUTH, json={"role": "user", "content": "我尝试开门。"}).is_success
+    response = client.post(next_url, headers=AUTH, json=body)
+    assert response.status_code == 409 and "保存后还有新消息" in response.json()["detail"]
+    assert len(client.get("/api/conversations", headers=AUTH).json()["data"]) == 1
