@@ -3487,7 +3487,7 @@ async def read_trpg_workspace(conversation_id: str,
     visible_events = []
     safe_event_types = {
         "player_input", "assistant_narration", "campaign_bound",
-        "proposal_rejected",
+        "proposal_rejected", "player_note_saved", "player_note_deleted",
     }
     for event in events:
         event_type = event["event_type"]
@@ -3522,6 +3522,12 @@ async def read_trpg_workspace(conversation_id: str,
             visible_payload = {
                 "operation": str(payload.get("operation") or "")[:80],
                 "player_card": card if isinstance(card, dict) else None,
+            }
+        elif event_type in {"player_note_saved", "player_note_deleted"}:
+            visible_payload = {
+                "note_type": str(payload.get("note_type") or "")[:20],
+                "title": str(payload.get("title") or "")[:120],
+                "action": "deleted" if event_type == "player_note_deleted" else "saved",
             }
         else:
             visible_payload = {"status": "rejected"}
@@ -3559,6 +3565,12 @@ async def read_trpg_workspace(conversation_id: str,
         "npcs": npcs,
         "world": safe_world,
         "quests": quests,
+        "player_notes": {
+            "npcs": (state.get("player_notes") or {}).get("npcs", [])
+                    if isinstance(state.get("player_notes"), dict) else [],
+            "world": (state.get("player_notes") or {}).get("world", [])
+                     if isinstance(state.get("player_notes"), dict) else [],
+        },
         "events": visible_events,
         "visibility": {
             "world_and_npcs": "player_visible_projection_only",
@@ -3566,6 +3578,104 @@ async def read_trpg_workspace(conversation_id: str,
             "runtime_host_events": "never_exposed",
         },
     }
+
+
+
+@app.post("/api/gm/workspace/{conversation_id}/notes")
+async def mutate_trpg_workspace_note(conversation_id: str, request: Request,
+                                     authorization: str | None = Header(default=None)):
+    """Store player-authored annotations separately from Campaign canon and GM-only state."""
+    check_local_auth(authorization)
+    body = await request.json()
+    note_type = body.get("note_type")
+    action = body.get("action", "save")
+    expected_revision = body.get("expected_revision")
+    note_id = str(body.get("note_id") or "").strip()
+    fields = body.get("fields", {})
+    if note_type not in {"npc", "world"}:
+        raise HTTPException(status_code=400, detail="note_type must be npc or world")
+    if action not in {"save", "delete"}:
+        raise HTTPException(status_code=400, detail="action must be save or delete")
+    if not isinstance(expected_revision, int) or isinstance(expected_revision, bool):
+        raise HTTPException(status_code=400, detail="expected_revision is required")
+    if action == "save" and not isinstance(fields, dict):
+        raise HTTPException(status_code=400, detail="fields must be an object")
+    allowed = ({"name", "role", "status", "location", "relationship", "description", "last_seen", "notes"}
+               if note_type == "npc" else {"title", "category", "body", "tags"})
+    normalized = {}
+    if action == "save":
+        for key in allowed:
+            value = fields.get(key)
+            if key == "tags":
+                if value is None:
+                    continue
+                if not isinstance(value, list) or any(not isinstance(tag, str) or len(tag) > 40 for tag in value):
+                    raise HTTPException(status_code=400, detail="tags must be an array of short strings")
+                normalized[key] = [tag.strip() for tag in value[:20] if tag.strip()]
+            elif value is not None:
+                if not isinstance(value, str) or len(value) > (4000 if key in {"description", "notes", "body"} else 160):
+                    raise HTTPException(status_code=400, detail=f"invalid or overlong field: {key}")
+                normalized[key] = value.strip()
+        required = "name" if note_type == "npc" else "title"
+        if not normalized.get(required):
+            raise HTTPException(status_code=400, detail=f"{required} is required")
+        if note_type == "world" and not normalized.get("body"):
+            raise HTTPException(status_code=400, detail="body is required for a world note")
+
+    session = ensure_gm_session(conversation_id)
+    stamp = now_iso()
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT state_json,state_revision FROM gm_sessions WHERE id=?",
+                           (session["id"],)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="GM session not found")
+        if int(row["state_revision"]) != expected_revision:
+            raise HTTPException(status_code=409, detail="stale state revision; refresh the workspace and retry")
+        state = json.loads(row["state_json"] or "{}")
+        player_notes = state.get("player_notes")
+        if not isinstance(player_notes, dict):
+            player_notes = {"npcs": [], "world": []}
+        bucket = "npcs" if note_type == "npc" else "world"
+        entries = player_notes.get(bucket)
+        if not isinstance(entries, list):
+            entries = []
+        existing = next((item for item in entries if isinstance(item, dict) and str(item.get("id")) == note_id), None) if note_id else None
+        if action == "delete":
+            if not note_id or not existing:
+                raise HTTPException(status_code=404, detail="workspace note not found")
+            entries = [item for item in entries if not (isinstance(item, dict) and str(item.get("id")) == note_id)]
+            event_type = "player_note_deleted"
+            title = str(existing.get("name") or existing.get("title") or "")[:120]
+            result_note = None
+        else:
+            if note_id and not existing:
+                raise HTTPException(status_code=404, detail="workspace note not found")
+            if existing:
+                result_note = {**existing, **normalized, "updated_at": stamp}
+                entries = [result_note if isinstance(item, dict) and str(item.get("id")) == note_id else item for item in entries]
+            else:
+                note_id = uuid.uuid4().hex
+                result_note = {"id": note_id, **normalized, "created_at": stamp, "updated_at": stamp}
+                entries.append(result_note)
+            if len(entries) > 200:
+                raise HTTPException(status_code=409, detail="too many notes in this workspace section (limit 200)")
+            event_type = "player_note_saved"
+            title = str(result_note.get("name") or result_note.get("title") or "")[:120]
+        player_notes[bucket] = entries
+        state["player_notes"] = player_notes
+        revision = int(row["state_revision"]) + 1
+        conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                     (json.dumps(state, ensure_ascii=False), revision, stamp, session["id"]))
+        conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (session["id"], event_type, "player", "user_authored_annotation",
+             json.dumps({"note_type": note_type, "note_id": note_id, "title": title}, ensure_ascii=False),
+             revision, stamp))
+    return {"saved": action == "save", "deleted": action == "delete",
+            "note": result_note, "state_revision": revision,
+            "notice": "这是玩家自行记录的观察/备忘，不会自动成为 Campaign CANON，也不会自动注入 GM 上下文。"}
 
 
 @app.get("/api/gm/sessions/{session_id}")
