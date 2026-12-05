@@ -1,6 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const viewTitles = { resources: "资源", sheets: "人物卡", sheetPreview: "人物卡测试桌", notebook: "笔记", workspace: "其他信息" };
+  const resourceSheetSystems = new Set(["triangle_agency", "blades_in_the_dark", "mothership", "cairn"]);
   let previewSystem = "daggerheart";
   const state = { conversationId: null, data: null, tab: "npcs", view: "workspace", sheets: null, selectedSheet: 0, sheetGroup: "概览", request: null, error: null, editor: null, npcSearch: "", recapRequest: null };
   let selectedResourceTab = "player";
@@ -99,7 +100,7 @@
       const data = await fetchWorkspace(conversationId, request.signal);
       if (state.request !== request) return null;
       if (["sheets", "sheetPreview"].includes(state.view) ||
-          (state.view === "resources" && data.system?.id === "triangle_agency")) {
+          (state.view === "resources" && resourceSheetSystems.has(data.system?.id))) {
         const endpoint = state.view === "sheetPreview" ? "/character-sheet-preview" : "/character-sheets";
         const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + endpoint, {
           headers: authHeaders(), signal: request.signal, cache: "no-store"
@@ -299,11 +300,13 @@
       resource(bars, "生命", Math.max(0, Number(hpMax) - Number(hpMarked)), hpMax);
     }
     resource(bars, "希望", character.hope, character.hope_max);
-    resource(bars, "压力", character.stress, character.stress_max);
+    const resources = character.resources || [];
+    if (!resources.some(item => item.label === "压力")) resource(bars, "压力", character.stress, character.stress_max);
     if (character.armor_slots != null && character.armor_slots_marked != null) {
       resource(bars, "护甲格", Math.max(0, Number(character.armor_slots) - Number(character.armor_slots_marked)),
         character.armor_slots);
     }
+    for (const {label, current, maximum} of resources) resource(bars, label, current, maximum);
     if (bars.childElementCount) card.append(bars);
 
     const stats = node("div", "workspace-chips");
@@ -334,7 +337,7 @@
         });
       }
     }
-    if (state.sheets?.system_id === "triangle_agency") {
+    if (resourceSheetSystems.has(state.sheets?.system_id)) {
       for (const sheet of state.sheets.sheets) {
         if (sheet.role === "pc") {
           player.sheets.push(sheet);
@@ -371,8 +374,21 @@
       for (const character of entry.characters) grid.append(renderCharacterCard(character));
       for (const sheet of entry.sheets) {
         const block = node("section", "workspace-card");
-        block.append(node("h3", "", sheet.name));
-        renderTriangleOverview(block, sheet.groups?.["概览"] || [], renderMarkdown, true);
+        block.append(node("h3", "", sheet.name + " · 人物卡资料"));
+        const hasLiveResources = entry.characters.some(character =>
+          character.name === sheet.name && character.resources?.length);
+        if (state.sheets.system_id === "triangle_agency" && !hasLiveResources) {
+          renderTriangleOverview(block, sheet.groups?.["概览"] || [], renderMarkdown, true);
+        } else if (state.sheets.system_id !== "triangle_agency") {
+          const sections = (sheet.groups?.["概览"] || []).filter(section =>
+            /HP|生命|压力|资源|Stress|伤口|负载|金币|经验|Coin|Load/i.test(section.title));
+          const equipment = sheet.groups?.["装备"] || [];
+          for (const section of [...(hasLiveResources ? [] : sections), ...equipment]) {
+            const copy = sheetCopy(renderMarkdown, section.body);
+            if (state.sheets.system_id === "cairn" && equipment.includes(section)) renderCairnInventory(copy);
+            block.append(foldSheetContent(section.title || "已登记装备", copy));
+          }
+        }
         if (block.childElementCount > 1) grid.append(block);
       }
       if (grid.childElementCount) panel.append(grid);
@@ -583,19 +599,33 @@
       field.append(label, select, node("span", "workspace-muted", "测试样卡"));
       container.append(field);
     }
-    const sheets = sheetData?.sheets || [];
+    const crew = sheetData?.crew;
+    const sheets = crew ? [{name: "团队", crew}, ...(sheetData.sheets || [])] : sheetData?.sheets || [];
     if (!sheets.length) {
       empty(container, "暂无可展示的人物卡", "绑定战役后可读取已登记的 PC 或 NPC 机制。");
       return;
     }
     if (!sheets[state.selectedSheet]) state.selectedSheet = 0;
-    container.append(renderChoiceBar("选择角色", sheets.map(sheet => sheet.name), state.selectedSheet, index => {
+    const choices = renderChoiceBar("选择人物卡", sheets.map(sheet => sheet.name), state.selectedSheet, index => {
       state.selectedSheet = index;
       state.sheetGroup = "概览";
       render();
       container.querySelectorAll('.sheet-choices button')[index]?.focus();
-    }));
+    });
+    if (crew) choices.firstElementChild.classList.add("sheet-crew-choice");
+    container.append(choices);
     const sheet = sheets[state.selectedSheet];
+    if (sheet.crew) {
+      const card = node("article", "workspace-sheet workspace-crew-sheet");
+      const identity = node("header", "sheet-header");
+      const title = sheet.crew.title.split(/[｜|]/).map(part => part.trim()).find(part => part && part !== "团队卡");
+      identity.append(node("h2", "", title || "团队卡"));
+      const copy = sheetCopy(renderMarkdown, sheet.crew.markdown);
+      copy.querySelector("h1")?.remove();
+      card.append(identity, copy);
+      container.append(card);
+      return;
+    }
     const publicInfo = state.view === "sheets" ? state.data.npcs?.find(npc => npc.name === sheet.name) : sheet.public_info;
     renderSheet(container, sheet, sheetData.system_id, renderMarkdown, publicInfo, state.sheetGroup,
       group => { state.sheetGroup = group; return render(); });

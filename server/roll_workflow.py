@@ -331,9 +331,27 @@ def workspace_rolls(events):
         payload = event["payload"]
         for view in (payload["roll_view"], payload["damage_view"]):
             if view:
+                view = _with_history_verdict(view, payload["player_card"])
                 rolls.append({"id": event["id"], "created_at": event["created_at"],
                               "operation": payload["operation"], "card": payload["player_card"], "view": view})
     return rolls
+
+
+def _with_history_verdict(view, card):
+    if view.get("verdict") or view.get("phase") not in {"resolved", "recorded"}:
+        return view
+    outcome = view.get("outcome")
+    tone = {"成功": "success", "失败": "failure", "大成功": "critical", "暴击成功": "critical",
+            "部分成功": "warning", "成功但有后果": "warning", "关键失败": "failure",
+            "命中": "success", "未命中": "failure"}.get(outcome)
+    if tone:
+        return {**view, "verdict": {"label": outcome, "tone": tone}}
+    success = _object(card).get("success")
+    if view.get("phase") == "recorded" and type(success) is bool:
+        return {**view, "verdict": {"label": "成功" if success else "失败",
+                                    "tone": "success" if success else "failure",
+                                    "qualifier": outcome if isinstance(outcome, str) else None}}
+    return view
 
 
 def project_triangle_player_view(data):

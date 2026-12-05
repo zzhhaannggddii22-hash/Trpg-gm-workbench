@@ -231,6 +231,13 @@ def test_triangle_companion_and_mounted_crew_use_registered_sources():
     assert "灰栅事务所" in campaign["crew"]["title"]
     benefit = next(sheet for sheet in campaign["registered_sheets"] if sheet["name"] == "藏法")["crew_benefit"]
     assert (benefit["action"], benefit["base"], benefit["effective"]) == ("Attune", 2, 3)
+    created = client.post("/api/conversations", headers=AUTH,
+                          json={"purpose": "campaign", "campaign_id": "Blades_Greybar_Company"})
+    assert created.is_success, created.text
+    conversation_id = created.json()["id"]
+    workspace = client.get(f"/api/gm/workspace/{conversation_id}/character-sheets", headers=AUTH).json()
+    assert workspace["crew"]["title"] == campaign["crew"]["title"]
+    assert workspace["crew"]["markdown"] == campaign["crew"]["markdown"]
 
 
 def test_cairn_sheet_preserves_backpack_and_petty_inventory():

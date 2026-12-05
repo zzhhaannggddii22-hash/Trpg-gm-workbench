@@ -3294,7 +3294,35 @@ def test_trpg_workspace_public_map_marker_projection_and_structured_roll_cards_a
     assert len(data['rolls']) == 1
     assert data['rolls'][0]['card']['result'] == '成功'
     assert data['rolls'][0]['card']['total'] == 14
+    assert data['rolls'][0]['view']['verdict'] == {'label': '成功', 'tone': 'success'}
     assert 'host_events' not in data['rolls'][0]
+
+
+@pytest.mark.parametrize(("system", "actor", "expected"), [
+    ("blades_in_the_dark", {"stress": 0, "blades": 3, "xp": {"Insight": 2}},
+     {"压力": (0, 9), "刀锋": (3, None), "Insight XP": (2, None)}),
+    ("mothership", {"hp": 14, "wounds": 1, "stress": 5},
+     {"生命": (14, None), "伤口": (1, None), "压力": (5, 20)}),
+    ("cairn", {"hp": 3, "max_hp": 4, "slots": 8, "str": 11},
+     {"HP（伤害防护）": (3, 4), "已占物品槽": (8, 10), "力量": (11, None)}),
+    ("triangle_agency", {"commendations": 7, "qa": {"Empathy": {"current": 0, "max": 3}}},
+     {"嘉奖": (7, None), "共情 QA": (0, 3)}),
+])
+def test_workspace_projects_current_resources_by_system(system, actor, expected):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    state = {"quick_resource_state": {
+        "characters": {"pc": {"role": "player", "gm_secret": 73, **actor}},
+        "mission": {"chaos": 6},
+    }}
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=?,state_json=? WHERE id=?",
+                     (json.dumps({"system_id": system}), json.dumps(state), sid))
+    view = client.get(f"/api/gm/workspace/{cid}", headers=AUTH).json()
+    assert {item["label"]: (item["current"], item.get("maximum"))
+            for item in view["characters"][0]["resources"]} == expected
+    if system == "triangle_agency":
+        assert view["system"]["gm"]["chaos"] == 6
 
 def test_player_workspace_notes_are_not_injected_into_gm_context(monkeypatch, tmp_path):
     cid = make_conversation()

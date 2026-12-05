@@ -605,7 +605,8 @@ def read_crew_sheet(campaign_root, campaign_id, safe_campaign_source):
         if manifest.get("campaign_id") != campaign_id or manifest.get("system_id") != "blades_in_the_dark":
             return None
         path = manifest.get("crew_sheet")
-        if not path:
+        if (not isinstance(path, str) or not path
+                or re.search(r"GM[\s_-]*ONLY", path, re.I)):
             return None
         source = safe_campaign_source(folder, path)
         with source.open(encoding="utf-8") as file:
@@ -626,6 +627,41 @@ def read_crew_sheet(campaign_root, campaign_id, safe_campaign_source):
                 effects[name] = {"ability": "天选（Chosen）", "action": action, "bonus": int(bonus),
                                  "base": int(base), "effective": int(effective)}
     return {"title": title, "markdown": content, "effects": effects}
+
+
+_RESOURCE_FIELDS = {
+    "blades_in_the_dark": (("stress", "压力", 9), ("blades", "刀锋", None)),
+    "mothership": (("hp", "生命", None), ("stress", "压力", 20), ("wounds", "伤口", None)),
+    "cairn": (("hp", "HP（伤害防护）", "max_hp"), ("str", "力量", None), ("dex", "敏捷", None),
+              ("wil", "意志", None), ("armor", "护甲", None), ("slots", "已占物品槽", 10)),
+    "triangle_agency": (("commendations", "嘉奖", None),),
+}
+_TRIANGLE_QUALITIES = {
+    "Attentiveness": "缜密", "Duplicity": "欺瞒", "Dynamism": "活力", "Empathy": "共情",
+    "Initiative": "主动", "Persistence": "坚持", "Presence": "气质",
+    "Professionalism": "专业", "Subtlety": "低调",
+}
+
+
+def character_resources(system_id, actor):
+    resources = []
+    for key, label, maximum in _RESOURCE_FIELDS.get(system_id, ()):
+        value = actor.get(key)
+        limit = actor.get(maximum) if isinstance(maximum, str) else maximum
+        if type(value) is int:
+            resources.append({"label": label, "current": value,
+                              "maximum": limit if type(limit) is int else None})
+    if system_id == "blades_in_the_dark" and isinstance(actor.get("xp"), dict):
+        for key in ("Insight", "Prowess", "Resolve"):
+            value = actor["xp"].get(key)
+            if type(value) is int:
+                resources.append({"label": key + " XP", "current": value})
+    if system_id == "triangle_agency" and isinstance(actor.get("qa"), dict):
+        for key, label in _TRIANGLE_QUALITIES.items():
+            qa = actor["qa"].get(key)
+            if isinstance(qa, dict) and type(qa.get("current")) is int and type(qa.get("max")) is int:
+                resources.append({"label": label + " QA", "current": qa["current"], "maximum": qa["max"]})
+    return resources
 
 
 def campaign_title_parts(folder, fallback_title):
