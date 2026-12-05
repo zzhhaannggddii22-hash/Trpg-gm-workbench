@@ -17,6 +17,14 @@
 .side-foot{display:flex;align-items:end;justify-content:space-between;gap:8px}
 .menu-glyph{display:block;width:16px;height:12px;border-block:1.7px solid currentColor;position:relative}
 .menu-glyph:after{content:"";position:absolute;top:4px;left:0;right:0;border-top:1.7px solid currentColor}
+@media(min-width:761px){
+  .shell.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+  .sidebar-collapsed .sidebar{display:none}
+}
+@media(max-width:760px){
+  #sidebarToggle[aria-expanded="true"]{position:relative;z-index:6}
+  .sidebar.open .brand{padding-left:62px}
+}
 .composer-tools{margin:0 0 5px}
 .composer-tools summary{width:max-content;cursor:pointer;color:var(--muted);font-size:12px;padding:4px 7px}
 .composer-tools[open] summary{margin-bottom:4px}
@@ -255,7 +263,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media(max-width:380px){
   .gm-pill{max-width:82px}
   .composer-hint span:last-child{max-width:28%;overflow:hidden;text-overflow:ellipsis}
-  .action-grid{grid-template-columns:1fr}
+  .action-grid:not(.session-actions-grid){grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -384,6 +392,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .campaign-manager-list{display:grid;gap:8px;min-width:0}
 .campaign-manager-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
 .campaign-manager-row>div{min-width:0;overflow-wrap:anywhere}
+.campaign-manager-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex-shrink:0;max-width:50%}
 .campaign-manager-row small{display:block;margin-top:4px;color:var(--muted)}
 .campaign-manager-row button{flex:none}
 .campaign-manager h3,.campaign-manager p,.campaign-manager pre{margin:0}
@@ -475,11 +484,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <div class="shell">
 
-<aside class="sidebar" id="sidebar"><div class="brand">TRPG <span style="color:var(--accent)">GM</span><small>LOCAL ROLEPLAY WORKSPACE</small></div><div class="side-actions"><button class="primary" id="newChat">＋ 新建对话</button><button id="closeSide" class="ghost" style="display:none">收起</button></div><div class="section-label">Sessions</div><div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div><div class="conv-list" id="convList"></div><div class="side-foot"><span>本地 SQLite 持久化<br>模型请求由电脑后端转发<br>手机与电脑需处于同一局域网</span><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div></aside>
+<aside class="sidebar" id="sidebar"><div class="brand">TRPG <span style="color:var(--accent)">GM</span><small>LOCAL ROLEPLAY WORKSPACE</small></div><div class="side-actions"><button class="primary" id="newChat">＋ 新建对话</button></div><div class="section-label">Sessions</div><div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div><div class="conv-list" id="convList"></div><div class="side-foot"><span>本地 SQLite 持久化<br>模型请求由电脑后端转发<br>手机与电脑需处于同一局域网</span><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div></aside>
 
 <div class="overlay" id="overlay"></div>
 
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="moreBtn" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog"><span class="menu-glyph" aria-hidden="true"></span></button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn desktop-action" id="exportChat" title="导出">⇩</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="会话栏" aria-label="会话栏" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
 
 <div class="toolbar">
   <label class="toggle"><input type="checkbox" id="gmMode" aria-label="GM 主持模式" checked><span>GM</span></label>
@@ -517,12 +526,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <dialog class="dialog" id="actionsDialog">
   <div class="dialog-head"><span>会话与更多操作</span><button class="ghost" id="closeActions" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
-    <section class="action-group"><h3>会话管理</h3><div class="action-grid">
+    <section class="action-group"><h3>会话管理</h3><div class="action-grid session-actions-grid">
       <button id="moreCampaign" type="button">选择战役<span>绑定当前会话</span></button>
+      <button id="moreManageCampaigns" type="button">战役管理<span>重命名 · 战役档案库</span></button>
       <button id="moreSaveSession" type="button">保存<span>保存当前战役进度</span></button>
       <button id="moreLoadSession" type="button">读取<span>续读会话或导入归档</span></button>
       <button id="moreNewCampaign" type="button">新团<span>新开战役或模组</span></button>
-      <button id="moreManageCampaigns" type="button">战役管理<span>标记结束 · 打开档案库</span></button>
       <button id="showSessionList" type="button">会话列表</button>
       <button id="moreDelete" class="danger" type="button">删除当前对话<span>删除本地历史记录</span></button>
     </div></section>
@@ -575,6 +584,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <p class="field-note" id="campaignManagerStatus" role="status"></p>
     <div class="campaign-manager-list" id="campaignManagerContent"></div>
   </div>
+</dialog>
+
+<dialog class="dialog" id="renameCampaignDialog" aria-labelledby="renameCampaignTitle">
+  <div class="dialog-head" id="renameCampaignTitle">重命名战役</div>
+  <form id="renameCampaignForm">
+    <div class="dialog-body">
+      <div class="field"><label for="renameCampaignInput">战役名称</label><input id="renameCampaignInput" type="text" required></div>
+      <p class="error" id="renameCampaignError" role="status"></p>
+    </div>
+    <div class="dialog-foot">
+      <button id="cancelCampaignRename" type="button">取消</button>
+      <button class="primary" id="saveCampaignRename" type="submit">保存</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog class="dialog" id="campaignDialog">
@@ -1102,7 +1125,7 @@ async function openConversation(id){
  $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取中…';
  $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';
  updateJumpLatest();
- setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeSidebar();
+ setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeMobileSidebar();
  try{
   const r=await api('/api/conversations/'+id);
   if(seq!==openSequence||currentId!==id)return;
@@ -1456,10 +1479,49 @@ async function bindCampaign(newCampaign=false){
   $('campaignBack').onclick=showSystems;
   showSystems();
   $('campaignDialog').showModal();
-  closeSidebar()
+  closeMobileSidebar()
  }catch(e){err(e.message)}
 }
 let campaignManagerRequest=0;
+let applyCampaignRename;
+function openCampaignRename(campaign,updateTitle){
+ const input=$('renameCampaignInput');
+ input.value=campaign.title;
+ $('renameCampaignError').textContent='';
+ applyCampaignRename=async title=>{
+  const path='/api/gm/campaigns/'+encodeURIComponent(campaign.id)+'/title';
+  const result=await api(path,{method:'PATCH',body:JSON.stringify({title})});
+  campaign.title=result.title;
+  updateTitle();
+ };
+ $('renameCampaignDialog').showModal();
+ input.select();
+}
+async function saveCampaignRename(event){
+ event.preventDefault();
+ const button=$('saveCampaignRename');
+ const input=$('renameCampaignInput');
+ const error=$('renameCampaignError');
+ const cancel=$('cancelCampaignRename');
+ const title=input.value.trim();
+ if(!title||Array.from(title).length>160){
+  error.textContent='战役名称须为 1 至 160 个字符。';
+  input.focus();
+  return;
+ }
+ button.disabled=cancel.disabled=input.disabled=true;
+ error.textContent='';
+ try{
+  await applyCampaignRename(title);
+  $('renameCampaignDialog').close();
+  $('campaignManagerStatus').textContent='已重命名战役。';
+ }catch(failure){
+  error.textContent=failure.detail||failure.message;
+ }finally{
+  button.disabled=cancel.disabled=input.disabled=false;
+  if($('renameCampaignDialog').open)input.focus();
+ }
+}
 function campaignManagerButton(label,onClick,className='ghost'){
  const button=document.createElement('button');
  button.type='button';
@@ -1486,7 +1548,6 @@ async function showManagedCampaigns(archived=false,notice=''){
    row.className='campaign-manager-row';
    const text=document.createElement('div');
    const title=document.createElement('strong');
-   title.textContent=campaign.title;
    const meta=document.createElement('small');
    meta.textContent=[campaign.kind==='test'?'测试战役':'',campaign.system_name,
     archived?new Date(campaign.ended_at).toLocaleDateString():''].filter(Boolean).join(' · ');
@@ -1494,8 +1555,16 @@ async function showManagedCampaigns(archived=false,notice=''){
    const button=archived
     ?campaignManagerButton('打开档案',()=>openManagedArchive(campaign))
     :campaignManagerButton('标记结束',()=>updateCampaignArchive(campaign,true,button));
-   button.setAttribute('aria-label',button.textContent+' · '+campaign.title);
-   row.append(text,button);
+   const rename=campaignManagerButton('重命名',()=>openCampaignRename(campaign,updateTitle));
+   function updateTitle(){
+    title.textContent=campaign.title;
+    for(const action of [rename,button])action.setAttribute('aria-label',action.textContent+' · '+campaign.title);
+   }
+   updateTitle();
+   const actions=document.createElement('div');
+   actions.className='campaign-manager-actions';
+   actions.append(rename,button);
+   row.append(text,actions);
    content.append(row)
   }
  }catch(error){
@@ -1863,7 +1932,29 @@ async function health(){
  if(!wasOnline&&connectionOnline&&currentId)checkPendingTurnRecovery(currentId,history).catch(()=>{})
 }
 
-function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show')}
+const mobileSidebar=window.matchMedia('(max-width: 760px)');
+const sidebar=$('sidebar');
+const sidebarToggle=$('sidebarToggle');
+const shell=document.querySelector('.shell');
+function setSidebarOpen(open){
+ sidebar.classList.toggle('open',mobileSidebar.matches&&open);
+ $('overlay').classList.toggle('show',mobileSidebar.matches&&open);
+ if(!mobileSidebar.matches)shell.classList.toggle('sidebar-collapsed',!open);
+ sidebar.inert=!open;
+ sidebarToggle.setAttribute('aria-expanded',String(open));
+ sidebarToggle.setAttribute('aria-label',open?'关闭会话栏':'打开会话栏');
+ sidebarToggle.title=sidebarToggle.getAttribute('aria-label');
+}
+function closeMobileSidebar(returnFocus=false){
+ if(!mobileSidebar.matches||!sidebar.classList.contains('open'))return;
+ setSidebarOpen(false);
+ if(returnFocus)sidebarToggle.focus();
+}
+function syncSidebarLayout(){
+ setSidebarOpen(!mobileSidebar.matches&&!shell.classList.contains('sidebar-collapsed'));
+}
+mobileSidebar.addEventListener('change',syncSidebarLayout);
+syncSidebarLayout();
 
 function applyTheme(theme){
  document.documentElement.dataset.theme=theme;
@@ -1949,7 +2040,6 @@ $('settingsBtn').onclick=()=>$('settingsDialog').showModal();$('closeSettings').
 
 $('renameChat').onclick=openRenameDialog;$('searchThisSession').onclick=openMessageSearch;
 
-$('exportChat').onclick=()=>exportConversation('json');
 
 
 
@@ -2127,7 +2217,13 @@ async function deleteConversation(){
  }catch(e){err(e.message)}
 }
 
-$('showSessionList').onclick=()=>{$('actionsDialog').close();$('sidebar').classList.add('open');$('overlay').classList.add('show')};$('overlay').onclick=closeSidebar;$('closeSide').onclick=closeSidebar;
+$('showSessionList').onclick=()=>{
+ $('actionsDialog').close();
+ setSidebarOpen(true);
+ $('sessionSearch').focus();
+};
+sidebarToggle.onclick=()=>setSidebarOpen(sidebarToggle.getAttribute('aria-expanded')!=='true');
+$('overlay').onclick=()=>closeMobileSidebar(true);
 
 (async()=>{await health();if($('apiKey').value.trim()){try{await checkGM();await openInitialConversation()}catch(e){err(e.message)}}else{$('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>欢迎来到 TRPG GM</strong><p>在设置中填写本地 API Key。连接 GM 工作台后，即可使用仓库规范驱动的 GM Sandbox。</p></div>';await checkGM().catch(()=>{})}if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})})();
 
@@ -2145,7 +2241,13 @@ $('moreManageCampaigns').onclick=()=>{
  showManagedCampaigns()
 };
 $('closeCampaignManager').onclick=()=>$('campaignManager').close();
+$('renameCampaignForm').onsubmit=saveCampaignRename;
+$('cancelCampaignRename').onclick=()=>$('renameCampaignDialog').close();
+$('renameCampaignDialog').addEventListener('cancel',event=>{
+ if($('saveCampaignRename').disabled)event.preventDefault();
+});
 $('campaignManager').addEventListener('close',()=>{
+ if($('campaignManager').open)return;
  campaignManagerRequest++;
  $('moreBtn').focus()
 });
@@ -2354,9 +2456,9 @@ if(window.visualViewport){
  updateViewport()
 }
 window.addEventListener('keydown',e=>{
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('sidebar').classList.add('open');$('overlay').classList.add('show');$('sessionSearch').focus()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSidebarOpen(true);$('sessionSearch').focus()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&currentId){e.preventDefault();openMessageSearch()}
- if(e.key==='Escape')closeSidebar()
+ if(e.key==='Escape'&&!document.querySelector('dialog[open]'))closeMobileSidebar(true)
 });
 $('chatFontSize').addEventListener('input',applyViewPreferences);
 $('chatFontFamily').addEventListener('change',applyViewPreferences);

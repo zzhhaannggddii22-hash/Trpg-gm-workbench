@@ -1210,6 +1210,7 @@ def test_campaign_archive_filters_selection_and_preserves_existing_conversations
 
     picker_url = "/api/gm/campaigns"
     archive_url = picker_url + "/Main/archive"
+    title_url = picker_url + "/Main/title"
     original = make_conversation()
     sid = appmod.ensure_gm_session(original)["id"]
     bind_url = f"/api/gm/sessions/{sid}/campaign-bind"
@@ -1217,12 +1218,20 @@ def test_campaign_archive_filters_selection_and_preserves_existing_conversations
     listing = client.get(picker_url, headers=AUTH).json()
     assert [campaign["id"] for campaign in listing["campaigns"]] == ["Main"]
     assert [campaign["id"] for campaign in listing["test_campaigns"]] == ["Trial"]
+    assert client.patch(title_url, headers=AUTH, json={"title": "  "}).status_code == 400
+    assert client.patch(title_url, headers=AUTH, json={"title": "长" * 161}).status_code == 400
+    assert client.patch(picker_url + "/Npc/title", headers=AUTH, json={"title": "目录外"}).status_code == 404
+    assert client.patch(title_url, headers=AUTH, json={"title": "  新战役名  "}).json() == {"title": "新战役名"}
+    assert client.get(picker_url, headers=AUTH).json()["campaigns"][0]["title"] == "新战役名"
+    assert client.get(f"/api/gm/workspace/{original}", headers=AUTH).json()["session"]["binding"]["campaign_title"] == "新战役名"
 
     assert client.patch(archive_url, headers=AUTH, json={"ended": True}).is_success
     appmod.init_db()
     assert client.get(picker_url, headers=AUTH).json()["campaigns"] == []
     manager = client.get("/api/gm/campaign-management", headers=AUTH).json()
     assert [campaign["id"] for campaign in manager["archived"]] == ["Main"]
+    assert manager["archived"][0]["title"] == "新战役名"
+    assert client.patch(title_url, headers=AUTH, json={"title": "归档后改名"}).is_success
     archive = client.get(archive_url, headers=AUTH).json()
     assert archive["files"] == ["README.md"]
     assert [conversation["id"] for conversation in archive["conversations"]] == [original]
@@ -1234,7 +1243,9 @@ def test_campaign_archive_filters_selection_and_preserves_existing_conversations
     assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).status_code == 409
 
     assert client.patch(archive_url, headers=AUTH, json={"ended": False}).is_success
-    assert client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"}).is_success
+    restored = client.post(new_bind_url, headers=AUTH, json={"campaign_id": "Main"})
+    assert restored.is_success
+    assert restored.json()["campaign"]["title"] == "归档后改名"
     assert client.get(archive_url, headers=AUTH).status_code == 404
 
 
