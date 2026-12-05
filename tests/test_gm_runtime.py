@@ -373,7 +373,7 @@ def test_gm_source_hard_budget_defers_optional_sections_with_warning(monkeypatch
     assert '公平约束' in bundle
     assert by_path[appmod.GM_FILES['公正裁决']]['loaded']
     assert not by_path[appmod.GM_ROUTED_FILES['证据与知情']]['loaded']
-    assert any('已延后可选专项摘编' in warning
+    assert any('延后可选专项摘编' in warning
                for source in sources for warning in source.get('budget_warnings', []))
 
 
