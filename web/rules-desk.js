@@ -1,4 +1,4 @@
-import {guide, lessons, coreLessonCount} from './mothership-lessons.js';
+import {guide, playerAids, playerSheet, wardenScreen, lessons, coreLessonCount, ruleTables} from './mothership-lessons.js';
 
 const root = '/api/rules/mothership';
 const progressKey = 'trpg-mothership-lesson-progress';
@@ -8,12 +8,16 @@ desk.setAttribute('aria-labelledby', 'ruleDeskTitle');
 desk.innerHTML = `
   <header class="dialog-head">
     <div><h2 id="ruleDeskTitle">母舰 <small>1E</small></h2></div>
-    <button class="ghost" type="button" data-close aria-label="关闭规则">✕</button>
+    <div class="rules-header-actions">
+      <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" hidden disabled>清空课程记录</button>
+      <button class="ghost" type="button" data-close aria-label="关闭规则">✕</button>
+    </div>
   </header>
   <div class="rules-tabs" role="tablist" aria-label="规则功能">
     <button type="button" role="tab" id="rules-search-tab" aria-controls="rules-search" aria-selected="true">查找</button>
     <button type="button" role="tab" id="rules-ask-tab" aria-controls="rules-ask" aria-selected="false" tabindex="-1">询问</button>
     <button type="button" role="tab" id="rules-learn-tab" aria-controls="rules-learn" aria-selected="false" tabindex="-1">教学</button>
+    <button type="button" role="tab" id="rules-tables-tab" aria-controls="rules-tables" aria-selected="false" tabindex="-1">表格</button>
   </div>
   <div class="rules-panel" id="rules-search" role="tabpanel" aria-labelledby="rules-search-tab">
     <form class="rules-query" data-search>
@@ -50,13 +54,24 @@ desk.innerHTML = `
       <progress max="${coreLessonCount}" aria-label="核心课进度"></progress>
       <div class="rules-progress-row">
         <small data-progress role="status"></small>
-        <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" disabled>清空课程记录</button>
       </div>
     </div>
     <article data-lesson></article>
     <footer class="rules-course-nav">
       <button type="button" data-previous>上一课</button><button type="button" class="primary" data-next>下一课</button>
     </footer>
+  </div>
+  <div class="rules-panel" id="rules-tables" role="tabpanel" aria-labelledby="rules-tables-tab" hidden>
+    <label class="rules-table-filter">查表名<input type="search" data-table-filter placeholder="中文、英文或拼音首字母"></label>
+    <details class="rules-table-pdf">
+      <summary>打开自己的《玩家生存指南》PDF</summary>
+      <p>选择本机 PDF 后，每个条目都可以跳到对应页。页码以印刷版为准，可按文件调整偏移。文件只在当前浏览器读取。</p>
+      <label>本地 PDF <input type="file" data-table-pdf accept=".pdf,application/pdf"></label>
+      <label>页码偏移 <input type="number" data-table-offset value="0" step="1" aria-describedby="rules-table-offset-tip"></label>
+      <small id="rules-table-offset-tip">例如纸本第 7 页对应 PDF 第 8 页时填 1。</small>
+    </details>
+    <div data-tables></div>
+    <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
   </div>`;
 const configDialog = document.createElement('dialog');
 configDialog.className = 'dialog rules-subdialog';
@@ -110,6 +125,7 @@ function showTab(tab, focus = false) {
     item.tabIndex = active ? 0 : -1;
     find('#' + item.getAttribute('aria-controls')).hidden = !active;
   }
+  find('[data-reset-progress]').hidden = tab.id !== 'rules-learn-tab';
   if (focus) tab.focus();
   if (tab.id === 'rules-ask-tab') refreshConfig();
 }
@@ -117,7 +133,8 @@ function showTab(tab, focus = false) {
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener('click', () => showTab(tab));
   tab.addEventListener('keydown', event => {
-    const offsets = {ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2};
+    const offsets = {ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1};
     if (event.key in offsets) {
       event.preventDefault();
       showTab(tabs[offsets[event.key]], true);
@@ -128,6 +145,100 @@ find('[data-close]').onclick = () => desk.close();
 desk.addEventListener('close', () => {
   if (!desk.open) document.getElementById('moreBtn').focus();
 });
+
+const tableName = table => table.zh + '[' + table.en + ']';
+const tableFilter = find('[data-table-filter]');
+const tableContainer = find('[data-tables]');
+const tableOffset = find('[data-table-offset]');
+const pinyin = new Intl.Collator('zh-CN-u-co-pinyin');
+const sortedTables = [...ruleTables].sort((a, b) =>
+  a.initial.localeCompare(b.initial) || pinyin.compare(a.zh, b.zh));
+let rulePdfUrl;
+
+function tableLink(text, href) {
+  const link = make('a', text);
+  Object.assign(link, {href, target: '_blank', rel: 'noopener noreferrer'});
+  return link;
+}
+
+function renderTableRows(entry) {
+  const table = make('table');
+  const header = table.createTHead().insertRow();
+  for (const column of entry.columns) {
+    const cell = make('th', column);
+    cell.scope = 'col';
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const values of entry.rows) {
+    const row = body.insertRow();
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  const wrap = make('div', '', 'rules-table-data');
+  wrap.append(table);
+  return wrap;
+}
+
+function refreshPdfLinks() {
+  const offset = Number(tableOffset.value) || 0;
+  for (const link of tableContainer.querySelectorAll('[data-print-page]')) {
+    const page = Number(link.dataset.printPage) + offset;
+    link.hidden = !rulePdfUrl || !Number.isInteger(page) || page < 1;
+    if (link.hidden) link.removeAttribute('href');
+    else link.href = rulePdfUrl + '#page=' + page;
+  }
+}
+
+function renderTableIndex() {
+  const query = tableFilter.value.trim().toLowerCase();
+  tableContainer.replaceChildren();
+  let group;
+  for (const entry of sortedTables) {
+    if (!tableName(entry).toLowerCase().includes(query) && entry.initial.toLowerCase() !== query) continue;
+    if (group?.dataset.initial !== entry.initial) {
+      group = make('section', '', 'rules-table-group');
+      group.dataset.initial = entry.initial;
+      group.append(make('h3', entry.initial));
+      tableContainer.append(group);
+    }
+    const card = make('details', '', 'rules-source rules-table-entry');
+    card.id = 'rules-table-' + entry.id;
+    card.append(make('summary', tableName(entry)), make('p', entry.summary));
+    if (entry.rows) card.append(renderTableRows(entry));
+    const links = make('div', '', 'rules-lesson-sources');
+    links.append(tableLink('《玩家生存指南》' + entry.pages + ' 页', guide));
+    if (entry.screen) links.append(tableLink('查看官方监守屏原表', wardenScreen + '#page=' + entry.screen));
+    if (entry.sheet) links.append(tableLink('查看官方角色卡', playerSheet));
+    const local = tableLink('打开本地 PDF 对应页', '#');
+    local.dataset.printPage = parseInt(entry.pages, 10);
+    links.append(local);
+    card.append(links);
+    group.append(card);
+  }
+  find('[data-table-empty]').hidden = Boolean(group);
+  refreshPdfLinks();
+}
+tableFilter.addEventListener('input', renderTableIndex);
+tableOffset.addEventListener('input', refreshPdfLinks);
+find('[data-table-pdf]').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (rulePdfUrl) URL.revokeObjectURL(rulePdfUrl);
+  rulePdfUrl = file ? URL.createObjectURL(file) : undefined;
+  refreshPdfLinks();
+});
+renderTableIndex();
+
+function showRulesTable(id) {
+  showTab(find('#rules-tables-tab'));
+  if (tableFilter.value) {
+    tableFilter.value = '';
+    renderTableIndex();
+  }
+  const card = find('#rules-table-' + id);
+  card.open = true;
+  card.querySelector('summary').focus();
+  card.scrollIntoView({block: 'start'});
+}
 
 function sourceCard(source, expand = false) {
   const result = make('details', '', 'rules-source');
@@ -237,13 +348,15 @@ askForm.addEventListener('submit', async event => {
 function readProgress() {
   try {
     const values = JSON.parse(localStorage.getItem(progressKey) || '[]');
-    return new Set(values.filter(value => Number.isInteger(value) && value >= 0 && value < lessons.length));
+    return new Set(values.filter(value => value === 'intro' ||
+      (Number.isInteger(value) && value >= 0 && value < lessons.length - 1)));
   } catch {
     return new Set();
   }
 }
 
 const completed = readProgress();
+const progressId = index => index === 0 ? 'intro' : index - 1;
 const picker = find('#rules-lesson-picker');
 const destination = find('[data-lesson]');
 const resetButton = find('[data-reset-progress]');
@@ -261,7 +374,7 @@ lessons.forEach((lesson, index) => {
 picker.append(coreOptions, optionalOptions);
 
 function progress() {
-  const core = [...completed].filter(index => index < coreLessonCount).length;
+  const core = lessons.slice(0, coreLessonCount).filter((_, index) => completed.has(progressId(index))).length;
   find('progress').value = core;
   find('[data-progress]').textContent =
     '核心课 ' + core + ' / ' + coreLessonCount + ' · 选修课 ' + (completed.size - core) + ' / ' + (lessons.length - coreLessonCount);
@@ -293,7 +406,7 @@ window.addEventListener('storage', event => {
   else progress();
 });
 
-function quiz(lesson, lessonNumber) {
+function quiz(lesson, lessonId) {
   const [question, options, correct, explanation] = lesson.quiz;
   const card = make('section', '', 'rules-quiz');
   card.append(make('h4', '随堂练习'), make('p', question));
@@ -308,7 +421,7 @@ function quiz(lesson, lessonNumber) {
       button.dataset.choice = passed ? 'correct' : 'retry';
       feedback.textContent = passed ? '答对了。' + explanation : '再试一次。想想这一课的判定条件。';
       if (passed) {
-        completed.add(lessonNumber);
+        completed.add(lessonId);
         try { localStorage.setItem(progressKey, JSON.stringify([...completed])); } catch {}
         progress();
       }
@@ -402,16 +515,32 @@ function renderLesson(index, focus = false) {
   const teaching = make('section', '', 'rules-teaching');
   teaching.append(make('h4', '怎么用这条规则'), ...lesson.teaching.map(paragraph => make('p', paragraph)));
   const details = make('details', '', 'rules-lesson-details');
-  details.append(make('summary', '规则详情与例外'));
+  details.open = index === 0;
+  details.append(make('summary', index === 0 ? '完整跑团示例' : '规则详情与例外'));
   for (const [heading, explanation] of lesson.details) {
     const block = make('section');
     block.append(make('h4', heading), make('p', explanation));
     details.append(block);
   }
-  details.append(reference);
-  destination.replaceChildren(title, exchange, flow, teaching, details);
+  const sources = make('div', '', 'rules-lesson-sources');
+  sources.append(reference);
+  if (lesson.aid) {
+    const aid = make('a', lesson.aid);
+    Object.assign(aid, {href: playerAids, target: '_blank', rel: 'noopener noreferrer'});
+    sources.append(aid);
+  }
+  for (const id of lesson.tables || []) {
+    const entry = ruleTables.find(table => table.id === id);
+    const shortcut = make('button', entry.zh, 'ghost');
+    shortcut.type = 'button';
+    shortcut.onclick = () => showRulesTable(id);
+    sources.append(shortcut);
+  }
+  details.append(sources);
+  const opening = make('p', lesson.opening, 'rules-lesson-opening');
+  destination.replaceChildren(title, opening, exchange, flow, teaching, details);
   if (lesson.lab) destination.append(renderLab(lesson.lab));
-  destination.append(quiz(lesson, index));
+  destination.append(quiz(lesson, progressId(index)));
   find('[data-previous]').disabled = index === 0 || index === coreLessonCount;
   find('[data-next]').textContent = index === coreLessonCount - 1 ? '浏览选修课' : '下一课';
   find('[data-next]').disabled = index === lessons.length - 1;

@@ -44,6 +44,13 @@ systems:
     scope: research_only
 ```
 
+
+## 按任务调用系统专属工作流
+
+四个桌外入口共用本页的系统登记。先确定用户明确指定的系统及版本，或读取所指定战役的 `SYSTEM_BINDING.md`。若两者冲突，先核实采用范围。再按登记的 `system_entry` 找到同目录的 `AUTHORING.md`，只读当前任务的二级标题：`模组检索与选本`、`模组设计`、`备团`、`人物卡制作`。
+
+系统章节指向自己的规则、选项、模板与来源，并说明本系统的适用边界。通用方法留在对应的 [GM Training 工作流](../GM_Training/README.md#模组设计备团与现场运行)。新增系统时更新本页登记并按需维护该文件。缺少系统、版本、对应章节或权威原文时，可继续通用部分，把依赖缺失规则的项目标为待核。工作台会为已绑定系统装配对应章节，并在 Context Inspector 列出实际加载的路径和标题。
+
 ## 跨系统规则运行集成
 
 - [System Rule Runtime Integration Protocol](./SYSTEM_RULE_RUNTIME_INTEGRATION_PROTOCOL.md)：跨系统共享的规则运行集成契约。它只规定系统规则如何按触发进入运行、如何连接资源与世界状态，不包含任何具体游戏机制。

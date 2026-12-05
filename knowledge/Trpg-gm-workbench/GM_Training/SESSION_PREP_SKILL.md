@@ -5,9 +5,7 @@ description: Prepare a tabletop Campaign, module, or Session from selected sourc
 
 # TRPG 备团 Skill
 
-## 运行摘编
-
-把选定的原作、设计或 Campaign 当前局势整理成可跑的资料。核验版本与边界，制作现场小节、人物首次接触和披露条件，记录真实初始状态，按现有清单登记章节。备团交付完成后，开团会话通过 Preflight 读取这些成果。
+先按[系统专属工作流](../Systems/README.md#按任务调用系统专属工作流)定位当前系统和本任务的章节。
 
 ## 1. 输入与分派
 
@@ -17,10 +15,9 @@ description: Prepare a tabletop Campaign, module, or Session from selected sourc
 
 ## 2. 形成可跑材料
 
-1. 核实来源与规则触发，标明 SOURCE、TABLE CANON、GM ADAPTATION、GM INFERENCE 和 UNKNOWN。保留事实时间线、地点连通、人物所知、重要风险与结束条件。
+1. 核实来源与规则触发，按[模组标准](./09_MODULE_FOLDER_STANDARD.md#2-来源与事实分层)标明来源与事实层级。保留事实时间线、地点连通、人物所知、重要风险与结束条件。
 2. 用现有文档提供首个可跑场景。写可观察入口、空间、人物实际在做什么、可采取的行动和有证据支持的风险。NPC 档案注明真实动机、行动机会、知识与披露边界。需塑造的 NPC 按[现场演绎摘编](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md#102-npc-可演卡)准备。线索注明来源、接收资格、替代入口与确认依据。玩家简报及可公开资料独立于 GM-only 资料。
-3. 区分已经发生的事件、初始状态和准备中候选路线。资源、实际呈现和已回应行动沿各自的权威文件核对。首次接触、正式角色卡、Runtime Quick Reference 及检查点格式沿交接规范。
-4. 在现有 Workbench 战役清单登记稳定的场景与人物 ID、玩家可能使用的称呼、相对路径及原文精确标题。准备开场入口，供本场 Preflight 核验和玩家授权后调用。 [交接 §3.1](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md#31-workbench-现场调用交付)
+3. 把已发生事件、初始状态和候选走向分开，按[交接规范](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md#31-workbench-现场调用交付)登记场景、人物、原文章节和开场入口。
 
 ## 3. 备团验收与交付
 

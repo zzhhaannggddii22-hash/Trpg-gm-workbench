@@ -392,12 +392,52 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-note-card{border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--panel2);display:grid;gap:6px}
 .workspace-note-card[hidden]{display:none}
 .workspace-npc-search,.workspace-note-form select{width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
-.workspace-npc-results{display:grid;gap:8px}
-.workspace-npc-group,.workspace-npc-entry{display:block}
-.workspace-npc-group summary,.workspace-npc-entry summary{cursor:pointer;padding:5px 0;font-size:13px;overflow-wrap:anywhere}
+.workspace-npc-group summary{cursor:pointer;padding:5px 0;font-size:13px;overflow-wrap:anywhere}
 .workspace-npc-group[open]>summary{margin-bottom:6px}
-.workspace-npc-entry{padding:4px 0;border-top:1px solid var(--line)}
-.workspace-npc-entry p{margin:4px 0 3px 14px}
+.workspace-records,.workspace-record-section,.workspace-npc-results,.workspace-npc-location{display:grid;gap:10px;min-width:0}
+.workspace-records{gap:22px}
+.workspace-record-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.workspace-record-section-head h3,.workspace-map-heading h3,.workspace-location-list h3{margin:0;font-size:16px;font-weight:650}
+.workspace-record-section-head .workspace-npc-search{flex:1 1 220px;max-width:320px;min-width:0}
+.workspace-npc-location{gap:6px}
+.workspace-npc-location h4{margin:6px 0 1px;color:var(--muted);font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.workspace-record{min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.workspace-record-summary{display:grid;gap:6px;min-width:0;padding:12px 14px;overflow-wrap:anywhere}
+summary.workspace-record-summary{position:relative;list-style:none;cursor:pointer;padding-inline-end:38px;border-radius:inherit}
+summary.workspace-record-summary::-webkit-details-marker{display:none}
+summary.workspace-record-summary::after{content:"";position:absolute;inset-inline-end:16px;top:20px;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.workspace-npc-record[open] summary::after{transform:rotate(225deg)}
+.workspace-npc-record:focus-within,.workspace-npc-record:has(summary:hover){border-color:var(--accent)}
+.workspace-npc-record[open],.workspace-location-row.active{border-inline-start-color:var(--accent);box-shadow:inset 2px 0 var(--accent)}
+.workspace-record-title{display:grid;gap:3px;min-width:0}
+.workspace-record-identity{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;min-width:0}
+.workspace-record-name{font-size:15px;color:var(--text);font-weight:650;overflow-wrap:anywhere}
+.workspace-record-status{border:1px solid var(--line);border-radius:20px;padding:2px 7px;background:var(--panel);color:var(--accent2);font-size:11px;font-weight:600;overflow-wrap:anywhere;max-width:100%}
+.workspace-record-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.workspace-record-copy{font-size:13px;line-height:1.65;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-npc-record:not([open]) .workspace-record-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.workspace-record-facts{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);gap:8px 12px;margin:0 14px;padding:11px 0 13px;border-top:1px solid var(--line);font-size:12px;line-height:1.5}
+.workspace-record-facts dt{color:var(--muted)}
+.workspace-record-facts dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-npc-note{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px;padding:0}
+.workspace-npc-note .workspace-note-actions{padding:8px 10px 8px 0}
+.workspace-record-delete{color:var(--muted)}
+.workspace-record-delete:hover{color:var(--danger)}
+.workspace-record-add{font-size:12px}
+.workspace-record-empty{margin:0;padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:12px}
+#workspaceNoteDialog:has(.workspace-npc-form:not([hidden])){width:min(660px,calc(100vw - 20px))}
+.workspace-npc-form:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workspace-field-wide{grid-column:1/-1}
+#workspaceNoteDialog .workspace-npc-form :is(input,textarea){width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:10px 11px}
+#workspaceNoteDialog .workspace-npc-form textarea{min-height:80px}
+#workspaceNoteDialog #workspaceNpcDescription{min-height:120px}
+@media(max-width:540px){
+ .workspace-record-section-head .workspace-npc-search{flex-basis:100%;max-width:none}
+ .workspace-npc-note{grid-template-columns:1fr}
+ .workspace-npc-note .workspace-note-actions{padding:0 14px 10px}
+ .workspace-npc-note .workspace-note-actions button{min-height:38px}
+ .workspace-npc-form:not([hidden]){grid-template-columns:1fr}
+}
 .workspace-npc-group>.workspace-note-card+.workspace-note-card{margin-top:8px}
 .workspace-note-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .workspace-note-head strong{font-size:12px}
@@ -415,11 +455,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #workspaceNoteLatestCopy{margin-top:6px;max-height:140px;overflow:auto}
 
 
+.workspace-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,32%);align-items:start;gap:14px}
+.workspace-map-card,.workspace-location-list{display:grid;gap:10px;min-width:0}
+.workspace-map-heading{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:11px;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 9%,var(--panel2)),var(--panel2) 72%)}
+.workspace-map-heading .workspace-record-copy{color:var(--muted)}
+.workspace-map-layout:not(:has(.workspace-location-list)){grid-template-columns:1fr}
+.workspace-location-rows{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.workspace-location-select{display:grid;gap:3px;width:100%;min-height:44px;text-align:start;border:0;border-radius:inherit;background:transparent;padding:9px 11px}
+.workspace-location-select:hover{background:var(--panel)}
+.workspace-location-select:focus-visible{outline-offset:-2px}
+.workspace-location-notes{padding:0 11px 10px}
+.workspace-map-marker[aria-pressed="true"]{z-index:1;background:var(--accent2);color:var(--bg);font-weight:650}
+@media(max-width:680px){.workspace-map-layout{grid-template-columns:1fr}}
 .workspace-map-surface{position:relative;min-height:320px;aspect-ratio:16/9;max-height:520px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background-color:var(--panel);background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:8.333% 12.5%}
 .workspace-map-marker{position:absolute;transform:translate(-50%,-50%);max-width:140px;padding:5px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px;box-shadow:0 3px 12px rgba(0,0,0,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .workspace-map-marker:before{content:"•";color:var(--accent);margin-right:4px}
 .workspace-map-marker:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:680px){.workspace-map-surface{min-height:250px;aspect-ratio:4/3}.workspace-map-marker{max-width:96px;padding:4px 6px;font-size:9px}}
+@media(max-width:680px){.workspace-map-surface{min-height:250px;aspect-ratio:4/3}.workspace-map-marker{max-width:108px;min-height:30px;padding:4px 6px;font-size:10px}}
 
 .campaign-manager[open]{display:flex;flex-direction:column;width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:hidden}
 .campaign-manager>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
@@ -671,14 +723,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
         <summary>服务端最新记录</summary>
         <p id="workspaceNoteLatestCopy" class="workspace-card-copy"></p>
       </details>
-      <div id="workspaceNpcFields">
-        <div class="field"><label for="workspaceNpcName">人物名称</label><input id="workspaceNpcName" maxlength="160" placeholder="例如：伊芙"></div>
+      <div id="workspaceNpcFields" class="workspace-npc-form">
+        <div class="field workspace-field-wide"><label for="workspaceNpcName">人物名称</label><input id="workspaceNpcName" maxlength="160" placeholder="例如：伊芙"></div>
         <div class="field"><label for="workspaceNpcRole">身份 / 角色</label><input id="workspaceNpcRole" maxlength="160" placeholder="例如：站务员"></div>
         <div class="field"><label for="workspaceNpcStatus">当前状态</label><input id="workspaceNpcStatus" maxlength="160" placeholder="例如：警惕、受伤、失联"></div>
         <div class="field"><label for="workspaceNpcLocation">所在地点</label><input id="workspaceNpcLocation" maxlength="160"></div>
         <div class="field"><label for="workspaceNpcRelationship">与队伍的关系</label><input id="workspaceNpcRelationship" maxlength="160"></div>
-        <div class="field"><label for="workspaceNpcDescription">已知情况</label><textarea id="workspaceNpcDescription" maxlength="4000"></textarea></div>
-        <div class="field"><label for="workspaceNpcNotes">个人备注</label><textarea id="workspaceNpcNotes" maxlength="4000"></textarea></div>
+        <div class="field workspace-field-wide"><label for="workspaceNpcDescription">已知情况</label><textarea id="workspaceNpcDescription" maxlength="4000"></textarea></div>
+        <div class="field workspace-field-wide"><label for="workspaceNpcNotes">个人备注</label><textarea id="workspaceNpcNotes" maxlength="4000"></textarea></div>
       </div>
       <div id="workspaceWorldFields" hidden>
         <div class="field"><label for="workspaceWorldTitle">记录标题</label><input id="workspaceWorldTitle" maxlength="160" placeholder="例如：北岸旧车站"></div>

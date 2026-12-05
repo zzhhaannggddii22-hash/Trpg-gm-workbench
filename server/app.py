@@ -1300,11 +1300,26 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                         "遵循已装配的 Daggerheart 规则流程与快速路径；普通检定默认不调用 Python Runtime，"
                         "仅在明确 Runtime 例外时由服务端适配器执行。测试人物 test_pc 是合成夹具，不代表真实人物。")
     system_folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", (bound_system_id or "").casefold()))
-    if context_route["profile"] == "design" and system_folder == "Blades_in_the_Dark":
-        system_design, records = _local_system_brief(
-            "Systems/Blades_in_the_Dark/SCORE_DESIGN_SKILL.md", "Blades Score 设计")
-        system_rules_bundle += system_design
-        sources += records
+    if authoring and bound_system_id:
+        authoring_folder = _registered_system_folder(bound_system_id)
+        authoring_records = []
+        if authoring_folder:
+            heading = AUTHORING_SECTIONS[context_route["profile"]]
+            system_workflow, authoring_records = _local_system_brief(
+                f"Systems/{authoring_folder}/AUTHORING.md", "当前系统桌外工作流", (heading,))
+            system_rules_bundle += system_workflow
+            sources += authoring_records
+        ruleset = binding.get("ruleset_version")
+        if session["mode"] == "campaign" and binding.get("campaign_id"):
+            campaign_dir = _campaign_root().resolve() / binding["campaign_id"]
+            ruleset = _campaign_rule_binding(campaign_dir, {}).get("ruleset_version") or ruleset
+        system_scope = f"本次桌外任务绑定 {bound_system_id}。核对适用版本、扩展与桌规后使用对应系统资料。"
+        if ruleset:
+            system_scope += f" 已登记规则版本：{ruleset}。"
+        if not authoring_records:
+            system_scope += " 当前任务没有已装配的系统专属章节。保留依赖专属规则的待核项。"
+    elif authoring:
+        system_scope = "本次桌外任务没有已核验的系统绑定。可继续通用部分，涉及规则时先确认系统和版本。"
     needs_system_gm = preflight_only or (not workflow_only and (
         "主 GM Skill（现场运行）" in context_route["selected_sources"] or context_route["needs_system_rules"]
     ))
@@ -1482,6 +1497,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             "当前任务是桌外工作。按本轮装配的 Skill 交付，"
             "只在任务需要时查绑定规则、原文或指定战役资料。"
             "候选、草稿和建卡选择保留在本次交付中，现场开局与状态更新留给运行流程。"
+            "\n" + system_scope + "\n"
         )
     if binding_conflict:
         system_prefix += "\n" + binding_conflict + " 暂缓依赖系统规则的裁定，照常处理可独立确认的现场事实。\n"
@@ -1711,18 +1727,25 @@ SHARED_KNOWLEDGE_DOCS = frozenset({
     "PROJECT_PURPOSE.md", "PROJECT_STRUCTURE.md", "DEVELOPMENT_WORKFLOW.md",
     "CAPABILITY_TRANSFER.md", "ISSUE_TRACKING.md",
 })
-AUTHORING_PROFILES = frozenset({"module_selection", "design", "prep", "character_creation"})
+AUTHORING_SECTIONS = {
+    "module_selection": "## 模组检索与选本",
+    "design": "## 模组设计",
+    "prep": "## 备团",
+    "character_creation": "## 人物卡制作",
+}
+AUTHORING_PROFILES = frozenset(AUTHORING_SECTIONS)
+AUTHORING_SKILL_LABELS = frozenset(heading.removeprefix("## ") for heading in AUTHORING_SECTIONS.values())
 GM_STRUCTURED_TURNS = os.getenv("GM_STRUCTURED_TURNS", "true").lower() in {"1", "true", "yes", "on"}
 LIVE_CAMPAIGN_PROFILES = frozenset({"scene", "character_scene", "rules", "rules_scene", "rules_character"})
 AUTHORING_METHOD_PATHS = frozenset({
-    *(GM_ROUTED_FILES[label].casefold()
-      for label in ("模组检索与选本", "模组设计", "备团", "备团复核", "人物卡制作")),
+    *(GM_ROUTED_FILES[label].casefold() for label in AUTHORING_SKILL_LABELS | {"备团复核"}),
     "gm_training/11_module_design_and_improvisation_review_template.md",
     "gm_training/templates/11_module_design_and_improvisation_review_template.md",
     "gm_training/advanced_model_prep_qa_protocol.md",
     "systems/blades_in_the_dark/score_design_skill.md",
     "systems/blades_in_the_dark/score_module_reference.md",
     "systems/blades_in_the_dark/score_design_lab.md",
+    "systems/daggerheart/gm_design_field_guide.md",
     "systems/blades_in_the_dark/campaigns/doskvol_01_ash_and_debts/operations/score_design_guidelines.md",
     "systems/blades_in_the_dark/campaigns/doskvol_01_ash_and_debts/operations/score_prep_template.md",
 })
@@ -1740,7 +1763,7 @@ def _knowledge_matches_phase(relative: str, authoring: bool) -> bool:
         return path not in RUNTIME_SKILL_PATHS and not (
             path.startswith("systems/") and path.endswith(("/gm_skill.md", "/runtime_protocol.md"))
         )
-    return path not in AUTHORING_METHOD_PATHS
+    return path not in AUTHORING_METHOD_PATHS and not re.fullmatch(r"systems/[^/]+/authoring\.md", path)
 
 
 RUNTIME_BRIEF_HEADING = "## 运行摘编"
@@ -1751,6 +1774,19 @@ SYSTEM_FOLDERS = {
     "triangleagency": "Triangle_Agency",
     "mothership": "Mothership",
 }
+
+
+def _registered_system_folder(system_id: str) -> str | None:
+    index = GM_WORKBENCH_PATH / "Systems" / "README.md"
+    if not index.is_file():
+        return None
+    entries = re.findall(
+        r"(?m)^[ \t]*- system_id:[ \t]*([a-z0-9_-]+)[ \t]*\n"
+        r"[ \t]*system_entry:[ \t]*Systems/([A-Za-z0-9_-]+)/README\.md[ \t]*$",
+        index.read_text(encoding="utf-8"),
+    )
+    matches = [folder for entry_id, folder in entries if _system_id_key(entry_id) == _system_id_key(system_id)]
+    return matches[0] if len(matches) == 1 else None
 
 GM_SKILL_SECTIONS = {
     "SKILL.md": ("## 主持运行摘编",),
@@ -1915,7 +1951,7 @@ def _read_gm_sources(selected_labels: set[str] | None = None,
             except (OSError, RuntimeError, UnicodeError) as exc:
                 raise HTTPException(status_code=503, detail=f"GM 权威资料不可读取：{relative}；{exc}") from exc
             headings = GM_SKILL_SECTIONS.get(Path(relative).name, ())
-            if label in GM_ROUTED_FILES:
+            if label in GM_ROUTED_FILES and label not in AUTHORING_SKILL_LABELS:
                 headings = (RUNTIME_BRIEF_HEADING,)
             chosen = _extract_markdown_sections(raw, headings, exact=True) if headings else raw.strip()
             included_headings = [line.rstrip() for line in chosen.splitlines() if line.startswith("#")]
@@ -1929,7 +1965,7 @@ def _read_gm_sources(selected_labels: set[str] | None = None,
                             "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
                             "sections": included_headings,
                             "loaded": True, "truncated": False, "excerpt_only": bool(headings),
-                            "reason": "本轮任务所需的 Skill 运行摘编" if headings else "每轮运行入口"})
+                            "reason": "本轮任务所需的 Skill 摘编" if headings else "本轮任务入口"})
         bundle = "".join(chunks)
         if len(file_signature) == len(selected_files) and all(item["source"] == "local" for item in records):
             if len(GM_SOURCE_CACHE) >= 32:
@@ -2633,6 +2669,7 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                 if isinstance(cast, list):
                     active.extend(cast)
                 active_ids = {entry_id for entry_id in active if isinstance(entry_id, str)}
+    authoring_folder = _registered_system_folder(system_id) if authoring and system_id else None
     restricted_paths = set()
     campaign_search_available = True
     if campaign_dir is not None and scope != "gm":
@@ -2725,7 +2762,9 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             parts = local_relative.parts
             if local_relative.as_posix() not in SHARED_KNOWLEDGE_DOCS:
                 if parts[0] == "Systems":
-                    if not system_id or len(parts) < 3 or re.sub(r"[^a-z0-9]", "", parts[1].casefold()) != system_id:
+                    if not system_id or len(parts) < 3 or (
+                        parts[1] != authoring_folder and _system_id_key(parts[1]) != system_id
+                    ):
                         continue
                     if parts[2].casefold() == "campaigns":
                         continue
@@ -2782,7 +2821,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                               or path in SHARED_KNOWLEDGE_DOCS
                               or (path.startswith("Systems/") and system_id and len(path.split("/")) >= 3
                                   and path.split("/")[2].casefold() != "campaigns" and
-                                  re.sub(r"[^a-z0-9]", "", path.split("/")[1].casefold()) == system_id)]
+                                  (path.split("/")[1] == authoring_folder
+                                   or _system_id_key(path.split("/")[1]) == system_id))]
             if session_id:
                 candidates = [path for path in candidates if _knowledge_matches_phase(path, authoring)]
             if scope:
@@ -3057,7 +3097,8 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
             raise ValueError("系统规则入口不读取独立战役档案")
         requested_system = re.sub(r"[^a-z0-9]", "", parts[1].casefold())
         bound_system = re.sub(r"[^a-z0-9]", "", str(system_id).casefold())
-        if not bound_system or requested_system != bound_system:
+        authoring_folder = _registered_system_folder(system_id) if authoring else None
+        if not bound_system or (parts[1] != authoring_folder and requested_system != bound_system):
             raise ValueError("只能读取当前 Session 已绑定的系统目录")
     root = GM_WORKBENCH_PATH.resolve()
     candidate = (root / rel_path).resolve()
@@ -3556,21 +3597,25 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
 
     explicit_task = re.sub(r"^(?:(?:请|麻烦|帮我|我们|现在|先|正式|做一次|进行)\s*)+", "", text.strip())
     authoring_task = re.sub(r"^继续\s*", "", explicit_task)
-    if re.match(r"(?:选本|模组(?:检索|推荐)|(?:选用|挑选|寻找|找|推荐|选)(?:一个|一份|一部|一场|合适的)?\s*模组)", authoring_task):
+    if re.match(r"(?:\$trpg-module-selection\b|选本|模组(?:检索|推荐)|(?:选用|挑选|寻找|搜|找|推荐|选)[^。！？\n]{0,24}(?:模组|冒险))", authoring_task):
         return {"profile": "module_selection", "selected_sources": ["模组检索与选本"],
                 "reason": "桌外选用模组，核对版本、来源与桌面体验。", "needs_system_rules": False, "system_rules_kind": None}
-    if re.match(r"(?i)(?:模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)(?:一个新的|一个|一份|一场|本次|这次|本桌|这个|一段|新)?\s*(?:模组|遭遇|score))", authoring_task):
+    if re.match(r"(?i)(?:\$trpg-module-design\b|模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)[^。！？\n]{0,24}(?:模组|遭遇|score))", authoring_task):
         return {"profile": "design", "selected_sources": ["模组设计"],
                 "reason": "桌外模组或遭遇创作。", "needs_system_rules": False, "system_rules_kind": None}
     prep_review = re.match(r"(?:备团(?:复核|复审|审核|QA)|(?:检查|复核|审核|复审)备团)", authoring_task, re.I)
-    if prep_review or re.match(r"(?:(?:开始)?备团|模组备团|准备(?:本场|(?:新)?模组)|新模组|验收准备)", authoring_task):
-        selected = ["备团", "模组资料", "交接"]
+    if prep_review or re.match(
+        r"(?:\$trpg-session-prep\b|(?:开始)?备团|为[^。！？\n]{1,24}备团|模组备团|"
+        r"准备(?:本场|(?:新)?模组)|新模组|验收准备)", authoring_task
+    ):
+        selected = ["备团"]
         if prep_review:
             selected.append("备团复核")
         return {"profile": "prep", "selected_sources": selected,
                 "reason": "准备可调用的战役和 Session 资料。", "needs_system_rules": False, "system_rules_kind": None}
     if re.match(
-        r"(?:建卡|车卡|验卡|角色创建|(?:制作|创建|重做|核验)(?:一张|新的)?(?:人物卡|角色卡))", authoring_task
+        r"(?:\$trpg-character-creation\b|建卡|车卡|验卡|角色创建|"
+        r"(?:给我)?(?:做|制作|创建|重做|核验)[^。！？\n]{0,24}(?:人物卡|角色卡))", authoring_task
     ):
         return {"profile": "character_creation", "selected_sources": ["人物卡制作"],
                 "reason": "桌外创建或核验人物卡。", "needs_system_rules": False, "system_rules_kind": None}
@@ -3579,7 +3624,7 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
         ("repair", r"修复(?:状态冲突|存档|错误记录)|核对(?:运行状态|状态冲突)|处理(?:剧透|证据污染)", ["运行与纠错", "会话恢复"]),
         ("closeout", r"结团|(?:结束|结算)(?:本场|模组|战役)|核对结团", ["结团结算", "运行与纠错"]),
         ("review", r"复盘|审查(?:本场|本次|这次|叙事|会话|跑团)", ["叙事复盘", "评估"]),
-        ("character_card", r"(?:查看|展示|显示|给我看).{0,24}人物卡", ["人物卡呈现"]),
+        ("character_card", r"(?:查看|展示|显示|给我看).{0,24}(?:人物卡|角色卡)", ["人物卡呈现"]),
     )
     for profile, pattern, extra_sources in procedure_routes:
         if re.match(pattern, explicit_task):

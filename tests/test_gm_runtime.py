@@ -3646,7 +3646,9 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
 @pytest.mark.parametrize(("request_text", "profile", "entry"), [
     ("请设计一个遭遇", "design", "MODULE_DESIGN_SKILL.md"),
     ("帮我找一个模组", "module_selection", "MODULE_SELECTION_SKILL.md"),
+    ("帮我找一个适合两小时的 Cairn 模组", "module_selection", "MODULE_SELECTION_SKILL.md"),
     ("请制作一张人物卡", "character_creation", "CHARACTER_CREATION_SKILL.md"),
+    ("给我做一张 Daggerheart 角色卡", "character_creation", "CHARACTER_CREATION_SKILL.md"),
     ("建卡", "character_creation", "CHARACTER_CREATION_SKILL.md"),
     ("请备团", "prep", "SESSION_PREP_SKILL.md"),
     ("开始备团", "prep", "SESSION_PREP_SKILL.md"),
@@ -3680,7 +3682,7 @@ def test_live_and_authoring_reference_tools_follow_the_current_phase():
 
     assert read(runtime)["view"] == "brief"
     for path in (design, prep, selection, creation):
-        assert read(path, authoring=True)["view"] == "brief"
+        assert "系统专属工作流" in read(path, authoring=True)["excerpt"]
     for path in (design, prep, selection, creation, score_template):
         with pytest.raises(ValueError, match="当前任务阶段"):
             read(path)
@@ -3737,24 +3739,46 @@ def test_gm_knowledge_tools_exclude_test_materials(monkeypatch, tmp_path, author
         assert loaded == [reference]
 
 
-def test_blades_design_and_live_context_load_different_system_skills():
+@pytest.mark.parametrize(("system_id", "folder"), [
+    ("blades_in_the_dark", "Blades_in_the_Dark"),
+    ("daggerheart", "Daggerheart"),
+    ("cairn", "Cairn"),
+    ("triangle_agency", "Triangle_Agency"),
+    ("mothership", "Mothership"),
+    ("wildsea", "Wildsea"),
+])
+def test_bound_authoring_loads_only_the_matching_system_and_section(system_id, folder):
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?",
-                     (json.dumps({"system_id": "blades_in_the_dark"}), sid))
+                     (json.dumps({"system_id": system_id}), sid))
 
-    def loaded_at(text):
+    workflow = f"Systems/{folder}/AUTHORING.md"
+    for text, profile in (
+        ("找一个适合两小时的模组", "module_selection"),
+        ("继续设计这个 Score", "design"),
+        ("请为下一场备团", "prep"),
+        ("$trpg-session-prep 下一场", "prep"),
+        ("制作一张新角色卡", "character_creation"),
+        ("展示我的角色卡", "character_card"),
+        ("我走到窗边看看", "scene"),
+    ):
         _, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": text}])
-        return {source["path"] for source in inspector["sources"] if source["loaded"]}
-
-    design = "Systems/Blades_in_the_Dark/SCORE_DESIGN_SKILL.md"
-    runtime = "Systems/Blades_in_the_Dark/GM_SKILL.md"
-    assert design in loaded_at("设计一场 Score")
-    assert design in loaded_at("继续设计这个 Score")
-    assert runtime not in loaded_at("设计一场 Score")
-    assert runtime in loaded_at("我走到窗边看看")
-    assert design not in loaded_at("我走到窗边看看")
+        assert inspector["context_route"]["profile"] == profile
+        loaded = [source for source in inspector["sources"]
+                  if source["loaded"] and source["path"].startswith("Systems/")]
+        if profile in appmod.AUTHORING_PROFILES:
+            assert [source["path"] for source in loaded] == [workflow]
+            assert loaded[0]["sections"] == [appmod.AUTHORING_SECTIONS[profile]]
+        else:
+            assert not any(source["path"].endswith("/AUTHORING.md") for source in loaded)
+    with pytest.raises(ValueError, match="当前任务阶段"):
+        appmod.execute_gm_tool("read_knowledge_source", {"path": workflow}, sid)
+    query = {"query": "AUTHORING.md", "scope": "system"}
+    assert not appmod.execute_gm_tool("search_knowledge", query, sid)["results"]
+    results = appmod.execute_gm_tool("search_knowledge", query, sid, authoring=True)["results"]
+    assert {hit["path"] for hit in results} == {workflow}
 
 
 @pytest.mark.parametrize("system_id, folder", appmod.SYSTEM_FOLDERS.items())
