@@ -123,6 +123,12 @@
 .rules-table-entry h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .rules-desk:has(#rules-playwall-tab) .rules-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(79px, 1.3fr); }
 .rules-desk:has(#rules-playwall-tab) .rules-tabs button { padding-inline: 3px; }
+.rules-classes { display: grid; gap: 12px; }
+.rules-class-list, .rules-class-body { display: grid; gap: 10px; }
+.rules-class-body { margin-top: 12px; }
+.rules-class-body p { margin: 0; line-height: 1.65; }
+.rules-class-branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.rules-class-branches details h4 { margin-top: 10px; }
 .rules-playwall-scope { padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .rules-playwall-scope label, .rules-playwall-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .rules-playwall-scope select, .rules-playwall-controls :is(input, select) {

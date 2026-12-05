@@ -1021,6 +1021,7 @@ $('dismissTestModeBanner').onclick=()=>{
 
 function showTurnTools(data={}){
  turnTools=data;
+ $('moreRuleLookup').setAttribute('aria-haspopup',currentId&&currentRuleSystem?'false':'dialog');
  const purpose=data.conversation_purpose;
  const fixedGM=Boolean(data.campaign_gm||data.authoring_workflow||purpose==='campaign');
  $('gmMode').disabled=Boolean(purpose||fixedGM);
@@ -2529,6 +2530,10 @@ function readWorkbenchLocation(){
 $('closeRuleLookup').onclick=()=>$('ruleLookupDialog').close();
 $('moreRuleLookup').onclick=async()=>{
  $('actionsDialog').close();
+ if(currentId&&currentRuleSystem){
+  navigateWorkbench('rules',currentRuleSystem,'lookup');
+  return
+ }
  const dialog=$('ruleLookupDialog');
  const options=$('ruleLookupOptions');
  const status=$('ruleLookupStatus');
@@ -2539,12 +2544,10 @@ $('moreRuleLookup').onclick=async()=>{
   const {rules}=await api('/api/workbench/rules');
   if(!dialog.open)return;
   status.textContent=rules.length?'选择规则系统':'暂无已装载的规则。';
-  const sorted=[...rules].sort((a,b)=>Number(b.id===currentRuleSystem)-Number(a.id===currentRuleSystem));
-  for(const rule of sorted){
+  for(const rule of rules){
    const button=document.createElement('button');
    button.type='button';
    button.textContent=rule.name;
-   if(rule.id===currentRuleSystem)button.className='primary';
    button.onclick=()=>{
     dialog.close();
     navigateWorkbench('rules',rule.id,'lookup');

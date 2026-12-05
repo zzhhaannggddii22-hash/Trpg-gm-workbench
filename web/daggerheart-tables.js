@@ -1,0 +1,106 @@
+import {classes, classSource} from './daggerheart-classes.js';
+import {lookupTables} from './daggerheart-lookup-tables.js';
+
+const core = 'https://www.daggerheart.cn/SRD/core-mechanics/';
+const creation = 'https://www.daggerheart.cn/SRD/character-creation/';
+const running = 'https://www.daggerheart.cn/SRD/running-a-game/';
+
+export const ruleTables = [
+  {id: 'roll', initial: 'D', zh: '动作掷骰结果', en: 'Action Roll Results', pages: '动作掷骰', source: core,
+    columns: ['结果', '条件', '行动及资源'],
+    rows: [
+      ['关键成功', '二元骰同点', '成功并获额外效果。得 1 希望、清 1 压力。攻击用暴击伤害'],
+      ['希望成功', '达难度，希望骰较高', '成功，得 1 希望，聚焦留在玩家侧'],
+      ['恐惧成功', '达难度，恐惧骰较高', '成功并有复杂情况，GM 得 1 恐惧并聚焦'],
+      ['希望失败', '低于难度，希望骰较高', '失败，得 1 希望及相应后果，GM 聚焦'],
+      ['恐惧失败', '低于难度，恐惧骰较高', '失败，GM 得 1 恐惧并聚焦，通常后果较重'],
+    ]},
+  {id: 'traits', initial: 'S', zh: '属性与常见用途', en: 'Traits', pages: '创建角色', source: creation,
+    columns: ['属性', '用途', '举例'],
+    rows: [
+      ['敏捷 Agility', '冲刺、跳跃、机动', '跃过崩裂屋顶'],
+      ['力量 Strength', '举起、猛击、擒抱', '顶住石闸'],
+      ['灵巧 Finesse', '控制、隐藏、巧手', '拆除火门机关'],
+      ['本能 Instinct', '感知、察觉、导航', '追寻河对岸的足迹'],
+      ['风度 Presence', '魅力、表演、欺瞒', '吸引门卫注意'],
+      ['知识 Knowledge', '回想、分析、理解', '读出地图上的暗号'],
+    ]},
+  {id: 'resources', initial: 'X', zh: '希望、恐惧与压力', en: 'Hope, Fear and Stress', pages: '希望、恐惧与压力', source: core,
+    columns: ['资源', '归属', '常见用途／后果'],
+    rows: [
+      ['希望', '每位 PC 初始 2，通常最多 6', '1 点用经历或帮助，3 点发起接力，卡面另列特性费用'],
+      ['恐惧', 'GM 公用，最多 12', '夺取聚焦、额外 GM 行动、恐惧特性、敌人经历'],
+      ['压力', '每位 PC 初始 6 槽', '能力花费或后果，标满时脆弱，清至少一槽结束此来源的脆弱'],
+    ]},
+  {id: 'advantage', initial: 'Y', zh: '优势、劣势与帮助', en: 'Advantage, Disadvantage and Help', pages: '优势与劣势', source: core,
+    columns: ['场合', '处理'],
+    rows: [
+      ['优势', '加 1d6 到总值'], ['劣势', '从总值减 1d6'], ['同时适用', '按来源一对一抵消，剩余同侧通常最多一骰'],
+      ['多位盟友帮助', '各付希望并掷 d6，行动者只取最高可用优势骰'], ['二元骰倾向', '按希望、恐惧的原始骰面比较'],
+    ]},
+  {id: 'cooperation', initial: 'X', zh: '协作和反应掷骰', en: 'Cooperation and Reaction Rolls', pages: '反应掷骰与协作', source: core,
+    columns: ['类型', '谁掷骰', '结果'],
+    rows: [
+      ['帮助盟友', '主行动者与帮助者', '从可用帮助骰取得最高加值'],
+      ['团队动作', '领队做动作，其余人做反应', '每次成功反应 +1，每次失败 −1'],
+      ['接力掷骰', '两名角色各行动', '花 3 希望发起，选同一骰结果。接力攻击将伤害合成一个来源'],
+      ['反应掷骰', '受威胁的角色', '无普通希望或恐惧结算，普通帮助不适用'],
+    ]},
+  {id: 'damage', initial: 'S', zh: '伤害阈值与护甲', en: 'Damage Thresholds and Armor', pages: '生命点与伤害阈值', source: core,
+    columns: ['档位', '判断', '标记生命', '花一槽护甲后'],
+    rows: [
+      ['无', '伤害 ≤ 0', 0, '无'], ['轻度 Minor', '正伤害且低于重度阈值', 1, '无'],
+      ['重度 Major', '达到重度且未达严重阈值', 2, '轻度'], ['严重 Severe', '达到严重阈值', 3, '重度'],
+      ['巨大 Massive（可选）', '达到严重阈值的两倍', 4, '严重'],
+    ]},
+  {id: 'conditions', initial: 'Z', zh: '状态', en: 'Conditions', pages: '状态', source: core,
+    columns: ['状态', '效果', '移除或复核'],
+    rows: [
+      ['隐藏 Hidden', '针对你的掷骰具劣势', '攻击、被看见或进入敌人视线时检查'],
+      ['束缚 Restrained', '不能移动，仍可原地行动', '根据状态来源和清除条件'],
+      ['脆弱 Vulnerable', '针对你的掷骰具优势', '因满压力触发时清至少 1 压力，其他来源按卡文'],
+      ['临时 Temporary', '按施加效果结算', 'PC 通常通过成功行动清除，敌人可花一次聚焦清除'],
+      ['特殊 Special', '按来源特性', '按牌面列出的具体条件'],
+    ]},
+  {id: 'tier', initial: 'W', zh: '位阶与等级', en: 'Tier Achievement', pages: '升级', source: core,
+    columns: ['位阶', '等级', '踏入位阶时'],
+    rows: [
+      [1, '1 级', '创建角色，熟练 1'], [2, '2–4 级', '在 2 级得到新的 +2 经历，熟练 +1'],
+      [3, '5–7 级', '在 5 级得到新的 +2 经历，熟练 +1，清属性标记'],
+      [4, '8–10 级', '在 8 级得到新的 +2 经历，熟练 +1，清属性标记'],
+    ]},
+  {id: 'advancement', initial: 'S', zh: '升级步骤', en: 'Level-Up Steps', pages: '升级', source: core,
+    columns: ['顺序', '项目', '检查'],
+    rows: [[1, '升阶成就', '是否进入 2、5 或 8 级'], [2, '升级选项', '当前或较低位阶上仍有空槽的两项'],
+      [3, '伤害阈值', '基础阈值加新等级，通常较升级前各提高 1'], [4, '领域卡', '选合资格的新牌并检查配置']],
+  },
+  {id: 'loadout', initial: 'P', zh: '配置与宝库', en: 'Loadout and Vault', pages: '领域卡', source: core,
+    columns: ['位置或时机', '容量或费用', '处理'],
+    rows: [
+      ['配置', '最多 5 张领域卡', '可使用其中领域卡，另核对特性自身条件'],
+      ['宝库', '存放其余已拥有的领域卡', '需要先按召回费用用压力换进配置'],
+      ['休整', '免费调整', '短休或长休都可重配'],
+    ]},
+  {id: 'classes', initial: 'Z', zh: '职业初始数据', en: 'Class Starting Statistics', pages: '职业', source: classSource,
+    columns: ['职业', '领域', '闪避', '生命', '施法属性'],
+    rows: classes.map(c => [c.name + ' [' + c.english + ']', c.domains, c.evasion, c.hp, c.trait]),
+  },
+  {id: 'domains', initial: 'L', zh: '领域与职业对照', en: 'Domains by Class', pages: '职业与领域', source: classSource,
+    columns: ['领域', '核心职业'],
+    rows: Array.from(new Set(classes.flatMap(c => c.domains.split('／')))).sort((a, b) => a.localeCompare(b, 'zh-Hans')).map(domain =>
+      [domain, classes.filter(c => c.domains.split('／').includes(domain)).map(c => c.name).join('、')]),
+  },
+  {id: 'death', initial: 'S', zh: '死亡行动', en: 'Death Moves', pages: '死亡行动', source: core,
+    columns: ['选择', '主要结果', '附加检查'],
+    rows: [
+      ['光荣就义', '最后一次行动自动关键成功，之后死亡', '与 GM 确认行动'],
+      ['回避死亡', '昏迷并使局面恶化，恢复生命或长休后苏醒', '希望骰 ≤ 等级则留下伤痕'],
+      ['孤注一掷', '希望较高时用希望骰值清生命和压力，恐惧较高时死亡', '双骰同点则清完两者'],
+    ]},
+  {id: 'countdown', initial: 'D', zh: '倒计时类型', en: 'Countdown Types', pages: '倒计时', source: running,
+    columns: ['类别', '推进何时发生', '例子'],
+    rows: [['标准', '指定掷骰、回合或事件发生', '水门关闭'], ['动态', '依掷骰结果和倒计时方向决定幅度', '抢修飞舟'],
+      ['长期', '休整、章节或推进里程碑', '修复被烧毁的桥']],
+  },
+  ...lookupTables,
+];

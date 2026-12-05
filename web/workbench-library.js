@@ -234,7 +234,7 @@
       breadcrumb('规则书架', () => dependencies.navigate('rules'));
       const overview = element('div', '', 'library-details');
       const lookup = element('div', '', 'library-content');
-      const teaching = ['mothership', 'triangle_agency'].includes(id) ? element('div', '', 'library-content') : null;
+      const teaching = ['mothership', 'triangle_agency', 'daggerheart'].includes(id) ? element('div', '', 'library-content') : null;
       if (!teaching) {
         const search = input('', 300);
         search.type = 'search';

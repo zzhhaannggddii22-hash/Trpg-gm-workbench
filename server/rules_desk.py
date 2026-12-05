@@ -75,6 +75,22 @@ TRIANGLE_TOPICS = (
 )
 
 
+DAGGERHEART_TOPICS = (
+    ("二元骰", "动作掷骰", "关键成功", "暴击", "duality dice", "critical success"),
+    ("希望", "恐惧", "聚焦", "hope", "fear", "spotlight"),
+    ("反应", "反应掷骰", "reaction roll"), ("协作", "帮助盟友", "接力", "团队动作", "tag team"),
+    ("优势", "劣势", "advantage", "disadvantage"), ("施法", "spellcast"),
+    ("护甲", "伤害阈值", "减伤", "直接伤害", "armor", "threshold"),
+    ("压力", "脆弱", "stress", "vulnerable"), ("隐藏", "束缚", "掩护", "hidden", "restrained", "cover"),
+    ("短休", "长休", "休整", "downtime", "rest"), ("长期项目", "倒计时", "countdown", "project"),
+    ("升级", "位阶", "兼职", "tier", "multiclass", "level-up"),
+    ("死亡", "伤痕", "death move", "scar"), ("领域卡", "宝库", "配置", "domain", "loadout", "vault"),
+    ("吟游诗人", "bard"), ("德鲁伊", "druid", "beastform"), ("守护者", "guardian"),
+    ("游侠", "ranger"), ("游荡者", "rogue"), ("神使", "seraph"),
+    ("术士", "sorcerer"), ("战士", "warrior"), ("法师", "wizard"),
+)
+
+
 def _query_terms(query, mothership, topics=None):
     query = query.strip().casefold()
     terms = set(re.findall(r"[a-z0-9]+|[\u3400-\u9fff]+", query))

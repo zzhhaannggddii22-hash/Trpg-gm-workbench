@@ -79,6 +79,23 @@ def test_triangle_playwall_tracks_campaign_access_and_flags_spoilers(monkeypatch
     assert cleared == {"manual": [], "earned": ["A3", "G3"]}
     assert client.get(archive, headers=AUTH).json()["manual"] == ["D4"]
 
+    archive_campaign = f"/api/gm/campaigns/{campaign}/archive"
+    assert client.patch(archive_campaign, headers=AUTH, json={"ended": True}).is_success
+    scoped = client.get(archive, headers=AUTH, params=scope).json()
+    assert scoped["campaigns"] == [] and scoped["scope"] == "" and scoped["earned"] == []
+    assert client.get(archive, headers=AUTH, params={"scope": campaign}).status_code == 404
+    assert client.patch(archive_campaign, headers=AUTH, json={"ended": False}).is_success
+    scoped = client.get(archive, headers=AUTH, params=scope).json()
+    assert scoped["campaigns"] == [{"id": campaign, "title": "Test campaign"}]
+    assert scoped["scope"] == campaign and scoped["earned"] == ["A3", "G3"]
+
+
+def test_daggerheart_chinese_question_finds_rest_sources():
+    response = client.get(f"{BASE}/rules/daggerheart/search", headers=AUTH,
+                          params={"q": "连续三次短休之后还可以短休吗？"})
+    assert response.is_success
+    assert any("长休" in hit["excerpt"] and "短休" in hit["excerpt"] for hit in response.json()["results"])
+
 
 def test_campaign_cards_share_the_rules_pool_and_survive_deletion():
     assert client.get(f"{BASE}/rules").status_code == 401
