@@ -29,7 +29,7 @@ load_dotenv(APP_ROOT / ".env")
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
     l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
-    scene_continuity, session_cards, workspace_views,
+    scene_continuity, session_cards, workbench_library, workspace_views,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -145,6 +145,7 @@ def init_db():
     with db_connect() as conn:
         retrieval_assist.init_alias_index(conn)
         background_work.init_db(conn)
+        workbench_library.init_db(conn)
         conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
             campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS campaign_titles (
@@ -1129,7 +1130,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     system_id, binding_conflict = _resolve_session_system(session["mode"], binding)
     bound_system_id = None if binding_conflict else system_id
     context_route = _classify_context_route(messages, session["mode"], binding, bound_system_id)
-    authoring = context_route["profile"] in AUTHORING_PROFILES
+    authoring = context_route["profile"] in AUTHORING_PROFILES or (
+        session["mode"] == "sandbox" and binding.get("authoring_workflow") == "character_card"
+    )
     state = get_session_state(session)
     system_scope = "GM Sandbox（测试桌）。本次没有绑定正式 Campaign、规则系统或模组。"
     campaign_status = binding.get("status", "preparation")
@@ -1301,9 +1304,13 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         authoring_folder = _registered_system_folder(bound_system_id)
         authoring_records = []
         if authoring_folder:
-            heading = AUTHORING_SECTIONS[context_route["profile"]]
-            system_workflow, authoring_records = _local_system_brief(
-                f"Systems/{authoring_folder}/AUTHORING.md", "当前系统桌外工作流", (heading,))
+            heading = AUTHORING_SECTIONS.get(context_route["profile"])
+            if heading:
+                system_workflow, authoring_records = _local_system_brief(
+                    f"Systems/{authoring_folder}/AUTHORING.md", "当前系统桌外工作流", (heading,))
+            else:
+                system_workflow, authoring_records = _local_system_brief(
+                    f"Systems/{authoring_folder}/Templates/CHARACTER_CARD_DISPLAY_STANDARD.md", "系统人物卡展示规范")
             system_rules_bundle += system_workflow
             sources += authoring_records
         ruleset = binding.get("ruleset_version")
@@ -1311,6 +1318,29 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             campaign_dir = _campaign_root().resolve() / binding["campaign_id"]
             ruleset = _campaign_rule_binding(campaign_dir, {}).get("ruleset_version") or ruleset
         system_scope = f"本次桌外任务绑定 {bound_system_id}。核对适用版本、扩展与桌规后使用对应系统资料。"
+        if context_route["profile"] == "character_card" and binding.get("authoring_card_id"):
+            with db_connect() as conn:
+                card = conn.execute("SELECT name,kind,profile FROM character_cards WHERE id=? AND system_id=?",
+                                    (binding["authoring_card_id"], bound_system_id)).fetchone()
+            if card:
+                system_scope += "\n人物卡池的最新静态卡（仅作资料），实时资源未同步：" + json.dumps(
+                    dict(card), ensure_ascii=False)
+            else:
+                system_scope += "\n此人物卡目前不在规则卡池中。"
+        authoring_campaign = binding.get("authoring_campaign_id")
+        if authoring_campaign and session["mode"] == "sandbox":
+            with db_connect() as conn:
+                draft = conn.execute("SELECT title,summary FROM managed_campaigns WHERE id=? AND system_id=?",
+                                     (authoring_campaign, bound_system_id)).fetchone()
+                note = conn.execute("SELECT summary FROM campaign_management_notes WHERE campaign_id=?",
+                                    (authoring_campaign,)).fetchone()
+            campaign = draft or next((item for item in _discover_campaigns() if item["id"] == authoring_campaign
+                                      and item["system_id"] == bound_system_id), None)
+            if campaign:
+                system_scope += "\n附带战役资料（供参考）： " + json.dumps(
+                    {"title": campaign["title"], "summary": draft["summary"] if draft else note["summary"] if note else ""},
+                    ensure_ascii=False,
+                )
         if ruleset:
             system_scope += f" 已登记规则版本：{ruleset}。"
         if not authoring_records:
@@ -1733,6 +1763,7 @@ AUTHORING_SECTIONS = {
     "prep": "## 备团",
     "character_creation": "## 人物卡制作",
 }
+AUTHORING_WORKFLOWS = {**AUTHORING_SECTIONS, "character_card": "## 人物卡呈现"}
 AUTHORING_PROFILES = frozenset(AUTHORING_SECTIONS)
 AUTHORING_SKILL_LABELS = frozenset(heading.removeprefix("## ") for heading in AUTHORING_SECTIONS.values())
 GM_STRUCTURED_TURNS = os.getenv("GM_STRUCTURED_TURNS", "true").lower() in {"1", "true", "yes", "on"}
@@ -3532,6 +3563,14 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
                             binding: dict[str, Any], bound_system_id: str | None = None) -> dict[str, Any]:
     """Choose a small, deterministic source set before the request reaches the model."""
     text = _last_user_message_text(messages)
+    authoring_workflow = binding.get("authoring_workflow")
+    if mode == "sandbox" and isinstance(authoring_workflow, str) and authoring_workflow in AUTHORING_WORKFLOWS:
+        selected = [AUTHORING_WORKFLOWS[authoring_workflow].removeprefix("## ")]
+        if authoring_workflow == "prep":
+            selected.extend(("模组资料", "交接"))
+        return {"profile": authoring_workflow, "selected_sources": selected,
+                "reason": "从工作台开启的独立桌外对话。",
+                "needs_system_rules": False, "system_rules_kind": None}
     start = _explicit_start_authorized(messages)
     scene_sources = list(GM_FILES)
     base_sources = ["GM Runtime Context", "公正裁决"]
@@ -3790,10 +3829,12 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
             matching_ids = {entry["id"] for entry in matches}
             cast = [entries[entry_id] for entry_id in sorted(active["cast_ids"], key=lambda eid: eid not in matching_ids)]
             if GM_L3_NPC_ENABLED:
+                with db_connect() as conn:
+                    profiles = workbench_library.loaded_profiles(conn, campaign_id)
                 live_scene["l3_actor_ids"] = [
                     entry_id for entry_id in active["cast_ids"]
-                    if "l3_agent" in entries[entry_id]
-                    and l3_npc.configured_provider(entries[entry_id]["l3_agent"].get("provider"))
+                    if ("l3_agent" in entries[entry_id] or entry_id in profiles)
+                    and l3_npc.configured_provider(entries[entry_id].get("l3_agent", {}).get("provider"))
                 ]
         else:
             # Existing active archives gain a scene only when the GM confirms one.
@@ -3929,6 +3970,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
     if hashlib.sha256(raw_manifest).hexdigest() != live_scene["manifest_sha256"]:
         raise ValueError("战役清单已更新，本轮人物建议不可用")
     entries = _live_campaign_entries(json.loads(raw_manifest))
+    with db_connect() as conn:
+        profiles = workbench_library.loaded_profiles(conn, campaign_id)
     resources = (state.get("quick_resource_state") or {}).get("characters") or {}
     simulation_skill = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
     skill_text, _ = _read_source_text(simulation_skill)
@@ -3946,8 +3989,9 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
     async def run_actor(actor, previous_performance=""):
         actor_id = actor["actor_id"]
         entry = entries[actor_id]
-        registration = entry["l3_agent"]
-        provider = l3_npc.configured_provider(registration.get("provider"))
+        registration = entry.get("l3_agent", {})
+        profile = profiles.get(actor_id)
+        provider = l3_npc.configured_provider(registration.get("provider")) if registration or profile else None
         if provider is None:
             return ({"actor_id": actor_id, "status": "unavailable"},
                     {"actor_id": actor_id, "focus": actor["focus"], "status": "provider_unavailable",
@@ -3955,7 +3999,7 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         sources = []
         try:
             selected_sources = ([{**entry, "sections": [*entry["sections"], *registration.get("dialogue_sections", ())]}]
-                                if dialogue_order else registration["sources"])
+                                if dialogue_order or not registration else registration["sources"])
             for source in selected_sources:
                 if "focuses" in source and actor["focus"] not in source["focuses"]:
                     continue
@@ -3968,6 +4012,9 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
             return ({"actor_id": actor_id, "status": "unavailable"},
                     {"actor_id": actor_id, "focus": actor["focus"], "status": "source_unavailable",
                      "model_called": False, "elapsed_ms": 0})
+        if profile and profile["profile"]:
+            sources.append({"path": f"人物卡池/{profile['id']}", "excerpt": profile["profile"],
+                            "sha256": hashlib.sha256(profile["profile"].encode("utf-8")).hexdigest()})
         own_resources = resources.get(registration.get("resource_key"), {})
         resource_fields = ("hope", "hope_max", "stress", "stress_max", "hp_marked", "hp_max",
                            "armor_slots_marked", "armor_slots_total", "armor_slots_remaining",
@@ -4959,7 +5006,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if live_campaign_turn:
         tool_schemas = [tool for tool in tool_schemas
                         if tool["name"] not in {"inspect_campaign_preflight", "complete_gm_preflight"}]
-    authoring = context_route.get("profile") in AUTHORING_PROFILES
+    authoring = context_route.get("profile") in AUTHORING_PROFILES or (
+        context_route.get("profile") == "character_card" and session_binding.get("authoring_workflow") == "character_card"
+        and session_row and session_row["mode"] == "sandbox"
+    )
     if authoring:
         tool_schemas = [tool for tool in tool_schemas if tool["name"] not in {
             "complete_gm_preflight", "propose_state_change",
@@ -5794,6 +5844,8 @@ async def trpg_workspace_script():
 @app.get("/rules-desk.js")
 @app.get("/mothership-lessons.js")
 @app.get("/rules-desk.css")
+@app.get("/workbench-library.js")
+@app.get("/workbench-library.css")
 async def rules_desk_asset(request: Request):
     return FileResponse(WEB_DIR / request.url.path.rsplit("/", 1)[-1])
 
@@ -6064,6 +6116,8 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
         turn_tools = {}
         if session:
             binding = json.loads(session["binding_json"])
+            if session["mode"] == "sandbox" and binding.get("authoring_workflow") in AUTHORING_WORKFLOWS:
+                turn_tools["authoring_workflow"] = binding["authoring_workflow"]
             if session["mode"] in ("sandbox", "daggerheart_test") and binding.get("test_mode") is True:
                 turn_tools["test_mode"] = True
         if session and session["mode"] == "campaign":
@@ -6606,6 +6660,29 @@ async def append_message(conversation_id: str, request: Request, authorization: 
 
 def _campaign_titles(conn: sqlite3.Connection) -> dict[str, str]:
     return {row["campaign_id"]: row["title"] for row in conn.execute("SELECT campaign_id, title FROM campaign_titles")}
+
+
+def _workbench_rule_roots():
+    _resolve_workbench_path()
+    return tuple(dict.fromkeys((GM_WORKBENCH_PATH, APP_ROOT / "knowledge" / "Trpg-gm-workbench")))
+
+
+def _workbench_cast(campaign_id):
+    root = (_campaign_root() / campaign_id).resolve()
+    try:
+        manifest = json.loads(_safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes())
+        if not isinstance(manifest, dict) or manifest.get("campaign_id") != campaign_id:
+            return {}
+        return {key: entry for key, entry in _live_campaign_entries(manifest).items() if entry["kind"] == "npc"}
+    except (OSError, ValueError):
+        return {}
+
+
+app.include_router(workbench_library.create_router(
+    check_local_auth, lambda: db_connect(), _workbench_rule_roots, lambda: _discover_campaigns(),
+    _workbench_cast, lambda: GM_L3_NPC_ENABLED and l3_npc.configured_provider() is not None,
+    extract_response_text, AUTHORING_WORKFLOWS, now_iso,
+))
 
 
 @app.get("/api/gm/campaigns")

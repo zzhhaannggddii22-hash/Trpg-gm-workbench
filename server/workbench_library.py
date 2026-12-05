@@ -1,0 +1,378 @@
+"""Rules library and campaign records owned by the local workbench."""
+
+import json
+from typing import Annotated
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, StringConstraints
+
+from server import rules_desk
+
+
+RULE_NAMES = {
+    "blades_in_the_dark": "暗夜刀锋",
+    "cairn": "Cairn",
+    "daggerheart": "匕首心",
+    "mothership": "母舰 1E",
+    "triangle_agency": "三角机构",
+    "wildsea": "Wildsea",
+}
+RULE_SUFFIXES = {".md", ".txt", ".pdf"}
+
+
+def init_db(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS managed_campaigns (
+        id TEXT PRIMARY KEY, system_id TEXT NOT NULL, title TEXT NOT NULL,
+        summary TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS campaign_management_notes (
+        campaign_id TEXT PRIMARY KEY, summary TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS character_cards (
+        id TEXT PRIMARY KEY, system_id TEXT NOT NULL, name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK(kind IN ('pc', 'npc')), profile TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS campaign_cards (
+        campaign_id TEXT NOT NULL, card_id TEXT NOT NULL REFERENCES character_cards(id),
+        l3 INTEGER NOT NULL DEFAULT 0, cast_id TEXT,
+        PRIMARY KEY (campaign_id, card_id), UNIQUE (campaign_id, cast_id))""")
+
+
+def rule_catalog(roots):
+    rules = {}
+    for workbench in roots:
+        base = (workbench / "Systems").resolve()
+        if not base.is_dir():
+            continue
+        for folder in sorted(base.iterdir()):
+            system_id = folder.name.casefold()
+            if (folder.is_dir() and not system_id.startswith(".")
+                    and folder.resolve().is_relative_to(base)):
+                rule = rules.setdefault(system_id, {
+                    "id": system_id, "name": RULE_NAMES.get(system_id, folder.name.replace("_", " ")), "folders": [],
+                })
+                if folder not in rule["folders"]:
+                    rule["folders"].append(folder)
+    return rules
+
+
+def rule_documents(rule):
+    files = {}
+    for folder in rule["folders"]:
+        references = folder / "Rule_Reference"
+        candidates = [folder / "README.md", *sorted(references.rglob("*"))]
+        for path in candidates:
+            relative = path.relative_to(folder)
+            if (path.suffix.casefold() in RULE_SUFFIXES and path.is_file()
+                    and not any(part.startswith(".") for part in relative.parts)
+                    and path.resolve().is_relative_to(folder.resolve())):
+                files.setdefault(relative.as_posix(), path)
+    return files
+
+
+def attached_cards(conn, campaign_id):
+    return [dict(row) for row in conn.execute(
+        "SELECT c.*, a.l3, a.cast_id FROM campaign_cards a JOIN character_cards c ON c.id=a.card_id "
+        "WHERE a.campaign_id=? ORDER BY c.name COLLATE NOCASE,c.id", (campaign_id,)
+    )]
+
+
+def loaded_profiles(conn, campaign_id):
+    return {row["cast_id"]: dict(row) for row in conn.execute(
+        "SELECT a.cast_id,c.id,c.name,c.profile FROM campaign_cards a "
+        "JOIN character_cards c ON c.id=a.card_id WHERE a.campaign_id=? AND a.l3=1 AND a.cast_id IS NOT NULL",
+        (campaign_id,)
+    )}
+
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+Profile = Annotated[str, StringConstraints(strip_whitespace=True, max_length=8000)]
+
+
+class CampaignForm(BaseModel):
+    title: Name
+    system_id: Name
+    summary: Profile = ""
+
+
+class CardForm(BaseModel):
+    name: Name
+    kind: str
+    profile: Profile = ""
+
+
+class AuthoringForm(BaseModel):
+    system_id: Name
+    workflow: Name
+    campaign_id: Name | None = None
+    card_id: Name | None = None
+
+
+class L3Form(BaseModel):
+    loaded: bool
+    cast_id: Name | None = None
+
+
+def create_router(check_auth, connect, roots, discover, cast_for, l3_available, extract_response, workflows, now):
+    def require_auth(authorization: str | None = Header(default=None)):
+        check_auth(authorization)
+
+    router = APIRouter(prefix="/api/workbench", dependencies=[Depends(require_auth)])
+
+    def require_rule(system_id):
+        rule = rule_catalog(roots()).get(system_id)
+        if not rule:
+            raise HTTPException(404, "此规则系统未装载。")
+        return rule
+
+    def require_campaign(conn, campaign_id):
+        if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+            raise HTTPException(409, "请先从档案库恢复此战役。")
+        managed = conn.execute("SELECT * FROM managed_campaigns WHERE id=?", (campaign_id,)).fetchone()
+        if managed:
+            return {**dict(managed), "kind": "draft"}
+        campaign = next((dict(item) for item in discover() if item["id"] == campaign_id), None)
+        if campaign is None:
+            raise HTTPException(404, "找不到此战役。")
+        title = conn.execute("SELECT title FROM campaign_titles WHERE campaign_id=?", (campaign_id,)).fetchone()
+        note = conn.execute("SELECT summary FROM campaign_management_notes WHERE campaign_id=?", (campaign_id,)).fetchone()
+        return {**campaign, "title": title["title"] if title else campaign["title"],
+                "summary": note["summary"] if note else ""}
+
+    def require_card(conn, system_id, card_id):
+        card = conn.execute("SELECT * FROM character_cards WHERE id=? AND system_id=?", (card_id, system_id)).fetchone()
+        if not card:
+            raise HTTPException(404, "此人物卡不在当前规则的人物卡池。")
+        return card
+
+    def insert_card(conn, system_id, body):
+        if body.kind not in {"pc", "npc"}:
+            raise HTTPException(400, "请选择玩家角色或 NPC。")
+        card_id = uuid4().hex
+        conn.execute("INSERT INTO character_cards VALUES (?,?,?,?,?)",
+                     (card_id, system_id, body.name, body.kind, body.profile))
+        return card_id
+
+    @router.post("/authoring-conversations", status_code=201)
+    def create_authoring_conversation(body: AuthoringForm):
+        rule = require_rule(body.system_id)
+        if body.workflow not in workflows:
+            raise HTTPException(400, "请选择有效的桌外工作。")
+        task_name = workflows[body.workflow].removeprefix("## ")
+        conversation_id, session_id = uuid4().hex, uuid4().hex
+        title = f"{rule['name']} · {task_name}"[:100]
+        binding = {"system_id": rule["id"], "system_name": rule["name"], "authoring_workflow": body.workflow}
+        stamp = now()
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if body.campaign_id:
+                campaign = require_campaign(conn, body.campaign_id)
+                if campaign["system_id"] != rule["id"]:
+                    raise HTTPException(400, "桌外对话须使用战役绑定的规则。")
+                binding["authoring_campaign_id"] = campaign["id"]
+                title = f"{campaign['title']} · {task_name}"[:100]
+            if body.workflow == "character_card":
+                if not body.card_id:
+                    raise HTTPException(400, "请选择要展示的人物卡。")
+                card = require_card(conn, rule["id"], body.card_id)
+                binding["authoring_card_id"] = card["id"]
+                title = f"{card['name']} · {task_name}"[:100]
+            conn.execute("INSERT INTO conversations(id,title,created_at,updated_at) VALUES (?,?,?,?)",
+                         (conversation_id, title, stamp, stamp))
+            conn.execute("INSERT INTO gm_sessions(id,conversation_id,mode,binding_json,created_at,updated_at) "
+                         "VALUES (?,?,'sandbox',?,?,?)",
+                         (session_id, conversation_id, json.dumps(binding, ensure_ascii=False), stamp, stamp))
+        return {"id": conversation_id, "title": title}
+
+    @router.get("/rules")
+    def list_rules():
+        return {"rules": [{key: rule[key] for key in ("id", "name")} for rule in rule_catalog(roots()).values()]}
+
+    @router.get("/rules/{system_id}")
+    def rule_details(system_id: str):
+        rule = require_rule(system_id)
+        return {"id": rule["id"], "name": rule["name"],
+                "documents": [{"path": path, "readable": file.suffix.lower() != ".pdf"}
+                              for path, file in rule_documents(rule).items()]}
+
+    @router.get("/rules/{system_id}/document")
+    def read_rule(system_id: str, path: str):
+        file = rule_documents(require_rule(system_id)).get(path)
+        if not file or file.suffix.casefold() == ".pdf":
+            raise HTTPException(404, "找不到可在线阅读的规则文本。")
+        try:
+            with file.open(encoding="utf-8-sig") as stream:
+                content = stream.read(200_001)
+        except (OSError, UnicodeError) as exc:
+            raise HTTPException(503, "此规则文本无法读取。") from exc
+        return {"content": content[:200_000], "truncated": len(content) > 200_000}
+
+    @router.get("/rules/{system_id}/search")
+    def search_rules(system_id: str, q: rules_desk.RuleQuery):
+        rule = require_rule(system_id)
+        return {"results": rules_desk.search(
+            [path / "Rule_Reference" for path in rule["folders"]
+             if (path / "Rule_Reference").resolve().is_relative_to(path.resolve())], q, mothership=system_id == "mothership"
+        )}
+
+    @router.post("/rules/{system_id}/ask")
+    async def ask_rules(system_id: str, body: rules_desk.Question):
+        rule = require_rule(system_id)
+        return await rules_desk.ask([path / "Rule_Reference" for path in rule["folders"]
+             if (path / "Rule_Reference").resolve().is_relative_to(path.resolve())],
+                                    body.question, extract_response, system_name=rule["name"],
+                                    mothership=system_id == "mothership")
+
+    @router.get("/rules/{system_id}/cards")
+    def list_cards(system_id: str):
+        require_rule(system_id)
+        with connect() as conn:
+            cards = conn.execute("SELECT * FROM character_cards WHERE system_id=? ORDER BY name COLLATE NOCASE,id",
+                                 (system_id,))
+            return {"cards": [dict(card) for card in cards]}
+
+    @router.post("/rules/{system_id}/cards", status_code=201)
+    def create_card(system_id: str, body: CardForm):
+        require_rule(system_id)
+        with connect() as conn:
+            return {"id": insert_card(conn, system_id, body)}
+
+    @router.put("/rules/{system_id}/cards/{card_id}")
+    def edit_card(system_id: str, card_id: str, body: CardForm):
+        require_rule(system_id)
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            require_card(conn, system_id, card_id)
+            if body.kind not in {"pc", "npc"}:
+                raise HTTPException(400, "请选择玩家角色或 NPC。")
+            if body.kind == "pc" and conn.execute(
+                "SELECT 1 FROM campaign_cards WHERE card_id=? AND l3=1", (card_id,)
+            ).fetchone():
+                raise HTTPException(409, "请先从所有战役卸载此卡的 L3 NPC 绑定。")
+            conn.execute("UPDATE character_cards SET name=?,kind=?,profile=? WHERE id=?",
+                         (body.name, body.kind, body.profile, card_id))
+        return {"id": card_id}
+
+    @router.delete("/rules/{system_id}/cards/{card_id}", status_code=204)
+    def delete_card(system_id: str, card_id: str):
+        require_rule(system_id)
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            require_card(conn, system_id, card_id)
+            if conn.execute("SELECT 1 FROM campaign_cards WHERE card_id=?", (card_id,)).fetchone():
+                raise HTTPException(409, "此卡仍被战役使用，请先从相关战役移除。")
+            conn.execute("DELETE FROM character_cards WHERE id=?", (card_id,))
+
+    @router.get("/campaigns")
+    def list_campaigns():
+        with connect() as conn:
+            drafts = [dict(row) for row in conn.execute("SELECT * FROM managed_campaigns ORDER BY title")]
+            titles = dict(conn.execute("SELECT campaign_id,title FROM campaign_titles"))
+            archived = {row[0] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
+        return {"campaigns": [*({**item, "kind": "draft"} for item in drafts), *(
+            {**item, "title": titles.get(item["id"], item["title"])} for item in discover()
+            if item["id"] not in archived
+        )]}
+
+    @router.post("/campaigns", status_code=201)
+    def create_campaign(body: CampaignForm):
+        require_rule(body.system_id)
+        campaign_id = "draft-" + uuid4().hex
+        with connect() as conn:
+            conn.execute("INSERT INTO managed_campaigns VALUES (?,?,?,?)",
+                         (campaign_id, body.system_id, body.title, body.summary))
+        return {"id": campaign_id}
+
+    @router.get("/campaigns/{campaign_id}")
+    def campaign_details(campaign_id: str):
+        with connect() as conn:
+            campaign = require_campaign(conn, campaign_id)
+            cards = attached_cards(conn, campaign_id)
+            conversations = [dict(row) for row in conn.execute(
+                "SELECT c.id,c.title FROM conversations c JOIN gm_sessions s ON s.conversation_id=c.id "
+                "WHERE s.mode='campaign' AND json_extract(s.binding_json,'$.campaign_id')=? "
+                "ORDER BY c.updated_at DESC", (campaign_id,)
+            )]
+        cast = cast_for(campaign_id) if campaign["kind"] != "draft" else {}
+        return {**campaign, "cards": cards, "conversations": conversations, "l3_available": l3_available(),
+                "cast": [{"id": item["id"], "name": item["name"], "builtin_l3": "l3_agent" in item}
+                         for item in cast.values()]}
+
+    @router.put("/campaigns/{campaign_id}")
+    def edit_campaign(campaign_id: str, body: CampaignForm):
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            campaign = require_campaign(conn, campaign_id)
+            if campaign["kind"] == "draft":
+                require_rule(body.system_id)
+                if body.system_id != campaign["system_id"] and attached_cards(conn, campaign_id):
+                    raise HTTPException(409, "请先从战役移除已关联的人物卡，再更换规则。")
+                conn.execute("UPDATE managed_campaigns SET system_id=?,title=?,summary=? WHERE id=?",
+                             (body.system_id, body.title, body.summary, campaign_id))
+            else:
+                if body.system_id != campaign["system_id"]:
+                    raise HTTPException(409, "已装载战役的规则由其资料绑定声明。")
+                conn.execute("INSERT INTO campaign_titles VALUES (?,?) "
+                             "ON CONFLICT(campaign_id) DO UPDATE SET title=excluded.title", (campaign_id, body.title))
+                conn.execute("INSERT INTO campaign_management_notes VALUES (?,?) "
+                             "ON CONFLICT(campaign_id) DO UPDATE SET summary=excluded.summary", (campaign_id, body.summary))
+                conn.execute("UPDATE gm_sessions SET binding_json=json_set(binding_json,'$.campaign_title',?) "
+                             "WHERE mode='campaign' AND json_extract(binding_json,'$.campaign_id')=?",
+                             (body.title, campaign_id))
+        return {"id": campaign_id}
+
+    @router.delete("/campaigns/{campaign_id}", status_code=204)
+    def delete_campaign(campaign_id: str):
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if require_campaign(conn, campaign_id)["kind"] != "draft":
+                raise HTTPException(409, "已装载战役可以移入档案库。")
+            conn.execute("DELETE FROM campaign_cards WHERE campaign_id=?", (campaign_id,))
+            conn.execute("DELETE FROM managed_campaigns WHERE id=?", (campaign_id,))
+
+    @router.post("/campaigns/{campaign_id}/cards", status_code=201)
+    def create_campaign_card(campaign_id: str, body: CardForm):
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            system_id = require_campaign(conn, campaign_id)["system_id"]
+            require_rule(system_id)
+            card_id = insert_card(conn, system_id, body)
+            conn.execute("INSERT INTO campaign_cards(campaign_id,card_id) VALUES (?,?)", (campaign_id, card_id))
+        return {"id": card_id}
+
+    @router.put("/campaigns/{campaign_id}/cards/{card_id}", status_code=204)
+    def link_card(campaign_id: str, card_id: str):
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            system_id = require_campaign(conn, campaign_id)["system_id"]
+            require_card(conn, system_id, card_id)
+            conn.execute("INSERT INTO campaign_cards(campaign_id,card_id) VALUES (?,?) ON CONFLICT DO NOTHING",
+                         (campaign_id, card_id))
+
+    @router.delete("/campaigns/{campaign_id}/cards/{card_id}", status_code=204)
+    def unlink_card(campaign_id: str, card_id: str):
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            require_campaign(conn, campaign_id)
+            conn.execute("DELETE FROM campaign_cards WHERE campaign_id=? AND card_id=?", (campaign_id, card_id))
+
+    @router.put("/campaigns/{campaign_id}/cards/{card_id}/l3", status_code=204)
+    def set_l3(campaign_id: str, card_id: str, body: L3Form):
+        with connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            campaign = require_campaign(conn, campaign_id)
+            card = require_card(conn, campaign["system_id"], card_id)
+            if body.loaded and card["kind"] != "npc":
+                raise HTTPException(400, "请选择 NPC 人物卡。")
+            cast_id = body.cast_id if body.loaded else None
+            if cast_id and (campaign["kind"] == "draft" or cast_id not in cast_for(campaign_id)):
+                raise HTTPException(400, "请选择当前战役已登记的 NPC。")
+            if cast_id and conn.execute(
+                "SELECT 1 FROM campaign_cards WHERE campaign_id=? AND cast_id=? AND card_id<>?",
+                (campaign_id, cast_id, card_id)
+            ).fetchone():
+                raise HTTPException(409, "此 NPC 已绑定另一张人物卡。")
+            changed = conn.execute("UPDATE campaign_cards SET l3=?,cast_id=? WHERE campaign_id=? AND card_id=?",
+                                   (body.loaded, cast_id, campaign_id, card_id))
+            if not changed.rowcount:
+                raise HTTPException(404, "请先将人物卡加入此战役。")
+
+    return router
