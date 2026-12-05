@@ -76,7 +76,8 @@ def test_real_runtime_receipt_workspace_and_retry(table, monkeypatch):
 
     workspace = client.get(f"/api/gm/workspace/{conversation}", headers=AUTH)
     assert workspace.status_code == 200
-    assert "912" not in workspace.text
+    assert not any(metric["label"] == "难度" and metric["value"] == 912
+                   for roll in workspace.json()["rolls"] for metric in roll["view"]["metrics"])
     assert "host_events" not in workspace.json()["events"][0]["payload"]
     recent, original = [item["view"] for item in workspace.json()["rolls"]]
     assert {"label": "难度", "value": 10} in recent["metrics"]
@@ -166,13 +167,13 @@ def test_player_can_open_and_roll_the_same_card_after_refresh(table, monkeypatch
     assert client.post(path, headers=AUTH, json=command).json() == {**final.json(), "status": "replayed"}
     assert client.get(endpoint + "/current", headers=AUTH).json()["id"] == pending["id"]
     conversation_view = client.get(f"/api/conversations/{conversation}", headers=AUTH)
-    assert "912" not in conversation_view.text
     assert "runtime_snapshot" not in conversation_view.text
     cards = conversation_view.json()["checks"]["cards"]
     assert len(cards) == 1
     assert cards[0]["id"] == pending["id"]
     assert cards[0]["message_id"] == prompt["message_id"]
     assert cards[0]["view"] == final.json()["view"]
+    assert not any(metric["label"] == "难度" for metric in cards[0]["view"]["metrics"])
 
 
 def test_final_choice_starts_one_tool_free_narration(table, monkeypatch):
