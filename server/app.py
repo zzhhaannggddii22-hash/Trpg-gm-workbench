@@ -169,6 +169,10 @@ def init_db():
             created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
             FOREIGN KEY(session_id) REFERENCES gm_sessions(id) ON DELETE CASCADE)""")
         receipt_columns = {row["name"] for row in conn.execute("PRAGMA table_info(gm_operation_receipts)").fetchall()}
+        # A processing turn cannot survive a backend restart: its producer task lived in the old process.
+        # Preserve the idempotency record and allow a deliberate retry with the same client key.
+        conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=COALESCE(error_text,?),updated_at=? WHERE status='processing'",
+                     ("Backend restarted while this GM turn was processing; inspect the conversation and retry the same saved user message.", now_iso()))
         if not {"session_id", "request_hash"}.issubset(receipt_columns):
             # Early development builds used a draft receipt schema. Preserve those
             # rows as indeterminate legacy records rather than making them replayable.
