@@ -2947,6 +2947,7 @@ async def export_conversation_archive(conversation_id: str,
             "gm_operation_receipts": [],
             "gm_deliveries": [],
             "gm_system_states": [],
+            "gm_workspace_notes": [],
         }
         if session:
             sid = session["id"]
@@ -2966,6 +2967,8 @@ async def export_conversation_archive(conversation_id: str,
                 (conversation_id,)).fetchall()]
             payload["gm_system_states"] = [dict(row) for row in conn.execute(
                 "SELECT * FROM gm_system_states WHERE session_id=?", (sid,)).fetchall()]
+            payload["gm_workspace_notes"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_workspace_notes WHERE session_id=? ORDER BY note_type,created_at,id", (sid,)).fetchall()]
     return payload
 
 
