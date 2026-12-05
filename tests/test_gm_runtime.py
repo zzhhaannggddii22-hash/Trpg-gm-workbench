@@ -1785,7 +1785,8 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert extended["excerpt"].startswith("### 表达方式与现场演绎\n")
 
     recorded = []
-    scenario = {"target": None, "fail": False, "expected_state": before}
+    follow = "你沿石阶走到入口平台。艾妮娅跟着你爬上石阶。"
+    scenario = {"target": None, "fail": False, "expected_state": before, "answer": "你稳住了身形。"}
 
     async def upstream(_client, _url, **kwargs):
         body = kwargs["json"]
@@ -1796,7 +1797,7 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
         assert scene_state() == scenario["expected_state"]
         if scenario["fail"]:
             return appmod.httpx.Response(503, text="provider unavailable")
-        return appmod.httpx.Response(200, json={"output_text": "你稳住了身形。"})
+        return appmod.httpx.Response(200, json={"output_text": scenario["answer"]})
 
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
@@ -1823,7 +1824,17 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
     cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
     assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 550
-    scenario.update(target=after, fail=True)
+    scenario["target"] = {**after, "movement": {
+        "party": {"from_location": before["scene_id"], "excerpt": "你沿石阶走到入口平台。"},
+    }}
+    rejected, _ = send("我独自沿石阶走到入口平台。")
+    assert rejected.status_code == 502 and scene_state() == before
+    scenario["target"]["movement"]["npc.anya_lowen"] = {
+        "from_location": before["scene_id"], "excerpt": "艾妮娅跟着你爬上石阶。",
+    }
+    incomplete, _ = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
+    assert incomplete.status_code == 502 and scene_state() == before
+    scenario.update(fail=True, answer=follow)
     failed, retry_key = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
     assert failed.status_code == 502 and scene_state() == before
     scenario["fail"] = False
@@ -1832,6 +1843,11 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert success.json()["trpg_runtime"]["campaign_scene_changed"] is True
     assert "_scene_update" not in success.json()["trpg_runtime"]
     assert scene_state() == after
+    with appmod.db_connect() as db:
+        state = json.loads(db.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])
+        assert state["campaign_npc_locations"] == {
+            "npc.anya_lowen": after["scene_id"], "npc.lisette_veylan": before["scene_id"],
+        }
     upstream_calls = len(recorded)
     replay, _ = send(key=retry_key)
     assert replay.status_code == 200 and len(recorded) == upstream_calls
@@ -1846,8 +1862,10 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     with appmod.db_connect() as db:
         assert db.execute("SELECT COUNT(*) FROM gm_events WHERE session_id=? AND event_type='campaign_scene_changed'", (sid,)).fetchone()[0] == 1
 
-    improvised = {"scene_id": None, "cast_ids": []}
-    scenario["target"] = improvised
+    improvised = {"scene_id": None, "cast_ids": [], "location_name": "钟塔旁的小巷"}
+    scenario.update(target={**improvised, "movement": {
+        "party": {"from_location": after["scene_id"], "excerpt": "你从平台走下石阶，拐进钟塔旁的小巷。"},
+    }}, answer="你从平台走下石阶，拐进钟塔旁的小巷。")
     response, _ = send("我离开旧钟塔，走进没见过的小巷。")
     assert response.status_code == 200, response.text
     assert scene_state() == improvised
@@ -1855,6 +1873,90 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     response, _ = send("我观察巷子里有什么。")
     assert response.status_code == 200, response.text
     assert "## 10. 入口平台现场" not in recorded[-1]["input"][0]["content"]
+    session_url = f"/api/gm/sessions/{sid}"
+    revision = client.get(session_url, headers=AUTH).json()["session"]["state_revision"]
+    refused = client.post(session_url + "/state/rollback", headers=AUTH,
+                          json={"expected_revision": revision, "reason": "后续叙事已经发生"})
+    assert refused.status_code == 409 and scene_state() == improvised
+
+    scenario.update(target={**after, "cast_ids": [], "movement": {
+        "party": {"from_location": improvised["location_name"], "excerpt": "你折回钟塔的入口平台。"},
+    }}, answer="你折回钟塔的入口平台。")
+    response, _ = send("我折回钟塔的入口平台。")
+    assert response.status_code == 200, response.text
+    restored = client.post(session_url + "/state/rollback", headers=AUTH,
+                           json={"expected_revision": revision + 1, "reason": "玩家决定留在小巷"})
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["state_revision"] == revision + 2
+    assert scene_state() == improvised
+
+
+def test_campaign_world_records_validate_causes_and_rollback():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    assert client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                       json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).status_code == 200
+    url = f"/api/gm/sessions/{sid}/state"
+
+    def update(revision, **changes):
+        return client.patch(url, headers=AUTH, json={"expected_revision": revision, "state": {
+            "campaign_world": {"reason": "桌上已确认", **changes},
+        }})
+
+    npc = {"name": "艾妮娅", "goal": "守住村口", "activity": "巡逻", "relationships": {"pc": "信任"}}
+    action = {"kind": "player_action", "actors": ["pc"], "description": "玩家将地图交给艾妮娅"}
+    consequence = {"trigger": "map_given", "description": "巡逻队将在日落前检查市集入口", "due": "日落前"}
+    start = update(0, npcs={"npc.anya_lowen": npc}, events={"map_given": action},
+                   consequences={"patrol": consequence})
+    assert start.status_code == 200, start.text
+    assert update(0, npcs={"npc.anya_lowen": npc}).status_code == 409
+    assert update(1, events={"ghost": {**action, "causes": ["ghost"]}}).status_code == 422
+    assert update(1, events={"map_given": action}).status_code == 422
+    denied = update(1, consequences={"patrol": {**consequence, "resolved_by": "map_given"}})
+    assert denied.status_code == 422
+    resolved = update(1, npcs={"npc.anya_lowen": {**npc, "activity": "检查市集入口"}},
+                      events={"patrol_arrives": {"kind": "npc_action", "description": "巡逻队抵达",
+                                                 "causes": ["map_given"]}},
+                      consequences={"patrol": {**consequence, "resolved_by": "patrol_arrives"}})
+    assert resolved.status_code == 200, resolved.text
+    aliases = appmod.execute_gm_tool("inspect_session", {"fact_query": "亮丝带姑娘"}, sid)
+    assert any(item["key"] == "campaign_world.npcs.npc.anya_lowen" for item in aliases["world_fact_matches"])
+    result = appmod.execute_gm_tool("inspect_session", {"fact_key": "campaign_world.events.patrol_arrives"}, sid)
+    assert result["world_fact"]["value"]["causes"] == ["map_given"]
+    rollback = client.post(url + "/rollback", headers=AUTH,
+                           json={"expected_revision": 2, "reason": "更正巡逻队抵达时间"})
+    assert rollback.status_code == 200, rollback.text
+    restored = rollback.json()
+    assert restored["state_revision"] == 3
+    world = restored["state"]["campaign_world"]
+    assert world["npcs"]["npc.anya_lowen"]["activity"] == "巡逻"
+    assert world["consequences"]["patrol"]["resolved_by"] is None
+    assert list(world["events"]) == ["map_given"]
+    assert client.post(url + "/rollback", headers=AUTH,
+                       json={"expected_revision": 2, "reason": "重复请求"}).status_code == 409
+
+
+def test_village_gate_npc_stays_behind_without_independent_movement():
+    continuity = appmod.scene_continuity
+    before = {"scene_id": "village_gate", "cast_ids": ["keeper"]}
+    market = {"scene_id": "market", "cast_ids": []}
+    party = {"party": {"from_location": "village_gate", "excerpt": "你沿石板路走到市集。"}}
+    locations, _ = continuity.validate_transition(before, market, {"keeper": "village_gate"}, party)
+    assert locations["keeper"] == "village_gate"
+    arrival = {**market, "cast_ids": ["keeper"]}
+    with pytest.raises(ValueError, match="keeper"):
+        continuity.validate_transition(before, arrival, locations, party)
+    with pytest.raises(ValueError, match="village_gate"):
+        continuity.validate_transition(market, arrival, locations, {
+            "keeper": {"from_location": "market", "excerpt": "她推开了店门。"},
+        })
+    moved, staged = continuity.validate_transition(market, arrival, locations, {
+        "keeper": {"from_location": "village_gate", "excerpt": "她把门岗交给同伴，沿石板路赶了过来。"},
+    })
+    assert moved["keeper"] == "market"
+    with pytest.raises(RuntimeError, match="最终叙事缺少"):
+        continuity.check_delivery("她就在商贩旁边。", {"evidence": staged}, False)
+    continuity.check_delivery("市集上人声鼎沸。她把门岗交给同伴，沿石板路赶了过来。", {"evidence": staged}, False)
 
 
 def configure_test_l3_provider(monkeypatch, mode="responses"):
