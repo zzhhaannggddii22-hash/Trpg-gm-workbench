@@ -22,6 +22,13 @@ MAX_INPUT_BYTES = 8500
 MAX_REVIEW = 8
 
 
+class Presentation(Record):
+    terms: list[Detail] = Field(default_factory=list, max_length=16)
+    scenes: list[RecordId] = Field(default_factory=list, max_length=8)
+    actors: list[RecordId] = Field(default_factory=list, max_length=8)
+    locations: list[Detail] = Field(default_factory=list, max_length=8)
+
+
 class Thread(Record):
     name: Detail
     sources: list[RecordId] = Field(min_length=1, max_length=4)
@@ -29,6 +36,8 @@ class Thread(Record):
     terms: list[Detail] = Field(min_length=1, max_length=16)
     scenes: list[RecordId] = Field(default_factory=list, max_length=8)
     automatic: bool = True
+    trigger_terms: list[Detail] | None = Field(default=None, max_length=16)
+    presentation: Presentation | None = None
 
 
 class Settings(Record):
@@ -63,6 +72,8 @@ class Inference(Record):
     reason: Detail
     event: Detail | None = None
     evidence_ids: list[RecordId] = Field(default_factory=list, max_length=8)
+    evidence_quotes: dict[RecordId, Detail] = Field(default_factory=dict, max_length=2)
+    conditions: list[Detail] = Field(default_factory=list, max_length=2)
     actors: list[RecordId] = Field(default_factory=list, max_length=8)
     delay_minutes: int = Field(default=0, ge=0, le=525600)
     observable: Detail | None = None
@@ -124,6 +135,7 @@ rejected_directions 仅是先前被否决的建议。不要沿用其事件或未
 只提出一个具体变化。玩家仍能介入时，提出征兆或可回应的动作。关键结果留待桌上决定。
 可建议目击、消息或机会。只有资料支持的渠道才可用于传播。不要添加命定结果、新世界设定或规则数值变更。
 使用输入中的行动者和事实 ID。delay_minutes 是从当前计时后最早还需经过的分钟。
+conditions 最多写两条 GM 采纳时仍需核对的关键条件。evidence_quotes 可按依据 ID 摘录最多两句输入原文。
 示例 {"decision":"propose","reason":"当事人已收到回信","event":"当事人暂缓会面",
 "evidence_ids":["fact.1"],"actors":[],"delay_minutes":0,"observable":"会面地点的改期通知",
 "opportunity":"可以询问新的会面时间"}。等待时用 {"decision":"wait","reason":"回信尚未抵达"}。
@@ -155,6 +167,50 @@ def matches(thread, value):
                for term in (*thread.terms, *thread.actors, *thread.actors.values(), *thread.scenes))
 
 
+def matches_trigger(thread, value):
+    if thread.trigger_terms is None:
+        return matches(thread, value)
+    normalized = value.casefold()
+    return any(term.casefold() in normalized for term in thread.trigger_terms)
+
+
+def matches_presentation(thread, request, scenes):
+    if thread.presentation is None:
+        return matches(thread, request + " " + encode(scenes))
+    target = thread.presentation
+    location_names = {name.casefold() for name in target.locations}
+    return any(term.casefold() in request.casefold() for term in target.terms) or any(
+        scene.get("scene_id") in target.scenes
+        or str(scene.get("location_name") or "").casefold() in location_names
+        or any(actor in target.actors for actor in scene.get("cast_ids") or ())
+        for scene in scenes
+    )
+
+
+def evidence_excerpts(snapshot, candidate):
+    excerpts = []
+    quotes = candidate.get("evidence_quotes", {})
+    for key in candidate["evidence_ids"]:
+        if key in snapshot["records"]:
+            value = snapshot["records"][key]
+            if isinstance(value, dict):
+                value = value.get("description") or value.get("text") or value.get("activity")
+            kind = "已确认记录"
+        else:
+            value = snapshot["sources"].get(key)
+            kind = "备团原文"
+        if not isinstance(value, str) or not value.strip():
+            continue
+        quote = quotes.get(key)
+        if not quote or quote not in value:
+            quote = next((line.strip() for line in value.splitlines() if line.strip() and not line.startswith("#")), "")
+        if quote:
+            excerpts.append({"来源": key, "类型": kind, "原文": quote[:110] + ("…" if len(quote) > 110 else "")})
+        if len(excerpts) == 2:
+            break
+    return excerpts
+
+
 def relevant_records(thread_id, thread, records):
     selected = {key: value for key, value in records.items()
                 if (isinstance(value, dict) and value.get("thread") == thread_id)
@@ -172,7 +228,8 @@ def relevant_records(thread_id, thread, records):
 
 
 def basis(thread, sources, records):
-    value = [thread.model_dump(), sources, records]
+    # Leave previously registered threads' fingerprints intact when they use the original matching rules.
+    value = [thread.model_dump(exclude_none=True), sources, records]
     return hashlib.sha256(encode(value).encode()).hexdigest()
 
 
@@ -208,7 +265,7 @@ def enqueue(conn, session_id, thread_id, fingerprint, minute, manual=False):
     return identifier if inserted.rowcount else None
 
 
-def available(conn, session_id, state, snapshots, anchor="", *, handoff=False):
+def available(conn, session_id, state, snapshots, request="", *, scenes=(), handoff=False):
     if not snapshots:
         return {}
     rows = conn.execute(
@@ -223,7 +280,7 @@ def available(conn, session_id, state, snapshots, anchor="", *, handoff=False):
             continue
         candidate = json.loads(row["result_json"])
         due = row["base_minute"] + candidate["delay_minutes"]
-        if not handoff and (due > minute or not matches(snapshot["thread"], anchor)):
+        if not handoff and (due > minute or not matches_presentation(snapshot["thread"], request, scenes)):
             continue
         result[row["id"]] = {"thread": row["thread_id"], "basis": row["basis"], "due": due,
                              "can_adopt": due <= minute, "candidate": candidate}
@@ -346,7 +403,9 @@ async def infer(snapshot, minute):
         raise ValueError("推论引用了未登记的行动者")
     if not set(result.evidence_ids) <= set(actual_ids):
         raise ValueError("推论引用了未提供的事实")
-    return {**result.model_dump(), "evidence_ids": [actual_ids[key] for key in result.evidence_ids]}
+    return {**result.model_dump(), "evidence_ids": [actual_ids[key] for key in result.evidence_ids],
+            "evidence_quotes": {actual_ids[key]: quote for key, quote in result.evidence_quotes.items()
+                                if key in result.evidence_ids}}
 
 
 async def worker(db_connect, load_snapshot):
