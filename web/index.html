@@ -275,11 +275,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-dialog[open],.message-search-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 .workspace-dialog>.dialog-body,.message-search-dialog>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
 #workspaceNoteDialog .workspace-note-form{min-height:max-content}
+#workspaceDialog[data-view="sheets"]>.dialog-body{grid-auto-rows:max-content}
+#workspaceDialog[data-view="notebook"]>.dialog-body{padding-block:10px 14px;gap:10px}
 .workspace-dialog>.dialog-head,.workspace-dialog>.dialog-foot,.workspace-meta,.workspace-tabs,.message-search-dialog>.dialog-head{flex:none}
 .workspace-dialog>.dialog-foot{padding-top:12px;border-top:1px solid var(--line)}
 .message-search-dialog .message-search-results{max-height:none;overflow:visible}
 .workspace-head-actions{display:flex;align-items:center;gap:7px}
 .workspace-head-actions button{font-size:11px;padding:6px 10px}
+.workspace-meta[hidden]{display:none}
 .workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:0 18px 12px;color:var(--muted);font-size:11px}
 .workspace-tabs[hidden]{display:none}
 .workspace-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 18px 12px}

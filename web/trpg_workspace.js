@@ -161,7 +161,10 @@
 
   function render() {
     renderTabs();
-    $("workspaceDialog").querySelector(".workspace-tabs").hidden = state.view !== "workspace";
+    const dialog = $("workspaceDialog");
+    dialog.dataset.view = state.view;
+    dialog.querySelector(".workspace-tabs").hidden = state.view !== "workspace";
+    dialog.querySelector(".workspace-meta").hidden = state.view === "notebook" && Boolean(state.data) && !state.request;
     $("workspaceRefresh").disabled = !state.conversationId || Boolean(state.request);
     const content = $("workspaceContent");
     const isWorkspace = state.view === "workspace";
