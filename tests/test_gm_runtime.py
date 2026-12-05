@@ -1703,3 +1703,80 @@ def test_trpg_workspace_daggerheart_system_state_merges_player_resources_only():
     assert 'host_notes' not in data['system']['gm']
     assert 'runtime_snapshot' not in data
 
+def test_trpg_workspace_player_notes_are_versioned_and_separate_from_campaign_canon():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    sid = session['id']
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=?,state_revision=2 WHERE id=?",
+            (json.dumps({'campaign_id': 'notes-test', 'campaign_title': '记录测试', 'status': 'active'}),
+             json.dumps({'player_visible': {'world': {'location': '旧车站'}}}, ensure_ascii=False), sid))
+
+    npc = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'npc', 'action': 'save', 'expected_revision': 2,
+        'fields': {'name': '伊芙', 'role': '站务员', 'status': '警惕',
+                   'location': '旧车站', 'description': '反复确认乘客名单'}
+    })
+    assert npc.status_code == 200, npc.text
+    npc_note = npc.json()['note']
+    assert npc_note['name'] == '伊芙'
+    assert npc.json()['state_revision'] == 3
+
+    stale = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'world', 'action': 'save', 'expected_revision': 2,
+        'fields': {'title': '线索', 'body': '广播里出现了不属于本站的编号'}
+    })
+    assert stale.status_code == 409
+
+    world = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'world', 'action': 'save', 'expected_revision': 3,
+        'fields': {'title': '异常广播', 'category': '线索',
+                   'body': '广播里出现了不属于本站的编号', 'tags': ['广播', '待核实']}
+    })
+    assert world.status_code == 200
+    assert world.json()['state_revision'] == 4
+
+    workspace = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
+    assert workspace.status_code == 200
+    data = workspace.json()
+    assert data['player_notes']['npcs'][0]['id'] == npc_note['id']
+    assert data['player_notes']['world'][0]['title'] == '异常广播'
+    assert data['world']['location'] == '旧车站'
+    assert '伊芙' not in json.dumps(data['world'], ensure_ascii=False)
+
+    deleted = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'npc', 'action': 'delete', 'expected_revision': 4,
+        'note_id': npc_note['id']
+    })
+    assert deleted.status_code == 200
+    assert deleted.json()['state_revision'] == 5
+    after = client.get(f'/api/gm/workspace/{cid}', headers=AUTH).json()
+    assert after['player_notes']['npcs'] == []
+    with appmod.db_connect() as conn:
+        stored = conn.execute("SELECT state_json,state_revision FROM gm_sessions WHERE id=?", (sid,)).fetchone()
+        events = conn.execute(
+            "SELECT event_type,provenance FROM gm_events WHERE session_id=? AND event_type LIKE 'player_note_%' ORDER BY id",
+            (sid,)
+        ).fetchall()
+    state = json.loads(stored['state_json'])
+    assert state['player_visible']['world']['location'] == '旧车站'
+    assert state['player_notes']['world'][0]['title'] == '异常广播'
+    assert stored['state_revision'] == 5
+    assert [event['event_type'] for event in events] == ['player_note_saved', 'player_note_saved', 'player_note_deleted']
+    assert all(event['provenance'] == 'user_authored_annotation' for event in events)
+
+
+def test_trpg_workspace_note_validation_rejects_empty_required_fields_and_oversized_text():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    empty = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'npc', 'expected_revision': 0, 'fields': {'name': '  '}
+    })
+    assert empty.status_code == 400
+    oversized = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'world', 'expected_revision': 0,
+        'fields': {'title': 'too long', 'body': 'x' * 4001}
+    })
+    assert oversized.status_code == 400
+
