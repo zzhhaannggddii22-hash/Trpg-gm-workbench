@@ -121,6 +121,20 @@
 .rules-table-entry { scroll-margin-top: 8px; }
 .rules-table-entry h4 { overflow-wrap: anywhere; font-size: 16px; }
 .rules-table-entry h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.rules-playwall-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 7px 12px; background: var(--panel2); border-bottom: 1px solid var(--line); }
+.rules-playwall-notice p { margin: 0; font-size: 13px; color: var(--text); }
+.rules-playwall-notice button { font-size: 13px; }
+.rules-playwall-notice button[aria-pressed="true"] { border-color: var(--accent); }
+.rules-playwall-archive { margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; scroll-margin-top: 8px; }
+.rules-redaction { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+.rules-redaction span { display: inline-block; background: #070708; color: #070708; user-select: none; border-radius: 2px; }
+.rules-playwall-archive input { max-width: 100%; color: var(--text); }
+.rules-playwall-archive input[type="search"] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.rules-playwall-document { margin-top: 8px; padding: 10px 12px; border-radius: 6px; border-inline-start: 4px solid #81858b; background: var(--panel2); background: color-mix(in srgb, var(--panel2) 89%, #92969a); content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.rules-playwall-document h4 { overflow-wrap: anywhere; }
+.rules-playwall-revealed [data-lesson] .rules-redaction { display: none; }
+.rules-playwall-document pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font: inherit; }
+.rules-playwall-archive label { font-size: 13px; }
 .rules-table-original summary { cursor: pointer; color: var(--muted); padding-block: 7px; }
 .rules-table-original iframe { display: block; width: 100%; height: min(64vh, 640px); border: 1px solid var(--line); border-radius: 8px; }
 .rules-table-index { border-bottom: 1px solid var(--line); margin-bottom: 18px; padding-bottom: 12px; }

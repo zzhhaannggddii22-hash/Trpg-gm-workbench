@@ -19,6 +19,13 @@ RULE_NAMES = {
     "wildsea": "Wildsea",
 }
 RULE_SUFFIXES = {".md", ".txt", ".pdf"}
+TRIANGLE_PLAYER_REFERENCE = "Rule_Reference/Player_Desk"
+
+
+def player_rule_roots(rule):
+    folder_name = TRIANGLE_PLAYER_REFERENCE if rule["id"] == "triangle_agency" else "Rule_Reference"
+    return [folder / folder_name for folder in rule["folders"]
+            if (folder / folder_name).resolve().is_relative_to(folder.resolve())]
 
 
 def init_db(conn):
@@ -57,8 +64,12 @@ def rule_catalog(roots):
 def rule_documents(rule):
     files = {}
     for folder in rule["folders"]:
-        references = folder / "Rule_Reference"
-        candidates = [folder / "README.md", *sorted(references.rglob("*"))]
+        if rule["id"] == "triangle_agency":
+            references = folder / TRIANGLE_PLAYER_REFERENCE
+            candidates = sorted(references.rglob("*.md"))
+        else:
+            references = folder / "Rule_Reference"
+            candidates = [folder / "README.md", *sorted(references.rglob("*"))]
         for path in candidates:
             relative = path.relative_to(folder)
             if (path.suffix.casefold() in RULE_SUFFIXES and path.is_file()
@@ -209,17 +220,21 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
     def search_rules(system_id: str, q: rules_desk.RuleQuery):
         rule = require_rule(system_id)
         return {"results": rules_desk.search(
-            [path / "Rule_Reference" for path in rule["folders"]
-             if (path / "Rule_Reference").resolve().is_relative_to(path.resolve())], q, mothership=system_id == "mothership"
+            player_rule_roots(rule), q, mothership=system_id == "mothership",
+            topics=rules_desk.TRIANGLE_TOPICS if system_id == "triangle_agency" else None,
+            source_prefix=TRIANGLE_PLAYER_REFERENCE if system_id == "triangle_agency" else "Rule_Reference",
         )}
 
     @router.post("/rules/{system_id}/ask")
     async def ask_rules(system_id: str, body: rules_desk.Question):
         rule = require_rule(system_id)
-        return await rules_desk.ask([path / "Rule_Reference" for path in rule["folders"]
-             if (path / "Rule_Reference").resolve().is_relative_to(path.resolve())],
-                                    body.question, extract_response, system_name=rule["name"],
-                                    mothership=system_id == "mothership")
+        return await rules_desk.ask(
+            player_rule_roots(rule), body.question, extract_response, system_name=rule["name"],
+            mothership=system_id == "mothership",
+            topics=rules_desk.TRIANGLE_TOPICS if system_id == "triangle_agency" else None,
+            source_prefix=TRIANGLE_PLAYER_REFERENCE if system_id == "triangle_agency" else "Rule_Reference",
+            public_only=system_id == "triangle_agency",
+        )
 
     @router.get("/rules/{system_id}/cards")
     def list_cards(system_id: str):

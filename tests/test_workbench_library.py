@@ -6,6 +6,19 @@ from test_gm_runtime import AUTH, appmod, client, isolated_database
 BASE = "/api/workbench"
 
 
+def test_triangle_rules_library_exposes_only_player_reference():
+    route = f"{BASE}/rules/triangle_agency"
+    response = client.get(f"{route}/search", headers=AUTH, params={"q": "花QA凑三个3会不会三重升华"})
+    assert response.is_success
+    hit = response.json()["results"][0]
+    assert "稳定性" in hit["excerpt"]
+    assert hit["path"].startswith("Rule_Reference/Player_Desk/")
+    assert client.get(f"{route}/document", headers=AUTH, params={"path": hit["path"]}).is_success
+    assert client.get(f"{route}/document", headers=AUTH, params={
+        "path": "Rule_Reference/02_PLAYWALL_UNLOCK_AND_INTERMISSION_PROTOCOL.md"
+    }).status_code == 404
+
+
 def test_campaign_cards_share_the_rules_pool_and_survive_deletion():
     assert client.get(f"{BASE}/rules").status_code == 401
     campaign = client.post(f"{BASE}/campaigns", headers=AUTH,

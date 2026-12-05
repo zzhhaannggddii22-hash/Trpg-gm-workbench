@@ -226,9 +226,9 @@
       breadcrumb('规则书架', rules);
       const overview = element('div', '', 'library-details');
       const lookup = element('div', '', 'library-content');
-      if (id === 'mothership') {
-        if (window.TRPGRules) window.TRPGRules.mount(dependencies.api, lookup);
-        else lookup.append(element('p', '母舰规则台暂时无法加载，请刷新页面。'));
+      if (id === 'mothership' || id === 'triangle_agency') {
+        if (window.TRPGRules) window.TRPGRules.mount(dependencies.api, lookup, id);
+        else lookup.append(element('p', rule.name + '规则台暂时无法加载，请刷新页面。'));
       } else {
         const search = input('', 300);
         search.type = 'search';

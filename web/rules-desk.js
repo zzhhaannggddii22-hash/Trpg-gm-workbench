@@ -1,17 +1,40 @@
-import {guide, playerAids, playerSheet, wardenScreen, lessons, coreLessonCount, ruleTables} from './mothership-lessons.js';
+import * as mothership from './mothership-lessons.js';
+import * as triangle from './triangle-lessons.js';
 
-const root = '/api/rules/mothership';
-const progressKey = 'trpg-mothership-lesson-progress';
+const systems = {
+  mothership: {
+    ...mothership, name: '母舰', version: '1E', book: '玩家生存指南',
+    root: '/api/rules/mothership', topics: ['属性检定', '豁免', '优劣势', '压力', '惊恐', '护甲', '损伤', '休息'],
+    prompt: '例如：压力是 8，惊恐骰也掷出 8，算通过吗？',
+  },
+  triangle_agency: {
+    ...triangle, name: '三角机构', version: '中文 v22', book: '中文 v22 主规则书',
+    root: '/api/workbench/rules/triangle_agency',
+    topics: ['请求机构', '素质保证', '力竭', '混沌', '三重升华', '人寿保单', '松散端', '幕间'],
+    prompt: '例如：花 QA 凑出三个 3，会触发三重升华吗？',
+  },
+};
+let activeDesk;
+
+function createDesk(id) {
+const {guide, playerAids, playerSheet, wardenScreen, lessons, coreLessonCount, ruleTables,
+  name, version, book, root, topics, prompt, archiveSource} = systems[id];
+const progressKey = 'trpg-' + id + '-lesson-progress';
+const lifecycle = new AbortController();
 const desk = document.createElement('section');
 desk.className = 'rules-desk';
 desk.setAttribute('aria-labelledby', 'ruleDeskTitle');
 desk.innerHTML = `
   <header class="dialog-head">
-    <div><h2 id="ruleDeskTitle">母舰 <small>1E</small></h2></div>
+    <div><h2 id="ruleDeskTitle">${name} <small>${version}</small></h2></div>
     <div class="rules-header-actions">
       <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" hidden disabled>清空课程记录</button>
     </div>
   </header>
+  ${archiveSource ? `<div class="rules-playwall-notice">
+    <p>Playwall 警告。以下封存资料会提前揭示本应在游戏中取得的规则。</p>
+    <button type="button" class="ghost" data-playwall-toggle aria-pressed="false">显示全部 Playwall</button>
+  </div>` : ''}
   <div class="rules-tabs" role="tablist" aria-label="规则功能">
     <button type="button" role="tab" id="rules-search-tab" aria-controls="rules-search" aria-selected="true">查找</button>
     <button type="button" role="tab" id="rules-ask-tab" aria-controls="rules-ask" aria-selected="false" tabindex="-1">询问</button>
@@ -20,26 +43,20 @@ desk.innerHTML = `
   </div>
   <div class="rules-panel" id="rules-search" role="tabpanel" aria-labelledby="rules-search-tab">
     <form class="rules-query" data-search>
-      <label for="rules-keyword">查找母舰规则</label>
-      <div><input id="rules-keyword" type="search" maxlength="300" placeholder="例如：优势、Panic、护甲" required>
+      <label for="rules-keyword">查找${name}规则</label>
+      <div><input id="rules-keyword" type="search" maxlength="300" placeholder="例如：${topics.slice(0, 3).join('、')}" required>
       <button type="submit" class="primary">查找</button></div>
     </form>
     <div class="rules-chips" aria-label="常用主题">
-      <button type="button" class="ghost" aria-pressed="false">属性检定</button>
-      <button type="button" class="ghost" aria-pressed="false">豁免</button>
-      <button type="button" class="ghost" aria-pressed="false">优劣势</button>
-      <button type="button" class="ghost" aria-pressed="false">压力</button>
-      <button type="button" class="ghost" aria-pressed="false">惊恐</button>
-      <button type="button" class="ghost" aria-pressed="false">护甲</button>
-      <button type="button" class="ghost" aria-pressed="false">损伤</button>
-      <button type="button" class="ghost" aria-pressed="false">休息</button>
+      ${topics.map(topic => `<button type="button" class="ghost" aria-pressed="false">${topic}</button>`).join('')}
     </div>
     <p data-search-status role="status"></p><div data-results></div>
   </div>
   <div class="rules-panel" id="rules-ask" role="tabpanel" aria-labelledby="rules-ask-tab" hidden>
     <form class="rules-query" data-ask>
       <label for="rules-question">你想问什么？</label>
-      <textarea id="rules-question" rows="3" maxlength="300" placeholder="例如：压力是 8，惊恐骰也掷出 8，算通过吗？" required></textarea>
+      ${archiveSource ? '<small>询问使用公开规则。封存原文可在表格页查阅。</small>' : ''}
+      <textarea id="rules-question" rows="3" maxlength="300" placeholder="${prompt}" required></textarea>
       <div class="rules-ask-actions">
         <button type="submit" class="primary" disabled>询问</button>
         <button type="button" class="ghost" data-open-config aria-haspopup="dialog">API 配置</button>
@@ -64,7 +81,7 @@ desk.innerHTML = `
     <nav class="rules-table-index" aria-labelledby="rules-table-index-title">
       <h3 id="rules-table-index-title">表格索引与来源</h3>
       <div data-table-index></div>
-      <details class="rules-table-pdf">
+      <details class="rules-table-pdf" ${archiveSource ? 'hidden' : ''}>
         <summary>在本页查看自己的《玩家生存指南》PDF</summary>
         <p>选一次本机 PDF，就能在各表下查看对应的印刷页。文件由当前浏览器读取。</p>
         <label>本地 PDF <input type="file" data-table-pdf accept=".pdf,application/pdf"></label>
@@ -75,6 +92,16 @@ desk.innerHTML = `
     <label class="rules-table-filter">查表名<input type="search" data-table-filter placeholder="中文、英文或拼音首字母"></label>
     <div id="rules-table-list" data-tables></div>
     <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
+    ${archiveSource ? `<section class="rules-playwall-archive" data-playwall>
+      <h3>Playwall 封存档案</h3>
+      <p class="rules-redaction" data-playwall-mask><span aria-hidden="true">████████████████</span> 已封存</p>
+      <div data-playwall-content hidden>
+        <p role="status" data-playwall-status></p>
+        <label>查封存原文 <input type="search" data-playwall-filter placeholder="代码或关键词"></label>
+        <div class="rules-lesson-sources"><label>载入本地 v22 Markdown <input type="file" accept=".md,text/markdown,text/plain" data-playwall-file></label></div>
+        <div data-playwall-documents></div>
+      </div>
+    </section>` : ''}
   </div>`;
 const configDialog = document.createElement('dialog');
 configDialog.className = 'dialog rules-subdialog';
@@ -193,6 +220,7 @@ function tablePdfSources(entry) {
 }
 
 function renderTableSource(entry) {
+  if (archiveSource) return make('div', '', 'rules-table-original');
   const container = make('div', '', 'rules-table-original');
   const sources = tablePdfSources(entry);
   if (!sources.length) {
@@ -281,11 +309,12 @@ function renderTableSourcesIndex() {
     const button = make('button', tableName(entry), 'ghost');
     button.type = 'button';
     button.onclick = () => showRulesTable(entry.id);
-    item.append(button, make('small', '《玩家生存指南》' + entry.pages + ' 页'));
+    item.append(button, make('small', citation(entry.pages)));
     list.append(item);
   }
   const links = make('div', '', 'rules-lesson-sources');
-  links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
+  if (!archiveSource) links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
+  else links.append(make('span', '来源为中文 v22 主规则书。含剧透的整本原文可从封存档案打开。'));
   tableIndex.append(list, links);
 }
 
@@ -323,6 +352,16 @@ function sourceCard(source, expand = false) {
   const summary = make('summary', source.title);
   summary.append(make('small', source.path + ' · 第 ' + source.line + ' 行'));
   result.append(summary, make('div', source.excerpt, 'rules-excerpt'));
+  if (archiveSource) {
+    const links = make('div', '', 'rules-lesson-sources');
+    const tableTests = [
+      [/请求机构|默认失败/, ['agency']], [/力竭|混沌|素质保证/, ['results', 'qa', 'triscendence']],
+      [/人寿保单|伤害/, ['harm', 'loose']], [/工作生活|Playwall/i, ['time']],
+      [/冲突/, ['conflict']], [/ARC|异常能力/, ['arc']],
+    ];
+    for (const [test, ids] of tableTests) if (test.test(source.title)) addTableShortcuts(links, ids);
+    if (links.childElementCount) result.append(links);
+  }
   return result;
 }
 
@@ -373,7 +412,7 @@ async function refreshConfig() {
   status.textContent = '正在检查规则问答配置…';
   configRequest = (async () => {
     try {
-      const data = await request(root + '/status');
+      const data = await request('/api/rules/status');
       askConfigured = data.configured;
       status.textContent = data.configured ? '已配置。可提交问题测试服务是否可用。' : '配置未完成。';
       if (data.checks) {
@@ -481,7 +520,7 @@ window.addEventListener('storage', event => {
   for (const index of readProgress()) completed.add(index);
   if (event.newValue === null) renderLesson(lessonIndex);
   else progress();
-});
+}, {signal: lifecycle.signal});
 
 function quiz(lesson, lessonId) {
   const [question, options, correct, explanation] = lesson.quiz;
@@ -573,6 +612,20 @@ function renderLab(id) {
   return card;
 }
 
+function citation(pages) {
+  return '《' + book + '》' + pages + (/^\d[\d–、]*$/.test(pages) ? ' 页' : '');
+}
+
+function addTableShortcuts(container, ids) {
+  for (const id of ids) {
+    const entry = ruleTables.find(table => table.id === id);
+    const shortcut = make('button', entry.zh, 'ghost');
+    shortcut.type = 'button';
+    shortcut.onclick = () => showRulesTable(id);
+    container.append(shortcut);
+  }
+}
+
 function renderLesson(index, focus = false) {
   lessonIndex = index;
   picker.value = index;
@@ -587,8 +640,7 @@ function renderLesson(index, focus = false) {
     step.append(make('strong', name), make('small', detail));
     flow.append(step);
   }
-  const reference = make('a', '《玩家生存指南》' + lesson.pages + ' 页');
-  Object.assign(reference, {href: guide, target: '_blank', rel: 'noopener noreferrer'});
+  const reference = archiveSource ? make('span', citation(lesson.pages)) : tableLink(citation(lesson.pages), guide);
   const teaching = make('section', '', 'rules-teaching');
   teaching.append(make('h4', '怎么用这条规则'), ...lesson.teaching.map(paragraph => make('p', paragraph)));
   const details = make('details', '', 'rules-lesson-details');
@@ -606,16 +658,21 @@ function renderLesson(index, focus = false) {
     Object.assign(aid, {href: playerAids, target: '_blank', rel: 'noopener noreferrer'});
     sources.append(aid);
   }
-  for (const id of lesson.tables || []) {
-    const entry = ruleTables.find(table => table.id === id);
-    const shortcut = make('button', entry.zh, 'ghost');
-    shortcut.type = 'button';
-    shortcut.onclick = () => showRulesTable(id);
-    sources.append(shortcut);
-  }
+  addTableShortcuts(sources, lesson.tables || []);
   details.append(sources);
   const opening = make('p', lesson.opening, 'rules-lesson-opening');
   destination.replaceChildren(title, opening, exchange, flow, teaching, details);
+  if (archiveSource && lesson.tables?.includes('time')) {
+    details.append(make('p', '████████████ 封存文档按角色实际取得的代码阅读。', 'rules-redaction'));
+    const sealed = make('button', '查看 Playwall 封存档案', 'ghost');
+    sealed.type = 'button';
+    sealed.onclick = () => {
+      showTab(find('#rules-tables-tab'));
+      find('[data-playwall]').scrollIntoView({block: 'start'});
+      find('[data-playwall-toggle]').focus({preventScroll: true});
+    };
+    details.append(sealed);
+  }
   if (lesson.lab) destination.append(renderLab(lesson.lab));
   destination.append(quiz(lesson, progressId(index)));
   find('[data-previous]').disabled = index === 0 || index === coreLessonCount;
@@ -623,8 +680,8 @@ function renderLesson(index, focus = false) {
   find('[data-next]').disabled = index === lessons.length - 1;
   progress();
   if (focus) {
-    find('#rules-learn').scrollTop = 0;
     title.focus({preventScroll: true});
+    title.scrollIntoView({block: 'start'});
   }
 }
 picker.onchange = () => renderLesson(Number(picker.value), true);
@@ -632,10 +689,146 @@ find('[data-previous]').onclick = () => renderLesson(lessonIndex - 1, true);
 find('[data-next]').onclick = () => renderLesson(lessonIndex + 1, true);
 renderLesson(0);
 
-window.TRPGRules = {
+const playwallDialog = archiveSource ? bindPlaywall() : null;
+
+function bindPlaywall() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'dialog rules-subdialog';
+  dialog.setAttribute('aria-labelledby', 'rules-playwall-confirm-title');
+  dialog.innerHTML = `
+    <form method="dialog">
+      <div class="dialog-head"><span id="rules-playwall-confirm-title">确认查看全部 Playwall？</span></div>
+      <div class="dialog-body"><p>这会显示尚未在游戏中取得的文档标题和规则。读过的剧透无法撤回，角色的阅读权限与成长记录仍由牌桌决定。</p></div>
+      <div class="dialog-foot">
+        <button type="submit" value="cancel" autofocus>取消</button>
+        <button type="submit" value="reveal">确认显示全部</button>
+      </div>
+    </form>`;
+  document.body.append(dialog);
+  const toggle = find('[data-playwall-toggle]');
+  const archive = find('[data-playwall-content]');
+  const mask = find('[data-playwall-mask]');
+  const status = find('[data-playwall-status]');
+  const filter = find('[data-playwall-filter]');
+  const documents = find('[data-playwall-documents]');
+  const input = find('[data-playwall-file]');
+  const source = tableLink('打开中文 v22 主规则书原文', guide + '#L7013');
+  find('[data-playwall-file]').closest('.rules-lesson-sources').append(source);
+  let documentsData = [];
+  let readRequest;
+  let ticket = 0;
+
+  function renderDocuments() {
+    if (archive.hidden) return;
+    const query = filter.value.trim().toLocaleLowerCase();
+    const matches = documentsData.filter(item =>
+      (item.title + '\n' + item.body).toLocaleLowerCase().includes(query));
+    status.textContent = matches.length + ' / ' + documentsData.length + ' 份封存原文';
+    documents.replaceChildren(...matches.map(item => {
+      const card = make('article', '', 'rules-playwall-document');
+      card.append(make('h4', item.title), make('pre', item.body));
+      return card;
+    }));
+  }
+
+  function acceptSource(text) {
+    const parsed = triangle.playwallDocuments(text);
+    if (!parsed.length) throw new Error('未找到中文 v22 的 Playwall 分节。');
+    documentsData = parsed;
+    renderDocuments();
+  }
+
+  function setRevealed(revealed) {
+    ticket++;
+    readRequest?.abort();
+    toggle.setAttribute('aria-pressed', String(revealed));
+    toggle.textContent = revealed ? '重新封存 Playwall' : '显示全部 Playwall';
+    mask.hidden = revealed;
+    archive.hidden = !revealed;
+    desk.classList.toggle('rules-playwall-revealed', revealed);
+    if (!revealed) {
+      documents.replaceChildren();
+      documentsData = [];
+      input.value = '';
+      filter.value = '';
+      status.textContent = '';
+    }
+  }
+
+  async function reveal() {
+    setRevealed(true);
+    showTab(find('#rules-tables-tab'));
+    find('[data-playwall]').scrollIntoView({block: 'start'});
+    toggle.focus({preventScroll: true});
+    const current = ticket;
+    status.textContent = '正在读取中文 v22 封存档案…';
+    readRequest = new AbortController();
+    try {
+      const response = await fetch(archiveSource, {
+        signal: AbortSignal.any([readRequest.signal, lifecycle.signal, AbortSignal.timeout(10000)]),
+      });
+      if (!response.ok) throw new Error('无法读取原文');
+      const text = await response.text();
+      if (current === ticket) acceptSource(text);
+    } catch {
+      if (current === ticket && !lifecycle.signal.aborted) {
+        status.textContent = '上游原文暂时无法读取。可以载入本地中文 v22 主规则书 Markdown。';
+      }
+    }
+  }
+
+  toggle.onclick = () => {
+    if (!archive.hidden) setRevealed(false);
+    else dialog.showModal();
+  };
+  dialog.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    dialog.close();
+    if (event.submitter.value === 'reveal') reveal();
+  });
+  filter.addEventListener('input', () => {
+    if (documentsData.length) renderDocuments();
+  });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file || archive.hidden) return;
+    const current = ++ticket;
+    readRequest?.abort();
+    try {
+      const text = await file.text();
+      if (current === ticket) acceptSource(text);
+    } catch {
+      if (current === ticket) status.textContent = '无法识别此文件。请选择中文 v22 主规则书的 Markdown 母稿。';
+    }
+  });
+  return dialog;
+}
+
+return {
+  id,
   mount(api, container) {
     request = api;
     container.append(desk);
     if (find('#rules-ask-tab').getAttribute('aria-selected') === 'true') refreshConfig();
+  },
+  dispose() {
+    lifecycle.abort();
+    if (rulePdfUrl) URL.revokeObjectURL(rulePdfUrl);
+    desk.remove();
+    configDialog.remove();
+    resetDialog.remove();
+    playwallDialog?.remove();
+  },
+};
+}
+
+window.TRPGRules = {
+  mount(api, container, id = 'mothership') {
+    if (!Object.hasOwn(systems, id)) return;
+    if (activeDesk?.id !== id) {
+      activeDesk?.dispose();
+      activeDesk = createDesk(id);
+    }
+    activeDesk.mount(api, container);
   },
 };

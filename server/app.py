@@ -6054,6 +6054,7 @@ async def trpg_workspace_script():
 
 @app.get("/rules-desk.js")
 @app.get("/mothership-lessons.js")
+@app.get("/triangle-lessons.js")
 @app.get("/rules-desk.css")
 @app.get("/workbench-library.js")
 @app.get("/workbench-library.css")
@@ -6068,6 +6069,7 @@ def search_mothership_rules(q: rules_desk.RuleQuery, authorization: str | None =
 
 
 @app.get("/api/rules/mothership/status")
+@app.get("/api/rules/status")
 def mothership_rules_status(authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     return rules_desk.configuration_status()

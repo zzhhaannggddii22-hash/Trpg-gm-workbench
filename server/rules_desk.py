@@ -59,19 +59,36 @@ def _sections(path: Path):
         yield title, start, "\n".join(lines).strip()
 
 
-def _query_terms(query, mothership):
+TRIANGLE_TOPICS = (
+    ("请求机构", "现实改写", "因果链", "默认失败", "ask the agency"),
+    ("素质保证", "素质", "改骰", "qa"),
+    ("力竭", "burnout"),
+    ("掷骰", "6d4", "稳定性", "三重升华", "triscendence"),
+    ("混沌", "chaos"),
+    ("伤害", "人寿保单", "复活", "死亡"),
+    ("松散端", "目击", "loose ends"),
+    ("冲突解决", "直接冲突", "冲突"),
+    ("工作／生活平衡", "幕间", "成长", "时间", "退休"),
+    ("playwall", "剧透", "封存", "解锁"),
+    ("嘉奖", "申诫", "任务报告", "任务评优"),
+    ("异常能力", "arc", "现实", "职能", "异常"),
+)
+
+
+def _query_terms(query, mothership, topics=None):
     query = query.strip().casefold()
     terms = set(re.findall(r"[a-z0-9]+|[\u3400-\u9fff]+", query))
     from_topics = set()
-    for group in (RULE_TOPICS if mothership else ()):
+    for group in (topics or (RULE_TOPICS if mothership else ())):
         if any(word in query if not word.isascii() else re.search(r"\b" + re.escape(word) + r"\b", query)
                for word in group):
             from_topics.update(group)
     return query, terms | from_topics
 
 
-def search(roots: list[Path], query: str, limit: int = 12, *, mothership: bool = True) -> list[dict]:
-    phrase, terms = _query_terms(query, mothership)
+def search(roots: list[Path], query: str, limit: int = 12, *, mothership: bool = True, topics=None,
+           source_prefix="Rule_Reference") -> list[dict]:
+    phrase, terms = _query_terms(query, mothership, topics)
     if not terms:
         return []
     results, seen = [], set()
@@ -106,7 +123,7 @@ def search(roots: list[Path], query: str, limit: int = 12, *, mothership: bool =
                 end = begin + 1800
                 text = ("…" if begin else "") + excerpt[begin:end] + ("…" if end < len(excerpt) else "")
                 results.append((score, {"title": title, "line": line,
-                                        "path": f"Rule_Reference/{relative.as_posix()}", "excerpt": text}))
+                                        "path": f"{source_prefix}/{relative.as_posix()}", "excerpt": text}))
     results.sort(key=lambda result: -result[0])
     return [result for _, result in results[:limit]]
 
@@ -130,19 +147,22 @@ def configuration_status():
             "mode": mode if valid_mode else None, "model": model or None}
 
 
-async def ask(roots, question, extract_response_text, *, system_name="母舰 1E", mothership=True):
+async def ask(roots, question, extract_response_text, *, system_name="母舰 1E", mothership=True, topics=None,
+              source_prefix="Rule_Reference", public_only=False):
     base, mode, model, key = _settings()
     if not (base and model and key and mode in {"chat_completions", "responses"}):
         raise HTTPException(503, "请在服务端 .env 中配置规则问答的地址、模型与密钥。")
-    sources = await run_in_threadpool(search, roots, question, 5, mothership=mothership)
+    sources = await run_in_threadpool(search, roots, question, 5, mothership=mothership, topics=topics,
+                                      source_prefix=source_prefix)
     unavailable = {"answer": f"{system_name} 的本地规则资料不足以核实这个问题。可换个关键词查找，或核对本桌使用的规则原文。",
                    "sources": []}
     if not sources:
         return unavailable
 
+    audience = "只解释随附的公开规则。Playwall 文档的标题、代码和具体效果超出回答范围。" if public_only else ""
     return await answer_from_sources(
         question, sources, extract_response_text,
-        f"你是{system_name}规则速答。只回答证据能确认的规则，区分规则条件和例外。",
+        f"你是{system_name}规则速答。只回答证据能确认的规则，区分规则条件和例外。" + audience,
         unavailable,
     )
 
