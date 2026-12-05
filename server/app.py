@@ -725,8 +725,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
     opening_request = False
     if session["mode"] == "campaign" and binding.get("campaign_id"):
         last_user_text = _last_user_message_text(messages)
-        opening_request = _explicit_start_authorized(messages) or (
-            campaign_status == "active" and _is_opening_restart_request(last_user_text)
+        opening_request = (
+            (_explicit_start_authorized(messages) and campaign_status != "active")
+            or (campaign_status == "active" and _is_opening_restart_request(last_user_text))
         )
         workflow_only = preflight_only or (
             _explicit_start_authorized(messages) and campaign_status != "active"
@@ -1006,7 +1007,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
         {"name": "本轮开场 GM_ONLY 资料", "priority": 120, "chars": len(opening_section), "loaded": bool(opening_section)},
         {"name": "GM 核心规范", "priority": 90, "chars": len(gm_bundle), "budget_chars": core_budget,
          "soft_limit_chars": gm_source_limit, "hard_available_chars": max(0, available - latest_user_chars),
-         "budget_mode": "soft_target_with_priority_deferral", "loaded": bool(gm_bundle)},
+         "protected": True, "compression_policy": "exact_no_truncation_no_summarization",
+         "budget_mode": "mandatory_fail_closed", "loaded": bool(gm_bundle)},
         {"name": "近期对话", "priority": 80, "chars": recent_chars, "budget_chars": GM_RECENT_CONTEXT_MAX_CHARS, "loaded": bool(recent)},
         {"name": "历史摘要", "priority": 20, "chars": len(summary_block), "loaded": bool(summary_block)},
     ]
@@ -1026,7 +1028,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                            "gm_sources_chars": gm_source_limit,
                            "gm_sources_soft_limit_chars": gm_source_limit,
                            "gm_sources_loaded_chars": len(gm_bundle),
-                           "gm_sources_budget_mode": "soft_target_with_priority_deferral",
+                           "gm_sources_budget_mode": "protected_mandatory_fail_closed",
+                           "gm_core_sources_protected": True,
+                           "gm_core_sources_compression_policy": "exact_no_truncation_no_summarization",
                            "campaign_chars": GM_CAMPAIGN_CONTEXT_MAX_CHARS,
                            "recent_chars": GM_RECENT_CONTEXT_MAX_CHARS},
         "context_warnings": gm_budget_warnings,
@@ -2711,10 +2715,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     request_text = _last_user_message_text(messages)
     test_start = _is_test_start_request(request_text)
     with db_connect() as conn:
-        session_row = conn.execute("SELECT mode FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        session_row = conn.execute("SELECT mode,binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
     campaign_mode = bool(session_row and session_row["mode"] == "campaign")
+    session_binding = json.loads(session_row["binding_json"] or "{}") if session_row else {}
     preflight_request = campaign_mode and _is_simple_preflight_request(request_text)
-    start_request = campaign_mode and _explicit_start_authorized(messages)
+    start_request = (
+        campaign_mode
+        and _explicit_start_authorized(messages)
+        and str(session_binding.get("status", "preparation")).lower() != "active"
+    )
     if preflight_request or start_request:
         try:
             report = _inspect_campaign_preflight(session_id)
@@ -2848,7 +2857,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     total_tool_calls = 0
     provider_requests: list[dict[str, Any]] = []
     tool_schemas = [tool for tool in GM_TOOL_SCHEMAS
-                    if (tool["name"] not in {"inspect_campaign_preflight", "inspect_campaign_binding", "read_campaign_source"}
+                    if (tool["name"] not in {"inspect_campaign_preflight", "inspect_campaign_binding",
+                                              "read_campaign_source", "complete_gm_preflight"}
                         or campaign_mode)
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
 
