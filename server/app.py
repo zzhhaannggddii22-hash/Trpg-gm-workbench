@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import l3_npc, roll_choices, roll_workflow, workspace_views
+from server import l3_npc, roll_choices, roll_narration, roll_workflow, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -5615,9 +5615,6 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
 
 
 app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
-app.include_router(roll_choices.create_router(
-    check_local_auth, lambda: db_connect(), _execute_daggerheart_operation, _load_daggerheart_runtime_module,
-))
 
 
 @app.get("/api/gm/turns/{conversation_id}/{client_turn_key}")
@@ -5818,6 +5815,19 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     except Exception:
         log.exception("gm_history_summary_update_failed")
     return response
+
+
+_ROLL_NARRATOR = roll_narration.RollNarrator(
+    lambda: db_connect(), _claim_gm_turn, _complete_gm_turn,
+    lambda *args: _stream_upstream_json(*args),
+    lambda: (UPSTREAM_BASE_URL, UPSTREAM_API_KEY, UPSTREAM_API_MODE, UPSTREAM_MODEL, GM_REASONING_EFFORT)
+    if UPSTREAM_BASE_URL and UPSTREAM_API_KEY else None,
+    now_iso,
+)
+app.include_router(roll_choices.create_router(
+    check_local_auth, lambda: db_connect(), _execute_daggerheart_operation,
+    _load_daggerheart_runtime_module, _ROLL_NARRATOR,
+))
 
 
 @app.post("/v1/chat/completions")

@@ -728,6 +728,7 @@ function renderConversationMessages(messages, checks) {
  if(!messages.length&&!cards.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';
  rolls.mountControls($('chatRollTools'),$('chatRollToggle'));
  rolls.mountChoices();
+ rolls.mountNarration();
 }
 async function copyPlainText(text,container=document.body){
  let copied=false;

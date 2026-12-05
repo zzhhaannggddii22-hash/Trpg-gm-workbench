@@ -175,6 +175,41 @@ def test_player_can_open_and_roll_the_same_card_after_refresh(table, monkeypatch
     assert cards[0]["view"] == final.json()["view"]
 
 
+def test_final_choice_starts_one_tool_free_narration(table, monkeypatch):
+    client, conversation, base = table
+    bind(client, base)
+    monkeypatch.setattr(server, "UPSTREAM_BASE_URL", "http://provider.invalid")
+    monkeypatch.setattr(server, "UPSTREAM_API_KEY", "local-fixture")
+    monkeypatch.setattr(server, "UPSTREAM_API_MODE", "responses")
+    calls = []
+
+    async def stream(_client, _url, _headers, body, on_delta):
+        calls.append(body)
+        assert body["tool_choice"] == "none"
+        assert "912" not in str(body)
+        assert "翻过矮墙" in body["input"][-1]["content"]
+        await on_delta("你翻上墙沿。")
+        await on_delta("靴底在湿苔上滑了半步。")
+        return {}
+
+    monkeypatch.setattr(server, "_stream_upstream_json", stream)
+    endpoint = base + "/rolls/player"
+    offered = client.post(endpoint + "/offer", headers=AUTH, json=ROLL).json()
+    assert calls == []
+    path = f"{endpoint}/{offered['id']}"
+    command = {"choice": "roll", "revision": offered["revision"]}
+    result = client.post(path + "/choose", headers=AUTH, json=command)
+    assert result.status_code == 200, result.text
+    assert result.json()["narration"] == "processing"
+    assert result.json()["view"]["phase"] == "resolved"
+    text = "你翻上墙沿。靴底在湿苔上滑了半步。"
+    assert client.get(path + "/narration", headers=AUTH).json() == {"status": "completed", "text": text}
+    assert client.post(path + "/choose", headers=AUTH, json=command).json()["narration"] == "completed"
+    assert len(calls) == 1
+    saved = client.get(f"/api/conversations/{conversation}", headers=AUTH).json()
+    assert [item["content"] for item in saved["messages"]] == [text]
+
+
 @pytest.mark.parametrize("choice,hp,armor", [("accept_damage", 3, 0), ("mark_armor", 2, 1)])
 def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, armor):
     client, conversation, base = table

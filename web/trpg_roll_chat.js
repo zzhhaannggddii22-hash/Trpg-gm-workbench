@@ -105,14 +105,18 @@
       return wrapper;
     }
 
-    async function mutate(path, body, notice, revealId) {
+    async function mutate(path, body, notice, applyResult) {
       if (busy) return;
       busy = true;
       notice.textContent = "正在结算…";
       try {
         const updated = await request(path, headers, body);
         if (isCurrent()) {
-          if (revealId || path.endsWith("/damage-example")) reveals.add(revealId || updated.id);
+          if (applyResult) {
+            applyResult(updated);
+            return;
+          }
+          if (path.endsWith("/damage-example")) reveals.add(updated.id);
           await refresh();
           if (document.body.dataset.conversationId === conversationId) scroll();
         }
@@ -151,7 +155,13 @@
           }
           await mutate(playerPath + "/" + encodeURIComponent(current.id) + "/choose", {
             revision: current.revision, choice: choice.id,
-          }, notice, choice.id === "roll" ? current.id : null);
+          }, notice, updated => {
+            target.replaceWith(renderCheck(updated.view, choice.id === "roll"));
+            checks.state_revision = updated.revision;
+            match.entry.narration = updated.narration;
+            mountNarration();
+            scroll();
+          });
           rolling?.remove();
           for (const item of buttons) item.disabled = false;
         }, choice.id !== "accept_damage"));
@@ -159,6 +169,39 @@
         target.append(controls);
         scroll();
       }).catch(() => {});
+    }
+
+    function mountNarration() {
+      for (const { wrapper, entry } of messages.values()) {
+        if (!entry.narration || entry.narration === "completed" || wrapper.dataset.hasNarration) continue;
+        wrapper.dataset.hasNarration = "true";
+        const block = el("div", "msg assistant roll-narration");
+        block.append(el("div", "who", "GM"));
+        const text = el("div", "bubble", entry.narration === "processing" ? "准备续叙…" : "GM 续叙未完成。");
+        block.append(text);
+        wrapper.after(block);
+        if (entry.narration !== "processing") continue;
+        const path = playerPath + "/" + encodeURIComponent(entry.id) + "/narration";
+        async function poll() {
+          if (!isCurrent() || !block.isConnected) return;
+          try {
+            const progress = await request(path, headers);
+            if (!isCurrent()) return;
+            if (progress.status === "completed") {
+              text.textContent = progress.text;
+              return;
+            }
+            if (progress.status !== "processing") {
+              text.textContent = "GM 续叙未完成。";
+              return;
+            }
+            if (progress.text) text.textContent = progress.text;
+            scroll();
+          } catch (_) {}
+          setTimeout(poll, 450);
+        }
+        poll();
+      }
     }
 
     function mountControls(host, toggle) {
@@ -215,7 +258,7 @@
       host.append(form);
     }
 
-    return { render, mountChoices, mountControls };
+    return { render, mountChoices, mountControls, mountNarration };
   }
 
   window.TrpgRollChat = { create };

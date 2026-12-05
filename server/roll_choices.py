@@ -4,10 +4,11 @@ import hashlib
 import json
 from typing import Literal
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from server.roll_workflow import DaggerheartAction, OperationId, RollRequest, project_player_card
+from server.roll_narration import TURN_PREFIX
 
 
 class DamageExample(BaseModel):
@@ -87,10 +88,20 @@ def conversation_rolls(conn, conversation_id):
         elif view or damage:
             cards[key] = {"id": key, "message_id": payload.get("message_id"), "created_at": event["created_at"],
                           "revision": event["state_revision"], "view": view, "damage": damage}
+    if session["mode"] == "daggerheart_test":
+        turns = conn.execute(
+            "SELECT client_turn_key,status FROM gm_turns WHERE session_id=? "
+            "AND client_turn_key LIKE ? AND status IN ('processing','failed_retryable')",
+            (session["id"], TURN_PREFIX + "%"),
+        )
+        for turn in turns:
+            card = cards.get(turn["client_turn_key"].removeprefix(TURN_PREFIX))
+            if card:
+                card["narration"] = turn["status"]
     return {**dict(session), "cards": list(cards.values())}
 
 
-def create_router(check_auth, db_connect, run_operation, load_runtime):
+def create_router(check_auth, db_connect, run_operation, load_runtime, narrator):
     router = APIRouter(prefix="/api/gm/sessions/{session_id}/rolls/player")
 
     def read_table(conn, session_id):
@@ -200,7 +211,7 @@ def create_router(check_auth, db_connect, run_operation, load_runtime):
         return current(session_id, authorization)
 
     @router.post("/{offer_id}/choose")
-    def choose(session_id: str, offer_id: OperationId, body: PlayerChoice,
+    def choose(session_id: str, offer_id: OperationId, body: PlayerChoice, tasks: BackgroundTasks,
                authorization: str | None = Header(default=None)):
         check_auth(authorization)
         with db_connect() as conn:
@@ -231,6 +242,21 @@ def create_router(check_auth, db_connect, run_operation, load_runtime):
         })
         with db_connect() as conn:
             saved = _stored(conn, session_id, outcome["operation_id"])
-        return {**_display(offer_id, saved), "status": outcome["status"]}
+        display = _display(offer_id, saved)
+        if display["view"]["phase"] == "resolved":
+            views = [display["view"]]
+            if operation == "apply_damage":
+                attack = project_player_card(json.loads(row["result_json"]).get("player_card"))
+                if attack:
+                    views.insert(0, attack)
+            narration_status = narrator.start(tasks, session_id, offer_id, display["revision"], views)
+            if narration_status:
+                display["narration"] = narration_status
+        return {**display, "status": outcome["status"]}
+
+    @router.get("/{offer_id}/narration")
+    def narration(session_id: str, offer_id: OperationId, authorization: str | None = Header(default=None)):
+        check_auth(authorization)
+        return narrator.read(session_id, offer_id)
 
     return router
