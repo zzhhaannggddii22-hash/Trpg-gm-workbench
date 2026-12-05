@@ -363,6 +363,13 @@
     const card = node("article", "workspace-sheet");
     const header = node("header", "sheet-header");
     header.append(node("div", "workspace-muted", sheet.role === "npc" ? "NPC · 规则机制" : "玩家角色"), node("h2", "", sheet.name));
+    const identity = sheet.groups?.["概览"]?.find(section => section.title === "身份");
+    const identityTags = node("div", "sheet-rule-tags");
+    for (const field of ["职业", "子职业", "种族", "社群", "等级"]) {
+      const value = identity?.body.match(new RegExp("^[-*]\\s+" + field + "[：:]\\s*([^；;\\r\\n]+)", "m"))?.[1].trim();
+      if (value) identityTags.append(node("span", "sheet-rule-tag", field === "等级" ? value + " 级" : value));
+    }
+    if (identityTags.childElementCount) header.append(identityTags);
     card.append(header);
     const groups = ["概览", "能力", "领域卡", "装备", "背景"].filter(group =>
       sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && sheet.role === "npc"));
@@ -401,6 +408,7 @@
     }
     for (const section of sheet.groups?.[state.sheetGroup] || []) {
       const block = node("section", "workspace-sheet-section");
+      block.dataset.group = state.sheetGroup;
       if (section.title) block.append(node("h3", "", section.title));
       const copy = node("div", "workspace-sheet-copy");
       copy.innerHTML = renderMarkdown(section.body);
@@ -440,9 +448,11 @@
     let part = copy;
     for (const element of [...copy.children]) {
       if (element.matches("h3,h4")) {
-        part = node("section", "sheet-entry");
-        const label = element.textContent.replace(/^(?:主武器|护甲)[：:]\s*/, "");
+        part = node("section", group === "装备" ? "sheet-entry" : "sheet-entry-group");
+        const match = element.textContent.match(/^(主武器|副武器|护甲)[：:]\s*(.+)/);
+        const label = match?.[2] ?? element.textContent;
         part.append(node("h4", "", label));
+        if (match) part.dataset.equipment = match[1];
         element.replaceWith(part);
       } else if (part !== copy) {
         part.append(element);
@@ -456,6 +466,8 @@
         const facts = node("dl", "sheet-entry-facts");
         for (const item of [...list.children]) {
           const match = item.textContent.match(/^([^：:]{1,18})[：:]\s*(.+)$/s);
+          const finalThreshold = item.textContent.match(/^最终伤害阈值计算[：:].*即(重度\s*\d+\s*\/\s*严重\s*\d+)/);
+          if (finalThreshold) facts.append(sheetStat("最终伤害阈值", finalThreshold[1]));
           if (!match || /计算|特性|说明|使用/.test(match[1]) || match[2].length > 52) continue;
           facts.append(sheetStat(match[1], match[2]));
           item.remove();
@@ -465,23 +477,55 @@
       }
       return;
     }
-    for (const list of [...copy.querySelectorAll("ul,ol")]) {
-      for (const item of list.children) {
-        if (item.tagName !== "LI" || !item.firstElementChild?.matches("strong")) continue;
-        const heading = item.firstElementChild;
-        const title = heading.textContent.trim();
-        const rule = item.textContent.trim().slice(title.length).replace(/^[：:\s]+/, "");
-        if (!rule) continue;
-        const head = node("span", "sheet-entry-head");
-        const tag = title.match(/^(职业希望特性|职业特性|原初起源基础特性)[：:]/)?.[1];
-        head.append(node("strong", "", title.replace(/^(职业希望特性|职业特性|原初起源基础特性)[：:]\s*/, "").replace(/[：:]$/, "")));
-        if (tag) head.append(node("span", "sheet-rule-tag", tag));
-        heading.replaceWith(head);
-        item.classList.add("sheet-entry", "sheet-entry-list-item");
-        const badge = rule.match(/(?:花费|标记)\s*\d+\s*(?:点)?(?:希望|压力)|每(?:长|短)休一次|难度\s*\d+/)?.[0];
-        if (badge) head.after(node("span", "sheet-rule-tag sheet-rule-cost", badge));
+    for (const list of [...copy.querySelectorAll(":scope > :is(ul,ol), .sheet-entry-group > :is(ul,ol)")]) {
+      const content = document.createDocumentFragment();
+      let cards;
+      let remaining;
+      for (const item of [...list.children]) {
+        const strong = item.firstElementChild?.matches("strong") ? item.firstElementChild : null;
+        const plain = item.textContent.trim().match(/^([^：:]{0,20}特性)[：:]\s*([^，。；：:]+)[，。；：:]\s*(.+)$/s);
+        const title = plain?.[2] || strong?.textContent.trim().replace(/[：:]$/, "");
+        const rule = plain?.[3] || (strong && item.textContent.trim().slice(strong.textContent.trim().length)
+          .replace(/^[：:\s]+/, ""));
+        if (!title || !rule) {
+          cards = null;
+          if (!remaining) {
+            remaining = list.cloneNode(false);
+            content.append(remaining);
+          }
+          remaining.append(item);
+          continue;
+        }
+        remaining = null;
+        if (!cards) {
+          cards = node("div", "sheet-ability-grid");
+          content.append(cards);
+        }
+        const entry = node("article", "sheet-entry sheet-ability");
+        const head = node("header", "sheet-entry-head");
+        head.append(node("h5", "", title));
+        const category = plain?.[1] || rule.match(/^\S+\s*\d+\s*级(?:法术|能力)/)?.[0];
+        if (category) head.append(node("span", "sheet-rule-tag sheet-rule-category", category));
+        const tags = node("div", "sheet-rule-tags");
+        const badges = rule.matchAll(/(?:花费|标记)\s*\d+\s*(?:点)?(?:希望|压力)(?:点)?|每(?:长|短)休一次|难度\s*\d+|回想费用\s*\d+|施法掷骰|(?:极近|近|远|极远)距离/g);
+        for (const badge of new Set(Array.from(badges, match => match[0]))) {
+          tags.append(node("span", /花费|标记/.test(badge) ? "sheet-rule-tag sheet-rule-cost" : "sheet-rule-tag", badge));
+        }
+        const description = node("div", "sheet-ability-copy");
+        if (plain) description.textContent = rule;
+        else {
+          strong.remove();
+          if (item.firstChild?.nodeType === Node.TEXT_NODE) {
+            item.firstChild.textContent = item.firstChild.textContent.replace(/^[：:\s]+/, "");
+          }
+          description.append(...item.childNodes);
+        }
+        entry.append(head);
+        if (tags.childElementCount) entry.append(tags);
+        entry.append(description);
+        cards.append(entry);
       }
-      if (list.querySelector(":scope > .sheet-entry")) list.classList.add("sheet-entry-list");
+      list.replaceWith(content);
     }
   }
 

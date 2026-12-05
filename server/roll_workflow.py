@@ -196,6 +196,9 @@ def project_player_card(card):
         view = _view(data.get("title"), data.get("result"), "resolved",
                      details=((item["label"], item["value"]) for item in data["details"]),
                      dice=data["dice"])
+        view["system_id"] = "blades_in_the_dark"
+        if data.get("result") not in ("成功", "大成功"):
+            view["rule_outcome"] = data.get("result")
         return {**view, "view_id": data["view_id"], "revision": data["revision"]}
     if card.get("component") == "DaggerheartAdversaryAttackCard":
         return _daggerheart_attack_view(data)
@@ -271,7 +274,20 @@ def project_triangle_player_view(data):
                  ) if result.get(key)] + [("奖励", result.get("reward")), ("追加的 3", result.get("additional_threes"))],
                  dice, changes, data.get("display_notice"),
                  [choice["label"] for choice in data.get("player_choices", [])])
-    return {**view, "view_id": data["view_id"], "revision": data["revision"]}
+    for die in dice:
+        die["tone"] = "three" if (die["raw"] if die["removed"] else die["final"]) == 3 else "miss"
+    if phase == "resolved" and isinstance(result.get("success"), bool):
+        natural = result.get("natural_triscendence")
+        stability = result.get("stability") or result.get("threes") == 3
+        if natural or stability:
+            view["verdict"] = {"tone": "critical", "label": "大成功",
+                               "qualifier": "自然三重升华" if natural else "稳定"}
+        elif result["success"]:
+            view["verdict"] = {"tone": "success", "label": "成功"}
+        else:
+            view["verdict"] = {"tone": "failure", "label": "失败"}
+    return {**view, "view_id": data["view_id"], "revision": data["revision"],
+            "system_id": "triangle_agency"}
 
 
 def _receipt(db_connect, session_id, operation_id, *, details=False):

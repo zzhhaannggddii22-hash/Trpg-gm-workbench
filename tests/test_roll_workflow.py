@@ -436,6 +436,11 @@ def test_blades_greybar_threat_roll_uses_adopted_rules_and_persists_resources(ta
     assert client.post(endpoint, headers=AUTH, json={**body, "stage": "roll"}).is_success
     pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
     assert pending["faces"] == [6, 6, 2, 4] and pending["earned_blade"]
+    prepared = adapter.prepare(request["system_input"], resources, state["campaign_play"])
+    rolled = {"faces": pending["faces"], "slots": pending["usable_slots"], "basis": prepared._basis(),
+              "spent_blade": False, "view_id": "auto"}
+    _, _, auto, _ = prepared.settle(resources, rolled, {"blade": "bank"}, request["name"], "auto", 1)
+    assert [outcome["slot"] for outcome in auto["threat_outcomes"]] == [1, 2]
     duplicate = {**body, "stage": "settle", "input": {"slots": [1, 1], "blade": "bank"}}
     assert client.post(endpoint, headers=AUTH, json=duplicate).status_code == 422
     settle = {**duplicate, "input": {"slots": [1, 4], "blade": "bank"}}

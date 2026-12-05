@@ -38,7 +38,7 @@ def test_chat_css_and_external_roll_stylesheet_are_inside_document_head():
             elif tag == "link" and self.in_head:
                 attrs = dict(attrs)
                 if attrs.get("rel") == "stylesheet":
-                    self.head_stylesheets.add(attrs.get("href"))
+                        self.head_stylesheets.add(attrs["href"].split("?", 1)[0])
 
         def handle_endtag(self, tag):
             if tag == "head":
@@ -103,13 +103,20 @@ def test_test_mode_records_checks_and_persists_only_in_test_sessions(monkeypatch
                         json={"enabled": True}).status_code == 409
     conversation_url = f"/api/conversations/{sandbox}"
     path = conversation_url + "/test-mode"
-    assert client.patch(path, headers=AUTH, json={"enabled": True}).json() == {
+    assert client.patch(path, headers=AUTH, json={"enabled": True, "scenario": "bridge_before_rain"}).json() == {
         "enabled": True, "gm_ready": True, "available_sources": 1, "missing_sources": 0,
         "upstream_configured": True, "diagnostics_available": True,
     }
     assert client.get(conversation_url, headers=AUTH).json()["turn_tools"]["test_mode"] is True
+    opening = [{"role": "user", "content": "开始小剧场《雨前过桥》"}]
+    _, context = appmod.build_gm_context(sandbox, opening)
+    assert context["context_route"]["profile"] == "opening_test"
+    assert {source["path"].rsplit("/", 1)[-1] for source in context["sources"]
+            if "001_BRIDGE_BEFORE_RAIN" in source["path"] and source["loaded"]} == {"PLAYER_BRIEF.md", "GM_PREP.md"}
     assert client.patch(path, headers=AUTH, json={"enabled": False}).json()["enabled"] is False
     assert not client.get(conversation_url, headers=AUTH).json()["turn_tools"].get("test_mode")
+    _, closed_context = appmod.build_gm_context(sandbox, opening)
+    assert all("001_BRIDGE_BEFORE_RAIN" not in source["path"] for source in closed_context["sources"])
     assert [event["event"] for event in events] == ["gm_test_mode_checked", "gm_test_mode_ended"]
     assert all(event["conversation_id"] == sandbox for event in events)
     assert events[0]["available_sources"] == 1
