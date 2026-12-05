@@ -167,13 +167,15 @@ GM_SUMMARY_KEEP=16
 
 在 `logs/server.log` 搜索 `gm_context_size_warning` 或 `gm_upstream_request_size_warning` 可查看超限范围、字符数与阈值。上游请求告警还记录 UTF-8 字节数。旧 `.env` 缺少新增 GM 参数时会使用默认值。密钥不得提交 GitHub，也不要发到聊天里。
 
-### GM 回合诊断测试
+### GM 回合诊断日志
 
-日常用 `start.bat` 启动，诊断默认关闭。需要复现问题时，先关闭当前服务，再双击 `start-diagnostics.bat`。按窗口中的 `turn_id` 查找同一回合，`attempt_id` 区分首次执行、重试与回放。成功记录包含上下文装配、模型调用体积和耗时、服务端首段正文时间及保存耗时。失败记录包含阶段、已耗时间与异常类型。首段正文时间从服务端收到请求开始计时，浏览器和网络传输耗时需另测。
+日常用 `start.bat` 启动，每次 GM 回合请求自动记录一条摘要。成功记录包含上下文装配、模型调用次数与合计耗时、服务端首段正文时间及保存耗时。失败记录包含阶段、已耗时间与异常类型。按窗口中的 `turn_id` 查找同一回合，`attempt_id` 区分首次执行、重试与回放。首段正文时间从服务端收到请求开始计时，浏览器和网络传输耗时需另测。
+
+需要查看每次模型调用的大小和耗时时，可关闭当前服务，再用 `start-diagnostics.bat` 启动。详细模式也会在回合开始时写一条记录。
 
 诊断事件由后台线程写入控制台和 `logs/gm-diagnostics.jsonl`，约 2 MB 轮转，保留 3 份备份。队列积压时可能丢弃诊断事件。导出文件只含回合与尝试编号、阶段、计数、时间和错误类型等元数据。
 
-复现后双击 `export-diagnostics.bat`，将 `logs` 下新生成的 `gm-diagnostics-export-*.json` 附到聊天中，并注明大概时间。默认导出最近 200 条。要只导出某个回合，在工作台根目录运行以下命令，将 `TURN_ID` 换成对应编号。
+随时可以双击 `export-diagnostics.bat`，将 `logs` 下新生成的 `gm-diagnostics-export-*.json` 附到聊天中，并注明大概时间。默认导出最近 200 条。要只导出某个回合，在工作台根目录运行以下命令，将 `TURN_ID` 换成对应编号。
 
 ```powershell
 .\.venv\Scripts\python.exe -m server.diagnostics --turn-id TURN_ID

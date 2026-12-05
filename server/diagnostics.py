@@ -68,17 +68,21 @@ def server_logging(directory: Path):
 
 
 class TurnDiagnostics:
-    def __init__(self, queued, turn_id: str, attempt_id: str, request_started: float):
+    def __init__(self, queued, turn_id: str, attempt_id: str, request_started: float, *,
+                 context_build_ms: float, stream: bool, detailed: bool):
         self.queued = queued
         self.turn_id = turn_id
         self.attempt_id = attempt_id
         self.request_started = request_started
+        self.context_build_ms = context_build_ms
+        self.stream = stream
+        self.detailed = detailed
 
     def event(self, name: str, **measurements):
         try:
             record = logging.LogRecord("gm-diagnostics", logging.INFO, __file__, 0, name, (), None)
             record.diagnostic = {"event": name, "turn_id": self.turn_id, "attempt_id": self.attempt_id,
-                                 **measurements}
+                                 "context_build_ms": self.context_build_ms, "stream": self.stream, **measurements}
             self.queued.handle(record)
         except Exception:
             # A diagnostic failure must not change the GM turn or its delivery.
@@ -86,15 +90,20 @@ class TurnDiagnostics:
 
     def completed(self, trace: dict, save_started: float, first_text_ms: float | None = None):
         try:
-            provider_requests = trace.get("provider_requests", [])
+            upstream_call_ms = trace.get("upstream_call_ms", [])
+            details = {}
+            if self.detailed:
+                details = {
+                    "upstream_call_ms": upstream_call_ms,
+                    "upstream_request_bytes": [item.get("request_bytes") for item in trace.get("provider_requests", [])],
+                }
             self.event("gm_turn_completed", elapsed_ms=elapsed_ms(self.request_started),
                        save_ms=elapsed_ms(save_started), first_text_ms=first_text_ms,
                        orchestration_ms=trace.get("orchestration_ms"),
                        context_refresh_ms=trace.get("context_refresh_ms"),
-                       upstream_call_ms=trace.get("upstream_call_ms", []),
-                       upstream_request_bytes=[item.get("request_bytes") for item in provider_requests],
+                       upstream_calls=len(upstream_call_ms), upstream_total_ms=round(sum(upstream_call_ms), 2),
                        tool_calls=len(trace.get("tool_calls", [])),
-                       npc_batch_ms=trace.get("l3_npc_batch", {}).get("elapsed_ms", 0))
+                       npc_batch_ms=trace.get("l3_npc_batch", {}).get("elapsed_ms", 0), **details)
         except (AttributeError, TypeError):
             self.event("gm_diagnostics_metrics_unavailable")
 

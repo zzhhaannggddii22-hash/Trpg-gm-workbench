@@ -451,8 +451,8 @@ def test_gm_stream_uses_real_sse_frame_delimiters(monkeypatch, tmp_path):
     assert 'data: [DONE]\n\n' in r.text
 
 
-@pytest.mark.parametrize('enabled', [False, True])
-def test_diagnostics_are_opt_in_and_preserve_stream_retry_and_replay(monkeypatch, tmp_path, enabled):
+@pytest.mark.parametrize('detailed', [False, True])
+def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, detailed):
     root = tmp_path / 'knowledge'
     for relative in appmod.GM_FILES.values():
         source = root / relative
@@ -462,7 +462,7 @@ def test_diagnostics_are_opt_in_and_preserve_stream_retry_and_replay(monkeypatch
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
     monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'private relay key')
-    if enabled:
+    if detailed:
         monkeypatch.setenv('GM_TEST_DIAGNOSTICS', '1')
     else:
         monkeypatch.delenv('GM_TEST_DIAGNOSTICS', raising=False)
@@ -495,16 +495,23 @@ def test_diagnostics_are_opt_in_and_preserve_stream_retry_and_replay(monkeypatch
                for response in (retried, replayed))
     assert calls == 2
     events = appmod.diagnostics.read_events(tmp_path / 'logs', turn_id, 100)
-    if not enabled:
-        assert not (tmp_path / 'logs').exists()
-        assert not events
-        return
     by_event = {event['event']: event for event in events}
+    assert len(events) == (5 if detailed else 3)
     assert len({event['attempt_id'] for event in events}) == 3
     assert by_event['gm_turn_failed']['stage'] == 'orchestration'
-    assert by_event['gm_turn_completed']['first_text_ms'] >= 0
-    assert by_event['gm_turn_completed']['upstream_call_ms'] == [30]
-    assert by_event['gm_turn_completed']['upstream_request_bytes'] == [120]
+    completed = by_event['gm_turn_completed']
+    assert completed['first_text_ms'] >= 0
+    assert completed['context_build_ms'] >= 0
+    assert completed['upstream_calls'] == 1
+    assert completed['upstream_total_ms'] == 30
+    if detailed:
+        assert 'gm_turn_started' in by_event
+        assert completed['upstream_call_ms'] == [30]
+        assert completed['upstream_request_bytes'] == [120]
+    else:
+        assert 'gm_turn_started' not in by_event
+        assert 'upstream_call_ms' not in completed
+        assert 'upstream_request_bytes' not in completed
     assert 'gm_turn_replayed' in by_event
     assert 'private' not in json.dumps(events)
 
