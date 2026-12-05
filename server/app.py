@@ -5010,8 +5010,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             pending = json.loads(previous["payload_json"]).get("pending")
         if pending:
             history += [{"role": "system", "content": (
-                "这是上一轮已保存的待续行动。玩家正在回答该问题时续接并沿用未处理行动。"
-                "玩家明确改计划时放弃旧行动。若世界状态已有变化，先据现状核验。"
+                "这是已保存的待续行动。回答待续问题时沿用未处理行动，新声明的后续行动可追加。"
+                "玩家明确撤回后半段时填写 drop_pending_from，明确撤回全部时用 abandon_pending。"
+                "停一下或暂缓时保留待续行动，按玩家意图暂停。只在撤回范围影响裁定时追问。"
+                "旁问或试探可先回答，保留待续行动。若世界状态已有变化，先据现状核验。"
                 "待续内容：" + json.dumps(pending, ensure_ascii=False)
             )}]
         if confirmed_check:
@@ -5530,8 +5532,6 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     raise ValueError("scene_changed 须与本轮已校验的场景登记一致。")
                                 if scene_update and not outcome.actions and proposed.intent != "continue_scene":
                                     raise ValueError("换景须对应本轮已确认的行动。")
-                                if next_pending is None and pending and proposed.intent in ("question", "tentative") and not proposed.abandon_pending:
-                                    next_pending = pending
                                 scene_continuity.check_delivery(answer, scene_update, scene_rejected)
                                 combat_steps = outcome.npc_combat_steps
                                 if (combat_steps and not staged_combat) or (

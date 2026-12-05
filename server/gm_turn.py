@@ -34,9 +34,9 @@ class Action(TurnModel):
 
 
 class Plan(TurnModel):
-    intent: Literal["question", "tentative", "action", "continue_scene"] = Field(description=(
+    intent: Literal["question", "tentative", "action", "continue_scene", "pause"] = Field(description=(
         "询问 GM 已知情况用 question，试探可行性用 tentative，明确执行或已说出口的角色台词用 action，"
-        "只让环境推进一拍用 continue_scene。"
+        "只让环境推进一拍用 continue_scene，暂停或单独撤回待续行动用 pause。"
     ))
     goal: ShortText
     actions: Annotated[list[Action], Field(max_length=6)]
@@ -44,12 +44,24 @@ class Plan(TurnModel):
     wait: Wait | None = None
     resume: bool = False
     abandon_pending: bool = False
+    drop_pending_from: Annotated[int, Field(ge=2, le=6)] | None = Field(default=None, description=(
+        "明确撤回待续行动的后半段时，填写第一个撤回步骤的编号（从 1 开始）。"
+        "仅调整待续计划用 pause，同轮继续裁定剩余步骤则设 resume=true。"
+        "撤回整个待续计划用 abandon_pending。"
+    ))
 
     def check(self, player_text, pending, available_actors):
         if self.resume and self.abandon_pending:
             raise ValueError("续接与放弃未决行动只能选一项。")
         if self.resume and not pending:
             raise ValueError("当前没有可续接的未决行动。")
+        if self.intent == "pause" and (not pending or self.resume or self.wait):
+            raise ValueError("暂停须有待续行动，本轮只回应调整，不结算原行动。")
+        if self.drop_pending_from is not None and (
+            self.abandon_pending or not (self.resume or self.intent == "pause")
+            or self.drop_pending_from > len(pending["actions"])
+        ):
+            raise ValueError("部分撤回须从一个存在的待续步骤开始，不能同时撤回全部。")
         if self.intent == "action" and not self.actions:
             raise ValueError("已承诺行动须登记行动原话。")
         if self.intent != "action" and self.actions:
@@ -59,17 +71,18 @@ class Plan(TurnModel):
         if (len(set(self.npc_ids)) != len(self.npc_ids)
                 or not set(self.npc_ids).issubset(available_actors)):
             raise ValueError("请选择本轮可用且不重复的 L3 NPC。")
-        if self.npc_ids and (self.wait or self.intent in ("question", "tentative")):
+        if self.npc_ids and (self.wait or self.intent in ("question", "tentative", "pause")):
             raise ValueError("暂停、提问和试探阶段不征询人物行动。")
         prior_actions = pending["actions"] if self.resume else []
+        if self.drop_pending_from is not None:
+            prior_actions = prior_actions[:self.drop_pending_from - 1]
         carried = [(item["quote"], item["when"]) for item in prior_actions]
         submitted = [(item.quote, item.when.model_dump() if item.when else None) for item in self.actions]
         if submitted[:len(carried)] != carried:
-            raise ValueError("续接时请保持剩余行动的顺序与条件。如果玩家改变计划，可放弃旧行动。")
-        prior_quotes = {item["quote"] for item in prior_actions}
+            raise ValueError("续接时须保持保留行动的原话、顺序与条件。")
         for number, action in enumerate(self.actions, 1):
-            if action.quote not in player_text and action.quote not in prior_quotes:
-                raise ValueError("行动片段须来自玩家原话或尚未处理的行动。")
+            if number > len(carried) and action.quote not in player_text:
+                raise ValueError("新增行动须引用本轮玩家原话。")
             if action.when and action.when.action >= number:
                 raise ValueError("条件只能引用已经排在前面的行动。")
 
@@ -195,6 +208,8 @@ class Finish(TurnModel):
 
         if remaining and not self.wait:
             raise ValueError("仍有待处理行动，请给出暂停原因和下一步。")
+        if plan.intent == "pause" and self.wait:
+            raise ValueError("暂停时只说明保留或撤回了哪些待续行动。")
         if self.wait in ("roll", "condition") and not remaining:
             raise ValueError("等待骰面或条件时须关联未决行动。")
         if self.roll_request:
@@ -223,6 +238,11 @@ class Finish(TurnModel):
             pending = {"wait": self.wait, "prompt": self.prompt, "actions": continuation}
             if self.roll_request:
                 pending["roll_request"] = {**self.roll_request.model_dump(), "action": 1}
+        if (prior and not plan.resume and not plan.abandon_pending
+                and plan.intent in ("question", "tentative", "pause")):
+            pending = prior
+            if plan.drop_pending_from is not None:
+                pending = {**prior, "actions": prior["actions"][:plan.drop_pending_from - 1]}
         return "\n\n".join(parts), pending
 
 
@@ -245,9 +265,14 @@ RESULT_INSTRUCTIONS = (
 PLAN_TOOL = tool(PLAN, TurnSubmission,
     "默认一次提交意图和 outcome，包括可直接提出的澄清、玩家选择或骰面请求。"
     "如须先取工具结果，可在同批提交不带 outcome 的计划及独立工具调用，拿到结果后用 finish_gm_turn。"
-    "逐项保留玩家行动原话并登记条件。日常对话和小动作由 GM 演绎，npc_ids 留空。"
+    "接受自由描述，逐项保留玩家原话并登记条件。建议仅供参考，可接受玩家自拟办法。"
+    "只追问会改变裁定的意图、目标或方法。清楚且可独立处理的步骤可以先完成。"
+    "日常对话和小动作由 GM 演绎，npc_ids 留空。"
     "重大自主行动、复杂战斗和需要角色经历或关系支撑的较长发言，按需登记 L3。"
-    "玩家在回答待续问题时用 resume 并保留原行动，明确改计划时用 abandon_pending。"
+    "续接用 resume 并保留原行动。新声明的后续行动放在保留的步骤之后。"
+    "只在玩家明确撤回时用 drop_pending_from 或 abandon_pending。"
+    "如果玩家只是暂停或撤回后半段，使用 pause，说明哪些步骤仍待处理。"
+    "不要替玩家执行暂缓的行动。"
     + RESULT_INSTRUCTIONS)
 FINISH_TOOL = tool(FINISH, Finish, "提交玩家可见回合结果。" + RESULT_INSTRUCTIONS)
 
