@@ -411,14 +411,14 @@ def _safe_campaign_source(root: Path, relative: str) -> Path:
 def _load_system_preflight_adapter(system_id: str, relative: str):
     if not isinstance(system_id, str) or not system_id.strip():
         raise ValueError("Campaign Manifest must declare system_id")
-    folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", system_id.casefold()))
-    if not folder:
-        raise ValueError("No system directory is registered for system_id=" + system_id)
     if not isinstance(relative, str) or not relative.strip():
         raise ValueError("Campaign Manifest must declare system_adapter")
     root = GM_WORKBENCH_PATH.resolve()
-    system_root = (root / "Systems" / folder).resolve()
-    candidate = (root / relative).resolve()
+    adapter_relative = Path(relative.replace("\\", "/"))
+    if adapter_relative.is_absolute() or len(adapter_relative.parts) < 3 or adapter_relative.parts[0] != "Systems" or ".." in adapter_relative.parts:
+        raise ValueError("system_adapter must be a relative path inside Systems/<system>/")
+    system_root = (root / adapter_relative.parts[0] / adapter_relative.parts[1]).resolve()
+    candidate = (root / adapter_relative).resolve()
     if not candidate.is_relative_to(system_root) or candidate.suffix.lower() != ".py" or not candidate.is_file():
         raise ValueError("Declared system adapter must be a Python file inside the bound Systems directory")
     key = hashlib.sha256(
@@ -442,6 +442,7 @@ def _load_system_preflight_adapter(system_id: str, relative: str):
             "System adapter identity mismatch: manifest=" + system_id +
             ", adapter=" + str(getattr(module, "SYSTEM_ID", None))
         )
+    module.__dict__["_TRPG_SYSTEM_ROOT"] = str(system_root)
     return module, candidate
 
 
@@ -510,10 +511,11 @@ def _campaign_adapter_validation_errors(root: Path, manifest: dict[str, Any],
 
 def _load_system_gm_preflight_sources(adapter_module) -> tuple[str, list[dict[str, Any]]]:
     blocks, sources = [], []
+    system_root = Path(adapter_module.__dict__.get("_TRPG_SYSTEM_ROOT", "")).resolve()
+    if not system_root.is_dir():
+        raise ValueError("System adapter has no resolved Systems/<system>/ root")
     for entry in getattr(adapter_module, "GM_PREFLIGHT_SOURCES", []) or []:
         relative = str(entry.get("path") or "")
-        folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", str(adapter_module.SYSTEM_ID).casefold()))
-        system_root = (GM_WORKBENCH_PATH / "Systems" / folder).resolve()
         candidate = (GM_WORKBENCH_PATH / relative).resolve()
         if not candidate.is_relative_to(system_root) or not candidate.is_file():
             if entry.get("required", True):
@@ -583,6 +585,7 @@ def _gm_preflight_fingerprint(report: dict[str, Any]) -> dict[str, Any]:
         "manifest_sha256": report.get("manifest_sha256"),
         "checkpoint_sha256": report.get("checkpoint_sha256"),
         "system_adapter_sha256": report.get("system_adapter_sha256"),
+        "gm_core_source_hashes": report.get("gm_core_source_hashes") or {},
         "session_state_revision": report.get("session_state_revision"),
         "gm_preflight_source_hashes": report.get("gm_preflight_source_hashes") or {},
     }
@@ -1946,8 +1949,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
                                          "required": bool(entry.get("required", True)), "error": str(exc)})
 
     system_gm_preflight_sources = []
-    system_folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", system_id.casefold()))
-    system_root = (GM_WORKBENCH_PATH / "Systems" / system_folder).resolve()
+    system_root = Path(adapter_module.__dict__.get("_TRPG_SYSTEM_ROOT", "")).resolve()
     for entry in getattr(adapter_module, "GM_PREFLIGHT_SOURCES", []) or []:
         relative = str(entry.get("path") or "")
         candidate = (GM_WORKBENCH_PATH / relative).resolve()
@@ -1968,6 +1970,14 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
     for item in gm_preflight_sources + system_gm_preflight_sources:
         if not item.get("present") and item.get("required", True):
             validation_errors.append("Required GM Preflight source unavailable: " + str(item.get("path")))
+
+    gm_core_source_hashes = {}
+    for label, relative in GM_FILES.items():
+        candidate = (GM_WORKBENCH_PATH / relative).resolve()
+        if not candidate.is_relative_to(GM_WORKBENCH_PATH.resolve()) or not candidate.is_file():
+            validation_errors.append("Required GM core source unavailable: " + relative)
+            continue
+        gm_core_source_hashes[relative] = hashlib.sha256(candidate.read_bytes()).hexdigest()
 
     adapter_bytes = adapter_path.read_bytes()
     return {
@@ -1995,6 +2005,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
         "gm_preflight_sources": gm_preflight_sources,
         "system_gm_preflight_sources": system_gm_preflight_sources,
         "gm_preflight_source_hashes": gm_source_hashes,
+        "gm_core_source_hashes": gm_core_source_hashes,
         "validation_errors": list(dict.fromkeys(validation_errors)),
         "notice": "Engineering Preflight is read-only; it does not initialize resources or authorize scene entry.",
     }
@@ -2062,7 +2073,7 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
         if restriction:
             access = (restriction.get("access") or {}).get(access_mode)
             if not isinstance(access, dict):
-                raise ValueError("该人物资料是 Manifest 限制来源；当前读取方式不在允许范围内。请使用明确授权的 GM Preflight、开场或现场摘编。")
+                raise ValueError("该人物资料是 Manifest 限制来源；当前读取方式不在允许范围内。仅允许读取明确授权的精简片段、GM Preflight 或开场摘编。")
             requested_sections = tuple(sections) if sections else ((section,) if section else ())
             allowed_sections = access.get("sections")
             if requested_sections:
