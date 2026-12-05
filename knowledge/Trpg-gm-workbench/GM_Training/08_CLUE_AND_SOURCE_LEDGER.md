@@ -99,8 +99,6 @@ NPC 陈述、信息获取和玩家实际获知是不同事件。重要记录至�
 | `presented_content_ref` | 可定位的原话、忠实摘要或消息片段 |
 | `supported_details` / `precision_limit` | 呈现实际支持的时间、地点、人物、动作、顺序、数量、否定信息及原始精度 |
 | `knowledge_basis` / `disclosure_condition` | 来源为何知道，以及何种条件允许其披露；不清楚则 UNKNOWN |
-| `detection_event_id` / `trigger_basis` | （仅事故记录）发现污染的事件及触发审计的依据 |
-| 首次获得时间 / 玩家认知状态 | 实际接触时点与理解程度；按需记录，不与命题真实性合并 |
 
 玩家说“某 NPC 告诉过我 X”，但找不到该 NPC 的实际呈现事件时，只能保留 PLAYER_CLAIM / UNVERIFIED，不能创建 NPC_STATEMENT。NPC 陈述只证明其说过，不证明内容客观为真；“S 说过 P”与“P”是两个命题。呈现事件只支持实际说出的内容：不能把“约九点”精确成 21:08，不能把“20:50 前离开”补成 20:47，也不能从“没看见”推导“确认没有”。
 
@@ -198,6 +196,7 @@ NPC 或玩家在虚构世界中相信错误消息、误记、误判、隐瞒或�
 | `earliest_bad_event_id` | 最早出现错误的事件 |
 | `original_bad_record_ref` / `original_bad_claim` | 最初错误记录定位与当时实际命题，保留原文/字段值 |
 | `source_statement_ref` | 触发错误的陈述、文件、规则或生成内容 |
+| `detection_event_id` / `trigger_basis` | 发现污染的事件及触发审计的依据 |
 | `field_path` / `field_scope` | 错误进入的字段及 GM_ONLY / PLAYER_VISIBLE / RECIPIENT_SCOPED 范围 |
 | `before_state_ref` / `after_state_ref` | 写入前后状态或差异 |
 | `derived_event_ids` / `derived_claim_ids` / `propagation_edges` | 错误命题产生的派生记录及传播关系 |
