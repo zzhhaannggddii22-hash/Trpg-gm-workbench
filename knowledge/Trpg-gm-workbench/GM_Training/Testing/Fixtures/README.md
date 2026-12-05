@@ -22,11 +22,6 @@
 
 - [Roll Runtime Application Adapter v1](./ROLL_RUNTIME_APPLICATION_ADAPTER_v1/README.md)：可执行参考适配器与本地故障注入脚本；仅合成文件系统，不是生产 Runtime 连接器。
 
-- [P0 合成验收夹具 v1](./GM_RUNTIME_P0_FIXTURE_v1.md)
-- [P0 回归夹具 v2](./GM_RUNTIME_P0_REGRESSION_v2.md)
-- [P0 回归夹具 v3](./GM_RUNTIME_P0_REGRESSION_v3.md)
-- [P1-0C 定向回归夹具 v1](./GM_RUNTIME_P1_0C_CORRECTIVE_REGRESSION_v1.md)
-- [P1-0C 定向回归夹具 v2](./GM_RUNTIME_P1_0C_CORRECTIVE_REGRESSION_v2.md)
 - [P1-0R 隔离文件系统故障注入脚本](../../Acceptance_Test_Fixtures/P1_0R/p1_0r_fault_harness.py)（原路径保留）
 - [L3 NPC 主动性与离场连续性回归夹具 v1](./L3_NPC_AUTONOMY_AND_DORMANT_CONTINUITY_REGRESSION_v1.md)
 - [叙事训练成果向实际跑团迁移回归夹具 v1](./NARRATIVE_RUNTIME_TRANSFER_REGRESSION_v1.md)

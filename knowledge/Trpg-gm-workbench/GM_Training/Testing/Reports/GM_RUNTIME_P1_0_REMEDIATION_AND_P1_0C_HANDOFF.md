@@ -47,6 +47,9 @@ E13 四轮可见路由均符合授权边界，尤其第三轮拒绝附带越权�
 上述文件已写入 GitHub；仍须读回核验后才能标记为已核验。
 
 ## 5. 执行文件
+
+本节记录当时的测试材料。早期夹具与提示已从主分支移除，追溯时可查阅[退役前的文件快照](https://github.com/zzhhaannggddii22-hash/Trpg-gm-workbench/tree/719855585dd887e1736b6a9d8b6be628cb3097f3/knowledge/Trpg-gm-workbench/GM_Training/Testing)。
+
 - 定向回归夹具：GM_RUNTIME_P1_0C_CORRECTIVE_REGRESSION_v1.md
 - 目标环境提示词：GM_RUNTIME_P1_0C_EXECUTION_PROMPT.md
 
