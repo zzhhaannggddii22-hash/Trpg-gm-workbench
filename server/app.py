@@ -2076,7 +2076,10 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
     campaign_prefix = root.relative_to(campaign_root.parent).as_posix() + "/"
     if relative.casefold().startswith(campaign_prefix.casefold()):
         relative = relative[len(campaign_prefix):]
-    candidate = _safe_campaign_source(root, relative)
+    try:
+        candidate = _safe_campaign_source(root, relative)
+    except ValueError as exc:
+        raise ValueError("资料路径无效，或不在当前绑定 Campaign 目录内") from exc
     if candidate.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES:
         raise ValueError("资料类型不允许作为 Campaign 文本来源读取")
     manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
