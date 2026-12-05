@@ -1842,6 +1842,54 @@ def test_trpg_workspace_daggerheart_system_state_merges_player_resources_only():
     assert 'host_notes' not in data['system']['gm']
     assert 'runtime_snapshot' not in data
 
+def test_workspace_recap_uses_visible_messages_and_saves_incrementally(monkeypatch):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    stamp = appmod.now_iso()
+    with appmod.db_connect() as conn:
+        conn.executemany("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)", [
+            (cid, "system", "GM_ONLY SECRET", stamp),
+            (cid, "user", "我修复了港区灯塔。", stamp),
+            (cid, "assistant", "航道重新开放。" + appmod.TEST_DIAGNOSTIC_SEPARATOR
+             + "这里只列实际装配、门禁和工具记录 DEBUG SECRET", stamp),
+        ])
+    path = f"/api/gm/workspace/{cid}/recap"
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://provider.invalid")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    requests = []
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): pass
+
+        async def post(self, url, headers, json):
+            requests.append(json)
+            return appmod.httpx.Response(200, json={"output_text": "• 灯塔修好，航道重新开放。"},
+                                          request=appmod.httpx.Request("POST", url))
+
+    monkeypatch.setattr(appmod.httpx, "AsyncClient", FakeClient)
+    assert client.get(path, headers=AUTH).json()["pending_messages"] == 2
+    first = client.post(path, headers=AUTH)
+    assert first.status_code == 200
+    result = first.json()
+    assert result["pending_messages"] == 0
+    packed = requests[0]["input"][1]["content"]
+    assert "航道重新开放" in packed and "SECRET" not in packed
+    assert client.post(path, headers=AUTH).json() == result
+    assert len(requests) == 1
+    with appmod.db_connect() as conn:
+        conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+                     (cid, "assistant", "首艘货轮入港。", stamp))
+        gm_summary = conn.execute("SELECT summary_text FROM gm_sessions WHERE id=?", (session["id"],)).fetchone()
+    assert gm_summary["summary_text"] == ""
+    second = client.post(path, headers=AUTH).json()
+    assert second["through_message_id"] > result["through_message_id"]
+    assert "• 灯塔修好" in requests[1]["input"][1]["content"]
+    assert client.get(f"/api/gm/workspace/{cid}", headers=AUTH).json()["recap"] == second
+
+
 def test_trpg_workspace_player_notes_are_versioned_and_separate_from_campaign_canon():
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)

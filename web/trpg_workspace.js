@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { conversationId: null, data: null, tab: "characters", request: null, error: null, editor: null };
+  const state = { conversationId: null, data: null, tab: "npcs", view: "workspace", sheets: null, request: null, error: null, editor: null, npcSearch: "", recapRequest: null };
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -38,14 +38,22 @@
     return response.json();
   }
 
-  function open(conversationId) {
+  let renderMarkdown;
+  let copyText;
+
+  function open(conversationId, view = "workspace", helpers = {}) {
     if (!conversationId) {
       showError("请先创建或打开一个会话。");
       return;
     }
+    const viewChanged = state.view !== view;
+    renderMarkdown = helpers.markdown;
+    copyText = helpers.copyWithFeedback;
+    state.view = view;
+    state.sheets = null;
     setSession(conversationId);
     if (!$("workspaceDialog").open) $("workspaceDialog").showModal();
-    if (!state.request) refresh();
+    if (!state.request || viewChanged) refresh();
   }
 
   function setSession(conversationId) {
@@ -55,8 +63,12 @@
     state.request = null;
     state.conversationId = nextId;
     state.data = null;
+    state.sheets = null;
     state.error = null;
     state.editor = null;
+    state.npcSearch = "";
+    state.recapRequest?.abort();
+    state.recapRequest = null;
     $("workspaceNoteDialog").close();
     if ($("workspaceDialog").open && nextId) refresh();
     else render();
@@ -73,6 +85,15 @@
     try {
       const data = await fetchWorkspace(conversationId, request.signal);
       if (state.request !== request) return null;
+      if (state.view === "sheets") {
+        const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + "/character-sheets", {
+          headers: authHeaders(), signal: request.signal, cache: "no-store"
+        });
+        if (!response.ok) throw new Error("人物卡加载失败。请确认服务已更新。");
+        const sheets = await response.json();
+        if (state.request !== request) return null;
+        state.sheets = sheets;
+      }
       state.data = data;
       return data;
     } catch (error) {
@@ -104,13 +125,15 @@
     const status = binding.status === "active" ? "进行中"
       : binding.status === "preparation" ? "准备阶段"
       : binding.status || "未开始";
-    $("workspaceTitle").textContent = data.conversation?.title || "TRPG 工作区";
+    $("workspaceTitle").textContent = ({
+      resources: "常用资源", sheets: "完整人物卡", workspace: data.conversation?.title || "TRPG 工作区"
+    })[state.view];
     $("workspaceSubtitle").textContent = [mode, campaign, status].filter(Boolean).join(" · ");
     $("workspaceRevision").textContent = "Session Revision " + (session.state_revision ?? 0)
       + (data.system?.state_revision !== null && data.system?.state_revision !== undefined
         ? " · System Revision " + data.system.state_revision : "");
     $("workspaceStatus").textContent = (data.characters?.length || 0) + " 名人物 · "
-      + (data.npcs?.length || 0) + " 名公开 NPC · " + (data.events?.length || 0) + " 条近期记录";
+      + (data.npcs?.length || 0) + " 名公开 NPC";
   }
 
   function renderTabs() {
@@ -123,11 +146,12 @@
 
   function render() {
     renderTabs();
+    $("workspaceDialog").querySelector(".workspace-tabs").hidden = state.view !== "workspace";
     $("workspaceRefresh").disabled = !state.conversationId || Boolean(state.request);
     const content = $("workspaceContent");
     content.replaceChildren();
     if (!state.data) {
-      $("workspaceTitle").textContent = "TRPG 工作区";
+      $("workspaceTitle").textContent = ({ resources: "常用资源", sheets: "完整人物卡" })[state.view] || "TRPG 工作区";
       $("workspaceSubtitle").textContent = "";
       $("workspaceRevision").textContent = "";
       if (state.error) {
@@ -143,12 +167,16 @@
     }
     renderHeader();
     if (state.request) $("workspaceStatus").textContent = "正在刷新当前会话…";
-    if (state.tab === "characters") renderCharacters(content);
+    if (state.view === "resources") {
+      renderGmResources(content);
+      renderCharacters(content);
+    }
+    else if (state.view === "sheets") renderSheets(content);
     else if (state.tab === "npcs") renderNpcs(content);
     else if (state.tab === "world") renderWorld(content);
     else if (state.tab === "map") renderMap(content);
     else if (state.tab === "rolls") renderRolls(content);
-    else renderEvents(content);
+    else renderRecap(content);
   }
 
   function empty(container, title, detail) {
@@ -158,14 +186,31 @@
     container.append(box);
   }
 
-  function resource(container, label, current, maximum, suffix = "") {
+  function resource(container, label, current, maximum) {
     if (current === null || current === undefined || maximum === null || maximum === undefined) return;
     const currentNum = Number(current), maxNum = Number(maximum);
     if (!Number.isFinite(currentNum) || !Number.isFinite(maxNum) || maxNum <= 0) return;
     const value = Math.max(0, Math.min(maxNum, currentNum));
     const line = node("div", "workspace-resource");
     const head = node("div", "workspace-resource-head");
-    head.append(node("span", "", label), node("strong", "", value + "/" + maxNum + suffix));
+    const counter = node("strong", "", value + "/" + maxNum);
+    head.append(node("span", "", label), counter);
+    if (Number.isInteger(maxNum) && maxNum <= 24) {
+      const slots = node("div", "workspace-resource-slots");
+      slots.setAttribute("role", "group");
+      slots.setAttribute("aria-label", label + " · " + (label === "压力" ? "已标记" : "可用"));
+      for (let index = 0; index < maxNum; index++) {
+        const slot = node("input");
+        slot.type = "checkbox";
+        slot.checked = index < value;
+        slot.setAttribute("aria-label", label + "第 " + (index + 1) + " 格");
+        slot.addEventListener("change", () => { counter.textContent = slots.querySelectorAll(":checked").length + "/" + maxNum; });
+        slots.append(slot);
+      }
+      line.append(head, slots);
+      container.append(line);
+      return;
+    }
     const track = node("div", "workspace-resource-track");
     const fill = node("div", "workspace-resource-fill");
     fill.style.width = Math.round(value / maxNum * 100) + "%";
@@ -198,9 +243,9 @@
     }
     resource(bars, "希望", character.hope, character.hope_max);
     resource(bars, "压力", character.stress, character.stress_max);
-    if (character.armor_slots !== null && character.armor_slots !== undefined) {
-      const marked = Number(character.armor_slots_marked || 0);
-      resource(bars, "护甲格", Math.max(0, Number(character.armor_slots) - marked), character.armor_slots);
+    if (character.armor_slots != null && character.armor_slots_marked != null) {
+      resource(bars, "护甲格", Math.max(0, Number(character.armor_slots) - Number(character.armor_slots_marked)),
+        character.armor_slots);
     }
     if (bars.childElementCount) card.append(bars);
 
@@ -226,6 +271,7 @@
     const player = characters.filter((item) => item.role === "player");
     const companions = characters.filter((item) => item.role !== "player");
     const grid = node("div", "workspace-grid");
+    container.append(node("div", "workspace-muted", "勾选只调整当前面板的本地快照。刷新会重新读取会话数据。"));
     if (player.length) {
       grid.append(node("div", "workspace-section-title", "玩家角色"));
       player.forEach((item) => grid.append(renderCharacterCard(item)));
@@ -237,30 +283,111 @@
     container.append(grid);
   }
 
+  function renderSheets(container) {
+    const sheets = state.sheets?.sheets || [];
+    if (!sheets.length) {
+      empty(container, "暂无可展示的完整人物卡", "此会话可读取已登记的玩家人物卡。");
+      if (state.data.characters?.length) renderCharacters(container);
+      return;
+    }
+    for (const sheet of sheets) {
+      const card = node("article", "workspace-card workspace-sheet");
+      card.append(node("h2", "", sheet.name));
+      const body = node("div", "workspace-sheet-body");
+      const source = sheet.markdown.replace(/^# [^\n]+\n+/, "");
+      if (state.sheets.system_id?.toLowerCase() === "daggerheart") {
+        const active = state.data.characters?.find(character =>
+          character.id === sheet.character_id || sheet.name === character.name);
+        if (active) card.append(renderCharacterCard(active));
+        renderDaggerheartSheet(body, source);
+      } else body.innerHTML = renderMarkdown(source);
+      card.append(body);
+      container.append(card);
+    }
+  }
+
+  function renderDaggerheartSheet(parent, source) {
+    const lines = source.split("\n");
+    const sections = [];
+    let section = { title: "", lines: [] };
+    for (const line of lines) {
+      const heading = line.match(/^#{2,3}\s+(.+)$/);
+      if (heading) {
+        sections.push(section);
+        section = { title: heading[1], lines: [] };
+      } else section.lines.push(line);
+    }
+    sections.push(section);
+    for (const { title, lines: content } of sections) {
+      if (!title && !content.some(line => line.trim())) continue;
+      const block = node("section", "workspace-sheet-section");
+      if (title) block.append(node("h3", "", title));
+      const text = node("div", "workspace-sheet-copy");
+      text.innerHTML = renderMarkdown(content.join("\n"));
+      if (title === "属性") {
+        const stats = node("div", "workspace-chips workspace-sheet-stats");
+        text.querySelectorAll("tbody tr").forEach(row => {
+          const [label, value] = row.cells;
+          if (label && value) chip(stats, label.textContent, value.textContent);
+        });
+        if (stats.childElementCount) {
+          const table = text.querySelector("table");
+          table.replaceWith(stats);
+        }
+      }
+      block.append(text);
+      parent.append(block);
+    }
+  }
+
   function renderNpcs(container) {
     const npcs = state.data.npcs || [];
     const notes = state.data.player_notes?.npcs || [];
-    const publicSection = node("section");
-    publicSection.append(node("div", "workspace-section-title", "GM 确认的公开人物"));
-    if (!npcs.length) {
-      publicSection.append(node("div", "workspace-muted", "当前没有结构化的公开 NPC 投影。这里只展示明确公开的人物事实，不读取 GM_ONLY 人物卡。"));
-    } else {
-      const grid = node("div", "workspace-grid");
-      npcs.forEach((npc) => {
-        const card = node("article", "workspace-card");
-        const title = npc.title ? npc.name + " · " + npc.title : npc.name;
-        card.append(node("h3", "", title || "未命名人物"));
-        const meta = [npc.role, npc.status, npc.location].filter(Boolean).join(" · ");
-        if (meta) card.append(node("div", "workspace-muted", meta));
-        if (npc.description) card.append(node("p", "workspace-card-copy", npc.description));
-        if (npc.relationship) card.append(node("div", "workspace-note", "关系：" + npc.relationship));
-        if (npc.last_seen) card.append(node("div", "workspace-muted", "最近出现：" + npc.last_seen));
-        if (npc.notes) card.append(node("p", "workspace-note", npc.notes));
-        grid.append(card);
+    const search = node("input", "workspace-npc-search");
+    search.type = "search";
+    search.setAttribute("aria-label", "搜索 NPC");
+    search.placeholder = "搜索姓名、身份、地点或状态";
+    search.value = state.npcSearch;
+    container.append(search);
+
+    const results = node("div", "workspace-npc-results");
+    container.append(results);
+
+    function showMatches() {
+      const query = search.value.trim().toLocaleLowerCase();
+      state.npcSearch = search.value;
+      results.replaceChildren();
+      const matches = (npc) => [
+        npc.name, npc.title, npc.role, npc.status, npc.location, npc.faction,
+        npc.relationship, npc.description, npc.notes
+      ].some(value => String(value ?? "").toLocaleLowerCase().includes(query));
+      const groups = new Map();
+      npcs.filter(matches).sort((a, b) => String(a.name).localeCompare(String(b.name), "zh")).forEach(npc => {
+        const location = npc.location || npc.faction || "未标注地点";
+        if (!groups.has(location)) groups.set(location, []);
+        groups.get(location).push(npc);
       });
-      publicSection.append(grid);
+      for (const [location, entries] of groups) {
+        const group = node("details", "workspace-card workspace-npc-group");
+        group.open = groups.size === 1 || Boolean(query);
+        group.append(node("summary", "", location + " · " + entries.length + " 人"));
+        for (const npc of entries) {
+          const card = node("details", "workspace-npc-entry");
+          card.append(node("summary", "", [npc.name, npc.title || npc.role, npc.status].filter(Boolean).join(" · ")));
+          for (const value of [npc.faction, npc.description,
+            npc.relationship && "关系：" + npc.relationship,
+            npc.last_seen && "最近出现：" + npc.last_seen, npc.notes]) {
+            if (value) card.append(node("p", "workspace-card-copy", value));
+          }
+          group.append(card);
+        }
+        results.append(group);
+      }
+      const noteCards = notesSection.querySelectorAll(".workspace-note-card");
+      notes.forEach((note, index) => { noteCards[index].hidden = Boolean(query) && !matches(note); });
+      if (!groups.size) results.append(node("div", "workspace-muted", query ? "没有匹配的公开 NPC" : "暂无公开 NPC"));
     }
-    container.append(publicSection);
+    search.addEventListener("input", showMatches);
 
     const notesSection = node("section");
     const head = node("div", "workspace-note-head");
@@ -292,31 +419,7 @@
       notesSection.append(list);
     }
     container.append(notesSection);
-  }
-
-  function renderValue(container, label, value) {
-    if (value === null || value === undefined || value === "") return;
-    const row = node("div", "workspace-world-row");
-    row.append(node("strong", "", label));
-    const content = node("div", "workspace-world-value");
-    if (Array.isArray(value)) {
-      if (!value.length) content.textContent = "—";
-      else {
-        const list = node("ul");
-        value.slice(0, 40).forEach((entry) => list.append(node("li", "", typeof entry === "string" ? entry : safeSummary(entry))));
-        content.append(list);
-      }
-    } else if (typeof value === "object") {
-      const keys = Object.keys(value).slice(0, 30);
-      if (!keys.length) content.textContent = "—";
-      else keys.forEach((key) => {
-        const item = node("div", "workspace-world-subrow");
-        item.append(node("span", "workspace-muted", key), node("span", "", safeSummary(value[key])));
-        content.append(item);
-      });
-    } else content.textContent = String(value);
-    row.append(content);
-    container.append(row);
+    showMatches();
   }
 
   function safeSummary(value) {
@@ -329,69 +432,55 @@
     return String(value);
   }
 
-  function renderWorld(container) {
-    const session = state.data.session || {};
-    const binding = session.binding || {};
-    const world = state.data.world || {};
-    const box = node("section", "workspace-card");
-    box.append(node("h3", "", "当前场景"));
-    const location = world.location || world.scene || session.scene_anchor || "尚未建立公开场景锚点";
-    box.append(node("div", "workspace-world-location", location));
-    if (binding.campaign_title) box.append(node("div", "workspace-muted", binding.campaign_title + " · " + (binding.status || "准备阶段")));
-    container.append(box);
-
+  function renderGmResources(container) {
     const gmResources = state.data.system?.gm || {};
-    if (Object.keys(gmResources).length) {
+    const chips = node("div", "workspace-chips");
+    chip(chips, "Chaos", gmResources.chaos);
+    chip(chips, "恐惧", gmResources.fear);
+    chip(chips, "希望", gmResources.hope);
+    if (chips.childElementCount) {
       const gmCard = node("section", "workspace-card");
-      gmCard.append(node("h3", "", "GM 资源"));
-      const chips = node("div", "workspace-chips");
-      chip(chips, "恐惧", gmResources.fear);
-      chip(chips, "希望", gmResources.hope);
-      chip(chips, "混乱", gmResources.chaos);
-      gmCard.append(chips);
+      gmCard.append(node("h3", "", "GM 资源"), chips);
       container.append(gmCard);
     }
 
-    const fields = [
-      ["时间", world.time || world.date],
-      ["天气", world.weather],
-      ["区域", world.region],
-      ["已知事实", world.known_facts],
-      ["场景条件", world.conditions],
-      ["时钟", world.clocks],
-      ["目标", world.objectives || state.data.quests],
-      ["地点", world.locations],
-      ["势力", world.factions],
-      ["威胁", world.threats],
-      ["公开备注", world.public_notes],
-    ];
-    const facts = node("section", "workspace-card");
-    facts.append(node("h3", "", "世界状态"));
-    let count = 0;
-    fields.forEach(([label, value]) => {
-      if (value !== null && value !== undefined && value !== "") {
-        renderValue(facts, label, value);
-        count++;
+  }
+
+  function renderWorld(container) {
+    const fields = {
+      major_event: "大事件", player_impact: "玩家造成的重大影响", completed_task: "已完成任务"
+    };
+    const milestones = state.data.milestones || [];
+    if (!milestones.length) {
+      empty(container, "暂无已登记的大事", "可以记录大事件、你的重大影响或已完成的任务。");
+    }
+    for (const [kind, label] of Object.entries(fields)) {
+      const entries = milestones.filter(item => item.kind === kind);
+      if (!entries.length) continue;
+      const card = node("section", "workspace-card");
+      card.append(node("h3", "", label));
+      for (const item of entries) {
+        card.append(node("strong", "", item.title));
+        if (item.summary) card.append(node("p", "workspace-card-copy", item.summary));
       }
-    });
-    if (!count) facts.append(node("div", "workspace-muted", "尚无结构化公开世界状态。"));
-    container.append(facts);
-    const visibility = state.data.visibility || {};
-    container.append(node("div", "workspace-footnote",
-      "公开状态来源：Session 的 player_visible 投影。GM_ONLY、隐藏敌对计划和主持专用状态不属于此面板。"));
+      container.append(card);
+    }
 
     const notesSection = node("section");
     const head = node("div", "workspace-note-head");
-    head.append(node("div", "workspace-section-title", "我的世界笔记 · 非战役 CANON"));
+    head.append(node("div", "workspace-section-title", "我的大事笔记"));
     const add = node("button", "workspace-add-note", "＋ 添加世界笔记");
     add.type = "button"; add.addEventListener("click", () => openNoteEditor("world"));
     head.append(add); notesSection.append(head);
     const notes = state.data.player_notes?.world || [];
     if (!notes.length) {
-      notesSection.append(node("div", "workspace-muted", "可把地点、线索、势力和任务整理在这里。个人笔记不会自动成为世界真相或注入 GM 上下文。"));
+      notesSection.append(node("div", "workspace-muted", "记下已发生的大事、你改变的局势和已完成的任务。"));
     } else {
       const list = node("div", "workspace-note-list");
-      notes.forEach((note) => {
+      const legacy = node("details", "workspace-card workspace-npc-group");
+      legacy.append(node("summary", "", "其他已有笔记"));
+      const primaryCategories = new Set(["大事件", "重大影响", "已完成任务"]);
+      notes.slice().reverse().forEach((note) => {
         const card = node("article", "workspace-note-card");
         const title = node("div", "workspace-note-head");
         title.append(node("strong", "", note.title || "未命名记录"),
@@ -404,9 +493,11 @@
         edit.type = "button"; edit.addEventListener("click", () => openNoteEditor("world", note));
         const remove = node("button", "ghost", "删除");
         remove.type = "button"; remove.addEventListener("click", () => deleteNote("world", note));
-        actions.append(edit, remove); card.append(actions); list.append(card);
+        actions.append(edit, remove); card.append(actions);
+        (primaryCategories.has(note.category) ? list : legacy).append(card);
       });
-      notesSection.append(list);
+      if (list.childElementCount) notesSection.append(list);
+      if (legacy.childElementCount > 1) notesSection.append(legacy);
     }
     container.append(notesSection);
   }
@@ -416,7 +507,7 @@
     const map = state.data.map;
     if (!map) {
       empty(container, "当前没有可展示的地图",
-        "地图只读取明确公开的 player_visible.world.map 图层，不会从图片、隐藏地图或 GM_ONLY 资料猜测坐标。可以先在世界笔记中记录地点；接入地图资料后会在这里显示。");
+        "开团时，需要把玩家可见的地图发布到当前会话。发布后，这里会显示已公开的地点标记。");
       return;
     }
     const card = node("section", "workspace-card");
@@ -434,6 +525,7 @@
       markers.forEach((marker, index) => {
         const button = node("button", "workspace-map-marker", marker.label || marker.name || String(index + 1));
         button.type = "button";
+        button.setAttribute("aria-label", marker.label || marker.name || "地图标记 " + (index + 1));
         button.style.left = marker.x + "%";
         button.style.top = marker.y + "%";
         button.title = [marker.name, marker.category, marker.status].filter(Boolean).join(" · ");
@@ -510,46 +602,64 @@
     container.append(list);
   }
 
-  function eventTitle(event) {
-    return ({
-      player_input: "玩家行动",
-      assistant_narration: "GM 叙事",
-      campaign_bound: "绑定战役",
-      system_applied: "状态更新",
-      system_operation: "系统操作",
-      proposal_rejected: "提案已拒绝",
-      player_note_saved: "玩家笔记已保存",
-      player_note_deleted: "玩家笔记已删除",
-    })[event.type] || event.type;
-  }
-
-  function renderEvents(container) {
-    const events = state.data.events || [];
-    if (!events.length) {
-      empty(container, "还没有可展示的公开事件", "主持内部核验、工具观察和 GM_ONLY Runtime 事件会被自动过滤。");
-      return;
+  function renderRecap(container) {
+    const recap = state.data.recap || {};
+    const card = node("section", "workspace-card");
+    const running = Boolean(state.recapRequest);
+    if (recap.text) {
+      card.append(node("p", "workspace-card-copy", recap.text));
+      if (recap.updated_at) card.append(node("div", "workspace-muted", "更新于 " + fmtDate(recap.updated_at)));
     }
-    const list = node("div", "workspace-timeline");
-    events.forEach((event) => {
-      const item = node("article", "workspace-event");
-      const top = node("div", "workspace-event-head");
-      top.append(node("strong", "", eventTitle(event)), node("time", "", fmtDate(event.created_at)));
-      item.append(top);
-      const payload = event.payload || {};
-      if (payload.content) item.append(node("p", "", payload.content));
-      else if (payload.campaign_title) item.append(node("p", "", payload.campaign_title));
-      else if (payload.field_names?.length) item.append(node("p", "", "更新字段：" + payload.field_names.join("、")));
-      else if (payload.operation) item.append(node("p", "", "操作：" + payload.operation));
-      else if (payload.title) item.append(node("p", "", payload.title + (payload.note_type ? " · " + payload.note_type : "")));
-      const card = payload.player_card;
-      if (card && typeof card === "object") {
-        item.append(node("pre", "workspace-event-card", safeSummary(card)));
-      }
-      list.append(item);
-    });
-    container.append(list);
+    const pending = recap.pending_messages || 0;
+    const status = node("div", "workspace-muted", running ? "正在压缩对话…" :
+      pending ? "还有 " + pending + " 条对话待整理" : recap.text ? "已覆盖当前对话" : "有对话内容后即可生成总结。");
+    status.setAttribute("role", "status");
+    const actions = node("div", "workspace-note-actions");
+    const generate = node("button", "primary", recap.text ? "更新总结" : "生成总结");
+    generate.type = "button";
+    generate.disabled = running || !pending;
+    generate.addEventListener("click", generateRecap);
+    actions.append(generate);
+    if (recap.text) {
+      const copy = node("button", "ghost", "复制总结");
+      copy.type = "button";
+      copy.addEventListener("click", () => copyText(copy, recap.text, "复制总结"));
+      actions.append(copy);
+    }
+    card.append(status, actions);
+    container.append(card);
   }
 
+  async function generateRecap() {
+    const conversationId = state.conversationId;
+    const request = new AbortController();
+    state.recapRequest = request;
+    render();
+    let error = "";
+    try {
+      let previousCursor = state.data.recap?.through_message_id || 0;
+      for (let batch = 0; batch < 6 && state.recapRequest === request; batch++) {
+        const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + "/recap", {
+          method: "POST", headers: authHeaders(), signal: request.signal
+        });
+        const recap = await response.json();
+        if (!response.ok) throw new Error(recap.detail || "生成总结失败，请重试。");
+        if (state.recapRequest !== request) return;
+        if (state.data) state.data.recap = recap;
+        if (!recap.pending_messages || recap.through_message_id <= previousCursor) break;
+        previousCursor = recap.through_message_id;
+      }
+    } catch (failure) {
+      error = failure.message;
+    } finally {
+      if (state.recapRequest === request) {
+        state.recapRequest = null;
+        render();
+        const status = $("workspaceContent").querySelector('[role="status"]');
+        if (state.tab === "recap" && error && status) status.textContent = error;
+      }
+    }
+  }
 
   function setFormValue(id, value) {
     const field = $(id);
@@ -585,7 +695,16 @@
       setFormValue("workspaceNpcNotes", note?.notes);
     } else {
       setFormValue("workspaceWorldTitle", note?.title);
-      setFormValue("workspaceWorldCategory", note?.category);
+      const category = $("workspaceWorldCategory");
+      category.querySelector("[data-existing-category]")?.remove();
+      const stored = note ? String(note.category || "") : "大事件";
+      if (![...category.options].some(option => option.value === stored)) {
+        const option = node("option", "", stored || "原笔记未分类");
+        option.value = stored;
+        option.dataset.existingCategory = "";
+        category.append(option);
+      }
+      category.value = stored;
       setFormValue("workspaceWorldBody", note?.body);
       setFormValue("workspaceWorldTags", Array.isArray(note?.tags) ? note.tags.join(", ") : "");
     }
