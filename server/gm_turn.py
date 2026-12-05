@@ -109,6 +109,23 @@ class ResolvedAction(TurnModel):
     ))
 
 
+class WakeTarget(TurnModel):
+    target_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    cause: Literal["damage", "fear"] = Field(description="受伤，或在该目标的轮次花费 1 恐惧。")
+    evidence: ShortText = Field(description="逐字摘录本轮叙事中已经发生的受伤或醒来片段。")
+
+
+class NPCCombatFollowup(TurnModel):
+    recovered: list[ShortText] = Field(default_factory=list, max_length=8, description=(
+        "已经完成有休息收益的短休或长休、尚待刷新灵巧机动的同伴，填写资源 ID。"
+    ))
+    rest_benefits: Literal["short", "long"] | None = Field(default=None, description=(
+        "填写已经实际取得的短休或长休收益。未完成的短休没有收益。"
+    ))
+    rest_evidence: ShortText | None = Field(default=None, description="逐字摘录本轮叙事中已完成休息的片段。")
+    wake: list[WakeTarget] = Field(default_factory=list, max_length=8)
+
+
 class Finish(TurnModel):
     actions: Annotated[list[ResolvedAction], Field(max_length=6)]
     scene_changed: bool | None = Field(default=None, description="已发生换景或人物登离场填 true，先登记移动。现场不变填 false。")
@@ -126,6 +143,9 @@ class Finish(TurnModel):
     npc_combat_steps: int | None = Field(default=None, ge=0, le=3, description=(
         "收到 NPC 战斗暂算时，填写采纳的连续步骤数，从第一步起。0 表示全部撤回。"
         "后半段取消时只叙述仍采纳的动作与骰面。跳过的条件动作不计入步骤。"
+    ))
+    npc_combat_followup: NPCCombatFollowup | None = Field(default=None, description=(
+        "登记前几轮已暂算的睡眠解除或本轮确认完成休息后的同伴能力刷新。"
     ))
 
     def resolve(self, plan, prior=None):
@@ -235,3 +255,16 @@ SCENE_PLAN_TOOL = deepcopy(PLAN_TOOL)
 SCENE_FINISH_TOOL = deepcopy(FINISH_TOOL)
 for schema in (SCENE_PLAN_TOOL["parameters"]["$defs"]["Finish"], SCENE_FINISH_TOOL["parameters"]):
     schema["required"].append("scene_changed")
+
+
+def with_combat_followup(tool_schema, enabled):
+    if enabled:
+        return tool_schema
+    schema = deepcopy(tool_schema)
+    parameters = schema["parameters"]
+    definitions = parameters["$defs"]
+    finish = definitions["Finish"] if schema["name"] == PLAN else parameters
+    finish["properties"].pop("npc_combat_followup")
+    definitions.pop("NPCCombatFollowup")
+    definitions.pop("WakeTarget")
+    return schema

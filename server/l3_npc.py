@@ -26,6 +26,8 @@ COMBAT_HANDOFF = {
     "properties": {
         "action": {"type": "string", "enum": list(COMBAT_ACTIONS), "description": "可核验的备选能力，由角色选择接受或放弃。"},
         "target": {"type": "string", "minLength": 1, "maxLength": 80},
+        "target_id": {"type": "string", "minLength": 1, "maxLength": 80,
+                      "description": "只有目标在本场已登记伤害数据时填写其原有 ID。"},
         "reach": {"enum": ["melee", "adjacent", "close", "far", "out_of_range"]},
         "difficulty": {"type": "integer", "minimum": 0, "maximum": 999},
         "after": {"type": "string", "maxLength": 80, "description": "等待同批已排在前面的 NPC。"},
@@ -76,7 +78,8 @@ def configured_provider(name=None):
 
 
 def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_available=False,
-                followup_actor_ids=(), *, scene_opening_available=False, combat_available=False):
+                followup_actor_ids=(), *, scene_opening_available=False, combat_available=False,
+                combat_target_ids=()):
     fields = {
         "actor_id": {"type": "string", "enum": list(actor_ids)},
         "focus": {"type": "string", "enum": [focus for focus in FOCUSES if focus != "offstage"]},
@@ -86,7 +89,12 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
     fields["observation"]["description"] = "从角色站位列可感知和触及的人事物，含关键距离与遮挡。"
     fields["known_history"]["description"] = "角色已知且影响判断的往事。"
     if combat_available:
-        fields["combat"] = COMBAT_HANDOFF
+        combat_fields = dict(COMBAT_HANDOFF["properties"])
+        if combat_target_ids:
+            combat_fields["target_id"] = {**combat_fields["target_id"], "enum": list(combat_target_ids)}
+        else:
+            combat_fields.pop("target_id")
+        fields["combat"] = {**COMBAT_HANDOFF, "properties": combat_fields}
     if dialogue_available:
         fields["speaker_label"] = {"type": "string", "maxLength": 40,
                                    "description": "仅纯对话需要，使用玩家已知的名字或可辨认的称呼"}
@@ -219,6 +227,8 @@ def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False)
                     or not set(COMBAT_HANDOFF["required"]) <= combat.keys() <= fields.keys()
                     or combat["action"] not in COMBAT_ACTIONS
                     or not isinstance(combat["target"], str) or not 1 <= len(combat["target"].strip()) <= 80
+                    or ("target_id" in combat and (not isinstance(combat["target_id"], str)
+                                                  or len(combat["target_id"]) > 80))
                     or combat["reach"] not in fields["reach"]["enum"]
                     or ("difficulty" in combat and (type(combat["difficulty"]) is not int
                                                     or not 0 <= combat["difficulty"] <= 999))
@@ -276,7 +286,9 @@ def parse_performance(raw, *, dialogue=False, combat_action=None):
             raise ValueError("Invalid NPC ruling request")
         if ruling.strip():
             result["requires_ruling"] = ruling.strip()
-    if combat_action and "combat_action" in fields:
+    if combat_action:
+        if "combat_action" not in fields:
+            raise ValueError("NPC 战斗回复须明确接受或放弃本次能力。")
         action = fields.pop("combat_action")
         if action not in (combat_action, None):
             raise ValueError("NPC 选择了未登记的战斗能力。")
