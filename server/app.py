@@ -218,9 +218,11 @@ def init_db():
         receipt_columns = {row["name"] for row in conn.execute("PRAGMA table_info(gm_operation_receipts)").fetchall()}
         # A processing turn cannot survive a backend restart: its producer task lived in the old process.
         # Preserve the idempotency record and allow a deliberate retry with the same client key.
-        conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=COALESCE(error_text,?),updated_at=? WHERE status='processing'",
-                     ("Backend restarted while this GM turn was processing; inspect the conversation and retry the same saved user message.",
-                      time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime())))
+        gm_turn_columns = {row["name"] for row in conn.execute("PRAGMA table_info(gm_turns)").fetchall()}
+        if {"status", "error_text", "updated_at"}.issubset(gm_turn_columns):
+            conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=COALESCE(error_text,?),updated_at=? WHERE status='processing'",
+                         ("Backend restarted while this GM turn was processing; inspect the conversation and retry the same saved user message.",
+                          time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime())))
         if not {"session_id", "request_hash"}.issubset(receipt_columns):
             # Early development builds used a draft receipt schema. Preserve those
             # rows as indeterminate legacy records rather than making them replayable.
@@ -1589,8 +1591,22 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                         continue
                 elif parts[0] != "GM_Training":
                     continue
-        if session_id and path.name.casefold() in OPENING_CHARACTER_FILENAMES:
-            continue
+        if session_id and campaign_ref:
+            manifest_path = (campaign_dir / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+            if manifest_path.is_relative_to(campaign_dir) and manifest_path.is_file():
+                try:
+                    campaign_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    restricted_paths = {
+                        str(item.get("path") or "").replace("\\", "/")
+                        for item in (campaign_manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
+                        if isinstance(item, dict)
+                    }
+                    if resolved.relative_to(campaign_dir).as_posix() in restricted_paths:
+                        continue
+                except (OSError, UnicodeError, json.JSONDecodeError):
+                    # If access metadata cannot be read, fail closed for this Campaign search.
+                    warnings.append("当前 Campaign 的受限资料清单无法读取，已跳过该 Campaign 文件的全文搜索。")
+                    continue
         try:
             raw = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
@@ -2080,11 +2096,16 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
             allowed_sections = access.get("sections")
             if requested_sections:
                 if allowed_sections is not None and "*" not in allowed_sections:
-                    unknown = set(requested_sections) - set(allowed_sections)
+                    normalize_heading = lambda value: str(value).strip().lstrip("#").strip()
+                    allowed_normalized = {normalize_heading(value) for value in allowed_sections}
+                    unknown = {
+                        value for value in requested_sections
+                        if normalize_heading(value) not in allowed_normalized
+                    }
                     if unknown:
                         raise ValueError("该来源不允许读取所请求的完整章节：" + "、".join(sorted(unknown)))
             elif not access.get("allow_full", False):
-                raise ValueError("该来源只允许读取 Manifest 指定的章节摘编，不允许读取全文。")
+                raise ValueError("该来源只允许读取 Manifest 指定的精简片段，不允许读取全文。")
     raw = candidate.read_text(encoding="utf-8")
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
     if sections:
