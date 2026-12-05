@@ -1140,7 +1140,8 @@ def _session_snapshot(session_id: str, query: str | None = None) -> dict[str, An
                                   (session_id, query)).fetchall()
         else:
             events = conn.execute(event_columns +
-                                  " AND event_type != 'tool_observation' ORDER BY id DESC LIMIT 12", (session_id,)).fetchall()
+                                  " AND event_type NOT IN ('tool_observation','player_note_saved','player_note_deleted') "
+                                  "ORDER BY id DESC LIMIT 12", (session_id,)).fetchall()
     event_list = []
     for event in events:
         event_payload = json.loads(event["payload_json"])
