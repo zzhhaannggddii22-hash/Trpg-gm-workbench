@@ -123,7 +123,8 @@
   }
 
   function create(conversationId, checks, {
-    headers, refresh, isCurrent, scroll, showError, reportRoll, confirmCheck, liveCheck, pending, testMode, resourceCards = [],
+    headers, refresh, isCurrent, scroll, showError, reportRoll, confirmCheck, liveCheck, pending, testMode,
+    reissueCheck, resourceCards = [],
   }) {
     const sessionPath = checks && "/api/gm/sessions/" + encodeURIComponent(checks.id);
     const playerPath = sessionPath && sessionPath + "/rolls/player";
@@ -268,8 +269,8 @@
         if (!host.hidden) host.querySelector("input,button")?.focus();
       };
       if (!available) return;
-      if (pendingRoll) {
-        if (liveCheck) {
+      if (pendingRoll || !testTable) {
+        if (pendingRoll && liveCheck) {
           mountLiveCheck(host);
           return;
         }
@@ -285,17 +286,23 @@
           submit.disabled = true;
           expanded.delete(conversationId);
           try {
-            const name = pending.roll_name ? "「" + pending.roll_name + "」" : "";
+            const name = pending?.roll_name ? "「" + pending.roll_name + "」" : "";
             if (!await reportRoll(name + "检定结果：" + value) && isCurrent()) expanded.set(conversationId, true);
           } finally {
             submit.disabled = false;
           }
         });
         host.append(form);
-        return;
-      }
-      if (!testTable) {
-        host.append(el("p", "roll-hint", "GM 要求检定后，可以在这里回报骰面。"));
+        if (!pendingRoll && reissueCheck) {
+          const actions = el("div", "roll-form-actions roll-reissue");
+          const reissue = button("请 GM 重新发起检定", async () => {
+            reissue.disabled = true;
+            try { await reissueCheck(); }
+            finally { reissue.disabled = false; }
+          });
+          actions.append(reissue);
+          host.append(actions);
+        }
         return;
       }
       const notice = el("span", "chat-check-status");

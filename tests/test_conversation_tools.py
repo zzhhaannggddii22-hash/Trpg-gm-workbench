@@ -1,4 +1,5 @@
 from html.parser import HTMLParser
+import json
 
 from test_gm_runtime import AUTH, appmod, client, isolated_database, make_conversation
 
@@ -143,3 +144,46 @@ def test_pending_action_and_correction_receipt_follow_the_session():
     assert client.get(conversation_url, headers=AUTH).json()["turn_tools"]["corrections"] == [
         {"message_id": message_id, "reason": body["reason"]},
     ]
+
+
+def test_text_only_check_can_be_reissued_in_the_bound_system(monkeypatch):
+    campaign = "Daggerheart_The_Unfinished_Journey"
+    conversation_id = make_conversation()
+    sid = bind(conversation_id, campaign)
+    appmod._initialize_campaign_quick_state(sid, start_authorized=True)
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=json_set(binding_json,'$.status','active') WHERE id=?", (sid,))
+    command = appmod.conversation_tools.REISSUE_CHECK
+    post_message(conversation_id, "请进行一次察觉检定，这次测试用 1d20。", role="assistant")
+    url = f"/api/conversations/{conversation_id}"
+    assert client.get(url, headers=AUTH).json()["turn_tools"]["reissue_check"] is True
+    rollback = client.get(f"/api/gm/sessions/{sid}/state/rollback", headers=AUTH)
+    assert rollback.status_code == 409
+    assert rollback.json()["detail"] == "当前回合没有可撤销的场景或世界记录。"
+    calls = []
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        calls.append(body)
+        assert any(tool["name"] == appmod.gm_turn.PLAN for tool in body["tools"])
+        assert any("前一条回复里的临时骰式" in item.get("content", "") for item in body["input"])
+        plan = {"intent": "action", "goal": "观察水面", "npc_ids": [], "actions": [{"quote": command}],
+                "outcome": {"actions": [], "scene_changed": False, "wait": "roll", "prompt": "请做本能检定。",
+                            "roll_request": {"action": 1, "name": "察觉", "rule": "匕首心",
+                                             "reason": "观察水面", "system_input": {"trait": "本能", "difficulty": 12}}}}
+        return appmod.httpx.Response(200, json={"output": [{"type": "function_call", "call_id": "reissue",
+            "name": appmod.gm_turn.PLAN, "arguments": json.dumps(plan, ensure_ascii=False)}]})
+
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    message_id = post_message(conversation_id, command)
+    completed = client.post("/v1/chat/completions",
+        headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id)},
+        json={"conversation_id": conversation_id, "messages": []})
+    assert completed.is_success, completed.text
+    assert len(calls) == 1
+    check = client.get(url, headers=AUTH).json()["turn_tools"]["check"]
+    assert (check["trait"], check["modifier"], check["difficulty"]) == ("本能", 2, None)

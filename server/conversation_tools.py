@@ -4,6 +4,9 @@ import json
 import re
 
 
+REISSUE_CHECK = "请按本战役规则重新发起上一次检定。"
+
+
 def search_campaign(conn, campaign_id, query, history_scope, message_content):
     pattern = re.compile(re.escape(query), re.IGNORECASE)
     related = conn.execute(

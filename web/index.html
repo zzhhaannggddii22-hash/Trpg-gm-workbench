@@ -635,7 +635,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <dialog class="dialog" id="correctionDialog" aria-labelledby="correctionTitle">
  <div class="dialog-head"><span id="correctionTitle">回合更正</span><button id="closeCorrection" class="ghost" type="button" aria-label="关闭">✕</button></div>
  <div class="dialog-body"><p class="context-summary" id="correctionImpact" role="status"></p><div class="field" id="correctionField" hidden><label for="correctionReason">更正原因</label><textarea id="correctionReason" rows="2" maxlength="350" placeholder="说明哪里需要更正"></textarea></div></div>
- <div class="dialog-foot"><button class="danger" id="applyCorrection" type="button" disabled>确认撤销变更</button></div>
+ <div class="dialog-foot"><button id="cancelCorrection" type="button">关闭</button><button class="primary" id="askGMCorrection" type="button" hidden>发送给 GM</button><button class="danger" id="applyCorrection" type="button" hidden disabled>确认撤销变更</button></div>
 </dialog>
 <dialog class="dialog" id="testEntryDialog" aria-labelledby="testEntryTitle">
  <div class="dialog-head"><span id="testEntryTitle">开启测试模式</span><button id="closeTestEntry" class="ghost" type="button" aria-label="关闭">✕</button></div>
@@ -681,7 +681,7 @@ async function api(path,opts={}){
  if(!response.ok){
   let message=await response.text();
   try{const body=JSON.parse(message);message=body.detail||body.error?.message||message}catch(_){}
-  throw Error(`HTTP ${response.status}: ${message}`)
+  throw Object.assign(Error(`HTTP ${response.status}: ${message}`),{status:response.status,detail:message})
  }
  return response.status===204?null:response.json()
 }
@@ -895,7 +895,8 @@ function renderConversationMessages(messages, checks, resourceCards=[], correcti
   isCurrent:()=>currentId===id&&version===chatRenderVersion,
   scroll,showError:err,resourceCards,
   pending:turnTools.pending,testMode:turnTools.test_mode,reportRoll:sendMessage,
-  liveCheck:turnTools.check,confirmCheck:body=>confirmCampaignCheck(id,body)
+  liveCheck:turnTools.check,confirmCheck:body=>confirmCampaignCheck(id,body),
+  reissueCheck:turnTools.reissue_check?()=>sendMessage('请按本战役规则重新发起上一次检定。'):null
  });
  const cards=checks?.cards||[];
  let nextCard=0,previousDay='';
@@ -2144,18 +2145,26 @@ $('searchCampaignScope').onclick=()=>{messageSearchScopes.set(currentId,true);re
 
 let correctionPreview=null;
 let correctionRequest=0;
+let narrativeCorrectionId=null;
 $('correctionBtn').onclick=async()=>{
  const id=currentId;
  if(!id){err('请先打开一个会话。');return}
  const seq=++correctionRequest;
  correctionPreview=null;
+ narrativeCorrectionId=null;
  $('correctionImpact').textContent='正在检查可更正的回合…';
  $('correctionField').hidden=true;
  $('correctionReason').value='';
  $('applyCorrection').disabled=true;
+ $('applyCorrection').hidden=true;
+ $('askGMCorrection').hidden=true;
+ $('askGMCorrection').disabled=true;
  $('correctionDialog').showModal();
  try{
-  if(!turnTools.campaign_id)throw Error('请在正式战役中使用回合更正。');
+  if(!turnTools.campaign_id){
+   offerNarrativeCorrection(id,'可以把叙事更正发给 GM。');
+   return
+  }
   const session=await readConversationCampaign(id);
   const path='/api/gm/sessions/'+session.id+'/state/rollback';
   const preview=await api(path);
@@ -2166,14 +2175,38 @@ $('correctionBtn').onclick=async()=>{
   if(preview.world)parts.push(preview.world_record_count?preview.world_record_count+' 条世界记录':'世界状态');
   $('correctionImpact').textContent='将撤销最近一次可更正回合中的'+parts.join('、')+'。原消息会保留，并附上更正原因。';
   $('correctionField').hidden=false;
+  $('applyCorrection').hidden=false;
   $('correctionReason').focus();
  }catch(e){
-  if(seq===correctionRequest&&currentId===id)$('correctionImpact').textContent=e.message
+  if(seq!==correctionRequest||currentId!==id||!$('correctionDialog').open)return;
+  if(e.status===409&&!/^GM 正在处理/.test(e.detail)){
+   offerNarrativeCorrection(id,e.detail+' 可以请 GM 更正叙事。');
+  }else $('correctionImpact').textContent=e.detail||e.message
  }
 };
 $('closeCorrection').onclick=()=>$('correctionDialog').close();
+$('cancelCorrection').onclick=()=>$('correctionDialog').close();
+function offerNarrativeCorrection(id,message){
+ narrativeCorrectionId=id;
+ $('correctionImpact').textContent=message;
+ $('correctionField').hidden=false;
+ $('askGMCorrection').hidden=false;
+ $('correctionReason').focus()
+}
+$('askGMCorrection').onclick=()=>{
+ const reason=$('correctionReason').value.trim();
+ if(!reason||currentId!==narrativeCorrectionId)return;
+ if(busySessions.has(currentId)||!$('turnRecovery').hidden||readPendingTurnKey(currentId)){
+  $('correctionImpact').textContent='请先完成或恢复当前 GM 回合。';
+  return
+ }
+ $('correctionDialog').close();
+ sendMessage('请更正上一回合：'+reason)
+};
 $('correctionReason').addEventListener('input',()=>{
- $('applyCorrection').disabled=!correctionPreview||!$('correctionReason').value.trim()
+ const hasReason=Boolean($('correctionReason').value.trim());
+ $('applyCorrection').disabled=!correctionPreview||!hasReason;
+ $('askGMCorrection').disabled=!narrativeCorrectionId||!hasReason
 });
 $('applyCorrection').onclick=async()=>{
  const target=correctionPreview;
@@ -2188,7 +2221,7 @@ $('applyCorrection').onclick=async()=>{
   await refreshConversationView(target.id);
   if(currentId===target.id)err('更正已记录。');
  }catch(e){
-  $('correctionImpact').textContent=e.message;
+  $('correctionImpact').textContent=e.detail||e.message;
   correctionPreview=null;
  }finally{$('correctionReason').disabled=false}
 };

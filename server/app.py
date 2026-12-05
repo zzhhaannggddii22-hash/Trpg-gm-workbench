@@ -4562,6 +4562,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     preflight_mode = preflight_request or _is_preflight_session(session_id)
     round_limit = GM_PREFLIGHT_TOOL_MAX_ROUNDS if preflight_mode else GM_TOOL_MAX_ROUNDS
     live_campaign_turn = campaign_mode and not preflight_mode and context_route.get("profile") in LIVE_CAMPAIGN_PROFILES
+    reissue_check = (campaign_mode and not preflight_mode and session_binding.get("status") == "active"
+                     and session_binding.get("system_id") == "daggerheart" and request_text.strip() == conversation_tools.REISSUE_CHECK)
     live_scene = (context_inspector or {}).get("campaign_live_scene")
     coverage = CampaignTurnSources(live_scene if live_campaign_turn else None,
                                    (context_inspector or {}).get("sources", ()),
@@ -4569,7 +4571,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     required_this_turn = coverage.requirements(request_text)
     with db_connect() as conn:
         confirmed_check = campaign_checks.continuation(conn, session_id, history_through_message_id) if campaign_mode else None
-    structured = bool(confirmed_check) or (
+    structured = bool(confirmed_check) or reissue_check or (
         (GM_STRUCTURED_TURNS or required_this_turn) and live_campaign_turn and session_binding.get("status") == "active"
         and bool(request_key)
         and (bool(required_this_turn) or not any(source.get("load_reason") == "manifest_explicit_lookup"
@@ -4593,6 +4595,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "玩家角色的行动需要检定时，优先提交 wait=roll 和 roll_request.system_input，"
                 "由玩家确认、网站投掷。只填写已核验的规则参数，基础属性修正由角色卡读取。"
                 "玩家明确回报实体骰结果时按已提供结果裁定。"
+            )}]
+        if reissue_check:
+            history += [{"role": "system", "content": (
+                "玩家要求重新发起最近一项已提出的检定。核对该行动、属性和难度，再用 wait=roll 和 system_input。"
+                "没有待续记录时，用本次玩家请求原句登记为行动，目标和方式写实际要重发的检定。"
+                "前一条回复里的临时骰式只供定位，不作为规则依据。资料不足时请澄清，勿替玩家投骰。"
             )}]
         with db_connect() as conn:
             previous = _latest_gm_decision(conn, session_id)
@@ -5032,6 +5040,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 ):
                                     raise ValueError("请先取得依赖的工具结果。后台派单可与裁定一起提交。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
+                                if reissue_check and (
+                                    outcome.wait not in ("roll", "rule_review", "clarification")
+                                    or outcome.wait == "roll" and outcome.roll_request.system_input is None
+                                ):
+                                    raise ValueError("请登记可确认的检定，或说明需要核对什么。")
                                 destination = scene_update["after"]["scene_id"] if scene_update else None
                                 settled = {action.action for action in outcome.actions}
                                 if outcome.roll_request:
@@ -5577,6 +5590,7 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
             decision = _latest_gm_decision(conn, session["id"])
             turn_tools = {
                 "campaign_id": binding.get("campaign_id"),
+                "reissue_check": binding.get("status") == "active" and binding.get("system_id") == "daggerheart",
                 "pending": conversation_tools.pending_view(decision),
                 "corrections": conversation_tools.correction_notes(conn, session["id"]),
             }
@@ -6945,15 +6959,17 @@ def _campaign_rollback_target(conn, session_id, expected=None, event_id=None):
         raise HTTPException(status_code=404, detail="GM session not found")
     if row["mode"] != "campaign" or (expected is not None and row["state_revision"] != expected):
         raise HTTPException(status_code=409, detail="回滚需要当前战役版本，请刷新后重试。")
+    if conn.execute(
+        "SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing' LIMIT 1", (session_id,),
+    ).fetchone():
+        raise HTTPException(status_code=409, detail="GM 正在处理当前回合，请等回复完成后再更正。")
     event = conn.execute(
         "SELECT id,event_type,payload_json,idempotency_key,provenance FROM gm_events WHERE session_id=? AND state_revision=? "
         "AND event_type IN ('campaign_world_changed','campaign_scene_changed') ORDER BY id DESC LIMIT 1",
         (session_id, row["state_revision"]),
     ).fetchone()
-    if not event or conn.execute(
-        "SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing' LIMIT 1", (session_id,),
-    ).fetchone():
-        raise HTTPException(status_code=409, detail="当前版本没有可回滚的更新，或仍有回合正在处理。")
+    if not event:
+        raise HTTPException(status_code=409, detail="当前回合没有可撤销的场景或世界记录。")
     payload = json.loads(event["payload_json"])
     scene_before = payload.get("scene_before")
     if event["event_type"] == "campaign_scene_changed":
