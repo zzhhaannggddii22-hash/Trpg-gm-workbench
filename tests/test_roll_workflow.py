@@ -593,6 +593,28 @@ def test_in_flight_claim_and_failed_runtime_do_not_reroll(table, monkeypatch):
     assert client.get(base + "/systems/daggerheart/state", headers=AUTH).json()["state_revision"] == 0
 
 
+@pytest.mark.parametrize(
+    ("outcome", "total", "evasion", "tone"),
+    [("命中", 31, 14, "success"), ("未命中", 12, 14, "failure"), ("命中", 0, 0, "success"),
+     ("未命中", 12, None, "failure")],
+)
+def test_adversary_attack_view_shows_target_evasion(outcome, total, evasion, tone):
+    view = roll_workflow.project_player_card({
+        "component": "DaggerheartAdversaryAttackCard",
+        "data": {
+            "headline": "守卫的攻击",
+            "result": outcome,
+            "choices": {"total": total, "target_evasion": evasion},
+            "dice": {"d20": [12], "selected_d20": 12},
+        },
+    })
+    expected = [{"label": "攻击总值", "value": total}]
+    if evasion is not None:
+        expected.append({"label": "目标闪避", "value": evasion})
+    assert view["metrics"] == expected
+    assert view["verdict"]["tone"] == tone
+
+
 def test_partial_legacy_record():
     view = roll_workflow.project_player_card({
         "action": "旧记录", "total": 0, "success": False, "difficulty": None,

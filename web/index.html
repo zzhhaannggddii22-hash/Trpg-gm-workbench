@@ -15,7 +15,8 @@
 
 <style>
 .side-foot{display:flex;align-items:end;justify-content:space-between;gap:8px}
-.menu-glyph{display:block;width:16px;height:12px;border-block:1.7px solid currentColor;position:relative}
+#sidebarToggle{-webkit-user-select:none;user-select:none;caret-color:transparent}
+.menu-glyph{pointer-events:none;display:block;width:16px;height:12px;border-block:1.7px solid currentColor;position:relative}
 .menu-glyph:after{content:"";position:absolute;top:4px;left:0;right:0;border-top:1.7px solid currentColor}
 @media(min-width:761px){
   .shell.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
@@ -498,6 +499,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .pending-action strong{display:block;color:var(--accent2);font-size:12px}
 .pending-action p{margin:3px 0 0;font-size:12px;white-space:pre-wrap}
 .pending-action small{display:block;margin-top:3px;color:var(--muted)}
+#testModeBanner:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}
+#dismissTestModeBanner{width:36px;height:36px;flex:none;padding:0;color:var(--muted)}
+#dismissTestModeBanner:hover,#dismissTestModeBanner:focus-visible{color:var(--text)}
 .turn-recovery-actions{display:flex;align-items:center;gap:6px;flex:none}
 @media(max-width:760px){.turn-recovery-actions{align-self:flex-end}}
 .correction-receipt{width:fit-content;max-width:100%;margin:5px 0 0;padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
@@ -526,7 +530,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <div class="chat-stage"><section class="chat" id="chat" tabindex="-1"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div></section><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></div>
 
-<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText" role="status"></span><div class="turn-recovery-actions"><button id="dismissTurnRecovery" type="button" class="ghost" aria-label="关闭回合报错" title="关闭回合报错">✕</button><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div></div><section class="pending-action" id="testModeBanner" hidden aria-live="polite"><strong>测试模式</strong><p id="testModeStatus"></p></section><section class="pending-action" id="pendingAction" hidden aria-live="polite"></section><div class="composer-actions"><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
+<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText" role="status"></span><div class="turn-recovery-actions"><button id="dismissTurnRecovery" type="button" class="ghost" aria-label="关闭回合报错" title="关闭回合报错">✕</button><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div></div><section class="pending-action" id="testModeBanner" hidden>
+  <div role="status"><strong>测试模式</strong><p id="testModeStatus"></p></div>
+  <button id="dismissTestModeBanner" type="button" class="ghost" aria-label="关闭测试模式提示" title="关闭测试模式提示">✕</button>
+</section><section class="pending-action" id="pendingAction" hidden aria-live="polite"></section><div class="composer-actions"><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
 <button class="ghost" type="button" data-format="heading" title="标题">H</button>
 <button class="ghost" type="button" data-format="bold" title="粗体"><strong>B</strong></button>
 <button class="ghost" type="button" data-format="italic" title="斜体"><em>I</em></button>
@@ -914,13 +921,19 @@ function renderMessage(role,text,typing=false,meta={}){
 }
 let chatRenderVersion = 0;
 let turnTools={};
+const dismissedTestModeBanners=new Set();
+$('dismissTestModeBanner').onclick=()=>{
+ dismissedTestModeBanners.add(currentId);
+ $('testModeBanner').hidden=true;
+ document.querySelector('.composer-tools summary').focus({preventScroll:true})
+};
 
 function showTurnTools(data={}){
  turnTools=data;
  $('gmMode').disabled=Boolean(data.campaign_gm);
  $('gmMode').checked=data.campaign_gm||localStorage.getItem('trpg-agent-gm-mode')!=='false';
  $('gmMode').title=data.campaign_gm?'进行中的战役使用 GM 主持模式':'GM 主持模式';
- $('testModeBanner').hidden=!data.test_mode;
+ $('testModeBanner').hidden=!data.test_mode||dismissedTestModeBanners.has(currentId);
  $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
  $('rollPreviewEntry').hidden=!data.test_mode;
  if(!data.test_mode)$('rollPreviewDialog').close();
@@ -2499,6 +2512,7 @@ $('testEntry').onclick=async()=>{
  const id=currentId;
  try{
   await api('/api/conversations/'+encodeURIComponent(id)+'/test-mode',{method:'PATCH',body:JSON.stringify({enabled:false})});
+  dismissedTestModeBanners.delete(id);
   await refreshConversationView(id);
   if(currentId===id)err('测试模式已结束。');
  }catch(e){if(currentId===id)err(e.message)}

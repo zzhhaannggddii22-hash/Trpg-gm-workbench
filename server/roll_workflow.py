@@ -165,7 +165,7 @@ def _daggerheart_attack_view(data):
     used = faces.index(selected) if selected in faces else -1
     view = _view(data.get("headline"), data.get("result"),
                  "resolved" if dice else "declared",
-                 (("攻击总值", choices.get("total")),),
+                 (("攻击总值", choices.get("total")), ("目标闪避", choices.get("target_evasion"))),
                  (("采用的骰面", dice.get("selected_d20")), ("攻击修正", choices.get("attack_modifier"))),
                  [{"label": f"攻击骰 {i + 1}", "raw": face, "sides": 20,
                    "used": i == used if len(faces) > 1 else None}

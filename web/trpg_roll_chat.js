@@ -69,15 +69,15 @@
       status.append(result);
     }
     const number = metrics.find(field => field.label === "总值" || field.label === "攻击总值");
-    const difficulty = metrics.find(field => field.label === "难度");
+    const target = metrics.find(field => field.label === "难度" || field.label === "目标闪避");
     if (number) {
       const score = el("div", "chat-check-score");
       const label = view.kind === "damage" ? "伤害" : number.label;
       score.append(el("span", "chat-check-metric-name", label), el("strong", "chat-check-total", number.value));
-      if (difficulty) score.append(el("span", "chat-check-difficulty", "难度 " + difficulty.value));
+      if (target) score.append(el("span", "chat-check-difficulty", target.label + " " + target.value));
       status.append(score);
-    } else if (difficulty) {
-      status.append(el("span", "chat-check-difficulty", "难度 " + difficulty.value));
+    } else if (target) {
+      status.append(el("span", "chat-check-difficulty", target.label + " " + target.value));
     }
     if (status.childElementCount) card.append(status);
     if (view.dice?.length) card.append(tray(view.dice));
@@ -85,7 +85,7 @@
     const formula = view.details?.find(field => field.label === "公式")?.value;
     const summary = [
       formula != null ? "公式 " + formula : null,
-      ...metrics.filter(field => field !== number && field !== difficulty).map(field => field.label + " " + field.value),
+      ...metrics.filter(field => field !== number && field !== target).map(field => field.label + " " + field.value),
     ].filter(Boolean);
     if (summary.length) card.append(el("p", "chat-check-formula", summary.join(" ／ ")));
     if (view.resource_changes?.length) {
