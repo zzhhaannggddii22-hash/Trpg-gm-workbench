@@ -1320,6 +1320,90 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
         appmod.execute_gm_tool("read_campaign_source", {"path": "../../GM_Training/SKILL.md"}, sid)
 
 
+def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.status_code == 200, bound.text
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    before = {"scene_id": "scene.old_clock_tower", "cast_ids": ["npc.anya_lowen", "npc.lisette_veylan"]}
+    after = {"scene_id": "scene.clock_tower_landing", "cast_ids": ["npc.anya_lowen"]}
+
+    def scene_state():
+        with appmod.db_connect() as db:
+            return json.loads(db.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])["campaign_play"]
+
+    assert scene_state() == before
+    hits = appmod.execute_gm_tool("search_knowledge", {"query": "亮丝带姑娘"}, sid)["results"]
+    assert hits[0]["entry_id"] == "npc.anya_lowen"
+    assert hits[0]["section"] == "### 表达方式与现场演绎"
+
+    recorded = []
+    scenario = {"target": None, "fail": False, "expected_state": before}
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        recorded.append(body)
+        if scenario["target"] is not None and not any(item.get("type") == "function_call_output" for item in body["input"]):
+            return appmod.httpx.Response(200, json={"output": [{"type": "function_call", "call_id": "scene",
+                "name": "stage_campaign_scene", "arguments": json.dumps(scenario["target"])}]})
+        assert scene_state() == scenario["expected_state"]
+        if scenario["fail"]:
+            return appmod.httpx.Response(503, text="provider unavailable")
+        return appmod.httpx.Response(200, json={"output_text": "你稳住了身形。"})
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+
+    def send(text=None, key=None):
+        if text is not None:
+            msg = client.post(f"/api/conversations/{cid}/messages", headers=AUTH, json={"role": "user", "content": text})
+            key = str(msg.json()["message_id"])
+        response = client.post("/v1/chat/completions",
+                               headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": key},
+                               json={"messages": [], "conversation_id": cid})
+        return response, key
+
+    response, _ = send("我留在入口，往入口平台看看。")
+    assert response.status_code == 200, response.text
+    assert scene_state() == before and len(recorded) == 1
+    prompt = recorded[-1]["input"][0]["content"]
+    assert "旧钟塔地形摘编" in prompt and "scene.clock_tower_landing" in prompt
+    scenario.update(target=after, fail=True)
+    failed, retry_key = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
+    assert failed.status_code == 502 and scene_state() == before
+    scenario["fail"] = False
+    success, _ = send(key=retry_key)
+    assert success.status_code == 200, success.text
+    assert success.json()["trpg_runtime"]["campaign_scene_changed"] is True
+    assert "_scene_update" not in success.json()["trpg_runtime"]
+    assert scene_state() == after
+    upstream_calls = len(recorded)
+    replay, _ = send(key=retry_key)
+    assert replay.status_code == 200 and len(recorded) == upstream_calls
+    scenario.update(target=None, expected_state=after)
+    response, _ = send("我问亮丝带姑娘，这里有哪些能用的东西。")
+    assert response.status_code == 200, response.text
+    prompt = recorded[-1]["input"][0]["content"]
+    assert "### 空间布局" in prompt and "### 表达方式与现场演绎" in prompt
+    assert "### 旧钟塔地形摘编" not in prompt and "### 现场表达与互动" not in prompt
+    with appmod.db_connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM gm_events WHERE session_id=? AND event_type='campaign_scene_changed'", (sid,)).fetchone()[0] == 1
+
+    improvised = {"scene_id": None, "cast_ids": []}
+    scenario["target"] = improvised
+    response, _ = send("我离开旧钟塔，走进没见过的小巷。")
+    assert response.status_code == 200, response.text
+    assert scene_state() == improvised
+    scenario.update(target=None, expected_state=improvised)
+    response, _ = send("我观察巷子里有什么。")
+    assert response.status_code == 200, response.text
+    assert "### 空间布局" not in recorded[-1]["input"][0]["content"]
+
+
 @pytest.mark.parametrize(
     "player_input,configured_limit,lookup_rounds",
     [

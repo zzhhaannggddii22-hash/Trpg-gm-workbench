@@ -590,7 +590,7 @@ def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict
 
 
 def _gm_preflight_fingerprint(report: dict[str, Any]) -> dict[str, Any]:
-    return {
+    fingerprint = {
         "campaign_id": report.get("campaign_id"),
         "manifest_sha256": report.get("manifest_sha256"),
         "checkpoint_sha256": report.get("checkpoint_sha256"),
@@ -599,6 +599,9 @@ def _gm_preflight_fingerprint(report: dict[str, Any]) -> dict[str, Any]:
         "session_state_revision": report.get("session_state_revision"),
         "gm_preflight_source_hashes": report.get("gm_preflight_source_hashes") or {},
     }
+    if "live_source_hashes" in report:
+        fingerprint["live_source_hashes"] = report["live_source_hashes"]
+    return fingerprint
 
 
 def _record_gm_preflight_result(session_id: str, arguments: dict[str, Any], request_key: str = "") -> dict[str, Any]:
@@ -751,6 +754,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     opening_path_hint = ""
     opening_section = ""
     system_rules_bundle = ""
+    live_scene = None
     binding = json.loads(session["binding_json"] or "{}")
     context_route = _classify_context_route(messages, session["mode"], binding)
     bound_system_id = _bound_system_id(session["mode"], binding)
@@ -847,9 +851,13 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                                 "load_reason": "campaign_manifest_opening_character_card"})
 
         if campaign_status == "active" and "主 GM Skill（现场运行）" in context_route["selected_sources"]:
-            play_bundle, play_sources = _load_campaign_play_context(
-                session["id"], binding["campaign_id"], location_path=opening_path_hint,
-                include_roll_profile=context_route.get("system_rules_kind") == "roll")
+            try:
+                play_bundle, play_sources, live_scene = _load_campaign_play_context(
+                    session["id"], binding["campaign_id"], location_path=opening_path_hint,
+                    include_roll_profile=context_route.get("system_rules_kind") == "roll",
+                    state=state, query=last_user_text, opening=opening_request)
+            except (OSError, ValueError) as exc:
+                raise HTTPException(status_code=503, detail=f"当前战役的现场资料无法装配：{exc}") from exc
             campaign_source_bundle += play_bundle
             sources += play_sources
         if campaign_status == "active" and state.get("quick_resource_state"):
@@ -1034,6 +1042,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "summary_kind": "deterministic_excerpt_not_canon" if session.get("summary_text") else None,
         "assembled_at": now_iso(),
     }
+    if live_scene is not None:
+        inspector["campaign_live_scene"] = live_scene
     return result, inspector
 
 def check_local_auth(authorization: str | None):
@@ -1357,6 +1367,11 @@ GM_TOOL_SCHEMAS = [
     {"type": "function", "name": "complete_gm_preflight", "description": "完成真实 GM Preflight 后提交准备结论。必须先恢复并核对本次已经装配的 Campaign、角色、场景、NPC、系统规则和信息边界。Engineering Preflight 已由服务端通过后，提交 READY / READY_WITH_LIMITS / BLOCKED；不代表授权开始。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_binding", "description": "核验当前会话是否真正绑定正式战役、战役资料是否仍可读取，以及 Preflight 所需文件是否存在。只读。遇到战役状态疑问时先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "read_campaign_source", "description": "从当前已绑定战役读取一份资料。仅补读尚缺且会影响结果的既定事实。可用战役相对路径或回执中的路径，填 section 精确读取。现场新发生的行动和感知由 GM 根据已发资料主持。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。按章节或全文读取时可省略。"}, "section": {"type": "string", "maxLength": 120}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，并保持相同 section。"}}, "required": ["path"], "additionalProperties": False}},
+    {"type": "function", "name": "stage_campaign_scene",
+     "description": "本轮裁定已实际抵达新地点，或已有 NPC 登场、离场时，登记下一轮选材用的场景和完整在场名单。使用已登记 ID，到达无备团条目的场景时 scene_id 传 null。观察、喊话、计划和失败保持原登记。随本轮成功提交生效。",
+     "parameters": {"type": "object", "properties": {"scene_id": {"type": ["string", "null"]},
+                    "cast_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 30}},
+                    "required": ["scene_id", "cast_ids"], "additionalProperties": False}},
     {"type": "function", "name": "search_knowledge", "description": "定位 GM 规范、当前绑定系统和当前战役中的来源。结果为短摘录；用 read_tool、read_path 和 offset 补读支持裁定的原文。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 120}, "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, "required": ["query"], "additionalProperties": False}},
     {"type": "function", "name": "read_knowledge_source", "description": "读取本地 GM_Training 或当前绑定系统目录中的指定原文片段；路径受限，不可读取其他 Campaign。只传路径时自动读取现有摘编。精确条款传 section，完整导入 Skill 用 view=full。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。按章节或全文读取时可省略。"}, "section": {"type": "string", "maxLength": 120}, "view": {"type": "string", "enum": ["source", "brief", "full"]}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，并保持相同 view 和 section。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "propose_state_change", "description": "仅为 Sandbox 提交待玩家确认的状态变更提案。正式 Campaign 不开放此工具。", "parameters": {"type": "object", "properties": {"changes": {"type": "object", "minProperties": 1}, "reason": {"type": "string", "minLength": 1, "maxLength": 500}}, "required": ["changes", "reason"], "additionalProperties": False}},
@@ -1497,6 +1512,35 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
         system_id = re.sub(r"[^a-z0-9]", "", (_bound_system_id(row["mode"], binding) or "").casefold())
         if row["mode"] == "campaign" and binding.get("campaign_id"):
             campaign_dir = (_campaign_root() / binding["campaign_id"]).resolve()
+    restricted_paths = set()
+    campaign_search_available = True
+    if campaign_dir is not None:
+        manifest_path = (campaign_dir / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+        if manifest_path.is_relative_to(campaign_dir) and manifest_path.is_file():
+            try:
+                manifest = json.loads(manifest_path.read_bytes())
+                restricted_paths = {
+                    str(item.get("path") or "").replace("\\", "/").casefold()
+                    for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
+                    if isinstance(item, dict)
+                }
+                for entry in _matched_campaign_entries(_live_campaign_entries(manifest), query):
+                    if entry["path"].casefold() in restricted_paths:
+                        continue
+                    for heading in entry["sections"]:
+                        try:
+                            excerpt = _read_bound_campaign_source(session_id, entry["path"], 500,
+                                                                  sections=(heading,), exact_heading=True)
+                        except (OSError, ValueError):
+                            continue
+                        hits.append({"path": excerpt["path"], "read_path": entry["path"], "section": heading,
+                                     "read_tool": "read_campaign_source", "excerpt": excerpt["excerpt"],
+                                     "offset": 0, "revision": excerpt["sha256"], "source": "local",
+                                     "source_role": "retrieved_reference_not_canon", "entry_id": entry["id"]})
+            except (OSError, ValueError) as exc:
+                campaign_search_available = False
+                warnings.append(f"战役资料登记不可读：{exc}")
+    indexed_paths = {hit["read_path"].casefold() for hit in hits}
     workbench = GM_WORKBENCH_PATH.resolve()
     for path in local_files:
         resolved = path.resolve()
@@ -1513,21 +1557,9 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                 elif parts[0] != "GM_Training":
                     continue
         if session_id and campaign_ref:
-            manifest_path = (campaign_dir / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
-            if manifest_path.is_relative_to(campaign_dir) and manifest_path.is_file():
-                try:
-                    campaign_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                    restricted_paths = {
-                        str(item.get("path") or "").replace("\\", "/")
-                        for item in (campaign_manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
-                        if isinstance(item, dict)
-                    }
-                    if resolved.relative_to(campaign_dir).as_posix() in restricted_paths:
-                        continue
-                except (OSError, UnicodeError, json.JSONDecodeError):
-                    # If access metadata cannot be read, fail closed for this Campaign search.
-                    warnings.append("当前 Campaign 的受限资料清单无法读取，已跳过该 Campaign 文件的全文搜索。")
-                    continue
+            relative = resolved.relative_to(campaign_dir).as_posix().casefold()
+            if not campaign_search_available or relative in restricted_paths or relative in indexed_paths:
+                continue
         try:
             raw = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:
@@ -1594,7 +1626,7 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             warnings.append(f"GitHub 在线回退失败：{exc}")
     elif not local_files:
         warnings.append(f"本地知识库未找到可检索文件：{GM_WORKBENCH_PATH}；GitHub 在线回退默认关闭。")
-    hits.sort(key=lambda x: (x.get("source") != "local",
+    hits.sort(key=lambda x: (not x.get("entry_id"), x.get("source") != "local",
                              not all(term in x["path"].casefold() for term in terms),
                              x.get("read_tool") != "read_campaign_source",
                              not bool(x.get("brief_view")), x["path"]))
@@ -1603,11 +1635,16 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             "warnings": warnings,
             "notice": "检索结果是来源摘录，不自动成为当前战役 CANON；请依据来源路径、版本及战役绑定判断权威性。"}
 
-def _named_markdown_section(raw: str, section: str) -> str:
+def _named_markdown_section(raw: str, section: str, *, exact_heading: bool = False) -> str:
     if not isinstance(section, str) or not section.strip() or len(section) > 120:
         raise ValueError("section must be a 1-120 character Markdown heading")
     heading = section.strip().lstrip("#").strip().casefold()
     headings = [line for line in raw.splitlines() if re.match(r"^#{1,6} ", line)]
+    exact_lines = [line for line in headings if line.rstrip() == section]
+    if len(exact_lines) == 1:
+        return _extract_markdown_sections(raw, (section,), exact=True)
+    if exact_heading:
+        raise ValueError(f"找不到唯一的战役资料标题：{section}")
     matches = [line for line in headings if heading in line.lstrip("#").strip().casefold()]
     exact = [line for line in matches if line.lstrip("#").strip().casefold() == heading]
     candidates = exact or matches
@@ -1626,6 +1663,61 @@ def _source_window(text: str, offset: int, max_chars: int | None) -> tuple[int, 
     if max_chars is None:
         return start, len(text)
     return start, min(len(text), start + max_chars)
+
+
+def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    if "opening_scene_id" not in manifest:
+        return {}
+    entries = {}
+    for key, kind in (("live_location_sections", "scene"), ("live_cast_sections", "npc"),
+                      ("lookup_sections", "reference")):
+        group = manifest.get(key, [])
+        if not isinstance(group, list):
+            raise ValueError(f"{key} 必须为列表")
+        for entry in group:
+            entry_id = entry.get("id") if isinstance(entry, dict) else None
+            if not isinstance(entry_id, str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}", entry_id) or entry_id in entries:
+                raise ValueError(f"{key} 缺少唯一有效的条目 ID：{entry_id}")
+            aliases = entry.get("aliases", [])
+            if not isinstance(entry.get("name"), str) or not entry["name"].strip() or not isinstance(aliases, list) or any(
+                not isinstance(alias, str) or not alias.strip() for alias in aliases
+            ):
+                raise ValueError(f"{entry_id} 缺少名称或别名格式不正确")
+            headings = entry.get("sections", [entry.get("section")])
+            if not isinstance(headings, list) or not headings or any(
+                not isinstance(heading, str) or not re.fullmatch(r"#{1,6} .{1,113}", heading) for heading in headings
+            ) or not isinstance(entry.get("path"), str) or not entry["path"]:
+                raise ValueError(f"{entry_id} 需要战役相对路径与准确的 Markdown 标题")
+            if any(char in entry["path"] for char in (":", "\\")) or set(entry["path"].split("/")) & {"", ".", ".."}:
+                raise ValueError(f"{entry_id} 的资料路径必须在战役目录内")
+            entries[entry_id] = {**entry, "kind": kind, "sections": headings}
+    if manifest["opening_scene_id"] is None:
+        raise ValueError("开场必须指定已登记的场景 ID")
+    _campaign_scene_state(manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), entries)
+    return entries
+
+
+def _campaign_scene_state(scene_id: Any, cast_ids: Any, entries: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    if scene_id is not None and (not isinstance(scene_id, str) or entries.get(scene_id, {}).get("kind") != "scene"):
+        raise ValueError("场景 ID 未在当前战役登记")
+    if not isinstance(cast_ids, list) or len(cast_ids) > 30 or any(
+        not isinstance(entry_id, str) or entries.get(entry_id, {}).get("kind") != "npc" for entry_id in cast_ids
+    ) or len(set(cast_ids)) != len(cast_ids):
+        raise ValueError("在场名单必须使用当前战役登记的唯一 NPC ID")
+    return {"scene_id": scene_id, "cast_ids": cast_ids}
+
+
+def _matched_campaign_entries(entries: dict[str, dict[str, Any]], query: str) -> list[dict[str, Any]]:
+    query = query.casefold()
+    matches = []
+    for entry in entries.values():
+        terms = [entry["id"], entry["name"], *entry.get("aliases", [])]
+        length = max((len(term) for term in terms if re.search(
+            (r"\b" + re.escape(term.strip().casefold()) + r"\b") if term.isascii()
+            else re.escape(term.strip().casefold()), query)), default=0)
+        if length:
+            matches.append((length, entry))
+    return [entry for _, entry in sorted(matches, key=lambda match: -match[0])]
 
 
 def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
@@ -1873,6 +1965,20 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
             except Exception as exc:
                 validation_errors.append("System adapter validation failed: " + type(exc).__name__ + ": " + str(exc))
     validation_errors.extend(_campaign_adapter_validation_errors(root, manifest, checkpoint_data, file_contents))
+    live_report = {}
+    if "opening_scene_id" in manifest:
+        live_report["live_source_hashes"] = {}
+        try:
+            for entry in _live_campaign_entries(manifest).values():
+                mode = "interactive" if entry["kind"] == "reference" else "live_context"
+                try:
+                    result = _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
+                                                         access_mode=mode, exact_heading=True)
+                    live_report["live_source_hashes"][result["path"]] = result["sha256"]
+                except (ValueError, OSError) as exc:
+                    validation_errors.append(f"现场资料 {entry['id']}（{entry['path']}）：{exc}")
+        except (ValueError, OSError, UnicodeError) as exc:
+            validation_errors.append(f"现场资料登记不可用：{exc}")
 
     gm_preflight_sources = []
     for entry in campaign_adapter.get("gm_preflight_read", []) or []:
@@ -1944,6 +2050,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
         "system_gm_preflight_sources": system_gm_preflight_sources,
         "gm_preflight_source_hashes": gm_source_hashes,
         "gm_core_source_hashes": gm_core_source_hashes,
+        **live_report,
         "validation_errors": list(dict.fromkeys(validation_errors)),
         "notice": "Engineering Preflight is read-only; it does not initialize resources or authorize scene entry.",
     }
@@ -1972,13 +2079,14 @@ def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
         },
         "source_count": sum(bool(item.get("present")) for item in report.get("files", [])),
         "engineering_preflight_blockers": _campaign_preflight_blockers(report),
+        **({"live_source_count": len(report["live_source_hashes"])} if "live_source_hashes" in report else {}),
         "notice": "绑定状态来自服务端 GM Session；本检查只读，不代表 GM Preflight 已完成。",
     }
 
 def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                                 *, section: str | None = None,
                                 sections: tuple[str, ...] = (),
-                                access_mode: str = "interactive") -> dict[str, Any]:
+                                access_mode: str = "interactive", exact_heading: bool = False) -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     with db_connect() as conn:
@@ -2008,7 +2116,7 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
         normalized_source = candidate.relative_to(root).as_posix()
         restriction = next(
             (item for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
-             if str(item.get("path") or "").replace("\\", "/") == normalized_source),
+             if str(item.get("path") or "").replace("\\", "/").casefold() == normalized_source.casefold()),
             None,
         )
         if restriction:
@@ -2032,11 +2140,11 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
     raw = candidate.read_text(encoding="utf-8")
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
     if sections:
-        raw = "\n\n".join(_named_markdown_section(raw, heading) for heading in sections)
+        raw = "\n\n".join(_named_markdown_section(raw, heading, exact_heading=exact_heading) for heading in sections)
     elif section is not None:
         raw = _named_markdown_section(raw, section)
     start, end = _source_window(raw, offset, max_chars)
-    return {"path": candidate.relative_to(_campaign_root().resolve().parent).as_posix(),
+    return {"path": candidate.relative_to(campaign_root.parent).as_posix(),
             "chars": len(raw), "sha256": digest, "section": section,
             "offset": start, "excerpt": raw[start:end], "truncated": end < len(raw),
             "next_offset": end if end < len(raw) else None,
@@ -2175,36 +2283,79 @@ def _is_opening_restart_request(text: str) -> bool:
 
 
 def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_path: str,
-                                include_roll_profile: bool) -> tuple[str, list[dict[str, Any]]]:
+                                include_roll_profile: bool, state: dict[str, Any], query: str,
+                                opening: bool) -> tuple[str, list[dict[str, Any]], dict[str, Any] | None]:
     root = (_campaign_root() / campaign_id).resolve()
     manifest = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
     if not manifest.is_relative_to(root) or not manifest.is_file():
-        return "", []
-    data = json.loads(manifest.read_text(encoding="utf-8"))
+        if state.get("campaign_play"):
+            raise HTTPException(status_code=503, detail="当前场景的战役清单不可用")
+        return "", [], None
+    raw_manifest = manifest.read_bytes()
+    data = json.loads(raw_manifest)
+    entries = _live_campaign_entries(data)
+    live_scene = None
     locations = [entry for entry in data.get("live_location_sections", []) if entry["path"] == location_path]
+    cast = data.get("live_cast_sections", [])
+    if entries:
+        if data.get("campaign_id") != campaign_id:
+            raise ValueError("现场资料清单与当前战役绑定不符")
+        active = state.get("campaign_play") or {}
+        if active:
+            active = _campaign_scene_state(active.get("scene_id"), active.get("cast_ids"), entries)
+        matches = _matched_campaign_entries(entries, query)
+        active_ids = {active.get("scene_id"), *active.get("cast_ids", [])}
+        candidates = [
+            {"id": entry["id"], "name": entry["name"], "kind": entry["kind"],
+             "path": entry["path"], "sections": entry["sections"]}
+            for entry in matches if entry["id"] not in active_ids
+        ][:3]
+        live_scene = {"current": active, "candidates": candidates,
+                      "manifest_sha256": hashlib.sha256(raw_manifest).hexdigest(), "opening": opening}
+        if opening:
+            locations = []
+            cast = [entries[entry_id] for entry_id in data.get("opening_cast_ids", [])]
+        elif active:
+            locations = [entries[active["scene_id"]]] if active["scene_id"] is not None else []
+            matching_ids = {entry["id"] for entry in matches}
+            cast = [entries[entry_id] for entry_id in sorted(active["cast_ids"], key=lambda eid: eid not in matching_ids)]
+        else:
+            # Existing active archives gain a scene only when the GM confirms one.
+            locations = [entry for entry in locations if entry["id"] == data["opening_scene_id"]]
+    elif state.get("campaign_play"):
+        raise HTTPException(status_code=503, detail="当前场景的资料登记已从战役清单移除")
     groups = (
-        (data.get("live_cast_sections", []), "人物演绎（仅在人物参与时使用）", "manifest_live_cast_section"),
         (locations, "场景底稿（仅在对应地点使用，现场变化以本桌进展为准）", "manifest_live_location_section"),
+        (cast, "人物演绎（仅在人物参与时使用）", "manifest_live_cast_section"),
         (data.get("live_roll_sections", []) if include_roll_profile else [],
          "玩家角色检定资料（静态属性与经历，实时资源以状态为准）", "manifest_live_roll_section"),
     )
     blocks, sources = [], []
-    for entries, title, reason in groups:
-        if not entries:
-            continue
-        blocks.append(f"\n\n===== Campaign {title} =====")
-        for entry in entries:
+    if live_scene and not opening:
+        blocks.append("\n\n场景登记取决于本轮裁定。只有实际到达、登场或离场才提交场景与在场名单。"
+                      "旁观、喊话、计划和移动失败保持当前登记。先核实目标资料，再确认移动结果。"
+                      "NPC 只能使用自身知道的信息，玩家称呼以实际披露为准。"
+                      "以下为本轮查阅候选，命中表示提及，可能存在同名对象。GM 不向玩家展示候选或后台 ID。\n"
+                      + json.dumps(candidates, ensure_ascii=False))
+    for group, title, reason in groups:
+        header = f"\n\n===== Campaign {title} ====="
+        for entry in group:
             excerpt = _read_bound_campaign_source(
                 session_id, entry["path"], section=entry.get("section"),
-                sections=tuple(entry.get("sections", ())), access_mode="live_context"
+                sections=tuple(entry.get("sections", ())) or ((entry["section"],) if live_scene and "id" in entry else ()),
+                access_mode="live_context", exact_heading=bool(live_scene and "id" in entry),
             )
             text = excerpt["excerpt"]
-            blocks.append(f"\n\n{entry['name']} | {excerpt['path']}\n{text}")
+            block = f"\n\n{entry['name']} | {excerpt['path']}\n{text}"
+            blocks.extend((header, block))
+            header = ""
             sources.append({"name": entry["name"], "path": excerpt["path"], "chars": len(text),
                             "sections": [line.rstrip() for line in text.splitlines() if line.startswith("#")],
                             "revision": excerpt["sha256"], "source": "local", "loaded": True, "excerpt_only": True,
                             "truncated": excerpt["truncated"], "load_reason": reason})
-    return "".join(blocks), sources
+    bundle = "".join(blocks)
+    _warn_gm_context_size("campaign_live_sources", len(bundle), GM_CAMPAIGN_CONTEXT_MAX_CHARS, session_id=session_id)
+    return bundle, sources, live_scene
 
 
 def _load_campaign_opening_brief(campaign_id: str) -> tuple[str, str, str, list[str]]:
@@ -2455,7 +2606,8 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
     manifest_path = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     checkpoint_relative = str((manifest.get("campaign_adapter") or {}).get("checkpoint_path")
-                              or "Runtime/state/campaign.json")
+                               or "Runtime/state/campaign.json")
+    live_entries = _live_campaign_entries(manifest)
     checkpoint_path = _safe_campaign_source(root, checkpoint_relative)
     checkpoint_bytes = checkpoint_path.read_bytes()
     checkpoint = json.loads(checkpoint_bytes.decode("utf-8"))
@@ -2514,6 +2666,9 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
             raise ValueError("Campaign 不处于可初始化的准备阶段")
         if snapshot is not None:
             state["quick_resource_state"] = snapshot
+        if live_entries:
+            state["campaign_play"] = _campaign_scene_state(
+                manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), live_entries)
         state["preflight_receipt"] = {
             "status": "passed", "checkpoint_revision": checkpoint.get("revision"),
             "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
@@ -2876,7 +3031,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                               "read_campaign_source", "complete_gm_preflight"}
                         or campaign_mode)
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
+    live_scene = (context_inspector or {}).get("campaign_live_scene")
+    allow_scene_change = live_campaign_turn and live_scene and not live_scene["opening"] and request_key
+    if not allow_scene_change:
+        tool_schemas = [tool for tool in tool_schemas if tool["name"] != "stage_campaign_scene"]
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
+    scene_update = None
 
     def record_request(body: dict[str, Any]) -> tuple[int, int]:
         wire_body = {**body, "stream": True} if stream_callback else body
@@ -2966,6 +3126,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    "provider_requests": provider_requests,
                                    "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
                                    "workflow_gate": workflow_gate, "test_start": test_start}
+                if scene_update and text_out.strip():
+                    completed_trace["_scene_update"] = scene_update
                 text_out, completed_trace, diagnostic_panel = _attach_test_start_diagnostics(text_out, context_inspector, completed_trace)
                 if stream_callback and diagnostic_panel:
                     await stream_callback(diagnostic_panel)
@@ -3008,6 +3170,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                  "provider_requests": provider_requests,
                                  "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
                                  "workflow_gate": workflow_gate, "test_start": test_start}
+                if scene_update and final_text.strip():
+                    limited_trace["_scene_update"] = scene_update
                 final_text, limited_trace, diagnostic_panel = _attach_test_start_diagnostics(final_text, context_inspector, limited_trace)
                 if stream_callback and diagnostic_panel:
                     await stream_callback(diagnostic_panel)
@@ -3019,6 +3183,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 total_tool_calls += 1
                 key = (call.get("name"), json.dumps(call.get("arguments"), sort_keys=True, ensure_ascii=False))
                 reading_document = call.get("name") in document_tools
+                staged_scene = None
                 if call.get("name") not in round_tool_names:
                     result = {"error": "tool unavailable in the current session"}
                     status = "rejected"
@@ -3029,16 +3194,42 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     seen.add(key)
                     try:
                         stable_tool_key = f"{request_key}:tool:{round_no}:{call_index}:{call.get('name')}:{hashlib.sha256(json.dumps(call.get('arguments') or {}, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]}" if request_key else ""
-                        result = execute_gm_tool(
-                            call.get("name"), call.get("arguments"), session_id, stable_tool_key,
-                            _explicit_start_authorized(messages),
-                            history_through_message_id=history_through_message_id,
-                        )
+                        if call.get("name") == "stage_campaign_scene":
+                            args = call.get("arguments")
+                            if not isinstance(args, dict) or set(args) != {"scene_id", "cast_ids"}:
+                                raise ValueError("需要 scene_id 和 cast_ids")
+                            campaign_root = _campaign_root().resolve()
+                            root = (campaign_root / session_binding["campaign_id"]).resolve()
+                            if root == campaign_root or not root.is_relative_to(campaign_root):
+                                raise ValueError("战役目录无效")
+                            raw_manifest = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes()
+                            if hashlib.sha256(raw_manifest).hexdigest() != live_scene["manifest_sha256"]:
+                                raise ValueError("战役清单已更新，请重新读取本轮场景")
+                            live_entries = _live_campaign_entries(json.loads(raw_manifest))
+                            proposed_scene = _campaign_scene_state(args["scene_id"], args["cast_ids"], live_entries)
+                            new_ids = set(proposed_scene["cast_ids"]) - set(live_scene["current"].get("cast_ids", []))
+                            if proposed_scene["scene_id"] is not None and proposed_scene["scene_id"] != live_scene["current"].get("scene_id"):
+                                new_ids.add(proposed_scene["scene_id"])
+                            for entry_id in sorted(new_ids):
+                                entry = live_entries[entry_id]
+                                _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
+                                                            access_mode="live_context", exact_heading=True)
+                            staged_scene = proposed_scene
+                            result = {"staged": True}
+                        else:
+                            result = execute_gm_tool(
+                                call.get("name"), call.get("arguments"), session_id, stable_tool_key,
+                                _explicit_start_authorized(messages),
+                                history_through_message_id=history_through_message_id,
+                            )
                         status = "rejected" if "error" in result else "executed"
                     except Exception as exc:
                         result = {"error": str(exc)}
                         status = "rejected"
                 result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
+                if staged_scene is not None and status == "executed":
+                    scene_update = {"before": live_scene["current"], "after": staged_scene,
+                                    "binding": session_row["binding_json"]}
                 previous_tool_output_chars = tool_output_chars
                 tool_output_chars += len(result_json)
                 if previous_tool_output_chars <= output_warning_threshold:
@@ -3693,8 +3884,12 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
             raise HTTPException(status_code=404, detail="GM session not found")
         binding = {"campaign_id": campaign_id, "campaign_title": campaign["title"],
                    "source": "local", "status": "preparation", "sources": sources}
-        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,updated_at=? WHERE id=?",
-                     (json.dumps(binding, ensure_ascii=False), now_iso(), session_id))
+        state = get_session_state(dict(row))
+        cleared_scene = state.pop("campaign_play", None) is not None
+        revision = int(row["state_revision"]) + int(cleared_scene)
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                     (json.dumps(binding, ensure_ascii=False), json.dumps(state, ensure_ascii=False),
+                      revision, now_iso(), session_id))
         history_after_message_id = conn.execute("SELECT MAX(id) FROM messages WHERE conversation_id=?",
                                                 (row["conversation_id"],)).fetchone()[0] or 0
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
@@ -3702,7 +3897,7 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
                      json.dumps({"campaign_id": campaign_id, "campaign_title": campaign["title"],
                                  "history_after_message_id": history_after_message_id,
                                  "source_count": sum(1 for x in sources if x.get("loaded"))}, ensure_ascii=False),
-                     row["state_revision"], now_iso()))
+                      revision, now_iso()))
     return {"bound": True, "campaign": campaign, "status": "preparation", "sources": sources,
             "notice": "战役资料已绑定并只读装配；尚未开始游戏。请先完成 Preflight，玩家明确说‘开始’后才进入场景。"}
 
@@ -4608,9 +4803,11 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     stamp = now_iso()
     response = chat_response(answer, HOST_MODEL, "chatcmpl-" + uuid.uuid4().hex[:16])
     trace = {**trace, "turn_id": turn_id, "turn_status": "committed"}
+    scene_update = trace.pop("_scene_update", None)
     response["trpg_runtime"] = trace
-    encoded = json.dumps(response, ensure_ascii=False, separators=(",", ":"))
     with db_connect() as conn:
+        if scene_update:
+            conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
         if not row:
             raise RuntimeError("durable GM turn disappeared before commit")
@@ -4621,8 +4818,22 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
             "INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
             (conversation_id, "assistant", answer, stamp),
         ).lastrowid
-        revision_row = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        revision_row = conn.execute("SELECT state_revision,state_json,binding_json FROM gm_sessions WHERE id=?",
+                                    (session_id,)).fetchone()
         current_revision = int(revision_row["state_revision"]) if revision_row else 0
+        if scene_update:
+            state = json.loads(revision_row["state_json"] or "{}")
+            if revision_row["binding_json"] != scene_update["binding"] or (state.get("campaign_play") or {}) != scene_update["before"]:
+                raise HTTPException(status_code=409, detail="战役绑定或当前场景已更新，请重试本轮。")
+            if scene_update["after"] != scene_update["before"]:
+                state["campaign_play"] = scene_update["after"]
+                current_revision += 1
+                conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                             (json.dumps(state, ensure_ascii=False), current_revision, stamp, session_id))
+                conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                             "VALUES(?,?,?,?,?,?,?,?)", (session_id, "campaign_scene_changed", "gm", "confirmed_turn",
+                             json.dumps(state["campaign_play"], ensure_ascii=False), current_revision, f"{request_key}:scene", stamp))
+                trace["campaign_scene_changed"] = True
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                      "VALUES(?,?,?,?,?,?,?,?)",
                      (session_id, "assistant_narration", "gm", "model_output",
@@ -4630,6 +4841,7 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                       current_revision, f"{request_key}:assistant_narration", stamp))
         conn.execute("INSERT OR REPLACE INTO gm_deliveries(turn_id,response_text,acknowledged,created_at) VALUES(?,?,0,?)",
                      (turn_id, answer, stamp))
+        encoded = json.dumps(response, ensure_ascii=False, separators=(",", ":"))
         conn.execute("UPDATE gm_turns SET status='completed',response_json=?,updated_at=? WHERE id=?",
                      (encoded, stamp, turn_id))
         conn.execute("UPDATE conversations SET updated_at=? WHERE id=?", (stamp, conversation_id))
