@@ -940,6 +940,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "用所见、所闻、人物言行和实际后果交付现场，后台步骤留在运行层。"
         "\n\n当前运行范围：" + system_scope + "\n"
         "正式开场和状态权限以服务器门禁与回执为准。只在本轮判断确有缺口时补读；"
+        "把已经明确、互不依赖的补查集中在同一批工具调用。已知路径和章节就直接读；"
+        "查询条件须由上一批结果确定时，再发起下一批。"
         "当前场景已建立的位置、视线、物件与人物判断直接沿用，适度补充与既定事实相符的寻常细节。"
         "掌握事实的边界随观察、接触和披露变化，来源不足时仅限制依赖它的判断。"
         "Sandbox 的变更提案需获批准并应用后才进入当前状态。"
@@ -2981,8 +2983,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         "scene", "character_scene", "rules", "rules_scene", "rules_character",
     }
     if live_campaign_turn:
-        # Keep room for search then read, and use the last request to deliver play.
-        round_limit = min(round_limit, 2)
+        # Rule and evidence routes may need to verify a new lead discovered after a search and read.
+        needs_followup_lookup = context_route.get("needs_system_rules") or (
+            "证据与知情" in context_route.get("selected_sources", ())
+        )
+        round_limit = min(round_limit, 3 if needs_followup_lookup else 2)
     output_limit = GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS if preflight_mode else GM_TOOL_OUTPUT_MAX_CHARS
     call_limit = GM_PREFLIGHT_MAX_TOOL_CALLS if preflight_mode else 12
     short_result_limit = 12000 if preflight_mode else 6000
@@ -2996,6 +3001,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                               "read_campaign_source", "complete_gm_preflight"}
                         or campaign_mode)
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
+    followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
 
     def record_request(body: dict[str, Any]) -> tuple[int, int]:
         wire_body = {**body, "stream": True} if stream_callback else body
@@ -3031,15 +3037,20 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
         for round_no in range(round_limit + 1):
             finish_live_turn = live_campaign_turn and round_no == round_limit
+            round_tools = [] if finish_live_turn else [
+                tool for tool in tool_schemas
+                if not (live_campaign_turn and round_no == 2) or tool["name"] in followup_lookup_tools
+            ]
+            round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
                 body = {"model": UPSTREAM_MODEL, "input": history, "store": False,
-                        "tools": tool_schemas, "tool_choice": "auto", **reasoning_options}
+                        "tools": round_tools, "tool_choice": "auto", **reasoning_options}
             else:
                 url = f"{UPSTREAM_BASE_URL}/chat/completions"
                 body = {"model": UPSTREAM_MODEL, "messages": history, "tools": [
                     {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["parameters"]}}
-                    for t in tool_schemas], "tool_choice": "auto", **reasoning_options}
+                    for t in round_tools], "tool_choice": "auto", **reasoning_options}
             if finish_live_turn:
                 body.pop("tools", None)
                 body["tool_choice"] = "none"
@@ -3137,7 +3148,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 if budget < 400:
                     result = {"error": "本回合资料读取预算已用完，请根据已得资料回答。"}
                     status = "budget_exhausted"
-                elif call.get("name") not in {tool["name"] for tool in tool_schemas}:
+                elif call.get("name") not in round_tool_names:
                     result = {"error": "tool unavailable in the current session"}
                     status = "rejected"
                 elif key in seen:

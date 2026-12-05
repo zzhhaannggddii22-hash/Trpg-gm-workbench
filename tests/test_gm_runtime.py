@@ -1366,7 +1366,19 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
         appmod.execute_gm_tool("read_campaign_source", {"path": "../../GM_Training/SKILL.md"}, sid)
 
 
-def test_live_campaign_leaves_two_optional_tool_rounds_before_final_narration(monkeypatch):
+@pytest.mark.parametrize(
+    "player_input,configured_limit,lookup_rounds",
+    [
+        ("我去听回声。", 6, 0),
+        ("我去听回声。", 6, 2),
+        ("我想核对这份证词和线索。", 6, 3),
+        ("这次检定适用什么规则？", 6, 3),
+        ("这次检定适用什么规则？", 2, 2),
+    ],
+)
+def test_live_campaign_batches_lookups_and_reserves_extra_round_for_verification(
+    monkeypatch, player_input, configured_limit, lookup_rounds,
+):
     import asyncio
 
     cid = make_conversation()
@@ -1377,30 +1389,47 @@ def test_live_campaign_leaves_two_optional_tool_rounds_before_final_narration(mo
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
     monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
-    monkeypatch.setattr(appmod, "GM_TOOL_MAX_ROUNDS", 6)
+    monkeypatch.setattr(appmod, "GM_TOOL_MAX_ROUNDS", configured_limit)
     sent = []
 
     async def upstream(_client, _url, **kwargs):
-        sent.append(kwargs["json"])
+        body = kwargs["json"]
+        sent.append({**body, "input": list(body["input"])})
         step = len(sent)
+        if step > lookup_rounds:
+            return appmod.httpx.Response(200, json={"output_text": "我已查证。"})
+        calls = [{
+            "type": "function_call", "call_id": f"call_{step}_{index}", "name": "inspect_session",
+            "arguments": json.dumps({"query": f"event {step} {index}"}),
+        } for index in range(2 if step == 1 else 1)]
         if step == 3:
-            return appmod.httpx.Response(200, json={"output_text": "你听见回声。"})
-        return appmod.httpx.Response(200, json={"output": [{
-            "type": "function_call", "call_id": f"call_{step}", "name": "inspect_session",
-            "arguments": json.dumps({"query": f"event {step}"}),
-        }]})
+            calls.append({"type": "function_call", "call_id": "preflight", "name": "complete_gm_preflight",
+                          "arguments": "{}"})
+        return appmod.httpx.Response(200, json={"output": calls})
 
     monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
-    system = {"role": "system", "content": "当前地形"}
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": player_input}])
     answer, trace = asyncio.run(appmod.run_gm_orchestration(
-        [system, {"role": "user", "content": "我去听回声。"}], sid,
-        context_inspector={"context_route": {"profile": "scene"}, "sources": [], "context_blocks": []}))
-    assert answer == "你听见回声。"
-    assert [body["tool_choice"] for body in sent] == ["auto", "auto", "none"]
-    assert [call["status"] for call in trace["tool_calls"]] == ["executed", "executed"]
-    assert sent[-1]["input"][0] == system
-    assert sum(item.get("type") == "function_call_output" for item in sent[-1]["input"]) == 2
-    assert "tools" not in sent[-1]
+        messages, sid, context_inspector=inspector))
+    assert answer == "我已查证。"
+    assert "把已经明确、互不依赖的补查集中在同一批工具调用" in sent[0]["input"][0]["content"]
+    if lookup_rounds == 0:
+        assert [body["tool_choice"] for body in sent] == ["auto"]
+        assert trace["tool_calls"] == []
+    else:
+        assert [body["tool_choice"] for body in sent] == ["auto"] * lookup_rounds + ["none"]
+        first_results = [item["call_id"] for item in sent[1]["input"]
+                         if item.get("type") == "function_call_output"]
+        assert first_results == ["call_1_0", "call_1_1"]
+        assert "tools" not in sent[-1]
+        statuses = [call["status"] for call in trace["tool_calls"]]
+        if lookup_rounds == 3:
+            assert {item["name"] for item in sent[2]["tools"]} == {
+                "inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source",
+            }
+            assert statuses == ["executed"] * 4 + ["rejected"]
+        else:
+            assert statuses == ["executed"] * 3
 
 
 def test_tool_read_keeps_pagination_and_only_delivers_final_round(monkeypatch):
