@@ -2902,3 +2902,69 @@ def test_daggerheart_preflight_keeps_the_brief_and_start_gate():
     assert skill["sections"] == ["## 运行摘编", "## 0. Campaign Start Gate（强制）"]
     assert "## 4. 正式角色卡与本地 Runtime 初始状态" in messages[0]["content"]
     assert "## 12. 叙事质量检查与 GM 快速索引" not in messages[0]["content"]
+    assert "MAIN_STORY_ARC_GM_ONLY.md" not in messages[0]["content"]
+    assert "### 艾妮娅现场演绎摘编" in messages[0]["content"]
+    report = appmod._inspect_campaign_preflight(sid)
+    assert appmod._campaign_preflight_blockers(report) == []
+    assert not any(path.endswith("WORLD_EVENTS_AND_RUMORS.md") for path in report["live_source_hashes"])
+    hits = appmod.execute_gm_tool("search_knowledge", {"query": "后期传闻"}, sid)["results"]
+    [late_rumor] = [hit for hit in hits if hit.get("entry_id") == "campaign.later_rumors"]
+    assert appmod.execute_gm_tool("read_campaign_source", {
+        "path": late_rumor["read_path"], "section": late_rumor["section"],
+    }, sid)["excerpt"].startswith("### 后期传闻")
+
+
+def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    response = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                           json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert response.is_success and appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    handoff = {"confirmed_progress": ["已到达旧钟塔"], "pending_actions": ["仍待调查石道"],
+               "possible_directions": ["候选：归途枢纽"], "retrieval_queries": ["主线推进"]}
+    sent = []
+    expected_tool = {"name": "stage_session_handoff", "arguments": handoff}
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        sent.append(body)
+        if expected_tool and not any(item.get("type") == "function_call_output" for item in body["input"]):
+            assert expected_tool["name"] in {item["name"] for item in body["tools"]}
+            return appmod.httpx.Response(200, json={"output": [{
+                "type": "function_call", "call_id": "handoff", "name": expected_tool["name"],
+                "arguments": json.dumps(expected_tool["arguments"], ensure_ascii=False),
+            }]})
+        return appmod.httpx.Response(200, json={"output_text": "可以继续。"})
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+
+    def turn(conversation, text):
+        posted = client.post(f"/api/conversations/{conversation}/messages", headers=AUTH,
+                             json={"role": "user", "content": text})
+        return client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(posted.json()["message_id"])},
+                           json={"messages": [], "conversation_id": conversation})
+
+    saved = turn(cid, "保存本场")
+    assert saved.is_success, saved.text
+    assert saved.json()["trpg_runtime"]["session_saved"] and "候选：归途枢纽" not in saved.text
+    archive = client.get(f"/api/conversations/{cid}/archive", headers=AUTH).json()
+    restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
+    assert restored.is_success, restored.text
+    continued = restored.json()["conversation_id"]
+    expected_tool = {"name": "complete_gm_preflight",
+                     "arguments": {"status": "READY", "summary": "检查旧钟塔已保存状态", "known_limits": []}}
+    resumed = turn(continued, "初始化会话")
+    assert resumed.is_success, resumed.text
+    assert resumed.json()["trpg_runtime"]["tool_calls"][0]["status"] == "executed"
+    resumed_prompt = sent[-1]["input"][0]["content"]
+    assert "候选：归途枢纽" in resumed_prompt and "仍待调查石道" in resumed_prompt
+    assert "### 旧钟塔地形摘编" in resumed_prompt and "## Runtime Opening Card" not in resumed_prompt
+    expected_tool = {}
+    live = turn(continued, "我抬灯照一下墙边。")
+    assert live.is_success, live.text
+    assert all(tool["name"] != "complete_gm_preflight" for tool in sent[-1]["tools"])
+    assert "候选：归途枢纽" not in sent[-1]["input"][0]["content"]

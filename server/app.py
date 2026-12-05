@@ -552,6 +552,26 @@ def _load_system_gm_preflight_sources(adapter_module) -> tuple[str, list[dict[st
     return "".join(blocks), sources
 
 
+def _campaign_preflight_entries(adapter: dict[str, Any], binding: dict[str, Any]) -> list:
+    if binding.get("status") == "active" and "gm_preflight_resume_read" in adapter:
+        return adapter["gm_preflight_resume_read"]
+    return adapter.get("gm_preflight_read") or []
+
+
+def _latest_campaign_handoff(session_id: str, campaign_id: str) -> dict[str, Any] | None:
+    with db_connect() as conn:
+        row = conn.execute(
+            "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type='campaign_session_saved' "
+            "AND id>COALESCE((SELECT MAX(id) FROM gm_events WHERE session_id=? AND event_type='campaign_bound'),0) "
+            "ORDER BY id DESC LIMIT 1", (session_id, session_id),
+        ).fetchone()
+    if row:
+        payload = json.loads(row["payload_json"])
+        if payload.get("campaign_id") == campaign_id:
+            return payload
+    return None
+
+
 def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict[str, Any]]]:
     with db_connect() as conn:
         row = conn.execute("SELECT binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
@@ -566,7 +586,7 @@ def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict
     manifest = json.loads(_safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
     adapter = manifest.get("campaign_adapter") or {}
     blocks, sources = [], []
-    for entry in adapter.get("gm_preflight_read", []) or []:
+    for entry in _campaign_preflight_entries(adapter, binding):
         if not isinstance(entry, dict):
             raise ValueError("campaign_adapter.gm_preflight_read entries must be objects")
         relative = str(entry.get("path") or "")
@@ -635,14 +655,14 @@ def _record_gm_preflight_result(session_id: str, arguments: dict[str, Any], requ
     if not session_row or session_row["mode"] != "campaign":
         raise ValueError("GM Preflight can only be completed for a bound Campaign Session")
     binding = json.loads(session_row["binding_json"] or "{}")
-    if str(binding.get("status", "preparation")).lower() == "active" or session_row["scene_anchor"]:
-        raise ValueError("GM Preflight cannot be completed after the Campaign has entered active play")
     if not latest or latest["event_type"] != "gm_preflight_started":
         raise ValueError("No current Engineering Preflight start event; run Preflight before completing GM preparation")
     try:
         started_fingerprint = json.loads(latest["payload_json"] or "{}")
     except json.JSONDecodeError as exc:
         raise ValueError("Engineering Preflight start receipt is invalid") from exc
+    if (binding.get("status") == "active" or session_row["scene_anchor"]) and not started_fingerprint.get("resume_active"):
+        raise ValueError("Active Campaign readiness requires an explicit continuation Preflight")
 
     report = _inspect_campaign_preflight(session_id)
     fingerprint = _gm_preflight_fingerprint(report)
@@ -1008,9 +1028,20 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 "战役 CANON、角色、知识边界、资源及运行限制。有独立模组时核对其已交付资料。"
                 "新开场定位准备好的入口；续接定位最后实际呈现、已保存状态和待回应行动。"
                 "区分已发生与候选内容。按需用只读工具补齐影响本场的资料。"
+                "续接时把保存的进展与当前场景、事实、资源和授权核对。依据玩家意图选择要查的后续素材。"
+                "候选方向仍是未发生的可能性。冲突影响本场时定向查证或报告限制。"
                 "调用 complete_gm_preflight 提交 READY、READY_WITH_LIMITS 或 BLOCKED，简报当前就绪情况和下一步。"
                 "本阶段不初始化资源、不呈现场景、不推进剧情，也不代表玩家已授权开始。"
             )
+        if preflight_only and campaign_status == "active":
+            handoff = _latest_campaign_handoff(session["id"], binding["campaign_id"])
+            if handoff:
+                campaign_source_bundle += (
+                    "\n\n===== 上次 Session 交接（线索与候选需核对） =====\n"
+                    + json.dumps({key: handoff[key] for key in (
+                        "confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"
+                    ) if key in handoff}, ensure_ascii=False, separators=(",", ":"))
+                )
     if session["mode"] == "daggerheart_test" and binding.get("system_id") == "daggerheart":
         system_scope = ("Daggerheart /《匕首之心》Core Set，中文版 1.3；Hope & Fear 扩展关闭。"
                         "当前仅为隔离的合成测试桌，不是正式 Campaign，不得引用或修改正式人物卡与战役 CANON。"
@@ -1066,6 +1097,15 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     # Player-authored workspace notes are a private annotation layer, not GM knowledge.
     # Keep them in SQLite and archives, but never inject them into the model's Session state.
     context_state_projection = {key: value for key, value in state.items() if key != "player_notes"}
+    live_play = (session["mode"] == "campaign" and binding.get("campaign_id") and campaign_status == "active"
+                 and context_route["profile"] in LIVE_CAMPAIGN_PROFILES)
+    if live_play:
+        quick_state = context_state_projection.get("quick_resource_state")
+        if isinstance(quick_state, dict):
+            context_state_projection["quick_resource_state"] = {
+                key: value for key, value in quick_state.items()
+                if key not in {"campaign_id", "source_checkpoint_sha256", "created_at"}
+            }
     context_state = {
         "session_id": session["id"], "mode": session["mode"],
         "binding": {key: value for key, value in binding.items() if key != "sources"},
@@ -1087,6 +1127,24 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "掌握事实的边界随观察、接触和披露变化，来源不足时仅限制依赖它的判断。"
         "Sandbox 的变更提案需获批准并应用后才进入当前状态。"
     )
+    if live_play:
+        system_prefix = (
+            "你是本桌 TRPG GM。沿当前场景、规则摘编和已确认状态主持，按玩家能感知的范围呈现。"
+            "沿用已建立的位置、证据与后果，只补查会改变本轮判断的缺口。已知路径时读对应章节，"
+            "需定位时先检索。把独立补查合并调用。\n"
+        )
+        context_state = {
+            "campaign_id": binding["campaign_id"], "system_id": bound_system_id,
+            "scene_anchor": session["scene_anchor"], "state": context_state_projection,
+            "state_revision": session["state_revision"],
+        }
+    if context_route["profile"] == "save_session":
+        system_prefix = (
+            "用户要保存本场。根据本桌已发生的事件、最近实际呈现和当前状态整理交接。"
+            "如需还原较早的承诺、线索或待回应行动，用 inspect_session 查原话。"
+            "把已确认进展、未决行动、可能方向和可用检索词填入 stage_session_handoff。"
+            "保持秘密和候选方向在后台交接中，玩家只收到简短保存回执。本轮暂停在当前进度。\n"
+        )
     if authoring:
         system_prefix = (
             "当前任务是桌外设计或备团。沿本轮装配的 Skill 写可交付资料，"
@@ -1095,12 +1153,11 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         )
     state_block = "" if authoring else (
         "\n\n===== 当前 GM Session 状态（以服务端绑定记录为准）=====\n"
-        + json.dumps(context_state, ensure_ascii=False)
+        + json.dumps(context_state, ensure_ascii=False, separators=(",", ":"))
     )
-    route_block = ("\n\n===== 本轮任务路由 =====\n"
+    route_block = ("" if live_play else "\n\n===== 本轮任务路由 =====\n"
                    f"类型：{context_route['profile']}\n"
-                   f"选择理由：{context_route['reason']}\n"
-                   "已经发给你的资料可直接用；读取只针对仍会改变结果的缺口。")
+                   f"选择理由：{context_route['reason']}\n")
     if any(s.get("load_reason") == "manifest_live_location_section" for s in sources):
         route_block += ("\n若仍在该地点，沿用首包场景摘编和本桌进展。人物被打断的安排也是既定事实，"
                         "还要不要继续做由当事人自己判断。玩家走过去、试一试或问别人时，"
@@ -1289,6 +1346,7 @@ SHARED_KNOWLEDGE_DOCS = frozenset({
     "CAPABILITY_TRANSFER.md", "ISSUE_TRACKING.md",
 })
 AUTHORING_PROFILES = frozenset({"module_selection", "design", "prep"})
+LIVE_CAMPAIGN_PROFILES = frozenset({"scene", "character_scene", "rules", "rules_scene", "rules_character"})
 AUTHORING_METHOD_PATHS = frozenset({
     *(GM_ROUTED_FILES[label].casefold() for label in ("模组设计", "备团", "备团复核")),
     "gm_training/advanced_model_prep_qa_protocol.md",
@@ -1557,6 +1615,13 @@ GM_TOOL_SCHEMAS = [
      "parameters": {"type": "object", "properties": {"scene_id": {"type": ["string", "null"]},
                     "cast_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 30}},
                     "required": ["scene_id", "cast_ids"], "additionalProperties": False}},
+    {"type": "function", "name": "stage_session_handoff",
+     "description": "保存本场的后台交接，按真实进展、未决行动、潜在方向及后续检索词记录。潜在方向仍待玩家选择。每个字段可为空列表。",
+     "parameters": {"type": "object", "properties": {
+         key: {"type": "array", "items": {"type": "string", "minLength": 1}}
+         for key in ("confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries")
+     }, "required": ["confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"],
+         "additionalProperties": False}},
     {"type": "function", "name": "search_knowledge", "description": "定位 GM 规范、当前绑定系统和当前战役中的来源。结果为短摘录；用 read_tool、read_path 和 offset 补读支持裁定的原文。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 120}, "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, "required": ["query"], "additionalProperties": False}},
     {"type": "function", "name": "read_knowledge_source", "description": "读取本地 GM_Training 或当前绑定系统目录中的指定原文片段；路径受限，不可读取其他 Campaign。只传路径时自动读取现有摘编。精确条款传 section，完整导入 Skill 用 view=full。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。按章节或全文读取时可省略。"}, "section": {"type": "string", "maxLength": 120}, "view": {"type": "string", "enum": ["source", "brief", "full"]}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，并保持相同 view 和 section。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "propose_state_change", "description": "仅为 Sandbox 提交待玩家确认的状态变更提案。正式 Campaign 不开放此工具。", "parameters": {"type": "object", "properties": {"changes": {"type": "object", "minProperties": 1}, "reason": {"type": "string", "minLength": 1, "maxLength": 500}}, "required": ["changes", "reason"], "additionalProperties": False}},
@@ -2236,10 +2301,11 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
         live_report["live_source_hashes"] = {}
         try:
             for entry in _live_campaign_entries(manifest).values():
-                mode = "interactive" if entry["kind"] == "reference" else "live_context"
+                if entry["kind"] == "reference":
+                    continue
                 try:
                     result = _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
-                                                         access_mode=mode, exact_heading=True)
+                                                         access_mode="live_context", exact_heading=True)
                     live_report["live_source_hashes"][result["path"]] = result["sha256"]
                 except (ValueError, OSError) as exc:
                     validation_errors.append(f"现场资料 {entry['id']}（{entry['path']}）：{exc}")
@@ -2247,7 +2313,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
             validation_errors.append(f"现场资料登记不可用：{exc}")
 
     gm_preflight_sources = []
-    for entry in campaign_adapter.get("gm_preflight_read", []) or []:
+    for entry in _campaign_preflight_entries(campaign_adapter, binding):
         relative = str(entry.get("path") or "") if isinstance(entry, dict) else ""
         try:
             candidate = _safe_campaign_source(root, relative)
@@ -2430,6 +2496,9 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     start = _explicit_start_authorized(messages)
     scene_sources = list(GM_FILES)
     base_sources = ["GM Runtime Context", "公正裁决"]
+    if mode == "campaign" and binding.get("status") == "active" and _is_save_session_request(text):
+        return {"profile": "save_session", "selected_sources": ["会话恢复", "交接"],
+                "reason": "保存本场进展和续接资料。", "needs_system_rules": False, "system_rules_kind": None}
     opening_restart = (mode == "campaign" and binding.get("status") == "active"
                        and _is_opening_restart_request(text))
     if _is_test_start_request(text):
@@ -2691,6 +2760,11 @@ def _is_simple_preflight_request(text: str) -> bool:
         "预检", "开场预检", "开场前检查", "检查开场", "检查一下开场", "核验开场", "开场核验",
         "初始化会话", "初始化本场会话", "会话预检",
     }
+
+
+def _is_save_session_request(text: str) -> bool:
+    text = str(text).strip().strip("。.!！?？\"'“”‘’ ")
+    return text in {"保存本场", "结束本场", "暂停跑团", "保存并暂停", "存档"}
 
 
 def _campaign_preflight_blockers(report: dict[str, Any]) -> list[str]:
@@ -3173,6 +3247,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     campaign_mode = bool(session_row and session_row["mode"] == "campaign")
     session_binding = json.loads(session_row["binding_json"] or "{}") if session_row else {}
     preflight_request = campaign_mode and _is_simple_preflight_request(request_text)
+    request_profile = ((context_inspector or {}).get("context_route") or {}).get("profile")
+    save_request = request_profile == "save_session" and bool(request_key)
     start_request = (
         campaign_mode
         and _explicit_start_authorized(messages)
@@ -3225,7 +3301,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         if preflight_request and not blockers:
             append_gm_event(
                 session_id, "gm_preflight_started", "runtime", "engineering_preflight_passed",
-                _gm_preflight_fingerprint(report),
+                {**_gm_preflight_fingerprint(report), "resume_active": session_binding.get("status") == "active"},
                 int(report.get("session_state_revision") or 0),
                 idempotency_key=f"{request_key}:gm_preflight_started" if request_key else None,
             )
@@ -3297,11 +3373,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     usage_records = []
     provider_models = []
     call_latencies_ms = []
-    preflight_mode = _is_preflight_session(session_id)
+    preflight_mode = preflight_request or _is_preflight_session(session_id)
     round_limit = GM_PREFLIGHT_TOOL_MAX_ROUNDS if preflight_mode else GM_TOOL_MAX_ROUNDS
-    live_campaign_turn = campaign_mode and not preflight_mode and context_route.get("profile") in {
-        "scene", "character_scene", "rules", "rules_scene", "rules_character",
-    }
+    live_campaign_turn = campaign_mode and not preflight_mode and context_route.get("profile") in LIVE_CAMPAIGN_PROFILES
     if live_campaign_turn:
         # Rule and evidence routes may need to verify a new lead discovered after a search and read.
         needs_followup_lookup = context_route.get("needs_system_rules") or (
@@ -3318,7 +3392,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     if (tool["name"] not in {"inspect_campaign_preflight", "inspect_campaign_binding",
                                               "read_campaign_source", "complete_gm_preflight"}
                         or campaign_mode)
+                    and (tool["name"] != "stage_session_handoff" or save_request)
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
+    if live_campaign_turn:
+        tool_schemas = [tool for tool in tool_schemas
+                        if tool["name"] not in {"inspect_campaign_preflight", "complete_gm_preflight"}]
     authoring = context_route.get("profile") in AUTHORING_PROFILES
     if authoring:
         tool_schemas = [tool for tool in tool_schemas if tool["name"] not in {
@@ -3330,6 +3408,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         tool_schemas = [tool for tool in tool_schemas if tool["name"] != "stage_campaign_scene"]
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
     scene_update = None
+    session_handoff = None
 
     def record_request(body: dict[str, Any]) -> tuple[int, int]:
         wire_body = {**body, "stream": True} if stream_callback else body
@@ -3410,7 +3489,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             calls = _responses_tool_calls(payload) if UPSTREAM_API_MODE == "responses" else _chat_tool_calls(payload)
             if not calls:
                 text_out = extract_response_text(payload) if UPSTREAM_API_MODE == "responses" else str((payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
-                if stream_callback and text_out:
+                if save_request:
+                    if session_handoff is None:
+                        raise RuntimeError("本次没有收到有效的 Session 交接，请重试保存。")
+                    text_out = "本场已保存。下次发送「初始化会话」，核对目前的进展再继续。"
+                if stream_callback and text_out and not save_request:
                     await stream_callback(text_out)
                 completed_trace = {"rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
                                    "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
@@ -3421,11 +3504,18 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    "workflow_gate": workflow_gate, "test_start": test_start}
                 if scene_update and text_out.strip():
                     completed_trace["_scene_update"] = scene_update
+                if session_handoff is not None:
+                    completed_trace["_session_handoff"] = {
+                        **session_handoff, "campaign_id": session_binding["campaign_id"],
+                        "state_revision": (context_inspector or {}).get("state_revision"),
+                    }
                 text_out, completed_trace, diagnostic_panel = _attach_test_start_diagnostics(text_out, context_inspector, completed_trace)
                 if stream_callback and diagnostic_panel:
                     await stream_callback(diagnostic_panel)
                 return text_out, completed_trace
             if round_no >= round_limit or total_tool_calls + len(calls) > call_limit:
+                if save_request:
+                    raise RuntimeError("本次 Session 交接未完成，请重试保存。")
                 trace.append({"status": "iteration_limit", "count": len(calls)})
                 if UPSTREAM_API_MODE == "responses":
                     for call in calls:
@@ -3487,7 +3577,17 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     seen.add(key)
                     try:
                         stable_tool_key = f"{request_key}:tool:{round_no}:{call_index}:{call.get('name')}:{hashlib.sha256(json.dumps(call.get('arguments') or {}, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]}" if request_key else ""
-                        if call.get("name") == "stage_campaign_scene":
+                        if call.get("name") == "stage_session_handoff":
+                            args = call.get("arguments")
+                            expected = {"confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"}
+                            if (not isinstance(args, dict) or set(args) != expected
+                                    or any(not isinstance(items, list) or any(
+                                        not isinstance(item, str) or not item.strip() for item in items
+                                    ) for items in args.values())):
+                                raise ValueError("请分别提交已确认进展、未决行动、潜在方向和检索词。")
+                            session_handoff = {key: [item.strip() for item in items] for key, items in args.items()}
+                            result = {"staged": True}
+                        elif call.get("name") == "stage_campaign_scene":
                             args = call.get("arguments")
                             if not isinstance(args, dict) or set(args) != {"scene_id", "cast_ids"}:
                                 raise ValueError("需要 scene_id 和 cast_ids")
@@ -5209,9 +5309,10 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     response = chat_response(answer, HOST_MODEL, "chatcmpl-" + uuid.uuid4().hex[:16])
     trace = {**trace, "turn_id": turn_id, "turn_status": "committed"}
     scene_update = trace.pop("_scene_update", None)
+    session_handoff = trace.pop("_session_handoff", None)
     response["trpg_runtime"] = trace
     with db_connect() as conn:
-        if scene_update:
+        if scene_update or session_handoff is not None:
             conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
         if not row:
@@ -5226,6 +5327,21 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
         revision_row = conn.execute("SELECT state_revision,state_json,binding_json FROM gm_sessions WHERE id=?",
                                     (session_id,)).fetchone()
         current_revision = int(revision_row["state_revision"]) if revision_row else 0
+        if session_handoff is not None:
+            binding = json.loads(revision_row["binding_json"])
+            state = json.loads(revision_row["state_json"] or "{}")
+            if (binding.get("status") != "active" or binding.get("campaign_id") != session_handoff["campaign_id"]
+                    or current_revision != session_handoff["state_revision"]):
+                raise HTTPException(status_code=409, detail="战役绑定已变化，请重新保存本场。")
+            conn.execute(
+                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (session_id, "campaign_session_saved", "gm", "confirmed_turn",
+                 json.dumps({**session_handoff, "campaign_id": binding["campaign_id"],
+                             "scene": state.get("campaign_play"), "turn_id": turn_id}, ensure_ascii=False),
+                 current_revision, f"{request_key}:session_saved", stamp),
+            )
+            trace["session_saved"] = True
         if scene_update:
             state = json.loads(revision_row["state_json"] or "{}")
             if revision_row["binding_json"] != scene_update["binding"] or (state.get("campaign_play") or {}) != scene_update["before"]:
@@ -5383,7 +5499,9 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "assembled_input_chars": trace.get("assembled_input_chars", sum(len(str(m.get("content", ""))) for m in messages)),
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "delivery_mode": "stream_after_final_round"}
-                    _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
+                    result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
+                    if result["trpg_runtime"].get("session_saved"):
+                        await enqueue_delta(answer)
                     log.info("gm_request_ok rounds=%s tool_calls=%s elapsed=%.3f replay=False", trace.get("rounds"), len(trace.get("tool_calls", [])), time.perf_counter()-started)
                 except Exception as exc:
                     with db_connect() as conn:
