@@ -1035,7 +1035,7 @@ async function deleteConversation(){
  if(!confirm('确定删除这段对话及其本地历史？'))return;
  try{
   await api('/api/conversations/'+currentId,{method:'DELETE'});
-  currentId=null;history=[];shouldAutoScroll=true;
+  currentId=null;history=[];shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
   $('currentTitle').textContent='新对话';
   $('modePill').textContent='GM SANDBOX';
   $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>对话已删除</strong><p>新建一桌，继续探索。</p></div>';
