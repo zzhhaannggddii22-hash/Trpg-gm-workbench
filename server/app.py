@@ -5896,12 +5896,16 @@ async def read_workspace_character_sheets(conversation_id: str, authorization: s
     )
 
 
-def _workspace_recap(conn, conversation_id: str, session_id: str) -> dict[str, Any]:
-    row = conn.execute(
-        "SELECT through_message_id,summary_text,created_at FROM gm_summaries "
+def _player_recap_row(conn, session_id: str):
+    return conn.execute(
+        "SELECT id,through_message_id,summary_text,created_at FROM gm_summaries "
         "WHERE session_id=? AND summary_kind='player_recap' ORDER BY through_message_id DESC,id DESC LIMIT 1",
         (session_id,),
     ).fetchone()
+
+
+def _workspace_recap(conn, conversation_id: str, session_id: str) -> dict[str, Any]:
+    row = _player_recap_row(conn, session_id)
     cursor = row["through_message_id"] if row else 0
     pending = conn.execute(
         "SELECT COUNT(*) FROM messages WHERE conversation_id=? AND id>? AND role IN ('user','assistant')",
@@ -5921,32 +5925,54 @@ async def read_workspace_recap(conversation_id: str, authorization: str | None =
 
 
 @app.post("/api/gm/workspace/{conversation_id}/recap")
-async def generate_workspace_recap(conversation_id: str, authorization: str | None = Header(default=None)):
+async def generate_workspace_recap(conversation_id: str, authorization: str | None = Header(default=None),
+                                   rebuild: bool = False):
     check_local_auth(authorization)
     session = ensure_gm_session(conversation_id)
     sid = session["id"]
     with db_connect() as conn:
+        conn.execute("BEGIN")
+        prior_row = _player_recap_row(conn, sid)
         prior = _workspace_recap(conn, conversation_id, sid)
-        rows = conn.execute(
-            "SELECT id,role,content FROM messages "
-            "WHERE conversation_id=? AND id>? AND role IN ('user','assistant') ORDER BY id LIMIT 60",
-            (conversation_id, prior["through_message_id"]),
-        ).fetchall()
-    if not rows:
+        end = conn.execute(
+            "SELECT MAX(id) FROM messages WHERE conversation_id=? AND role IN ('user','assistant')",
+            (conversation_id,),
+        ).fetchone()[0] or 0
+    cursor = 0 if rebuild else prior["through_message_id"]
+    if cursor >= end:
         return prior
     if not prior["configured"]:
         raise HTTPException(status_code=503, detail="请先在服务端 .env 配置独立的总结 API（RECAP_BASE_URL、RECAP_MODEL、RECAP_API_KEY、RECAP_API_MODE）。")
-    recap, through = await workspace_views.generate_recap(
-        prior, rows, narration_only=_narration_only, extract_response_text=extract_response_text,
-        request_timeout=REQUEST_TIMEOUT,
-    )
+    draft = {"text": "" if rebuild else prior["text"], "through_message_id": cursor}
+    while draft["through_message_id"] < end:
+        with db_connect() as conn:
+            rows = conn.execute(
+                "SELECT id,role,content FROM messages WHERE conversation_id=? "
+                "AND id>? AND id<=? AND role IN ('user','assistant') ORDER BY id LIMIT 60",
+                (conversation_id, draft["through_message_id"], end),
+            ).fetchall()
+        if not rows:
+            raise HTTPException(status_code=409, detail="会话内容已变化，请重新生成总结。")
+        recap, through = await workspace_views.generate_recap(
+            draft, rows, narration_only=_narration_only, extract_response_text=extract_response_text,
+            request_timeout=REQUEST_TIMEOUT,
+        )
+        if through <= draft["through_message_id"]:
+            raise HTTPException(status_code=502, detail="总结进度未推进，请重试。")
+        draft = {"text": recap, "through_message_id": through}
+        if not rebuild:
+            break
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        latest = _workspace_recap(conn, conversation_id, sid)
-        if latest["through_message_id"] == prior["through_message_id"]:
+        if not conn.execute("SELECT 1 FROM gm_sessions WHERE id=?", (sid,)).fetchone():
+            raise HTTPException(status_code=404, detail="会话已删除。")
+        latest_row = _player_recap_row(conn, sid)
+        if (latest_row["id"] if latest_row else None) == (prior_row["id"] if prior_row else None):
             conn.execute(
                 "INSERT INTO gm_summaries(session_id,through_message_id,summary_text,summary_kind,created_at) "
                 "VALUES(?,?,?,'player_recap',?)", (sid, through, recap, now_iso()))
+        elif rebuild:
+            raise HTTPException(status_code=409, detail="总结已在另一页面更新。请刷新后重试。")
         return _workspace_recap(conn, conversation_id, sid)
 
 

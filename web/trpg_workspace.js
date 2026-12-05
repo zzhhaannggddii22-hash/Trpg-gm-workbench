@@ -41,7 +41,6 @@
   let renderMarkdown;
   let copyText;
   let formatTextarea;
-  let openRecapSetup;
   let jumpToMessage;
   let notebook;
   const notebookDrafts = new Map();
@@ -55,7 +54,6 @@
     renderMarkdown = helpers.markdown;
     copyText = helpers.copyWithFeedback;
     formatTextarea = helpers.formatTextarea;
-    openRecapSetup = helpers.openRecapSetup;
     jumpToMessage = helpers.jumpToMessage;
     state.view = view;
     state.sheets = null;
@@ -844,20 +842,26 @@
       if (recap.updated_at) card.append(node("div", "workspace-muted", "更新于 " + fmtDate(recap.updated_at)));
     }
     const pending = recap.pending_messages || 0;
-    const status = node("div", "workspace-muted", running ? "正在压缩对话…" :
+    const status = node("div", "workspace-muted", running ?
+      (state.recapRequest.rebuild ? "正在从头重建总结…" : "正在整理新增对话…") :
       pending ? "还有 " + pending + " 条对话待整理" : recap.text ? "已覆盖当前对话" : "有对话内容后即可生成总结。");
     status.setAttribute("role", "status");
     const actions = node("div", "workspace-note-actions");
     const generate = node("button", "primary", recap.text ? "更新总结" : "生成总结");
     generate.type = "button";
     generate.disabled = running || !pending || recap.configured !== true;
-    if (recap.configured !== true) status.textContent = "请在服务端配置独立的总结 API 后生成。";
-    generate.addEventListener("click", generateRecap);
+    if (recap.configured !== true) status.textContent = "请在工作台设置中配置总结 API。";
+    generate.addEventListener("click", () => generateRecap());
     actions.append(generate);
-    const setup = node("button", "ghost", "配置总结 API");
-    setup.type = "button";
-    setup.addEventListener("click", openRecapSetup);
-    actions.append(setup);
+    const rebuild = node("button", "ghost", "全记忆刷新");
+    rebuild.type = "button";
+    rebuild.disabled = running || (!recap.text && !pending) || recap.configured !== true;
+    rebuild.addEventListener("click", () => {
+      if (window.confirm("要从头重建当前会话的总结吗？会重新读取本场全部可见对话，完成后替换现有总结。")) {
+        generateRecap(true);
+      }
+    });
+    actions.append(rebuild);
     if (recap.text) {
       const copy = node("button", "ghost", "复制总结");
       copy.type = "button";
@@ -868,16 +872,20 @@
     container.append(card);
   }
 
-  async function generateRecap() {
+  async function generateRecap(rebuild = false) {
+    if (state.recapRequest) return;
     const conversationId = state.conversationId;
     const request = new AbortController();
+    request.rebuild = rebuild;
     state.recapRequest = request;
     render();
     let error = "";
     try {
       let previousCursor = state.data.recap?.through_message_id || 0;
-      for (let batch = 0; batch < 6 && state.recapRequest === request; batch++) {
-        const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + "/recap", {
+      const path = "/api/gm/workspace/" + encodeURIComponent(conversationId) + "/recap";
+      const batchLimit = rebuild ? 1 : 6;
+      for (let batch = 0; batch < batchLimit && state.recapRequest === request; batch++) {
+        const response = await fetch(path + (rebuild ? "?rebuild=true" : ""), {
           method: "POST", headers: authHeaders(), signal: request.signal
         });
         const recap = await response.json();

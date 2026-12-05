@@ -495,7 +495,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 </main></div>
 
-<dialog class="dialog" id="settingsDialog"><div class="dialog-head"><span>工作台设置</span><button class="ghost" id="closeSettings">✕</button></div><div class="dialog-body"><div class="field"><label for="apiKey">本地 API Key（LOCAL_API_KEY）</label><input id="apiKey" type="password" autocomplete="off" placeholder="粘贴 .env 中的 LOCAL_API_KEY"></div><div class="field"><label for="model">本地模型标识</label><input id="model" value="trpg-gpt6"></div><div class="field-note">密钥仅保存在当前浏览器的本地存储中，不会写入 GitHub。电脑浏览器和手机浏览器的设置彼此独立；手机首次连接时也需要填写同一个本地 API Key。</div><div class="field"><label for="chatFontSize">聊天字体大小</label><input id="chatFontSize" type="range" min="13" max="20" step="1" value="14"></div><div class="field"><label for="chatFontFamily">聊天字体</label><select id="chatFontFamily"><option value="default">跟随界面</option><option value="sans">无衬线</option><option value="serif">衬线</option><option value="mono">等宽</option></select></div><label class="setting-check"><input id="compactMode" type="checkbox"> 紧凑消息布局</label></div><div class="dialog-foot"><button id="settingsFullscreen" type="button">全屏</button><button class="primary" id="saveSettings">保存设置</button></div></dialog><dialog class="dialog" id="gmReadyDialog" aria-labelledby="gmReadyTitle"><div class="dialog-head"><span id="gmReadyTitle">检查 GM 就绪资料</span></div><div class="dialog-body"><div class="status-box" id="gmDetails">正在读取 GM 规范状态…</div><div class="source-list" id="sourceList"></div></div><div class="dialog-foot"><button id="reloadGM" type="button">重新读取 GM 规范</button><button id="closeGMReady" type="button">关闭</button></div></dialog>
+<dialog class="dialog" id="settingsDialog"><div class="dialog-head"><span>工作台设置</span><button class="ghost" id="closeSettings">✕</button></div><div class="dialog-body"><div class="field"><label for="apiKey">本地 API Key（LOCAL_API_KEY）</label><input id="apiKey" type="password" autocomplete="off" placeholder="粘贴 .env 中的 LOCAL_API_KEY"></div><div class="field"><label for="model">本地模型标识</label><input id="model" value="trpg-gpt6"></div><div class="field-note">密钥仅保存在当前浏览器的本地存储中，不会写入 GitHub。电脑浏览器和手机浏览器的设置彼此独立；手机首次连接时也需要填写同一个本地 API Key。</div><div class="field"><label for="chatFontSize">聊天字体大小</label><input id="chatFontSize" type="range" min="13" max="20" step="1" value="14"></div><div class="field"><label for="chatFontFamily">聊天字体</label><select id="chatFontFamily"><option value="default">跟随界面</option><option value="sans">无衬线</option><option value="serif">衬线</option><option value="mono">等宽</option></select></div><label class="setting-check"><input id="compactMode" type="checkbox"> 紧凑消息布局</label></div><div class="dialog-foot"><button class="ghost" id="settingsRecapSetup" type="button">配置总结 API</button><button id="settingsFullscreen" type="button">全屏</button><button class="primary" id="saveSettings">保存设置</button></div></dialog><dialog class="dialog" id="gmReadyDialog" aria-labelledby="gmReadyTitle"><div class="dialog-head"><span id="gmReadyTitle">检查 GM 就绪资料</span></div><div class="dialog-body"><div class="status-box" id="gmDetails">正在读取 GM 规范状态…</div><div class="source-list" id="sourceList"></div></div><div class="dialog-foot"><button id="reloadGM" type="button">重新读取 GM 规范</button><button id="closeGMReady" type="button">关闭</button></div></dialog>
 <dialog class="dialog context-dialog" id="contextDialog" aria-labelledby="contextTitle">
   <div class="dialog-head"><span id="contextTitle">上下文预览</span></div>
   <div class="dialog-body" id="contextBody" tabindex="0" aria-label="上下文内容">
@@ -1744,12 +1744,12 @@ function openWorkspaceView(view){
   $('apiKey').focus();
   return
  }
- if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId,view,{markdown,copyWithFeedback,formatTextarea,openRecapSetup,jumpToMessage});
+ if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId,view,{markdown,copyWithFeedback,formatTextarea,jumpToMessage});
  else err('其他信息加载失败。请刷新页面后重试。')
 }
 $('workspaceBtn').onclick=()=>openWorkspaceView('workspace');
 $('notebookBtn').onclick=()=>openWorkspaceView('notebook');
-function openRecapSetup(){
+$('settingsRecapSetup').onclick=()=>{
  updateRecapTemplate();
  $('recapSetupDialog').showModal()
 }
