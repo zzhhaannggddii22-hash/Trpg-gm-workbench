@@ -1660,7 +1660,7 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert "### 表达方式与现场演绎" not in prompt and "### 现场表达与互动" not in prompt
     sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
     cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
-    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 550
+    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 800
     scenario.update(target=after, fail=True)
     failed, retry_key = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
     assert failed.status_code == 502 and scene_state() == before
@@ -1718,6 +1718,7 @@ def test_named_l3_provider_uses_only_its_own_configuration(monkeypatch):
 @pytest.mark.parametrize("protocol", ["responses", "chat_completions"])
 def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monkeypatch, protocol):
     import asyncio
+    import threading
 
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
@@ -1739,6 +1740,18 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     workers = {}
     gm_requests = []
     both_started = asyncio.Event()
+    lookup_started = threading.Event()
+    npc_started = threading.Event()
+    original_tool = appmod.execute_gm_tool
+
+    def execute_tool(name, args, *extra, **kwargs):
+        if name == "search_knowledge":
+            lookup_started.set()
+            assert npc_started.wait(2), "NPC execution must start while lookup is active"
+            return {"results": [], "marker": "LOCAL_LOOKUP_COMPLETE"}
+        return original_tool(name, args, *extra, **kwargs)
+
+    monkeypatch.setattr(appmod, "execute_gm_tool", execute_tool)
     npc_reply = {"intent": "稳住木梁", "speech": "先等我压住它。", "constraint": "要有落脚点", "fallback": "提醒大家退后"}
 
     def provider_text(content, mode):
@@ -1749,8 +1762,12 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     async def upstream(_client, url, **kwargs):
         body = kwargs["json"]
         if url.startswith("https://npc-relay.invalid/"):
+            npc_started.set()
+            assert await asyncio.to_thread(lookup_started.wait, 2)
             inputs = body["input" if worker_protocol == "responses" else "messages"]
-            assert inputs[0]["content"] == appmod.l3_npc.NPC_INSTRUCTIONS
+            assert inputs[0]["content"].startswith(appmod.l3_npc.NPC_INSTRUCTIONS)
+            assert "### 9.2 L3 人格核的可运行表达" in inputs[0]["content"]
+            assert "### 9.5 说话者声音与动作表演锚点" in inputs[0]["content"]
             assert body["model"] == "npc-test-model"
             assert kwargs["headers"]["Authorization"] == "Bearer npc-test-key"
             assert "tools" not in body
@@ -1769,10 +1786,17 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
             schema = body["tools"] if protocol == "responses" else [item["function"] for item in body["tools"]]
             assert any(item["name"] == appmod.l3_npc.TOOL_NAME for item in schema)
             call = {"name": appmod.l3_npc.TOOL_NAME, "arguments": json.dumps(argument, ensure_ascii=False)}
-            payload = {"output": [{"type": "function_call", "call_id": "l3-call", **call}]} if protocol == "responses" else {
-                "choices": [{"message": {"tool_calls": [{"type": "function", "id": "l3-call", "function": call}]}}]}
+            lookup = {"name": "search_knowledge", "arguments": json.dumps({"query": "木梁"})}
+            call_specs = [("lookup-call", lookup), ("l3-call", call)]
+            payload = {"output": [{"type": "function_call", "call_id": call_id, **function}
+                                  for call_id, function in call_specs]} if protocol == "responses" else {
+                "choices": [{"message": {"tool_calls": [{"type": "function", "id": call_id, "function": function}
+                                                       for call_id, function in call_specs]}}]}
             return appmod.httpx.Response(200, json=payload)
-        output = inputs[-1]["output" if protocol == "responses" else "content"]
+        tool_results = {item.get("call_id") or item.get("tool_call_id"): item for item in inputs}
+        output_key = "output" if protocol == "responses" else "content"
+        assert json.loads(tool_results["lookup-call"][output_key])["marker"] == "LOCAL_LOOKUP_COMPLETE"
+        output = tool_results["l3-call"][output_key]
         result = json.loads(output)
         assert "decisions" in result, result
         decisions = result["decisions"]
@@ -1790,6 +1814,7 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     assert response.status_code == 200, response.text
     trace = response.json()["trpg_runtime"]
     assert trace["upstream_calls"] == len(gm_requests) == 2
+    assert trace["l3_npc_batch"]["batched_lookups"] == 1
     audit = trace["l3_npc_batch"]["workers"]
     assert [item["status"] for item in audit] == ["ok", "invalid_or_failed_response"]
     assert all(item["model_called"] and 500 < item["source_chars"] < item["input_chars"] < 10000 for item in audit)
@@ -1801,7 +1826,7 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     assert all("## 6. 领域卡" not in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert any("### 现场表达与互动" in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert sum(source["chars"] for source in trace["provider_requests"][0]["sources"]
-               if source.get("load_reason") == "manifest_live_cast_section") < 550
+               if source.get("load_reason") == "manifest_live_cast_section") < 800
     for request in gm_requests:
         assert all("狼人身份与私人矛盾" not in item.get("content", "") for item in request if item.get("content"))
     assert "昨夜她亲手" not in json.dumps(gm_requests[-1], ensure_ascii=False)
@@ -1834,7 +1859,8 @@ def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, seco
     assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
     configure_test_l3_provider(monkeypatch)
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
-    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "我问两人喜欢什么茶。"}])
+    messages, inspector = appmod.build_gm_context(
+        cid, [{"role": "user", "content": "用 NPC Agent 演绎，我问两人喜欢什么茶。"}])
     visible = []
     gm_calls = []
     speakers = [("npc.anya_lowen", "亮丝带姑娘"), ("npc.lisette_veylan", "戴头纱的人")]
@@ -1857,13 +1883,16 @@ def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, seco
 
     async def npc(_client, url, **kwargs):
         messages = kwargs["json"]["input"]
-        assert messages[0]["content"] == appmod.l3_npc.DIALOGUE_INSTRUCTIONS
+        assert messages[0]["content"].startswith(appmod.l3_npc.DIALOGUE_INSTRUCTIONS)
+        assert "### 9.5 说话者声音与动作表演锚点" in messages[0]["content"]
         data = json.loads(messages[1]["content"])
         assert len(data["sources"]) == 1
         assert "own_resources" not in data
         if data["actor_id"] == speakers[0][0]:
             assert not visible and data["previous_speech"] == ""
-            reply = {"status": "ok", "speech": "甜一点我就喝。", "gesture": "smile"}
+            assert "## 原型与人格基线" in data["sources"][0]["excerpt"]
+            assert "## 近期目标与个人生活" in data["sources"][0]["excerpt"]
+            reply = {"status": "ok", "speech": "甜一点我就喝。", "gesture": "none", "visible_action": "把杯子捂在掌心"}
         else:
             assert "甜一点我就喝。" in "".join(visible)
             assert data["previous_speech"] == "亮丝带姑娘说：甜一点我就喝。"
@@ -1882,6 +1911,7 @@ def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, seco
     ))
     assert answer == "".join(visible)
     assert answer.count("甜一点我就喝。") == 1
+    assert "把杯子捂在掌心" in answer
     assert "这个前言" not in answer
     assert trace["l3_npc_batch"]["dialogue"]["completed"] == (second_status == "ok")
     if second_status == "ok":

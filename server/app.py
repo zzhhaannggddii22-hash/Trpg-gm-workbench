@@ -1198,7 +1198,10 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         system_prefix = (
             "你是本桌 TRPG GM。沿当前场景、规则摘编和已确认状态主持，按玩家能感知的范围呈现。"
             "沿用已建立的位置、证据与后果，只补查会改变本轮判断的缺口。已知路径时读对应章节，"
-            "需定位时先检索。把独立补查合并调用。\n"
+            "需定位时先检索。闲谈、顺手反应和能用现场摘编完成的一拍直接演绎。"
+            "让角色的性格进入他先注意什么、怎么做、怎么接话。用现场物件承载动作。"
+            "NPC 若能凭已知现场独立判断，把角色交接和 GM 自己需要的查证同时提交。"
+            "查证结果会改变 NPC 所知或选项时，先拿证据。资料已足以叙事时直接推进。\n"
         )
         context_state = {
             "campaign_id": binding["campaign_id"], "system_id": bound_system_id,
@@ -2436,6 +2439,10 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
                     result = _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
                                                          access_mode="live_context", exact_heading=True)
                     live_report["live_source_hashes"][result["path"]] = result["sha256"]
+                    dialogue_sections = entry.get("l3_agent", {}).get("dialogue_sections", ())
+                    if dialogue_sections:
+                        _read_bound_campaign_source(session_id, entry["path"], sections=tuple(dialogue_sections),
+                                                    access_mode="live_context", exact_heading=True)
                     for source in entry.get("l3_agent", {}).get("sources", []):
                         result = _read_bound_campaign_source(
                             session_id, source["path"], sections=tuple(source["sections"]),
@@ -2730,6 +2737,12 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
                 "needs_system_rules": True, "system_rules_kind": system_rules_kind}
     if character_intent or ongoing_character_thread:
         return {"profile": "character_scene", "selected_sources": scene_sources,
+                "casual_dialogue": bool(
+                    not (evidence_intent or transition_intent)
+                    and re.search(r"闲聊|随口问|本来.{0,10}(?:想|做|打算)|平时.{0,6}(?:喜欢|爱|想)|喜欢.{0,8}(?:吃|喝|穿|什么)|最爱.{0,6}(?:吃|喝|什么)", text)
+                    and not re.search(r"秘密|隐瞒|承诺|同意|拒绝|说服|威胁|交易|谈判|抉择|答应|调查|查证|传闻|动手|逃跑|"
+                                      r"搬动|开启|打开|进入|前往|跟上|撤离|离开|水位|伤口|追问真相|各自决定|独立模拟|NPC\s+Agent", text, re.I)
+                ),
                 "reason": ("本轮涉及 NPC、伙伴或人物对话；装入人物模拟和现场呈现章节。"
                            if character_intent else "本轮延续近期人物互动；装入人物模拟和现场呈现章节。"),
                 "needs_system_rules": False, "system_rules_kind": None}
@@ -2893,14 +2906,15 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
     entries = _live_campaign_entries(json.loads(raw_manifest))
     resources = (state.get("quick_resource_state") or {}).get("characters") or {}
     simulation_skill = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
-    simulation_brief = ""
+    skill_text, _ = _read_source_text(simulation_skill)
+    skill_sections = ("### 9.3 相处气质的现场表达", "### 9.5 说话者声音与动作表演锚点（Runtime）")
     if not dialogue_order:
-        skill_text, _ = _read_source_text(simulation_skill)
-        simulation_brief = _extract_markdown_sections(
-            skill_text, GM_SKILL_SECTIONS[Path(simulation_skill).name], exact=True,
-        )
-        if not simulation_brief:
-            raise ValueError("人物模拟 Skill 缺少运行摘编")
+        skill_sections = (*GM_SKILL_SECTIONS[Path(simulation_skill).name],
+                          "### 9.2 L3 人格核的可运行表达", *skill_sections)
+    simulation_instructions = _extract_markdown_sections(skill_text, skill_sections, exact=True)
+    loaded_headings = {line.rstrip() for line in simulation_instructions.splitlines() if line.startswith("#")}
+    if not set(skill_sections).issubset(loaded_headings):
+        raise ValueError("人物模拟 Skill 缺少本轮所需的运行章节")
 
     async def run_actor(actor, previous_speech=""):
         actor_id = actor["actor_id"]
@@ -2913,7 +2927,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
                      "model_called": False, "elapsed_ms": 0})
         sources = []
         try:
-            selected_sources = [entry] if dialogue_order else registration["sources"]
+            selected_sources = ([{**entry, "sections": [*entry["sections"], *registration.get("dialogue_sections", ())]}]
+                                if dialogue_order else registration["sources"])
             for source in selected_sources:
                 if "focuses" in source and actor["focus"] not in source["focuses"]:
                     continue
@@ -2931,7 +2946,7 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
                            "armor_slots_marked", "armor_slots_total", "armor_slots_remaining",
                            "evasion", "vulnerable")
         context = {
-            **actor, "name": entry["name"], "simulation_brief": simulation_brief, "sources": sources,
+            **actor, "name": entry["name"], "sources": sources,
             "own_resources": {key: own_resources[key] for key in resource_fields
                               if type(own_resources.get(key)) in (int, bool)},
         }
@@ -2942,7 +2957,7 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
                        "previous_speech": previous_speech}
         return await l3_npc.simulate(
             client, provider, context, min(REQUEST_TIMEOUT, GM_L3_NPC_TIMEOUT_SECONDS),
-            extract_response_text, dialogue=bool(dialogue_order),
+            extract_response_text, dialogue=bool(dialogue_order), skill=simulation_instructions,
         )
 
     quotes = []
@@ -2972,7 +2987,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
     return {
         "decisions": [result for result, _ in results],
         **({"quotes": quotes, "dialogue_complete": len(quotes) == len(actors)} if dialogue_order else {}),
-        "gm_note": ("先裁定前提、共享资源和实际结果，再把可见的行动与台词写进同一段现场。保留表现人物的关键动作和说法。"
+        "gm_note": ("先裁定前提、共享资源和实际结果，再把可见的行动与台词写进同一段现场。"
+                    "在事实和裁定允许时保留见于 visible_action 的动作及 speech 里有辨识度的说法。"
                     "人物建议缺失时用现场摘编续演。把下一步关键选择留给玩家。"),
     }, {
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
@@ -3691,6 +3707,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         tool_schemas = [tool for tool in tool_schemas if tool["name"] != "stage_campaign_scene"]
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
     l3_actor_ids = live_scene.get("l3_actor_ids", []) if live_campaign_turn and live_scene else []
+    direct_dialogue = (
+        live_campaign_turn and context_route.get("casual_dialogue")
+        and bool(live_scene and live_scene["current"].get("cast_ids"))
+        and not live_scene.get("candidates")
+        and _explicit_campaign_lookup_target(request_text) is None
+    )
     l3_audit = {"batch_count": 0, "elapsed_ms": 0.0, "workers": []}
     scene_update = None
     session_handoff = None
@@ -3744,7 +3766,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
 
     async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
         for round_no in range(round_limit + 1):
-            finish_live_turn = live_campaign_turn and (round_no == round_limit or ready_to_narrate)
+            finish_live_turn = live_campaign_turn and (round_no == round_limit or ready_to_narrate or direct_dialogue)
             round_tools = [] if finish_live_turn else [
                 tool for tool in tool_schemas
                 if not (live_campaign_turn and round_no == 2) or tool["name"] in followup_lookup_tools
@@ -3884,7 +3906,37 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
 
             chat_tool_calls = []
             chat_tool_results = []
-            for call_index, call in enumerate(calls):
+            indexed_calls = list(enumerate(calls))
+            lookup_task = None
+            lookup_count = 0
+            batch_names = [call.get("name") for call in calls]
+            if (batch_names.count(l3_npc.TOOL_NAME) == 1 and l3_npc.TOOL_NAME in round_tool_names
+                    and all(name in followup_lookup_tools | {l3_npc.TOOL_NAME} for name in batch_names)):
+                lookups = []
+                selected = set(seen)
+                for index, call in indexed_calls:
+                    name, args = call.get("name"), call.get("arguments")
+                    key = name, json.dumps(args, sort_keys=True, ensure_ascii=False)
+                    if name in followup_lookup_tools and name in round_tool_names and key not in selected:
+                        selected.add(key)
+                        lookups.append((index, name, args))
+                if lookups:
+                    def read_lookups():
+                        results = {}
+                        for index, name, args in lookups:
+                            try:
+                                results[index] = execute_gm_tool(
+                                    name, args, session_id, history_through_message_id=history_through_message_id,
+                                    authoring=authoring,
+                                )
+                            except Exception as exc:
+                                results[index] = {"error": str(exc)}
+                        return results
+
+                    lookup_task = asyncio.create_task(asyncio.to_thread(read_lookups))
+                    lookup_count = len(lookups)
+                    indexed_calls.sort(key=lambda item: item[1].get("name") != l3_npc.TOOL_NAME)
+            for call_index, call in indexed_calls:
                 total_tool_calls += 1
                 key = (call.get("name"), json.dumps(call.get("arguments"), sort_keys=True, ensure_ascii=False))
                 reading_document = call.get("name") in document_tools
@@ -3939,6 +3991,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 actors, dialogue_order=dialogue_order, on_quote=stream_callback,
                             )
                             l3_audit["batch_count"] += 1
+                            if lookup_count:
+                                l3_audit["batched_lookups"] = l3_audit.get("batched_lookups", 0) + lookup_count
                             l3_audit["elapsed_ms"] = round(l3_audit["elapsed_ms"] + batch["elapsed_ms"], 2)
                             for worker in batch["workers"]:
                                 l3_audit["workers"].append({**worker, "batch": l3_audit["batch_count"]})
@@ -3979,6 +4033,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                                             access_mode="live_context", exact_heading=True)
                             staged_scene = proposed_scene
                             result = {"staged": True}
+                        elif lookup_task is not None and call.get("name") in followup_lookup_tools:
+                            result = (await lookup_task)[call_index]
                         else:
                             result = execute_gm_tool(
                                 call.get("name"), call.get("arguments"), session_id, stable_tool_key,
