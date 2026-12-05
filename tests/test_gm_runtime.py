@@ -406,14 +406,14 @@ def test_gm_source_soft_target_defers_optional_sections_with_warning(monkeypatch
                for source in sources for warning in source.get('budget_warnings', []))
 
 
-def test_preflight_always_loads_fairness_runtime_brief(monkeypatch, tmp_path):
+def test_preflight_loads_all_protected_gm_core_summaries(monkeypatch, tmp_path):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
     root = tmp_path / 'workbench'
     for relative in appmod.GM_FILES.values():
         p = root / relative
-        p.parent.mkdir(parents=True, exist_ok=True)
         if relative.endswith('06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md'):
+            p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('# Fairness\n\n## 运行摘编\nPreflight 公平裁定基线。', encoding='utf-8')
         else:
             write_gm_fixture(p, '# GM source\n\n## Core section\n测试内容。')
@@ -424,13 +424,18 @@ def test_preflight_always_loads_fairness_runtime_brief(monkeypatch, tmp_path):
                       session['id']))
 
     messages, inspector = appmod.build_gm_context(cid, [{'role': 'user', 'content': 'Preflight'}])
-    fairness = next(item for item in inspector['sources']
-                    if item['path'].endswith('06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md'))
+    core = [item for item in inspector['sources'] if item['path'] in appmod.GM_FILES.values()]
     assert inspector['workflow_only_request']
-    assert fairness['loaded'] and fairness['sections'] == ['## 运行摘编']
+    assert len(core) == len(appmod.GM_FILES)
+    assert all(item['loaded'] and not item['truncated'] for item in core)
+    assert all(item['sections'] for item in core)
     assert 'Preflight 公平裁定基线' in messages[0]['content']
-    assert not next(item for item in inspector['sources']
-                    if item['path'].endswith('/SKILL.md'))['loaded']
+    assert '## 主持运行摘编' in messages[0]['content']
+    assert '## 人物模拟运行摘编' in messages[0]['content']
+    assert '## 叙事呈现运行摘编' in messages[0]['content']
+    block = next(item for item in inspector['context_blocks'] if item['name'] == 'GM 核心规范')
+    assert block['protected'] is True
+    assert block['compression_policy'] == 'exact_no_truncation_no_summarization'
 
 
 def test_context_inspector_includes_source_revisions_and_sections(monkeypatch, tmp_path):
@@ -1900,3 +1905,95 @@ def test_trpg_workspace_notes_round_trip_through_complete_archive():
     assert data['player_notes']['world'][0]['body'] == '港口西侧有一座废弃灯塔。'
     assert data['player_notes']['world'][0]['id'] != archive['gm_workspace_notes'][0]['id']
 
+
+
+
+def test_gm_core_summaries_fail_closed_instead_of_being_truncated(monkeypatch, tmp_path):
+    root = tmp_path / "workbench"
+    for relative in appmod.GM_FILES.values():
+        write_gm_fixture(root / relative, "# GM source\n\n## Core section\n" + ("完整运行约束。" * 120))
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    with pytest.raises(appmod.HTTPException) as exc:
+        appmod._read_gm_sources(max_chars=100, selected_labels=set(appmod.GM_FILES))
+    assert exc.value.status_code == 413
+    assert "未截断" in exc.value.detail
+
+
+def test_campaign_adapter_validation_uses_manifest_declared_ids_and_assertions(tmp_path):
+    campaign = tmp_path / "campaign"
+    campaign.mkdir()
+    (campaign / "SESSION_STATE.md").write_text("status: ready\nscene: not_opened\n", encoding="utf-8")
+    manifest = {
+        "runtime_character_bindings": {
+            "guest_pc": {"runtime_character_id": "guest-runtime-01", "sheet_id": "guest-sheet-01"}
+        },
+        "campaign_adapter": {
+            "checkpoint_requirements": {
+                "character_bindings": ["guest_pc"],
+                "characters": ["guest_pc"],
+                "damage_targets": ["guest_pc"]
+            },
+            "required_runtime_character_bindings": ["guest_pc"],
+            "file_assertions": [{
+                "path": "SESSION_STATE.md",
+                "contains_all": ["status: ready"],
+                "regex_all": [r"(?im)^scene:\s*not_opened$"]
+            }]
+        }
+    }
+    checkpoint = {
+        "binding": {"character_bindings": {"guest_pc": {}}},
+        "runtime_state": {
+            "characters": {"guest_pc": {"hp": 5}},
+            "damage_targets": {"guest_pc": {"marked": 0}}
+        }
+    }
+    assert appmod._campaign_adapter_validation_errors(campaign, manifest, checkpoint, {}) == []
+    checkpoint["runtime_state"]["characters"] = {}
+    errors = appmod._campaign_adapter_validation_errors(campaign, manifest, checkpoint, {})
+    assert any("guest_pc" in error and "resources" in error for error in errors)
+
+
+def test_system_preflight_adapter_is_loaded_from_the_bound_system_folder(monkeypatch, tmp_path):
+    root = tmp_path / "workbench"
+    adapter = root / "Systems" / "Example_System" / "Runtime" / "preflight_adapter.py"
+    adapter.parent.mkdir(parents=True)
+    adapter.write_text(
+        'SYSTEM_ID = "example-system"\n'
+        'def validate_preflight(campaign_root, manifest, checkpoint, system_binding):\n'
+        '    return []\n',
+        encoding="utf-8"
+    )
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    monkeypatch.setattr(appmod, "SYSTEM_FOLDERS", {**appmod.SYSTEM_FOLDERS, "examplesystem": "Example_System"})
+    module, path = appmod._load_system_preflight_adapter(
+        "example-system", "Systems/Example_System/Runtime/preflight_adapter.py"
+    )
+    assert module.SYSTEM_ID == "example-system"
+    assert path == adapter.resolve()
+
+
+def test_gm_preflight_receipt_is_bound_to_current_source_fingerprints(monkeypatch):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    report = {
+        "campaign_id": "campaign_alpha",
+        "manifest_sha256": "manifest-a",
+        "checkpoint_sha256": "checkpoint-a",
+        "system_adapter_sha256": "adapter-a",
+        "session_state_revision": 0,
+        "gm_preflight_source_hashes": {"Campaign/GM_PREP.md": "source-a"}
+    }
+    monkeypatch.setattr(appmod, "_inspect_campaign_preflight", lambda _session_id: report)
+    monkeypatch.setattr(appmod, "_campaign_preflight_blockers", lambda _report: [])
+    saved = appmod._record_gm_preflight_result(
+        session["id"],
+        {"status": "READY", "summary": "NPC、场景、规则和状态均已恢复。", "known_limits": []},
+        request_key="test-gm-preflight"
+    )
+    assert saved["recorded"] is True
+    assert appmod._valid_gm_preflight_receipt(session["id"], report) == (True, None)
+    changed = {**report, "gm_preflight_source_hashes": {"Campaign/GM_PREP.md": "source-b"}}
+    valid, reason = appmod._valid_gm_preflight_receipt(session["id"], changed)
+    assert valid is False
+    assert "资料" in reason
