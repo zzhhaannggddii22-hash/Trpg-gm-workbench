@@ -27,7 +27,8 @@
 }
 .composer-tools{margin:0 0 5px}
 .composer-tools summary{width:max-content;cursor:pointer;color:var(--muted);font-size:12px;padding:4px 7px}
-.composer-tools[open] summary{margin-bottom:4px}
+.composer-tools{position:relative}
+.composer-tools .composer-format{position:absolute;bottom:calc(100% + 5px);left:0;z-index:3;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 18px #0005}
 .action-group h3{margin:0 0 8px;font-size:12px;color:var(--muted)}
 .action-group+.action-group{border-top:1px solid var(--line);padding-top:12px}
 .recap-steps{margin:0;padding-left:22px;line-height:1.7}
@@ -176,6 +177,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-stat{display:grid;align-content:start;gap:4px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .sheet-stat dt,.sheet-stat small{color:var(--muted);font-size:11px;line-height:1.45}
 .sheet-stat dd{margin:0;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.workspace-sheet-section{background:var(--panel);padding:clamp(12px,2.4vw,20px)}
+.workspace-sheet-section>h3{margin-bottom:12px;font-size:17px}
+.workspace-sheet-copy{line-height:1.7}
+.workspace-sheet-copy>:first-child{margin-top:0}
+.workspace-sheet-copy>:last-child{margin-bottom:0}
+.workspace-sheet-copy .sheet-entry-list{display:grid;gap:9px;padding:0;list-style:none}
+.workspace-sheet-copy .sheet-entry-list-item{margin:0}
+.sheet-entry{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.sheet-entry+.sheet-entry{margin-top:9px}
+.sheet-entry h4{margin:0 0 8px;font-size:15px}
+.sheet-entry-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:5px}
+.sheet-entry-head strong{font-size:15px}
+.sheet-rule-tag{display:inline-block;width:fit-content;padding:2px 7px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--muted);font-size:11px}
+.sheet-rule-cost{display:block;margin-bottom:5px;color:var(--accent2)}
+.sheet-entry-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:7px;margin:0}
+.sheet-entry-facts .sheet-stat{background:transparent;padding:5px 8px}
+.sheet-entry-facts .sheet-stat dd{font-size:15px}
+.workspace-info-group{display:grid;gap:7px}
+.workspace-info-group h3,.workspace-info-group h4{margin:0}
+.workspace-info-group h3{font-size:14px;color:var(--muted)}
+.workspace-info-group h4{font-size:15px}
+.workspace-info-group .workspace-card-copy{font-size:13px}
 .message-actions{opacity:.75;transition:opacity .15s}
 .msg:hover .message-actions,.message-actions:focus-within{opacity:1}
 .copy-message-icon{position:relative;width:27px;height:27px;padding:0;border-radius:7px}
@@ -673,7 +696,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <dialog class="dialog" id="rollPreviewDialog" aria-labelledby="rollPreviewTitle">
  <div class="dialog-head"><span id="rollPreviewTitle">检定预览</span><button id="closeRollPreview" class="ghost" type="button" aria-label="关闭">✕</button></div>
  <div class="dialog-body roll-preview-body">
-  <div class="field"><label for="rollPreviewSystem">规则系统</label><select id="rollPreviewSystem"><option value="daggerheart">匕首心</option><option value="triangle_agency">三角机构</option></select></div>
+  <div class="field"><label for="rollPreviewSystem">规则系统</label><select id="rollPreviewSystem"><option value="daggerheart">匕首心</option><option value="triangle_agency">三角机构</option><option value="blades_in_the_dark">Blades in the Dark</option></select></div>
   <div id="rollPreviewContent"></div>
  </div>
 </dialog>
@@ -696,7 +719,7 @@ $('apiKey').value=localStorage.getItem('trpg-agent-local-key')||'';$('model').va
 
 const auth=()=>({Authorization:`Bearer ${$('apiKey').value.trim()}`,'Content-Type':'application/json'});
 
-function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').hidden=busy;$('stop').hidden=!busy;updateConnectionStatus()}
+function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').hidden=busy;$('stop').hidden=!busy;renderPendingAction();updateConnectionStatus()}
 
 async function api(path,opts={}){
  let response;
@@ -896,9 +919,18 @@ function showTurnTools(data={}){
  if(!data.test_mode)$('rollPreviewDialog').close();
  if(!data.test_mode)$('testModeStatus').textContent='';
  else if(!$('testModeStatus').textContent)$('testModeStatus').textContent='测试回合会记录详细诊断。';
+ renderPendingAction();
+}
+function renderPendingAction(){
+ const data=turnTools;
  const card=$('pendingAction');
  card.replaceChildren();
  const pending=data.pending;
+ if(data.check?.message_id){
+  card.hidden=!busy;
+  if(busy)card.append(document.createTextNode('GM 处理中…'));
+  return
+ }
  card.hidden=!pending;
  if(!pending)return;
  const labels={roll:'等待骰面',choice:'等待选择',clarification:'等待确认',condition:'等待条件满足',rule_review:'等待规则核对'};
@@ -954,6 +986,7 @@ function renderConversationMessages(messages, checks, resourceCards=[], correcti
   scroll,showError:err,resourceCards,
   pending:turnTools.pending,testMode:turnTools.test_mode,reportRoll:sendMessage,
   liveCheck:turnTools.check,confirmCheck:body=>confirmCampaignCheck(id,body),
+  freeRoll:(expression,purpose,operation_id)=>submitFreeRoll(id,expression,purpose,operation_id),
   reissueCheck:turnTools.reissue_check?()=>sendMessage('请按本战役规则重新发起上一次检定。'):null
  });
  const cards=checks?.cards||[];
@@ -1309,12 +1342,44 @@ async function confirmCampaignCheck(id,body){
   await refreshConversationView(id);
   return;
  }
+ if(id===currentId)window.TrpgRollChat.closeControls(id,$('chatRollTools'),$('chatRollToggle'));
  try{localStorage.setItem(pendingTurnStorageKey(id),String(saved.message_id))}catch(_){}
  await retryPersistedGmTurn(id,String(saved.message_id))
 }
 
+async function submitFreeRoll(id,expression,purpose,operation_id){
+ if(id!==currentId||busySessions.has(id)||turnTools.check?.stage==='settle'||recoveryNotice||readPendingTurnKey(id)){
+  throw Error('请先完成当前回合。')
+ }
+ busySessions.add(id);setBusy();
+ try{
+  await api('/api/conversations/'+encodeURIComponent(id)+'/free-roll',{
+   method:'POST',body:JSON.stringify({expression,purpose,operation_id})
+  });
+  if(id===currentId){
+   window.TrpgRollChat.closeControls(id,$('chatRollTools'),$('chatRollToggle'));
+   await refreshConversationView(id);scroll(true)
+  }
+ }finally{busySessions.delete(id);setBusy()}
+}
+
 async function sendMessage(command){
  const text=command||$('message').value.trim();if(!text)return;
+ const free=!command&&text.match(/^(?:【\s*)?(?:自由投掷|投掷|掷|投)\s*(?:个|一枚|一颗)?\s*(\d{0,2}\s*[dD]\s*\d{1,3}|\d{1,3}\s*面骰(?:子)?)(?:\s*[，,：:]\s*([^】]*))?[。！!】]?$/u);
+ if(free&&currentId){
+  const panel=$('chatRollTools');
+  const form=panel.querySelector('.free-roll');
+  if(!form){err('请先完成当前检定。');return}
+  const expression=free[1].includes('面')?'1d'+free[1].match(/\d+/)[0]:free[1];
+  if(panel.hidden)$('chatRollToggle').click();
+  form.open=true;
+  form.querySelector('[name="expression"]').value=expression;
+  form.querySelector('[name="purpose"]').value=(free[2]||'').trim().slice(0,200);
+  form.querySelector('form').dispatchEvent(new Event('input'));
+  form.querySelector('button[type="submit"]').focus();
+  $('message').value='';clearDraft();autoHeight();err()
+  return
+ }
  if(!command&&turnTools.pending?.wait==='roll'&&/^(?:确认|进行检定|确认检定|掷骰|投骰)[。！!]?$/u.test(text)){
   $('message').value='';clearDraft();autoHeight();
   if($('chatRollTools').hidden)$('chatRollToggle').click();

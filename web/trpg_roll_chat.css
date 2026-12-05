@@ -127,7 +127,7 @@
 .chat-die.die-faded .chat-die-shape { opacity: .67; }
 .chat-die.die-used { --die-line: #ffe3a8; --die-glow: #ffdb8180; }
 .chat-die-shape {
-  --die-hexagon: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  --die-outline: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
   width: clamp(58px, 17vw, 88px);
   aspect-ratio: 1;
   position: relative;
@@ -139,8 +139,15 @@
 .chat-die-shape::before, .chat-die-shape::after {
   content: "";
   position: absolute;
-  clip-path: var(--die-hexagon);
+  clip-path: var(--die-outline);
 }
+.chat-die[data-sides="4"] .chat-die-shape { --die-outline: polygon(50% 1%, 98% 88%, 2% 88%); }
+.chat-die[data-sides="4"] .chat-die-shape b { transform: translateY(8%); }
+.chat-die[data-sides="6"] .chat-die-shape { --die-outline: polygon(12% 12%, 88% 12%, 88% 88%, 12% 88%); }
+.chat-die[data-sides="8"] .chat-die-shape { --die-outline: polygon(50% 0, 96% 50%, 50% 100%, 4% 50%); }
+.chat-die[data-sides="10"] .chat-die-shape { --die-outline: polygon(50% 1%, 82% 19%, 97% 52%, 83% 73%, 50% 98%, 17% 73%, 3% 52%, 18% 19%); }
+.chat-die[data-sides="12"] .chat-die-shape { --die-outline: polygon(50% 0, 92% 20%, 100% 63%, 73% 96%, 27% 96%, 0 63%, 8% 20%); }
+.chat-die[data-sides="20"] .chat-die-shape { --die-outline: polygon(50% 0, 96% 23%, 96% 77%, 50% 100%, 4% 77%, 4% 23%); }
 .chat-die-shape::before { z-index: -2; inset: 0; background: var(--die-line); }
 .chat-die-shape::after {
   z-index: -1;
@@ -263,6 +270,11 @@
 }
 .roll-report { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .roll-reissue { margin-block-start: 8px; }
+.free-roll { margin-block-end: 6px; font-size: 13px; }
+.free-roll summary { color: var(--muted); cursor: pointer; }
+.free-roll-fields { grid-template-columns: minmax(70px, 1fr) minmax(0, 2fr) auto; margin-block-start: 7px; }
+.free-roll-fields [role="alert"] { grid-column: 1 / -1; }
+.free-roll-fields [role="alert"]:empty { display: none; }
 #chatRollTools label { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: var(--muted); }
 #chatRollTools input:not([type="checkbox"]) {
   width: 100%;
@@ -295,6 +307,7 @@
 .staged-roll-form [hidden] { display: none !important; }
 .live-roll-options { display: grid; gap: 7px; padding-block-start: 8px; }
 #chatRollTools .live-roll-choice { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 7px; min-height: 25px; }
+#chatRollTools .roll-option-unavailable { color: color-mix(in srgb, var(--muted) 70%, var(--panel)); }
 .live-roll-warning { color: var(--text); }
 .pending-check-open { justify-self: start; font-size: 12px; padding: 4px 9px; }
 @media (max-width: 520px) {

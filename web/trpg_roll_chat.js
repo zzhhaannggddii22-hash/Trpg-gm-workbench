@@ -3,13 +3,6 @@
   const reveals = new Set();
   const expanded = new Map();
   const verdictIcons = { success: "✓", failure: "×", critical: "✦" };
-  const trianglePreview = {
-    action: "请求机构协助",
-    phase: "awaiting_choice",
-    verdict: { tone: "success", label: "成功", qualifier: "自然三重升华" },
-    metrics: [{ label: "Chaos", value: 0 }],
-    dice: [3, 3, 1, 2, 4, 3].map((raw, index) => ({ label: "骰位 " + (index + 1), raw, sides: 4 })),
-  };
 
   function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -30,6 +23,7 @@
     list.setAttribute("aria-label", "骰盘");
     for (const die of dice) {
       const item = el("li", "chat-die");
+      if (Number.isInteger(die.sides)) item.dataset.sides = die.sides;
       item.dataset.tone = ["hope", "fear"].includes(die.tone) ? die.tone : "neutral";
       item.classList.toggle("die-used", die.used === true);
       item.classList.toggle("die-faded", die.used === false || die.removed === true);
@@ -115,7 +109,13 @@
       const label = [change.owner, change.label].filter(Boolean).join(" · ");
       const delta = el("strong", "chat-resource-delta", (change.delta > 0 ? "+" : "−") + Math.abs(change.delta));
       delta.dataset.tone = change.tone;
-      row.append(el("span", "", label), el("span", "chat-resource-value", change.before + " → " + change.after), delta);
+      row.append(el("span", "", label));
+      if (change.before != null && change.after != null) {
+        row.append(el("span", "chat-resource-value", change.before + " → " + change.after));
+      } else if (change.current != null) {
+        row.append(el("span", "chat-resource-value", "当前 " + change.current));
+      }
+      row.append(delta);
       changes.append(row);
     }
     card.append(el("h3", "", "资源变化"), changes);
@@ -124,7 +124,7 @@
 
   function create(conversationId, checks, {
     headers, refresh, isCurrent, scroll, showError, reportRoll, confirmCheck, liveCheck, pending, testMode,
-    reissueCheck, resourceCards = [],
+    reissueCheck, freeRoll, resourceCards = [],
   }) {
     const sessionPath = checks && "/api/gm/sessions/" + encodeURIComponent(checks.id);
     const playerPath = sessionPath && sessionPath + "/rolls/player";
@@ -144,12 +144,11 @@
         if (!view) continue;
         const changes = resourcesById.get(eventId);
         if (changes) {
-          const check = renderCheck({ ...view, resource_changes: [] }, reveal);
-          check.append(renderResources(changes));
-          wrapper.append(check);
+          wrapper.append(renderCheck({ ...view, resource_changes: [] }, reveal), renderResources(changes));
           mountedResources.add(eventId);
         } else {
-          wrapper.append(renderCheck(view, reveal));
+          wrapper.append(renderCheck({ ...view, resource_changes: [] }, reveal));
+          if (view.resource_changes?.length) wrapper.append(renderResources(view.resource_changes));
         }
       }
       return wrapper;
@@ -190,7 +189,8 @@
         if (!isCurrent() || !current?.choices?.length) return;
         const match = messages.get(current.id);
         if (!match?.wrapper.isConnected || match.entry.revision !== current.revision) return;
-        const target = match.wrapper.lastElementChild;
+        const target = [...match.wrapper.querySelectorAll(":scope > .chat-check")].at(-1);
+        if (!target) return;
         const controls = el("div", "chat-check-actions");
         const notice = el("span", "chat-check-status");
         notice.setAttribute("role", "status");
@@ -206,7 +206,9 @@
           await mutate(playerPath + "/" + encodeURIComponent(current.id) + "/choose", {
             revision: current.revision, choice: choice.id,
           }, notice, updated => {
-            target.replaceWith(renderCheck(updated.view, choice.id === "roll"));
+            const card = renderCheck({ ...updated.view, resource_changes: [] }, choice.id === "roll");
+            target.replaceWith(card);
+            if (updated.view.resource_changes?.length) card.after(renderResources(updated.view.resource_changes));
             checks.state_revision = updated.revision;
             match.entry.narration = updated.narration;
             mountNarration();
@@ -257,7 +259,7 @@
     function mountControls(host, toggle) {
       const pendingRoll = pending?.wait === "roll";
       const testTable = testMode && checks?.mode === "daggerheart_test";
-      const available = pendingRoll || testTable || checks?.mode === "campaign";
+      const available = Boolean(conversationId);
       toggle.hidden = !available;
       host.replaceChildren();
       host.hidden = !available || !expanded.get(conversationId);
@@ -269,9 +271,43 @@
         if (!host.hidden) host.querySelector("input,button")?.focus();
       };
       if (!available) return;
+      if (liveCheck?.message_id) {
+        toggle.hidden = true;
+        closeControls(conversationId, host, toggle);
+        return;
+      }
+      const free = el("details", "free-roll");
+      free.append(el("summary", "", "自由投掷"));
+      const expression = input("骰式", { required: true, maxLength: 32, placeholder: "例如 3d6" });
+      const purpose = input("用途", { maxLength: 200, placeholder: "可选" });
+      expression.field.name = "expression";
+      purpose.field.name = "purpose";
+      const freeForm = el("form", "roll-report free-roll-fields");
+      const freeSubmit = el("button", "primary", "掷骰");
+      freeSubmit.type = "submit";
+      const warning = el("span", "roll-hint");
+      warning.setAttribute("role", "alert");
+      let freeId = operationId();
+      freeForm.append(expression.wrapper, purpose.wrapper, freeSubmit, warning);
+      freeForm.addEventListener("input", () => { freeId = operationId(); });
+      freeForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (freeSubmit.disabled) return;
+        freeSubmit.disabled = true;
+        warning.textContent = "";
+        try { await freeRoll(expression.field.value, purpose.field.value, freeId); }
+        catch (error) { warning.textContent = error.message; }
+        finally { freeSubmit.disabled = false; }
+      });
+      free.append(freeForm);
+      host.append(free);
       if (pendingRoll || !testTable) {
         if (pendingRoll && liveCheck) {
           mountLiveCheck(host);
+          return;
+        }
+        if (!pendingRoll) {
+          if (reissueCheck) host.append(button("请 GM 重新发起检定", reissueCheck));
           return;
         }
         const result = input("骰面与修正", { required: true, maxLength: 320, placeholder: "按 GM 要求填写骰面和修正" });
@@ -293,16 +329,6 @@
           }
         });
         host.append(form);
-        if (!pendingRoll && reissueCheck) {
-          const actions = el("div", "roll-form-actions roll-reissue");
-          const reissue = button("请 GM 重新发起检定", async () => {
-            reissue.disabled = true;
-            try { await reissueCheck(); }
-            finally { reissue.disabled = false; }
-          });
-          actions.append(reissue);
-          host.append(actions);
-        }
         return;
       }
       const notice = el("span", "chat-check-status");
@@ -341,17 +367,13 @@
         host.append(el("p", "roll-hint", liveCheck.warning));
         return;
       }
-      if (liveCheck.message_id) {
-        host.append(button("继续 GM 裁定", () => confirmCheck(liveCheck), true));
-        return;
-      }
       const adapter = { daggerheart: mountDaggerheartCheck, triangle_agency: mountTriangleCheck,
         blades_in_the_dark: mountBladesCheck, mothership: mountMothershipCheck }[liveCheck.system_id];
-      if (adapter) adapter(host);
+      if (adapter) adapter(host, liveCheck, confirmCheck);
       else host.append(el("p", "roll-hint", "当前界面尚未适配该系统的自动检定。"));
     }
 
-    function mountTriangleCheck(host) {
+    function mountTriangleCheck(host, liveCheck, confirmCheck) {
       const form = el("form", "roll-form live-roll-form staged-roll-form");
       const options = el("div", "live-roll-options");
       form.append(el("strong", "", liveCheck.character + " · " + liveCheck.quality),
@@ -412,7 +434,7 @@
       form.append(actions);
       form.addEventListener("submit", async event => {
         event.preventDefault();
-        if (!isCurrent() || submit.disabled) return;
+        if (!form.isConnected || submit.disabled) return;
         submit.disabled = true;
         warning.textContent = "";
         const choices = {};
@@ -470,7 +492,7 @@
       host.append(form);
     }
 
-    function mountBladesCheck(host) {
+    function mountBladesCheck(host, liveCheck, confirmCheck) {
       const form = el("form", "roll-form live-roll-form staged-roll-form");
       const rolling = liveCheck.stage === "roll";
       const options = el("div", "live-roll-options");
@@ -522,7 +544,7 @@
       form.append(actions);
       form.addEventListener("submit", async event => {
         event.preventDefault();
-        if (!isCurrent() || submit.disabled) return;
+        if (!form.isConnected || submit.disabled) return;
         warning.textContent = "";
         const choices = {};
         if (rolling) {
@@ -549,6 +571,28 @@
     }
 
     function mountDaggerheartCheck(host) {
+      if (liveCheck.stage === "settle") {
+        const preview = renderCheck({ ...liveCheck.preview, resource_changes: [] }, false);
+        const actions = el("div", "chat-check-actions");
+        const status = el("span", "chat-check-status");
+        status.setAttribute("role", "alert");
+        const settle = async reroll => {
+          for (const control of controls) control.disabled = true;
+          try {
+            await confirmCheck({ decision_id: liveCheck.decision_id, state_revision: liveCheck.state_revision,
+              stage: "settle", input: { reroll } });
+          } catch (error) {
+            status.textContent = error.message;
+            for (const control of controls) control.disabled = false;
+          }
+        };
+        const controls = [button("确认结算", () => settle(false), true),
+          button("随机应变 · 标记 1 压力重投", () => settle(true))];
+        actions.append(...controls, status);
+        preview.append(actions);
+        host.append(preview);
+        return;
+      }
       const form = el("form", "roll-form live-roll-form");
       const info = el("strong", "", [liveCheck.character,
         liveCheck.trait + " " + (liveCheck.modifier >= 0 ? "+" : "") + liveCheck.modifier,
@@ -560,8 +604,11 @@
         if (!choices.length) return [];
         grid.append(el("strong", "", label));
         return choices.map(choice => {
-          const option = input(describe(choice), { type: "checkbox", value: choice.name });
+          const unavailable = choice.relevance === "inapplicable";
+          const option = input(describe(choice) + (unavailable ? " · 本次不适用" : ""),
+            { type: "checkbox", value: choice.name, disabled: unavailable });
           option.wrapper.className = "live-roll-choice";
+          option.wrapper.classList.toggle("roll-option-unavailable", unavailable);
           grid.append(option.wrapper);
           return option.field;
         });
@@ -606,10 +653,43 @@
     function mountPreview(host, system, openComposer, close) {
       host.replaceChildren();
       if (!testMode || !checks) return;
-      if (system === "triangle_agency") {
-        const preview = el("div", "chat-roll-message");
-        preview.append(renderCheck(trianglePreview, false));
-        host.append(el("p", "roll-hint", "样例 · 预览六枚骰子、Chaos 和自然三重升华。"), preview);
+      if (system === "triangle_agency" || system === "blades_in_the_dark") {
+        const triangle = system === "triangle_agency";
+        const base = triangle ? {
+          character: "测试特工", quality: "共情", effect: "请机构让访客走错门",
+          causality_chain: "引导访客走向另一扇门", rewards: {}, recoverable: [], qa: 2,
+          dice: [3, 2, 1, 4, 3, 2].map((face, index) => ({ slot: index + 1, current_value: face, status: "ACTIVE" })),
+        } : {
+          character: "测试潜行者", action_name: "潜行", intended_effect: "避开走廊守卫",
+          position: "有风险", effect: "标准", pool: 2, can_spend_blade: true, earned_blade: false,
+          threats: [{ name: "守卫起疑", full: "守卫发出警告。", reduced: "守卫只停下看了一眼。" }],
+        };
+        const renderPreview = (stage, blade = false) => {
+          host.replaceChildren(el("p", "roll-hint", "示例会话 · 可试投和结算"));
+          const panel = el("div", "roll-preview-panel");
+          host.append(panel);
+          const faces = blade ? [4, 5, 6] : [4, 5];
+          const model = { ...base, stage, faces, usable_slots: faces.map((_, index) => index + 1) };
+          const mount = triangle ? mountTriangleCheck : mountBladesCheck;
+          mount(panel, model, async ({ input }) => {
+            if (stage === "roll") {
+              renderPreview("settle", input.spend_blade === true);
+              return;
+            }
+            const card = el("div", "chat-roll-message");
+            const dice = triangle ? base.dice.map(die => {
+              const change = input.adjustments?.find(item => item.slot === die.slot);
+              return { label: "骰位 " + die.slot, raw: die.current_value, final: change?.face, sides: 4 };
+            }) : faces.map((face, index) => ({
+              label: "骰位 " + (index + 1), raw: face, sides: 6, used: input.slots?.includes(index + 1),
+            }));
+            card.append(renderCheck({ action: triangle ? base.effect : base.action_name, phase: "resolved",
+              outcome: "示例已结算", dice }, false));
+            host.replaceChildren(card,
+              button("重新试投", () => renderPreview("roll")));
+          });
+        };
+        renderPreview("roll");
         return;
       }
       const controls = el("div", "chat-check-actions");
@@ -635,5 +715,11 @@
     return { render, mountedResources, mountChoices, mountControls, mountNarration, mountPreview };
   }
 
-  window.TrpgRollChat = { create, renderResources };
+  function closeControls(conversationId, host, toggle) {
+    expanded.delete(conversationId);
+    host.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+  }
+
+  window.TrpgRollChat = { create, renderResources, closeControls };
 })();

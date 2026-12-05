@@ -1,6 +1,8 @@
 """Local GM check entry and the player-facing projection of committed roll events."""
 
 import json
+import re
+from secrets import randbelow
 from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException
@@ -110,7 +112,8 @@ def _daggerheart_view(data):
     ]
     dice = []
     trait = _object(selection.get("trait"))
-    details = [("公式", selection.get("formula")), ("属性", trait.get("name")), ("属性修正", trait.get("value"))]
+    details = [("公式", selection.get("formula")), ("属性", trait.get("name")), ("属性修正", trait.get("value")),
+               ("重投", selection.get("reroll"))]
     result = data.get("result")
     if damage:
         for i, group in enumerate(_items(data.get("dice")), 1):
@@ -177,6 +180,11 @@ def project_player_card(card):
     if not card:
         return None
     data = _object(card.get("data"))
+    if card.get("component") == "FreeRollCard":
+        faces = _items(data.get("faces"))
+        return _view(data.get("headline"), "自由投掷", "resolved", (("总值", data.get("total")),),
+                     dice=[{"label": f"骰位 {i}", "raw": face, "sides": data.get("sides")}
+                           for i, face in enumerate(faces, 1)])
     if card.get("component") == "TriangleAgencyDiceCard":
         return project_triangle_player_view(data)
     if card.get("component") == "MothershipCheckCard":
@@ -288,6 +296,56 @@ def _receipt(db_connect, session_id, operation_id, *, details=False):
         if details:
             receipt["view"] = view
     return receipt
+
+
+class FreeRoll(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    operation_id: OperationId
+    expression: str = Field(max_length=32)
+    purpose: str = Field(default="", max_length=200)
+
+
+def create_free_router(check_auth, db_connect, ensure_session, now):
+    router = APIRouter()
+
+    @router.post("/api/conversations/{conversation_id}/free-roll")
+    def free_roll(conversation_id: str, body: FreeRoll, authorization: str | None = Header(default=None)):
+        check_auth(authorization)
+        match = re.fullmatch(r"([0-9]{0,2})\s*[dD]\s*([0-9]{1,3})", body.expression.strip())
+        if not match:
+            raise HTTPException(422, "请填写骰式，例如 3d6。")
+        count, sides = int(match[1] or 1), int(match[2])
+        if not 1 <= count <= 30 or not 2 <= sides <= 100:
+            raise HTTPException(422, "自由投掷支持 1–30 枚、每枚 2–100 面。")
+        session = ensure_session(conversation_id)
+        key = "free-roll:" + body.operation_id
+        with db_connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            prior = conn.execute("SELECT payload_json FROM gm_events WHERE session_id=? AND idempotency_key=?",
+                                 (session["id"], key)).fetchone()
+            if prior:
+                return {"message_id": json.loads(prior["payload_json"])["message_id"]}
+            if conn.execute("SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing'", (session["id"],)).fetchone():
+                raise HTTPException(409, "请等当前 GM 回合处理完成。")
+            faces = [randbelow(sides) + 1 for _ in range(count)]
+            stamp = now()
+            purpose = body.purpose.strip()
+            message = f"自由投掷 {count}d{sides}" + (f" · {purpose}" if purpose else "")
+            message_id = conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+                                      (conversation_id, "user", message, stamp)).lastrowid
+            card = {"component": "FreeRollCard", "data": {"headline": f"{count}d{sides}", "total": sum(faces),
+                                                            "sides": sides, "faces": faces}}
+            conn.execute(
+                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                "SELECT id,'system_operation','player','free_roll',?,state_revision,?,? FROM gm_sessions WHERE id=?",
+                (json.dumps({"operation": "free_roll", "message_id": message_id, "player_card": card}, ensure_ascii=False),
+                 key, stamp, session["id"]),
+            )
+            conn.execute("UPDATE conversations SET updated_at=? WHERE id=?", (stamp, conversation_id))
+        return {"message_id": message_id}
+
+    return router
 
 
 def create_router(check_auth, db_connect, run_daggerheart_operation):

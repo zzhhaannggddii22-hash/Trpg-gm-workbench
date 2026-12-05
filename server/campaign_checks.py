@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from server import session_cards
+from server import roll_workflow, session_cards
 
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -54,6 +54,7 @@ class DaggerheartRequest(BaseModel):
     flow: Literal["action", "reaction", "spellcast", "attack"] = "action"
     situation: Literal["normal", "advantage", "disadvantage"] = "normal"
     abilities: list[DaggerheartAbility] = Field(default_factory=list, max_length=6)
+    experience_relevance: dict[Label, Literal["applicable", "inapplicable"]] = Field(default_factory=dict, max_length=24)
 
 
 class DaggerheartChoices(BaseModel):
@@ -79,18 +80,24 @@ class DaggerheartCheck:
     modifier: int
     experiences: dict
     abilities: dict
+    adaptability: bool
 
     @staticmethod
-    def bound_traits(resources, sheets):
+    def player_sheets(resources, sheets):
         players = {}
         for actor_id, actor in resources.get("characters", {}).items():
-            if actor.get("role") != "player":
-                continue
             sheet = sheets.get(actor.get("runtime_character_id", actor_id), {})
+            if actor.get("role") != "player" and (actor.get("role") or not sheet.get("campaign_player")):
+                continue
             if (sheet.get("sheet_id") and sheet["sheet_id"] == actor.get("source_sheet_id")
                     and sheet.get("sheet_revision") == actor.get("source_revision")):
-                traits = sheet.get("static_sheet", {}).get("traits", {})
-                players[actor_id] = [name for name, value in traits.items() if type(value) is int]
+                players[actor_id] = sheet["static_sheet"]
+        return players
+
+    @classmethod
+    def bound_traits(cls, resources, sheets):
+        players = {actor_id: [name for name, value in sheet.get("traits", {}).items() if type(value) is int]
+                   for actor_id, sheet in cls.player_sheets(resources, sheets).items()}
         return {actor: traits for actor, traits in players.items() if traits}
 
     @classmethod
@@ -99,18 +106,14 @@ class DaggerheartCheck:
             request = DaggerheartRequest.model_validate(parameters)
         except ValidationError as exc:
             raise ValueError("GM 的检定参数不完整，请确认属性、难度和检定类型。") from exc
-        players = {key: value for key, value in resources["characters"].items() if value.get("role") == "player"}
+        players = cls.player_sheets(resources, sheets)
         actor_id = request.actor_id or (next(iter(players)) if len(players) == 1 else None)
         if actor_id not in players:
             raise ValueError("请 GM 指定本次检定的玩家角色。")
-        actor = players[actor_id]
+        actor = resources["characters"][actor_id]
         if actor.get("death_status", "alive") != "alive":
             raise ValueError("角色目前无法进行该检定。")
-        sheet = sheets.get(actor.get("runtime_character_id", actor_id), {})
-        if (not sheet.get("sheet_id") or sheet["sheet_id"] != actor.get("source_sheet_id")
-                or sheet.get("sheet_revision") != actor.get("source_revision")):
-            raise ValueError("角色卡版本与当前战役资源记录不一致。")
-        static = sheet.get("static_sheet", {})
+        static = players[actor_id]
         modifier = static.get("traits", {}).get(request.trait)
         if type(modifier) is not int:
             raise ValueError("角色卡里找不到本次检定的属性数值。")
@@ -123,7 +126,9 @@ class DaggerheartCheck:
         if (len({ability.name for ability in request.abilities}) != len(request.abilities)
                 or any(ability.name not in names for ability in request.abilities)):
             raise ValueError("GM 提供了重复、未解锁或角色卡上没有的能力。")
-        return cls(request, actor_id, actor, modifier, experiences, {item.name: item for item in request.abilities})
+        adaptability = any(item.get("english_name") == "Adaptability" or item.get("name") == "随机应变"
+                           for item in static.get("ancestry_features", []))
+        return cls(request, actor_id, actor, modifier, experiences, {item.name: item for item in request.abilities}, adaptability)
 
     def player_options(self):
         request = self.request
@@ -133,11 +138,12 @@ class DaggerheartCheck:
             "difficulty": request.difficulty if request.show_difficulty else None,
             "resources": {"hope": self.actor["hope"], "stress": self.actor["stress"],
                           "stress_max": self.actor["stress_max"]},
-            "experiences": [{"name": name, "value": value} for name, value in self.experiences.items()],
+            "experiences": [{"name": name, "value": value, "relevance": request.experience_relevance.get(name)}
+                            for name, value in self.experiences.items()],
             "abilities": [item.model_dump() for item in self.abilities.values()],
         }
 
-    def resolve(self, resources, raw_choices, note, name, roll_id, load_runtime):
+    def resolve(self, resources, raw_choices, note, name, roll_id, load_runtime, *, dice=None, reroll=False):
         try:
             choices = DaggerheartChoices.model_validate(raw_choices)
         except ValidationError as exc:
@@ -147,17 +153,19 @@ class DaggerheartCheck:
                 raise ValueError("所选经历或能力重复，或本次检定不可用。")
         if choices.modifier and not note:
             raise ValueError("请在备注说明额外调整值的来源。")
+        if any(self.request.experience_relevance.get(item) == "inapplicable" for item in choices.experiences):
+            raise ValueError("所选经历不适用于这次行动。")
         abilities = [self.abilities[item] for item in choices.abilities]
         hope_cost = sum(item.cost for item in abilities if item.resource == "hope")
         stress_cost = sum(item.cost for item in abilities if item.resource == "stress")
         if self.actor["hope"] < hope_cost + len(choices.experiences):
             raise ValueError("希望不足，无法使用所选经历或能力。")
-        if self.actor["stress"] + stress_cost > self.actor["stress_max"]:
+        if self.actor["stress"] + stress_cost + int(reroll) > self.actor["stress_max"]:
             raise ValueError("压力槽不足，无法使用所选能力。")
 
         actor = {key: self.actor[key] for key in ("hope", "hope_max", "stress", "stress_max")}
         actor["hope"] -= hope_cost
-        actor["stress"] += stress_cost
+        actor["stress"] += stress_cost + int(reroll)
         actor["vulnerable"] = actor["stress"] == actor["stress_max"]
         runtime = load_runtime()._load_runtime({"characters": {self.actor_id: actor}, "gm": {"fear": resources["gm"]["fear"]}})
         modifiers = [{"source": item.name, "value": item.modifier} for item in abilities if item.modifier]
@@ -173,7 +181,7 @@ class DaggerheartCheck:
             advantage_sources=situational if request.situation == "advantage" else [],
             disadvantage_sources=situational if request.situation == "disadvantage" else [],
         )
-        result = runtime.roll(roll_id)
+        result = runtime.roll(roll_id, dice=dice)
         runtime.commit(roll_id)
         updated = deepcopy(resources)
         current = runtime.characters[self.actor_id]
@@ -186,7 +194,20 @@ class DaggerheartCheck:
             "result": card["data"]["result"], "total": result["total"], "dice": card["data"]["dice"],
             "experiences": choices.experiences, "abilities": choices.abilities, "modifier": choices.modifier, "note": note,
         }
+        if reroll:
+            evidence["reroll"] = "随机应变"
+            card["data"]["choices"]["reroll"] = "随机应变 · 标记 1 压力"
         return updated, card, evidence
+
+    def can_reroll(self, choices, card):
+        if not self.adaptability or not choices.get("experiences"):
+            return False
+        result = card["data"]["result"]
+        if result not in ("希望失败", "恐惧失败", "反应失败"):
+            return False
+        stress = sum(self.abilities[name].cost for name in choices.get("abilities", [])
+                     if self.abilities[name].resource == "stress")
+        return self.actor["stress"] + stress < self.actor["stress_max"]
 
 
 def _check_event(conn, session_id, decision_id, event=EVENT):
@@ -236,6 +257,10 @@ def project(conn, session, binding, decision, load_sheets, load_adapter):
                     options.update(adapter.settlement_options(rolled["roll"]))
                 else:
                     options["stage"] = "roll"
+            elif isinstance(adapter, DaggerheartCheck):
+                rolled = _check_event(conn, session["id"], decision["id"], ROLLED)
+                if rolled:
+                    options.update(stage="settle", preview=roll_workflow.project_player_card(rolled["card"]))
             return {"decision_id": decision["id"], "state_revision": session["state_revision"],
                     **options}
     except (OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
@@ -305,10 +330,36 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_ada
                     )
                     evidence["note"] = body.note.strip()
                 else:
-                    if body.stage is not None:
-                        raise HTTPException(422, "当前检定不接受分阶段确认。")
-                    after, card, evidence = adapter.resolve(before, body.input, body.note.strip(), request["name"],
-                                                            str(decision["id"]), load_runtime)
+                    rolled = _check_event(conn, session["id"], decision["id"], ROLLED)
+                    if rolled:
+                        if rolled.get("state_revision") != body.state_revision:
+                            raise HTTPException(409, "投骰后资源已变化，请核对本场状态。")
+                        if body.stage != "settle" or body.input.keys() != {"reroll"} or type(body.input["reroll"]) is not bool:
+                            raise HTTPException(409, "骰面已保存，请选择重投或确认结算。")
+                        reroll = body.input["reroll"]
+                        faces = rolled["card"]["data"]["dice"]
+                        dice = None if reroll else {"hope": faces["hope"], "fear": faces["fear"],
+                                                   "advantage": faces.get("situational_die")}
+                        after, card, evidence = adapter.resolve(before, rolled["cast_input"], rolled["note"],
+                                                                request["name"], str(decision["id"]), load_runtime,
+                                                                dice=dice, reroll=reroll)
+                        if reroll:
+                            evidence["previous_dice"] = faces
+                    else:
+                        if body.stage is not None:
+                            raise HTTPException(409, "请先掷骰。")
+                        after, card, evidence = adapter.resolve(before, body.input, body.note.strip(), request["name"],
+                                                                str(decision["id"]), load_runtime)
+                        if isinstance(adapter, DaggerheartCheck) and adapter.can_reroll(body.input, card):
+                            payload = {"decision_id": decision["id"], "card": card, "cast_input": body.input,
+                                       "note": body.note.strip(), "state_revision": body.state_revision}
+                            conn.execute(
+                                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,"
+                                "state_revision,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                                (session["id"], ROLLED, "player", "campaign_check", json.dumps(payload),
+                                 body.state_revision, f"campaign-check-roll:{decision['id']}", now()),
+                            )
+                            return {"stage": "settle"}
                     changes = session_cards.resource_changes(before, after)
             except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
                 raise HTTPException(503, "角色卡或资源数据暂时无法读取。") from exc

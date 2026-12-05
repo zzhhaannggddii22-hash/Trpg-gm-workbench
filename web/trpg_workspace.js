@@ -364,7 +364,7 @@
     const header = node("header", "sheet-header");
     header.append(node("div", "workspace-muted", sheet.role === "npc" ? "NPC · 规则机制" : "玩家角色"), node("h2", "", sheet.name));
     card.append(header);
-    const groups = ["概览", "能力", "装备", "背景"].filter(group =>
+    const groups = ["概览", "能力", "领域卡", "装备", "背景"].filter(group =>
       sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && sheet.role === "npc"));
     if (groups.length === 0) {
       empty(card, "暂无已登记的机制");
@@ -373,7 +373,8 @@
     }
     if (!groups.includes(state.sheetGroup)) state.sheetGroup = groups[0];
     if (groups.length > 1) {
-      card.append(renderChoiceBar("人物卡内容", groups, groups.indexOf(state.sheetGroup), index => {
+      const names = { "概览": "属性经历", "能力": "职业能力", "装备": "装备物品" };
+      card.append(renderChoiceBar("人物卡内容", groups.map(group => names[group] ?? group), groups.indexOf(state.sheetGroup), index => {
         state.sheetGroup = groups[index];
         render();
         container.querySelectorAll('.workspace-sheet .sheet-choices button')[index]?.focus();
@@ -387,7 +388,9 @@
       if (fields.length) {
         const block = node("section", "workspace-sheet-section");
         block.append(node("h3", "", "公开简介"));
-        for (const [label, value] of fields) block.append(node("p", "workspace-card-copy", label + " · " + value));
+        const facts = node("dl", "sheet-stat-grid");
+        for (const [label, value] of fields) facts.append(sheetStat(label, value));
+        block.append(facts);
         body.append(block);
       } else if (!sheet.groups?.["背景"]?.length) empty(body, "暂无公开背景");
     }
@@ -401,6 +404,9 @@
       if (section.title) block.append(node("h3", "", section.title));
       const copy = node("div", "workspace-sheet-copy");
       copy.innerHTML = renderMarkdown(section.body);
+      if (state.sheetGroup === "能力" || state.sheetGroup === "领域卡" || state.sheetGroup === "装备") {
+        formatSheetEntries(copy, state.sheetGroup);
+      }
       if (/属性|战斗数值|建卡数值/.test(section.title)) {
         for (const table of copy.querySelectorAll("table")) {
           const tiles = node("dl", "sheet-stat-grid");
@@ -428,6 +434,55 @@
     }
     card.append(body);
     container.append(card);
+  }
+
+  function formatSheetEntries(copy, group) {
+    let part = copy;
+    for (const element of [...copy.children]) {
+      if (element.matches("h3,h4")) {
+        part = node("section", "sheet-entry");
+        const label = element.textContent.replace(/^(?:主武器|护甲)[：:]\s*/, "");
+        part.append(node("h4", "", label));
+        element.replaceWith(part);
+      } else if (part !== copy) {
+        part.append(element);
+      }
+    }
+    const entries = copy.querySelectorAll(".sheet-entry");
+    if (group === "装备") {
+      for (const entry of entries) {
+        const list = entry.querySelector(":scope > ul");
+        if (!list) continue;
+        const facts = node("dl", "sheet-entry-facts");
+        for (const item of [...list.children]) {
+          const match = item.textContent.match(/^([^：:]{1,18})[：:]\s*(.+)$/s);
+          if (!match || /计算|特性|说明|使用/.test(match[1]) || match[2].length > 52) continue;
+          facts.append(sheetStat(match[1], match[2]));
+          item.remove();
+        }
+        if (facts.children.length) list.before(facts);
+        if (!list.children.length) list.remove();
+      }
+      return;
+    }
+    for (const list of [...copy.querySelectorAll("ul,ol")]) {
+      for (const item of list.children) {
+        if (item.tagName !== "LI" || !item.firstElementChild?.matches("strong")) continue;
+        const heading = item.firstElementChild;
+        const title = heading.textContent.trim();
+        const rule = item.textContent.trim().slice(title.length).replace(/^[：:\s]+/, "");
+        if (!rule) continue;
+        const head = node("span", "sheet-entry-head");
+        const tag = title.match(/^(职业希望特性|职业特性|原初起源基础特性)[：:]/)?.[1];
+        head.append(node("strong", "", title.replace(/^(职业希望特性|职业特性|原初起源基础特性)[：:]\s*/, "").replace(/[：:]$/, "")));
+        if (tag) head.append(node("span", "sheet-rule-tag", tag));
+        heading.replaceWith(head);
+        item.classList.add("sheet-entry", "sheet-entry-list-item");
+        const badge = rule.match(/(?:花费|标记)\s*\d+\s*(?:点)?(?:希望|压力)|每(?:长|短)休一次|难度\s*\d+/)?.[0];
+        if (badge) head.after(node("span", "sheet-rule-tag sheet-rule-cost", badge));
+      }
+      if (list.querySelector(":scope > .sheet-entry")) list.classList.add("sheet-entry-list");
+    }
   }
 
   function sheetStat(label, value, isAttribute = false) {
@@ -684,13 +739,15 @@
     for (const [kind, label] of Object.entries(fields)) {
       const entries = milestones.filter(item => item.kind === kind);
       if (!entries.length) continue;
-      const card = node("section", "workspace-card");
-      card.append(node("h3", "", label));
+      const section = node("section", "workspace-info-group");
+      section.append(node("h3", "", label));
       for (const item of entries) {
-        card.append(node("strong", "", item.title));
+        const card = node("article", "workspace-card");
+        card.append(node("h4", "", item.title));
         if (item.summary) card.append(node("p", "workspace-card-copy", item.summary));
+        section.append(card);
       }
-      container.append(card);
+      container.append(section);
     }
 
     const notesSection = node("section");

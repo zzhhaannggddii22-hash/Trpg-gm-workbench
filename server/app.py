@@ -4803,6 +4803,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "由玩家确认、网站投掷。只填写已核验的规则参数，基础属性修正由角色卡读取。"
                 "玩家说要进行或测试检定时，请登记可确认的检定。没有玩家回报骰面或后端投掷回执时，禁止模拟骰面或宣称资源已变化。"
                 "玩家明确回报实体骰结果时按已提供结果裁定。"
+                "可随 system_input 填 experience_relevance，以角色卡上的经历原名为键，对明确吻合或不吻合本次行动的经历填 applicable 或 inapplicable。"
+                "依据是行动和叙事理由，信息不足时省略。"
             )}]
         elif not confirmed_check and (context_inspector or {}).get("campaign_check_available"):
             try:
@@ -7706,9 +7708,13 @@ def _campaign_check_sheets(campaign_id):
     if root.parent != campaigns:
         raise ValueError("无法定位已绑定的战役角色卡。")
     manifest = json.loads(_safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
-    path = (manifest.get("campaign_adapter") or {}).get("checkpoint_path") or "Runtime/state/campaign.json"
+    adapter = manifest.get("campaign_adapter") or {}
+    path = adapter.get("checkpoint_path") or "Runtime/state/campaign.json"
     checkpoint = json.loads(_safe_campaign_source(root, path).read_text(encoding="utf-8"))
-    return checkpoint["binding"]["character_bindings"]
+    players = {item.get("runtime_character_id") or item["id"] for item in
+               (adapter.get("quick_resource_state") or {}).get("player_characters", [])}
+    return {key: {**sheet, "campaign_player": key in players}
+            for key, sheet in checkpoint["binding"]["character_bindings"].items()}
 
 
 def _campaign_check_adapter(binding, state):
@@ -7743,6 +7749,7 @@ app.include_router(campaign_checks.create_router(
     _campaign_check_adapter, lambda: _load_daggerheart_runtime_module(), now_iso,
 ))
 app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
+app.include_router(roll_workflow.create_free_router(check_local_auth, lambda: db_connect(), ensure_gm_session, now_iso))
 
 
 @app.get("/api/gm/turns/{conversation_id}/{client_turn_key}")

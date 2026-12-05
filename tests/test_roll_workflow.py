@@ -32,6 +32,72 @@ def bind(client, base):
     assert client.post(base + "/systems/daggerheart/test-bind", headers=AUTH).status_code == 200
 
 
+def test_free_roll_records_faces_without_changing_campaign_resources(table, monkeypatch):
+    client, conversation, _ = table
+    path = f"/api/conversations/{conversation}"
+    faces = iter([0, 2, 5])
+    monkeypatch.setattr(roll_workflow, "randbelow", lambda sides: next(faces))
+    body = {"operation_id": "free-1", "expression": "3d6", "purpose": "决定方向"}
+    assert client.post(path + "/free-roll", headers=AUTH, json={**body, "expression": "31d6"}).status_code == 422
+    response = client.post(path + "/free-roll", headers=AUTH, json=body)
+    assert response.is_success, response.text
+    assert client.post(path + "/free-roll", headers=AUTH, json=body).json() == response.json()
+    data = client.get(path, headers=AUTH).json()
+    view = data["checks"]["cards"][0]["view"]
+    assert [die["raw"] for die in view["dice"]] == [1, 3, 6]
+    assert view["metrics"] == [{"label": "总值", "value": 10}]
+    assert len(data["messages"]) == 1 and data["resource_cards"] == []
+
+
+@pytest.mark.parametrize("reroll", [True, False])
+def test_daggerheart_adaptability_pauses_before_settlement(table, monkeypatch, reroll):
+    client, conversation, base = table
+    session = base.rsplit("/", 1)[1]
+    assert client.post(base + "/campaign-bind", headers=AUTH,
+                       json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).is_success
+    initialized = server._initialize_campaign_quick_state(session, start_authorized=True)
+    state = initialized["quick_resource_state"]
+    for actor in state["characters"].values():
+        actor.pop("role", None)
+    with server.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET state_json=?,binding_json=json_set(binding_json,'$.status','active') WHERE id=?",
+                     (json.dumps({"quick_resource_state": state}), session))
+        revision = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()[0]
+    server.append_gm_event(session, server.gm_turn.EVENT, "gm", "test", {"pending": {
+        "wait": "roll", "prompt": "请跳过裂缝。", "actions": [],
+        "roll_request": {"name": "跳过裂缝", "system_input": {"actor_id": "cangfa", "trait": "敏捷", "difficulty": 15,
+            "experience_relevance": {"高城社交礼仪": "inapplicable", "实战自保": "applicable"}}},
+    }}, revision)
+    path = f"/api/conversations/{conversation}"
+    endpoint = path + "/checks/confirm"
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["character"] == "藏法" and pending["modifier"] == 0
+    assert pending["experiences"][0]["relevance"] == "inapplicable"
+    body = {"decision_id": pending["decision_id"], "state_revision": revision}
+    lib = server._load_daggerheart_runtime_module()
+    faces = iter([2, 3, 12, 10] if reroll else [2, 3])
+    monkeypatch.setitem(lib.DaggerheartRollRuntime.roll.__globals__, "_die", lambda _: next(faces))
+    assert client.post(endpoint, headers=AUTH, json={**body, "input": {"experiences": ["高城社交礼仪"]}}).status_code == 422
+    first = client.post(endpoint, headers=AUTH, json={**body, "input": {"experiences": ["实战自保"]}, "note": "贴低身子。"})
+    assert first.json() == {"stage": "settle"}
+    preview = client.get(path, headers=AUTH).json()
+    assert preview["turn_tools"]["check"]["preview"]["outcome"] == "恐惧失败"
+    assert preview["messages"] == [] and preview["resource_cards"] == []
+    confirm = {**body, "stage": "settle", "input": {"reroll": reroll}}
+    confirmed = client.post(endpoint, headers=AUTH, json=confirm)
+    assert confirmed.is_success, confirmed.text
+    assert client.post(endpoint, headers=AUTH, json=confirm).json() == confirmed.json()
+    resolved = client.get(path, headers=AUTH).json()
+    assert "贴低身子" in resolved["messages"][-1]["content"]
+    view = resolved["checks"]["cards"][0]["view"]
+    assert [die["raw"] for die in view["dice"]] == ([12, 10] if reroll else [2, 3])
+    with server.db_connect() as conn:
+        receipt = server.campaign_checks.continuation(conn, session, confirmed.json()["message_id"])
+        assert ("previous_dice" in receipt["result"]) == reroll
+        updated = json.loads(conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (session,)).fetchone()[0])
+    assert updated["quick_resource_state"]["characters"]["cangfa"]["stress"] == state["characters"]["cangfa"]["stress"] + int(reroll)
+
+
 def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatch):
     client, conversation, base = table
     session = base.rsplit("/", 1)[1]

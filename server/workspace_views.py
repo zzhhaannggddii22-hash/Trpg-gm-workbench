@@ -54,6 +54,8 @@ def character_sheet_view(name: str, content: str, *, npc: bool = False) -> dict[
             continue
         if any(label in heading for label in _SHEET_EQUIPMENT):
             group = "装备"
+        elif heading.startswith("领域卡"):
+            group = "领域卡"
         elif heading.startswith(("职业", "种族与社群", "传承", "领域卡", "机制", "规则机制")) or any(label in heading for label in _SHEET_ABILITIES):
             group = "能力"
         elif any(label in heading for label in ("背景", "关系", "灵魂", "外貌", "创建待处理")):
