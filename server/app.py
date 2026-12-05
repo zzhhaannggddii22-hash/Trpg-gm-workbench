@@ -2804,7 +2804,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 context_inspector = refreshed_inspector
                 context_refresh_ms = round((time.perf_counter() - refresh_started) * 1000, 2)
                 effective_input_chars = int(refreshed_inspector.get("assembled_prompt_chars", 0))
-        if test_start:
+    if test_start:
         loaded_skill_paths = {str(item.get("path", "")).replace("\\", "/")
                               for item in (context_inspector or {}).get("sources", [])
                               if item.get("loaded")}
@@ -3802,12 +3802,7 @@ async def read_trpg_workspace(conversation_id: str,
     if not isinstance(damage_targets, dict):
         damage_targets = {}
 
-    names = {
-        "cangfa": "藏法",
-        "anya_lowen": "艾妮娅·洛温",
-        "lisette_veylan": "莉赛特·维兰",
-        "test_pc": "测试人物",
-    }
+    names: dict[str, str] = {}
     character_rows = []
     character_ids = list(dict.fromkeys([*campaign_characters.keys(), *system_characters.keys()]))
     for character_id in character_ids:
@@ -3828,7 +3823,7 @@ async def read_trpg_workspace(conversation_id: str,
         character_rows.append({
             "id": str(character_id),
             "name": str(merged.get("display_name") or merged.get("name") or names.get(character_id, character_id)),
-            "role": "player" if character_id in {"cangfa", "test_pc"} else "companion",
+            "role": str(merged.get("role") or "companion"),
             "source": "campaign_runtime" if character_id in campaign_characters else "system_runtime",
             "hp_marked": merged.get("hp_marked"),
             "hp_max": merged.get("hp_max"),
