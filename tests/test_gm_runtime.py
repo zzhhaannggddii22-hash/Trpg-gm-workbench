@@ -1499,7 +1499,10 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
     ("NQB01_Runtime_Test", "受潮纸箱", "npc-zs"),
     ("TEST_ONLY_Blades_Orlan_Solo_Preflight", "单人桌协作", "test.solo_cooperation"),
     ("TEST_ONLY_Cairn_VR_Twin_Lakes", "时间循环", "location.deadmill"),
-    ("Triangle_Agency_Lauren_Cheng", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "Lauren Cheng", "npc.lauren_cheng"),
+    ("Triangle_Agency_Zafa", "程乐言的角色印象", "npc.lauren_impression"),
+    ("Triangle_Agency_Zafa", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "程乐言的独立行动", "npc.lauren_agency"),
     ("Triangle_Agency_Zafa", "晨会", "scene.springs_briefing"),
     ("Zarek", "奎妮", "npc-queenie"),
 ])
@@ -1597,6 +1600,19 @@ def test_explicit_campaign_lookup_keeps_ambiguous_and_restricted_sources_on_dema
     assert "PUBLIC" in load("查看「准许小节」")
     for query in ("查入口", "查受限", "查可查之后再过去", "我走到正面入口"):
         assert load(query) == ""
+
+
+def test_zafa_companion_is_listed_under_zafa_instead_of_as_a_campaign():
+    listing = client.get("/api/gm/campaigns", headers=AUTH)
+    assert listing.status_code == 200
+    campaigns = {campaign["id"]: campaign for campaign in listing.json()["campaigns"]}
+    assert "Triangle_Agency_Lauren_Cheng" not in campaigns
+    zafa = campaigns["Triangle_Agency_Zafa"]
+    assert zafa["system_id"] == "triangle_agency"
+    prefix = "Campaigns/Triangle_Agency_Zafa/人物档案/"
+    assert {prefix + name for name in (
+        "程乐言_同行特工人物卡.md", "Lauren_Cheng_正式人物卡.md", "Lauren_Cheng_GM_ONLY.md",
+    )} <= set(zafa["files"])
 
 
 def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):

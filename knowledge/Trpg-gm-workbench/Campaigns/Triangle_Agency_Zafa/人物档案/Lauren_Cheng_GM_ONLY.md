@@ -1,7 +1,7 @@
 # Lauren Cheng｜GM-only 深层人物档案
 
 > 使用范围：GM 人物模拟输入。不是玩家侧介绍，也不是要在出场时朗读的传记。  
-> 权威依据：本 Campaign 正式人物卡、既有互动事实，以及仓库当前 `GM_Training/CHARACTER_SIMULATION_SKILL.md`。  
+> 权威依据：本战役的[同行特工人物卡](./程乐言_同行特工人物卡.md)、既有互动事实，以及仓库当前 `GM_Training/CHARACTER_SIMULATION_SKILL.md`。  
 > 状态：初始人物模型；随着实际互动更新，不把一次场景表现自动升级为长期性格变化。
 
 ## 1. 人格核
@@ -198,7 +198,7 @@ Lauren 使用独立于玩家的正式 PC 级资源，不与玩家共用，也不
 - Overbooked「顾此失彼」轨迹：0/4。
 - Life Insurance Policy：保障项目 1、2、3 均适用，严格按 v22 原文处理。
 - 初始补给：继承来的姓名牌（Inherited Nametag），每次任务一次，效果按正式人物卡执行。
-- Campaign Chaos Pool：不是 Lauren 的个人资源；由 Campaign Binding 决定。本 Campaign 当前未授权 Chaos Runtime。
+- Campaign Chaos Pool：以扎法战役及当前任务的运行记录为准。
 
 ### 人物能力与职能边界
 
