@@ -271,6 +271,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-event-head time{font-size:10px;color:var(--muted)}
 .workspace-event p{font-size:12px;line-height:1.6;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .workspace-event-card{font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.roll-result strong,.roll-controls label,.roll-details{overflow-wrap:anywhere}
+.roll-details summary{cursor:pointer;min-height:44px;padding:12px 4px;color:var(--text)}
+.roll-details ul,.roll-result>ul{margin:0;padding-inline-start:22px;line-height:1.65;color:var(--muted)}
+.roll-form,.roll-fields{display:grid;gap:8px;min-width:0}
+.roll-fields{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;border:0}
+.roll-fields label{display:grid;gap:4px;min-width:0;font-size:13px}
+.roll-fields label:first-child,.roll-fields label:last-child{grid-column:1/-1}
+.roll-fields label:last-child{display:flex;align-items:center;min-height:44px;justify-content:space-between;cursor:pointer}
+.roll-fields input{width:100%;min-width:0;min-height:44px;font-size:16px}
+.roll-fields input[type=checkbox]{width:22px;min-height:22px}
+.roll-controls button{min-height:44px}
 @media(max-width:680px){
  .workspace-dialog{width:calc(100vw - 16px);max-height:94dvh;margin:auto}
  .workspace-dialog .dialog-body{max-height:calc(94dvh - 160px);padding:12px}
@@ -1351,4 +1362,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js"></script></body></html>
+</script><script src="/trpg-rolls.js"></script><script src="/trpg-workspace.js"></script></body></html>
