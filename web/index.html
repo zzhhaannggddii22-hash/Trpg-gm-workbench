@@ -466,6 +466,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .pending-action strong{display:block;color:var(--accent2);font-size:12px}
 .pending-action p{margin:3px 0 0;font-size:12px;white-space:pre-wrap}
 .pending-action small{display:block;margin-top:3px;color:var(--muted)}
+.turn-recovery-actions{display:flex;align-items:center;gap:6px;flex:none}
+@media(max-width:760px){.turn-recovery-actions{align-self:flex-end}}
 .correction-receipt{width:fit-content;max-width:100%;margin:5px 0 0;padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 #correctionReason{width:100%;min-height:76px;background:var(--bg);border:1px solid var(--line);border-radius:9px;resize:vertical}
 #correctionField[hidden]{display:none}
@@ -492,7 +494,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <div class="chat-stage"><section class="chat" id="chat" tabindex="-1"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div></section><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></div>
 
-<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><section class="pending-action" id="testModeBanner" hidden aria-live="polite"><strong>测试模式</strong><p id="testModeStatus"></p></section><section class="pending-action" id="pendingAction" hidden aria-live="polite"></section><div class="composer-actions"><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
+<div class="composer-wrap"><div class="composer-inner"><section id="chatRollTools" aria-label="发起检定" hidden></section><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText" role="status"></span><div class="turn-recovery-actions"><button id="dismissTurnRecovery" type="button" class="ghost" aria-label="关闭回合报错" title="关闭回合报错">✕</button><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div></div><section class="pending-action" id="testModeBanner" hidden aria-live="polite"><strong>测试模式</strong><p id="testModeStatus"></p></section><section class="pending-action" id="pendingAction" hidden aria-live="polite"></section><div class="composer-actions"><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
 <button class="ghost" type="button" data-format="heading" title="标题">H</button>
 <button class="ghost" type="button" data-format="bold" title="粗体"><strong>B</strong></button>
 <button class="ghost" type="button" data-format="italic" title="斜体"><em>I</em></button>
@@ -528,6 +530,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     </div></section>
     <section class="action-group"><h3>会话信息</h3><div class="action-grid">
       <button id="moreInspect" type="button">查看上下文<span>查看本轮请求与来源</span></button>
+      <button id="moreTurnRecovery" type="button" hidden>恢复回合报错</button>
       <button id="moreCopyAll" type="button">复制完整记录<span>复制当前对话全部文本</span></button>
     </div></section>
     <section class="action-group"><h3>其他</h3><div class="action-grid">
@@ -781,14 +784,41 @@ function restoreReadingPosition(id){
  chat.scrollTop=Math.min(Math.max(0,Number(saved.top)||0),Math.max(0,chat.scrollHeight-chat.clientHeight));
  updateJumpLatest()
 }
-function clearTurnRecovery(){ $('turnRecovery').hidden=true;$('turnRecoveryText').textContent='';$('turnRecoveryAction').disabled=false }
+const dismissedRecovery=new Map();
+let recoveryNotice=null;
+function clearTurnRecovery(){
+ recoveryNotice=null;
+ $('turnRecovery').hidden=true;
+ $('moreTurnRecovery').hidden=true;
+ $('turnRecoveryText').textContent='';
+ $('turnRecoveryAction').disabled=false
+}
 function showTurnRecovery(message,conversationId,key,action=true){
+ recoveryNotice={conversationId,key};
+ const dismissed=dismissedRecovery.get(conversationId)===String(key);
  $('turnRecoveryText').textContent=message;
- $('turnRecovery').hidden=false;
+ $('turnRecovery').hidden=dismissed;
+ $('moreTurnRecovery').hidden=!dismissed;
  $('turnRecoveryAction').hidden=!action;
  $('turnRecoveryAction').disabled=false;
  $('turnRecoveryAction').onclick=()=>retryPersistedGmTurn(conversationId,key);
 }
+$('dismissTurnRecovery').onclick=()=>{
+ if(!recoveryNotice)return;
+ dismissedRecovery.set(recoveryNotice.conversationId,String(recoveryNotice.key));
+ $('turnRecovery').hidden=true;
+ $('moreTurnRecovery').hidden=false;
+ err();
+ $('message').focus()
+};
+$('moreTurnRecovery').onclick=()=>{
+ if(!recoveryNotice)return;
+ dismissedRecovery.delete(recoveryNotice.conversationId);
+ $('actionsDialog').close();
+ $('turnRecovery').hidden=false;
+ $('moreTurnRecovery').hidden=true;
+ ($('turnRecoveryAction').hidden?$('dismissTurnRecovery'):$('turnRecoveryAction')).focus()
+};
 function setGenerationStarted(conversationId,at=Date.now()){
  if(!generationStartedAt.has(conversationId))generationStartedAt.set(conversationId,Number.isFinite(at)?at:Date.now())
 }
@@ -834,6 +864,9 @@ let turnTools={};
 
 function showTurnTools(data={}){
  turnTools=data;
+ $('gmMode').disabled=Boolean(data.campaign_gm);
+ $('gmMode').checked=data.campaign_gm||localStorage.getItem('trpg-agent-gm-mode')!=='false';
+ $('gmMode').title=data.campaign_gm?'进行中的战役使用 GM 主持模式':'GM 主持模式';
  $('testModeBanner').hidden=!data.test_mode;
  $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
  $('rollPreviewEntry').hidden=!data.test_mode;
@@ -1149,6 +1182,7 @@ function extractTurnText(turn){
  return turn?.response?.choices?.[0]?.message?.content||turn?.response?.output_text||''
 }
 function removePendingTurn(conversationId){
+ dismissedRecovery.delete(conversationId);
  try{localStorage.removeItem(pendingTurnStorageKey(conversationId))}catch(_){}
 }
 async function recoverGmTurn(conversationId,key,{waitAttempts=0,showMissing=false}={}){
@@ -1240,7 +1274,7 @@ async function retryPersistedGmTurn(conversationId,key){
 
 async function confirmCampaignCheck(id,body){
  if(id!==currentId||busySessions.has(id))throw Error('当前会话正在处理，请稍候。');
- if(!$('turnRecovery').hidden&&!body.message_id)throw Error('请先恢复正在处理的 GM 回合。');
+ if(recoveryNotice&&!body.message_id)throw Error('请先恢复正在处理的 GM 回合。');
  busySessions.add(id);setBusy();
  let saved;
  try{
@@ -1254,13 +1288,19 @@ async function confirmCampaignCheck(id,body){
 
 async function sendMessage(command){
  const text=command||$('message').value.trim();if(!text)return;
- const isGM=Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode);
+ if(!command&&turnTools.pending?.wait==='roll'&&/^(?:确认|进行检定|确认检定|掷骰|投骰)[。！!]?$/u.test(text)){
+  $('message').value='';clearDraft();autoHeight();
+  if($('chatRollTools').hidden)$('chatRollToggle').click();
+  $('chatRollTools').querySelector('button,input')?.focus();
+  return
+ }
+ const isGM=Boolean(command)||$('gmMode').checked||Boolean(turnTools.test_mode||turnTools.campaign_gm);
  if(!$('apiKey').value.trim()){err('请先在设置中填写本地 API Key。');$('settingsDialog').showModal();return}
  if(isGM&&!gmReady&&!turnTools.test_mode){err('GM 规范尚未就绪。');openGMReadiness();return}
  try{if(!currentId)await newConversation()}catch(e){err(e.message);return}
  const conversationId=currentId;shouldAutoScroll=true;const requestModel=$('model').value.trim()||'trpg-gpt6';
  if(busySessions.has(conversationId)){err('当前会话仍在生成中；你可以切换到其他会话。');return}
- if(command&&(!$('turnRecovery').hidden||readPendingTurnKey(conversationId))){
+ if(command&&(recoveryNotice||readPendingTurnKey(conversationId))){
   err('请先处理当前会话尚未完成的 GM 回合。');return
  }
  const turnHistory=history.map(m=>({role:m.role,content:m.content}));
@@ -1296,7 +1336,7 @@ async function sendMessage(command){
    if(recovery.status==='completed'){answer=recovery.text||answer;removePendingTurn(conversationId)}
    else if(recovery.status==='processing')keepBusyUntilServerSettles=true;
    else if(recovery.status==='unavailable'&&currentId===conversationId)showTurnRecovery('暂时无法确认回合状态。可以使用原玩家消息 key 安全重试；服务端会拦截重复回合。',conversationId,savedUser.message_id,true);
-   else if(currentId===conversationId)err('本轮连接中断，已检查服务端回合状态：'+recovery.status+'。不会重复发送玩家行动。')
+   else if(currentId===conversationId&&recovery.status!=='failed_retryable')err('本轮连接中断，已检查服务端回合状态：'+recovery.status+'。不会重复发送玩家行动。')
   }else if(e.name==='AbortError'){
    if(answer){const partial=answer+'\n\n[已停止生成]';try{await saveMessage(conversationId,'assistant',partial)}catch(_){}}
    else bubble.textContent='（生成已停止）'
@@ -1611,7 +1651,7 @@ async function saveCampaignSession(){
    return
   }
   const messageId=await sendMessage('保存本场');
-  if(!messageId||currentId!==conversationId||busySessions.has(conversationId)||!$('turnRecovery').hidden)return;
+ if(!messageId||currentId!==conversationId||busySessions.has(conversationId)||recoveryNotice)return;
   const turn=await api('/api/gm/turns/'+conversationId+'/'+encodeURIComponent(String(messageId)));
   if(currentId===conversationId){
    err(turn.response?.trpg_runtime?.session_saved?'本场进度已保存。':'没有收到保存确认，请查看本轮 GM 回复。')
@@ -2237,7 +2277,7 @@ function offerNarrativeCorrection(id,message){
 $('askGMCorrection').onclick=()=>{
  const reason=$('correctionReason').value.trim();
  if(!reason||currentId!==narrativeCorrectionId)return;
- if(busySessions.has(currentId)||!$('turnRecovery').hidden||readPendingTurnKey(currentId)){
+ if(busySessions.has(currentId)||recoveryNotice||readPendingTurnKey(currentId)){
   $('correctionImpact').textContent='请先完成或恢复当前 GM 回合。';
   return
  }

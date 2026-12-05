@@ -1,6 +1,7 @@
 """Persist public task and clue changes alongside their delivered narration."""
 
 import json
+import re
 import unicodedata
 from typing import Annotated, Literal
 
@@ -105,6 +106,41 @@ def read(conn, session_id, campaign_id):
             current[key] = {**item, "message_id": message_id if type(message_id) is int else None,
                             "updated_at": row["created_at"]}
     return list(reversed(current.values()))
+
+
+def _search_terms(text):
+    words = re.findall(r"[a-z0-9]{3,}|[\u3400-\u9fff]+", text)
+    terms = {word for word in words if word.isascii()}
+    terms.update(word[i:i + 3] for word in words if not word.isascii() for i in range(len(word) - 2))
+    return terms - {"怎么办", "是什么", "有没有", "怎么样", "的任务", "的线索"}
+
+
+def matching_entries(entries, query, scene="", *, limit=4):
+    query = unicodedata.normalize("NFKC", query[:500]).casefold().strip()
+    scene = unicodedata.normalize("NFKC", scene).casefold().strip()
+    listing = re.fullmatch(
+        r"(?:(?:还有|查看|看看|查一下)?(?:什么|哪些|所有)?(?:没完成|未完成|待办)?的?)?(任务|线索)(?:列表)?[？?。!！]?",
+        query,
+    )
+    if listing:
+        kind = "task" if listing[1] == "任务" else "clue"
+        open_only = any(word in query for word in ("没完成", "未完成", "待办"))
+        return [item for item in entries if item["kind"] == kind
+                and (not open_only or item["status"] in {"open", "waiting"})][:limit]
+
+    terms = _search_terms(query)
+    ranked = []
+    for item in entries:
+        title = _key(item)[1]
+        excerpt = unicodedata.normalize("NFKC", item["excerpt"]).casefold()
+        exact_title = int(len(title) >= 2 and title in query)
+        title_matches = len(terms & _search_terms(title))
+        excerpt_matches = len(terms & _search_terms(excerpt))
+        scene_match = int(len(scene) >= 2 and (scene in title or scene in excerpt))
+        if exact_title or title_matches or excerpt_matches or scene_match:
+            ranked.append(((exact_title, title_matches, excerpt_matches, scene_match), item))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in ranked[:limit]]
 
 
 def commit(conn, session_id, campaign_id, entries, answer, message_id, revision, request_key, stamp):

@@ -4492,3 +4492,76 @@ def test_background_rules_worker_accepts_only_exact_quotes():
     result = asyncio.run(work.extract_rules(request, [source], provider))
     assert result == {"excerpts": [{"path": source["path"], "section": source["section"],
                                    "revision": "revision", "quote": source["excerpt"]}], "truncated_sources": 0}
+
+
+def test_inspect_session_returns_recent_events_on_request():
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    appmod.append_gm_event(sid, "player_input", "player", "player", {"content": "我检查地下室的窗户。"})
+
+    summary = appmod.execute_gm_tool("inspect_session", {}, sid)
+    assert summary["events"] == []
+    assert {"state", "binding", "state_revision"} <= summary.keys()
+    recent = appmod.execute_gm_tool("inspect_session", {"include_events": True}, sid)
+    assert recent["events"][0]["payload"]["content"] == "我检查地下室的窗户。"
+    matches = appmod.execute_gm_tool("inspect_session", {"query": "地下室"}, sid)
+    assert matches["events"] == recent["events"]
+    with pytest.raises(ValueError, match="boolean"):
+        appmod.execute_gm_tool("inspect_session", {"include_events": "true"}, sid)
+
+
+def test_structured_turn_only_sends_relevant_journal_titles(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    campaign_id = "Daggerheart_The_Unfinished_Journey"
+    binding = {"campaign_id": campaign_id, "system_id": "daggerheart", "status": "active"}
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), sid))
+
+    older = {"title": "银铃密约", "kind": "task", "status": "waiting", "excerpt": "我们等信使在午夜回来。"}
+    unrelated = [{"title": f"第{i}份盐税结案文书", "kind": "task", "status": "resolved",
+                  "excerpt": "盐税清单已经全部归档。"} for i in range(16)]
+    for group in [[older], *[unrelated[i:i + 4] for i in range(0, len(unrelated), 4)]]:
+        appmod.append_gm_event(sid, appmod.campaign_journal.EVENT, "gm", "confirmed_turn",
+                               {"campaign_id": campaign_id, "entries": group})
+
+    packets = []
+
+    async def gm_provider(_client, _url, **kwargs):
+        packets.append({tool["name"]: tool for tool in kwargs["json"]["tools"]})
+        result = {"intent": "question", "goal": "回答玩家问题", "actions": [], "npc_ids": [],
+                  "outcome": {"actions": [], "scene_changed": False, "narration": "我听清了你的问题。"}}
+        return appmod.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": "journal-plan", "name": appmod.gm_turn.PLAN,
+             "arguments": json.dumps(result)}
+        ]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", gm_provider)
+
+    def play(player_text, key):
+        client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                    json={"role": "user", "content": player_text}).raise_for_status()
+        response = client.post("/v1/chat/completions", headers={
+            **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": key,
+        }, json={"conversation_id": cid, "messages": []})
+        assert response.is_success, response.text
+        assert response.json()["trpg_runtime"]["upstream_calls"] == 1
+        return packets[-1][appmod.gm_turn.PLAN]["description"]
+
+    ordinary = play("门还开着吗？", "ordinary")
+    assert "已登记条目" not in ordinary
+    assert "journal_query" in packets[0]["inspect_session"]["parameters"]["properties"]
+    for index, question in enumerate(("银铃密约有进展吗？", "还有哪些未完成的任务？")):
+        description = play(question, f"follow-up-{index}")
+        assert older["title"] in description and older["excerpt"] not in description
+        assert all(item["title"] not in description for item in unrelated)
+    assert len(packets) == 3
+
+    lookup = appmod.execute_gm_tool("inspect_session", {"journal_query": "未完成任务"}, sid)
+    assert lookup["source"] == "campaign_journal"
+    assert [entry["excerpt"] for entry in lookup["entries"]] == [older["excerpt"]]
+    with pytest.raises(ValueError, match="独立"):
+        appmod.execute_gm_tool("inspect_session", {"journal_query": "未完成任务", "query": "玩家"}, sid)

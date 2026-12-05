@@ -1898,6 +1898,7 @@ GM_TOOL_SCHEMAS = [
          "before_message_id": {"type": "integer", "minimum": 1, "description": "续查传 next_before_message_id。"},
          "message_id": {"type": "integer", "minimum": 1},
          "offset": {"type": "integer", "minimum": 0, "description": "续读原话传 next_offset。"},
+         "include_events": {"type": "boolean", "description": "需要近期事件时填 true。"},
      }, "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_preflight", "description": "只读查看当前战役的工程检查报告。显式 Preflight 已随上下文提供工程检查摘要。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "complete_gm_preflight", "description": "核对当前战役、角色、场景、系统及信息边界后，提交 READY / READY_WITH_LIMITS / BLOCKED。summary 和 known_limits 是直接显示给玩家的简报与限制，须省略秘密和未公开候选。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
@@ -1983,7 +1984,8 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                       terms: list[str] | None = None, before_message_id: int | None = None,
                       history_through_message_id: int | None = None,
                       fact_query: str | None = None, fact_key: str | None = None,
-                      fact_offset: int = 0) -> dict[str, Any]:
+                      fact_offset: int = 0, include_events: bool = True,
+                      journal_query: str | None = None) -> dict[str, Any]:
     if query is not None:
         if not isinstance(query, str) or not 2 <= len(query.strip()) <= 80:
             raise ValueError("query must be 2-80 characters")
@@ -2011,6 +2013,14 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
         row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise ValueError("session not found")
+        if journal_query is not None:
+            binding = json.loads(row["binding_json"] or "{}")
+            if row["mode"] != "campaign" or binding.get("status") != "active":
+                raise ValueError("战役记录查询仅用于已开始的战役。")
+            journal = campaign_journal.read(conn, session_id, binding.get("campaign_id"))
+            return {"source": "campaign_journal", "entries": campaign_journal.matching_entries(
+                journal, journal_query, limit=6),
+            }
         if fact_query is not None or fact_key is not None or fact_offset:
             if query is not None or terms is not None or message_id is not None or before_message_id is not None:
                 raise ValueError("世界事实查询需与对话检索分开。")
@@ -2085,10 +2095,12 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                                   " AND event_type IN ('player_input','assistant_narration') "
                                   "AND instr(json_extract(payload_json,'$.content'),?) > 0 ORDER BY id DESC LIMIT 5",
                                   (session_id, query)).fetchall()
-        else:
+        elif include_events:
             events = conn.execute(event_columns +
                                   " AND event_type NOT IN ('tool_observation','player_note_saved','player_note_deleted') "
                                   "ORDER BY id DESC LIMIT 12", (session_id,)).fetchall()
+        else:
+            events = []
     event_list = []
     for event in events:
         event_payload = json.loads(event["payload_json"])
@@ -4212,8 +4224,16 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
         raise ValueError("tool arguments must be an object")
     if name == "inspect_session":
         if set(arguments) - {"query", "message_id", "offset", "terms", "before_message_id",
-                             "fact_query", "fact_key", "fact_offset"}:
+                             "fact_query", "fact_key", "fact_offset", "include_events", "journal_query"}:
             raise ValueError("inspect_session received unknown arguments")
+        if "journal_query" in arguments:
+            query = arguments["journal_query"]
+            if len(arguments) != 1 or not isinstance(query, str) or not 2 <= len(query.strip()) <= 120:
+                raise ValueError("journal_query 须独立传入 2–120 个字符。")
+            return _session_snapshot(session_id, journal_query=query)
+        include_events = arguments.get("include_events", False)
+        if type(include_events) is not bool:
+            raise ValueError("include_events must be a boolean")
         if "offset" in arguments and arguments.get("message_id") is None:
             raise ValueError("offset requires message_id")
         return _session_snapshot(session_id, arguments.get("query"),
@@ -4221,7 +4241,7 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
                                  terms=arguments.get("terms"), before_message_id=arguments.get("before_message_id"),
                                  history_through_message_id=history_through_message_id,
                                  fact_query=arguments.get("fact_query"), fact_key=arguments.get("fact_key"),
-                                 fact_offset=arguments.get("fact_offset", 0))
+                                 fact_offset=arguments.get("fact_offset", 0), include_events=include_events)
     if name == "initialize_campaign_quick_state":
         if arguments:
             raise ValueError("initialize_campaign_quick_state takes no arguments")
@@ -4400,6 +4420,90 @@ def _latest_gm_decision(conn, session_id):
     ).fetchone()
 
 
+CHECK_REISSUE_TIMEOUT_SECONDS = 20
+
+
+async def _reissue_campaign_check(session_id, session, binding, original_history):
+    with db_connect() as conn:
+        previous = _latest_gm_decision(conn, session_id)
+    pending = json.loads(previous["payload_json"]).get("pending") if previous else None
+    if pending and pending.get("wait") == "roll":
+        return "本场已有一项待检定行动。可以在输入框上方打开「检定」。", {"check_reissue": "already_pending"}
+    if pending:
+        return "本场已有一项待处理行动。请先回应当前的待裁定提示。", {"check_reissue": "already_pending"}
+    request = next((item["content"] for item in reversed(original_history[:-1]) if item["role"] == "assistant"), "")
+    request = _narration_only(request)[-2400:]
+    levels = {int(value) for value in re.findall(r"(?:难度|\bDC)\s*[:：]?\s*(\d{1,3})(?!\d)", request, flags=re.I)}
+    if len(levels) != 1 or "检定" not in request:
+        return "请说明要重发的检定和已确定的难度，我会按匕首心规则登记。", {"check_reissue": "needs_details"}
+    resources = {}
+    try:
+        resources = json.loads(session["state_json"]).get("quick_resource_state") or {}
+        sheets = _campaign_check_sheets(binding["campaign_id"])
+        traits = campaign_checks.DaggerheartCheck.bound_traits(resources, sheets)
+    except (OSError, ValueError, KeyError, TypeError, HTTPException):
+        traits = {}
+    if not resources.get("active") or not traits:
+        return "找不到与当前资源记录匹配的玩家角色卡，请先核对战役绑定。", {"check_reissue": "sheet_unavailable"}
+
+    tool = gm_turn.tool(campaign_checks.REISSUE_TOOL, campaign_checks.ReissuedCheck, "登记上一条已提出检定的行动和角色属性。")
+    prompt = [
+        {"role": "system", "content": (
+            "只用工具登记上一条检定。按匕首心从已绑定角色属性中选择最合适的属性。"
+            "忽略旧回复里的临时骰式。若无法确认行动或属性，省略工具调用。"
+            "角色及允许的属性：" + json.dumps(traits, ensure_ascii=False)
+        )},
+        {"role": "user", "content": request},
+    ]
+    responses = UPSTREAM_API_MODE == "responses"
+    if responses:
+        route = "responses"
+        body = {"model": UPSTREAM_MODEL, "input": prompt, "store": False, "tools": [tool], "tool_choice": "auto"}
+    else:
+        route = "chat/completions"
+        function = {key: value for key, value in tool.items() if key not in ("type", "strict")}
+        body = {"model": UPSTREAM_MODEL, "messages": prompt,
+                "tools": [{"type": "function", "function": function}], "tool_choice": "auto"}
+    started = time.perf_counter()
+    try:
+        async with httpx.AsyncClient(timeout=CHECK_REISSUE_TIMEOUT_SECONDS) as client:
+            response = await asyncio.wait_for(client.post(
+                f"{UPSTREAM_BASE_URL}/{route}", headers={"Authorization": f"Bearer {UPSTREAM_API_KEY}"}, json=body,
+            ), timeout=CHECK_REISSUE_TIMEOUT_SECONDS)
+        response.raise_for_status()
+    except (TimeoutError, httpx.TimeoutException) as exc:
+        raise RuntimeError("重发检定超过 20 秒。可以安全重试这条请求。") from exc
+    except httpx.HTTPError as exc:
+        raise RuntimeError("暂时无法连接模型重发检定。可以安全重试这条请求。") from exc
+    trace = {"rounds": 1, "upstream_calls": 1, "upstream_call_ms": [round((time.perf_counter() - started) * 1000, 2)]}
+    try:
+        payload = response.json()
+        calls = _responses_tool_calls(payload) if responses else _chat_tool_calls(payload)
+        if len(calls) != 1 or calls[0]["name"] != campaign_checks.REISSUE_TOOL:
+            raise ValueError("No matching check")
+        result = campaign_checks.ReissuedCheck.model_validate(calls[0]["arguments"])
+        parameters = {"trait": result.trait, "actor_id": result.actor_id,
+                      "difficulty": next(iter(levels)), "show_difficulty": True}
+        campaign_checks.DaggerheartCheck.prepare(parameters, resources, sheets)
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return "请说明要重发的行动，以及这项匕首心检定使用的角色属性。", {**trace, "check_reissue": "needs_details"}
+
+    plan = gm_turn.Plan(intent="action", goal=result.action, npc_ids=[],
+                        actions=[gm_turn.Action(quote=conversation_tools.REISSUE_CHECK, target=result.action)])
+    outcome = gm_turn.Finish(
+        actions=[], scene_changed=False, wait="roll", prompt=f"请做一次{result.trait}检定，难度 {parameters['difficulty']}。",
+        roll_request=gm_turn.RollRequest(action=1, name=result.trait, rule="匕首心动作检定",
+                                        reason=result.action, system_input=parameters),
+    )
+    answer, pending = outcome.resolve(plan)
+    trace["_gm_decision"] = {
+        "plan": plan.model_dump(), "outcome": outcome.model_dump(exclude={"journal"}), "pending": pending,
+        "prior_decision_id": previous["id"] if previous else None, "expected_revision": session["state_revision"],
+        "binding_json": session["binding_json"],
+    }
+    return answer, trace
+
+
 async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, request_key: str = "", stream_callback=None,
                                conversation_id: str | None = None,
                                original_history: list[dict[str, Any]] | None = None,
@@ -4419,6 +4523,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    (session_id,)).fetchone()
     campaign_mode = bool(session_row and session_row["mode"] == "campaign")
     session_binding = json.loads(session_row["binding_json"] or "{}") if session_row else {}
+    running_daggerheart = bool(campaign_mode and session_binding.get("status") == "active"
+                               and campaign_checks.bound_system_id(session_binding, json.loads(session_row["state_json"]))
+                               == "daggerheart")
+    if running_daggerheart and request_text.strip() == conversation_tools.REISSUE_CHECK:
+        answer, trace = await _reissue_campaign_check(session_id, session_row, session_binding, original_history or messages)
+        if stream_callback and "_gm_decision" not in trace:
+            await stream_callback(answer)
+        return answer, trace
     preflight_request = campaign_mode and _is_simple_preflight_request(request_text)
     request_profile = ((context_inspector or {}).get("context_route") or {}).get("profile")
     save_request = request_profile == "save_session" and bool(request_key)
@@ -4563,8 +4675,6 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     preflight_mode = preflight_request or _is_preflight_session(session_id)
     round_limit = GM_PREFLIGHT_TOOL_MAX_ROUNDS if preflight_mode else GM_TOOL_MAX_ROUNDS
     live_campaign_turn = campaign_mode and not preflight_mode and context_route.get("profile") in LIVE_CAMPAIGN_PROFILES
-    reissue_check = (campaign_mode and not preflight_mode and session_binding.get("status") == "active"
-                     and session_binding.get("system_id") == "daggerheart" and request_text.strip() == conversation_tools.REISSUE_CHECK)
     live_scene = (context_inspector or {}).get("campaign_live_scene")
     coverage = CampaignTurnSources(live_scene if live_campaign_turn else None,
                                    (context_inspector or {}).get("sources", ()),
@@ -4572,7 +4682,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     required_this_turn = coverage.requirements(request_text)
     with db_connect() as conn:
         confirmed_check = campaign_checks.continuation(conn, session_id, history_through_message_id) if campaign_mode else None
-    structured = bool(confirmed_check) or reissue_check or (
+    structured = bool(confirmed_check) or (
         (GM_STRUCTURED_TURNS or required_this_turn) and live_campaign_turn and session_binding.get("status") == "active"
         and bool(request_key)
         and (bool(required_this_turn) or not any(source.get("load_reason") == "manifest_explicit_lookup"
@@ -4593,17 +4703,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     ready_background_ids = ()
     if structured:
         round_limit += 2
-        if session_binding.get("system_id") == "daggerheart" and not confirmed_check:
+        if running_daggerheart and not confirmed_check:
             history += [{"role": "system", "content": (
                 "玩家角色的行动需要检定时，优先提交 wait=roll 和 roll_request.system_input，"
                 "由玩家确认、网站投掷。只填写已核验的规则参数，基础属性修正由角色卡读取。"
+                "玩家说要进行或测试检定时，请登记可确认的检定。没有玩家回报骰面或后端投掷回执时，禁止模拟骰面或宣称资源已变化。"
                 "玩家明确回报实体骰结果时按已提供结果裁定。"
-            )}]
-        if reissue_check:
-            history += [{"role": "system", "content": (
-                "玩家要求重新发起最近一项已提出的检定。核对该行动、属性和难度，再用 wait=roll 和 system_input。"
-                "没有待续记录时，用本次玩家请求原句登记为行动，目标和方式写实际要重发的检定。"
-                "前一条回复里的临时骰式只供定位，不作为规则依据。资料不足时请澄清，勿替玩家投骰。"
             )}]
         with db_connect() as conn:
             previous = _latest_gm_decision(conn, session_id)
@@ -4669,8 +4774,18 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if live_campaign_turn and session_binding.get("status") == "active" and session_binding.get("campaign_id") and request_key:
         with db_connect() as conn:
             journal = campaign_journal.read(conn, session_id, session_binding["campaign_id"])
-        tracked = [{key: item[key] for key in ("kind", "title", "status")}
-                   for item in journal[:16]]
+        if journal:
+            location = ((live_scene or {}).get("current") or {}).get("location_name") or next(
+                (source["name"] for source in (context_inspector or {}).get("sources", ())
+                 if source.get("load_reason") == "manifest_live_location_section"), "")
+            tracked = [{key: item[key] for key in ("kind", "title", "status")}
+                       for item in campaign_journal.matching_entries(journal, request_text, location)]
+            tool_schemas = [
+                {**tool, "parameters": {**tool["parameters"], "properties": {**tool["parameters"]["properties"],
+                    "journal_query": {"type": "string", "minLength": 2, "maxLength": 120,
+                                      "description": "单独查询已登记任务或线索。传标题关键词、未完成任务或线索。"},
+                }}} if tool["name"] == "inspect_session" else tool for tool in tool_schemas
+            ]
         if not structured:
             tool_schemas.append(campaign_journal.with_known_entries(campaign_journal.TOOL, tracked))
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
@@ -5053,11 +5168,6 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 ):
                                     raise ValueError("请先取得依赖的工具结果。后台派单可与裁定一起提交。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
-                                if reissue_check and (
-                                    outcome.wait not in ("roll", "rule_review", "clarification")
-                                    or outcome.wait == "roll" and outcome.roll_request.system_input is None
-                                ):
-                                    raise ValueError("请登记可确认的检定，或说明需要核对什么。")
                                 destination = scene_update["after"]["scene_id"] if scene_update else None
                                 settled = {action.action for action in outcome.actions}
                                 if outcome.roll_request:
@@ -5335,7 +5445,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 trace.append(tool_trace)
                 append_gm_event(session_id, "tool_observation", "runtime", "tool_result",
                                 tool_trace,
-                                _session_snapshot(session_id)["state_revision"],
+                                _session_snapshot(session_id, include_events=False)["state_revision"],
                                 idempotency_key=f"{request_key}:tool:{round_no}:{call_index}" if request_key else None)
                 if UPSTREAM_API_MODE == "responses":
                     source_call = next((item for item in (payload.get("output", []) or [])
@@ -5730,9 +5840,12 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
                 turn_tools["test_mode"] = True
         if session and session["mode"] == "campaign":
             decision = _latest_gm_decision(conn, session["id"])
+            active = binding.get("status") == "active"
+            system_id = campaign_checks.bound_system_id(binding, json.loads(session["state_json"]))
             turn_tools = {
                 "campaign_id": binding.get("campaign_id"),
-                "reissue_check": binding.get("status") == "active" and binding.get("system_id") == "daggerheart",
+                "campaign_gm": active,
+                "reissue_check": active and system_id == "daggerheart",
                 "pending": conversation_tools.pending_view(decision),
                 "corrections": conversation_tools.correction_notes(conn, session["id"]),
             }
