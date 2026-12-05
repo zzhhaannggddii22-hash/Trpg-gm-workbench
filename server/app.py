@@ -72,7 +72,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("trpg-agent")
 
-app = FastAPI(title=APP_NAME, version="0.8.23-dev")
+app = FastAPI(title=APP_NAME, version="0.8.24-dev")
 DATA_DIR = APP_ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "trpg_agent.db"
@@ -2788,7 +2788,7 @@ async def health():
         "service": "trpg-agent-p0",
         "upstream_configured": bool(UPSTREAM_BASE_URL and UPSTREAM_API_KEY),
         "upstream_api_mode": UPSTREAM_API_MODE,
-        "gm_runtime_version": "0.7.0",
+        "gm_runtime_version": "0.8.24-dev",
         "gm_tool_loop_enabled": True,
         "gm_tool_max_rounds": GM_TOOL_MAX_ROUNDS,
         "gm_recent_messages": GM_RECENT_MESSAGES,
@@ -3547,9 +3547,16 @@ async def read_trpg_workspace(conversation_id: str,
         items = raw_player_notes.get(bucket, [])
         if not isinstance(items, list):
             return []
-        return [{key: item[key] for key in ("id", *allowed_fields, "created_at", "updated_at")
-                 if key in item and isinstance(item[key], (str, int, float, bool, list, type(None)))}
-                for item in items[:200] if isinstance(item, dict)]
+        result = []
+        for item in items[:200]:
+            if not isinstance(item, dict):
+                continue
+            safe = {key: item[key] for key in ("id", *allowed_fields, "created_at", "updated_at")
+                    if key in item and isinstance(item[key], (str, int, float, bool, list, type(None)))}
+            if isinstance(safe.get("tags"), list):
+                safe["tags"] = [tag for tag in safe["tags"] if isinstance(tag, str)][:20]
+            result.append(safe)
+        return result
 
     safe_player_notes = {
         "npcs": safe_note_list("npcs", ("name", "role", "status", "location", "relationship",
@@ -3571,9 +3578,14 @@ async def read_trpg_workspace(conversation_id: str,
             "ruleset_version": ruleset_version or binding.get("ruleset_version"),
             "state_revision": system_revision,
             "runtime_source_revision": runtime_source_revision,
-            "gm": {key: value for key, value in system_state.get("gm", {}).items()
+            "gm": {
+                **{key: value for key, value in (system_state.get("gm") or {}).items()
                    if key in {"fear", "hope", "chaos"}}
-                   if isinstance(system_state.get("gm"), dict) else {},
+                    if isinstance(system_state.get("gm"), dict) else {},
+                **{key: value for key, value in (resource_state.get("gm") or {}).items()
+                   if key in {"fear", "hope", "chaos"}}
+                    if isinstance(resource_state.get("gm"), dict) else {},
+            },
         },
         "characters": character_rows,
         "npcs": npcs,
