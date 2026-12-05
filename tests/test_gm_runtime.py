@@ -1831,3 +1831,28 @@ def test_trpg_workspace_public_map_marker_projection_and_structured_roll_cards_a
     assert data['rolls'][0]['card']['total'] == 14
     assert 'host_events' not in data['rolls'][0]
 
+def test_player_workspace_notes_are_not_injected_into_gm_context(monkeypatch, tmp_path):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    root = tmp_path / 'workbench'
+    for relative in appmod.GM_FILES.values():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_gm_fixture(path, '# GM source\n\n## 核心职责\n只读运行测试资料。\n')
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'GM_CACHE_SIGNATURE', None)
+
+    saved = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'npc', 'action': 'save', 'expected_revision': 0,
+        'fields': {'name': '伊芙', 'description': 'PLAYER_PRIVATE_NOTE_7E1C'}
+    })
+    assert saved.status_code == 200, saved.text
+    messages, inspector = appmod.build_gm_context(
+        cid, [{'role': 'user', 'content': '继续调查。'}])
+    assembled = '\n'.join(str(item.get('content') or '') for item in messages)
+    assert 'PLAYER_PRIVATE_NOTE_7E1C' not in assembled
+    assert '"player_notes"' not in assembled
+    workspace = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
+    assert workspace.status_code == 200
+    assert workspace.json()['player_notes']['npcs'][0]['description'] == 'PLAYER_PRIVATE_NOTE_7E1C'
+
