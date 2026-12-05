@@ -1,5 +1,7 @@
 import * as mothership from './mothership-lessons.js';
 import * as triangle from './triangle-lessons.js';
+import * as daggerheart from './daggerheart-lessons.js';
+import {classes as daggerheartClasses, classSource, subclassNames} from './daggerheart-classes.js';
 
 const systems = {
   mothership: {
@@ -13,12 +15,18 @@ const systems = {
     topics: ['请求机构', '素质保证', '力竭', '混沌', '三重升华', '人寿保单', '松散端', '幕间'],
     prompt: '例如：花 QA 凑出三个 3，会触发三重升华吗？',
   },
+  daggerheart: {
+    ...daggerheart, classProfiles: daggerheartClasses, name: '匕首之心', version: '中文 1.3 · 核心', book: '匕首之心',
+    root: '/api/workbench/rules/daggerheart',
+    topics: ['二元骰', '希望与恐惧', '反应掷骰', '护甲', '休整', '领域卡', '升级', '死亡行动'],
+    prompt: '例如：阈值是 8/16，受到 16 点伤害，花一格护甲后标几格生命？',
+  },
 };
 let activeDesk;
 
 function createDesk(id) {
 const {guide, playerAids, playerSheet, wardenScreen, lessons, coreLessonCount, ruleTables,
-  name, version, book, root, topics, prompt, archiveSource} = systems[id];
+  name, version, book, root, topics, prompt, archiveSource, onlineReference, classProfiles} = systems[id];
 const progressKey = 'trpg-' + id + '-lesson-progress';
 const lifecycle = new AbortController();
 const desk = document.createElement('section');
@@ -36,6 +44,7 @@ desk.innerHTML = `
     <button type="button" role="tab" id="rules-ask-tab" aria-controls="rules-ask" aria-selected="false" tabindex="-1">询问</button>
 
     <button type="button" role="tab" id="rules-tables-tab" aria-controls="rules-tables" aria-selected="false" tabindex="-1">表格</button>
+    ${classProfiles ? '<button type="button" role="tab" id="rules-classes-tab" aria-controls="rules-classes" aria-selected="false" tabindex="-1">职业</button>' : ''}
     ${archiveSource ? '<button type="button" role="tab" id="rules-playwall-tab" aria-controls="rules-playwall" aria-selected="false" tabindex="-1">Playwall</button>' : ''}
   </div>
   ${archiveSource ? `<div class="rules-playwall-scope"><label>查阅范围 <select data-playwall-scope><option value="">独立查阅</option></select></label></div>` : ''}
@@ -79,7 +88,7 @@ desk.innerHTML = `
     <nav class="rules-table-index" aria-labelledby="rules-table-index-title">
       <h3 id="rules-table-index-title">表格索引与来源</h3>
       <div data-table-index></div>
-      <details class="rules-table-pdf" ${archiveSource ? 'hidden' : ''}>
+      <details class="rules-table-pdf" ${archiveSource || onlineReference ? 'hidden' : ''}>
         <summary>在本页查看自己的《玩家生存指南》PDF</summary>
         <p>选一次本机 PDF，就能在各表下查看对应的印刷页。文件由当前浏览器读取。</p>
         <label>本地 PDF <input type="file" data-table-pdf accept=".pdf,application/pdf"></label>
@@ -91,6 +100,7 @@ desk.innerHTML = `
     <div id="rules-table-list" data-tables></div>
     <p role="status" data-table-empty hidden>没有找到匹配的表格。</p>
   </div>
+  ${classProfiles ? '<section class="rules-panel rules-classes" id="rules-classes" role="tabpanel" aria-labelledby="rules-classes-tab" hidden></section>' : ''}
   ${archiveSource ? `<section class="rules-panel rules-playwall-archive" id="rules-playwall" role="tabpanel" aria-labelledby="rules-playwall-tab" hidden>
     <header class="rules-playwall-intro">
       <h3>Playwall 档案</h3>
@@ -226,8 +236,12 @@ function tablePdfSources(entry) {
 }
 
 function renderTableSource(entry) {
-  if (archiveSource) return make('div', '', 'rules-table-original');
   const container = make('div', '', 'rules-table-original');
+  if (entry.source) {
+    container.append(tableLink('查看来源 · ' + entry.pages, entry.source));
+    return container;
+  }
+  if (archiveSource) return container;
   const sources = tablePdfSources(entry);
   if (!sources.length) {
     const button = make('button', '载入本地 PDF 原表', 'ghost');
@@ -319,8 +333,9 @@ function renderTableSourcesIndex() {
     list.append(item);
   }
   const links = make('div', '', 'rules-lesson-sources');
-  if (!archiveSource) links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
-  else links.append(make('span', '来源为中文 v22 主规则书。'));
+  if (onlineReference) links.append(tableLink('中文 HTML SRD', guide), tableLink('英文 SRD 2.0', 'https://www.daggerheart.com/srd/'));
+  else if (archiveSource) links.append(make('span', '来源为中文 v22 主规则书。'));
+  else links.append(tableLink('官方《玩家生存指南》', guide), tableLink('官方玩家辅助资料', playerAids));
   tableIndex.append(list, links);
 }
 
@@ -373,9 +388,16 @@ function sourceCard(source, expand = false) {
     return result;
   }
   result.append(make('div', source.excerpt, 'rules-excerpt'));
-  if (archiveSource) {
+  if (archiveSource || onlineReference) {
     const links = make('div', '', 'rules-lesson-sources');
-    const tableTests = [
+    const tableTests = onlineReference ? [
+      [/动作掷骰|二元骰|关键成功|DH-ACTION/i, ['roll']],
+      [/希望|恐惧|聚焦|HOPE-FEAR/i, ['resources']],
+      [/反应掷骰|协作|接力|GROUP|REACTION/i, ['cooperation']],
+      [/护甲|阈值|DAMAGE/i, ['damage']], [/休整|短休|长休|REST/i, ['rest']],
+      [/升级|位阶|LEVEL-UP/i, ['tier', 'advancement']], [/死亡|DEATH/i, ['death']],
+      [/领域卡|DOMAIN/i, ['loadout']], [/职业|Class/i, ['classes']],
+    ] : [
       [/请求机构|默认失败/, ['agency']], [/力竭|混沌|素质保证/, ['results', 'qa', 'triscendence']],
       [/人寿保单|伤害/, ['harm', 'loose']], [/工作生活|Playwall/i, ['time']],
       [/冲突/, ['conflict']], [/ARC|异常能力/, ['arc']],
@@ -580,6 +602,25 @@ function quiz(lesson, lessonId) {
 }
 
 const labs = {
+  duality: {
+    title: '二元骰练习',
+    fields: [['希望骰', 1, 12, 4], ['恐惧骰', 1, 12, 9], ['总修正', -3, 8, 2], ['难度', 5, 30, 15]],
+    result(hope, fear, modifier, difficulty) {
+      const total = hope + fear + modifier;
+      const result = hope === fear ? '关键成功' : (hope > fear ? '希望' : '恐惧') + (total >= difficulty ? '成功' : '失败');
+      return ['总值 · ' + total, result, hope >= fear ? '玩家获得 1 希望' : 'GM 获得 1 恐惧'];
+    },
+  },
+  threshold: {
+    title: '护甲与伤害阈值练习',
+    fields: [['收到伤害', 0, 24, 16], ['使用护甲槽', 0, 1, 1]],
+    result(damage, armor) {
+      const levels = ['无', '轻度', '重度', '严重'];
+      const hits = damage >= 16 ? 3 : damage >= 8 ? 2 : Number(damage > 0);
+      const remaining = Math.max(0, hits - armor);
+      return ['阈值 · 8 / 16', levels[hits] + ' → ' + levels[remaining], '标记生命 · ' + remaining];
+    },
+  },
   percentile: {
     title: 'd100 优势实验',
     fields: [['目标', 1, 120, 45], ['骰面 A', 0, 99, 18], ['骰面 B', 0, 99, 22]],
@@ -644,6 +685,7 @@ function renderLab(id) {
 }
 
 function citation(pages) {
+  if (onlineReference) return pages;
   return '《' + book + '》' + pages + (/^\d[\d–、]*$/.test(pages) ? ' 页' : '');
 }
 
@@ -671,7 +713,7 @@ function renderLesson(index, focus = false) {
     step.append(make('strong', name), make('small', detail));
     flow.append(step);
   }
-  const reference = archiveSource ? make('span', citation(lesson.pages)) : tableLink(citation(lesson.pages), guide);
+  const reference = archiveSource ? make('span', citation(lesson.pages)) : tableLink(citation(lesson.pages), lesson.source || guide);
   const teaching = make('section', '', 'rules-teaching');
   teaching.append(make('h4', '怎么用这条规则'), ...lesson.teaching.map(paragraph => make('p', paragraph)));
   const details = make('details', '', 'rules-lesson-details');
@@ -690,6 +732,12 @@ function renderLesson(index, focus = false) {
     sources.append(aid);
   }
   addTableShortcuts(sources, lesson.tables || []);
+  if (lesson.classLink) {
+    const link = make('button', '比较职业与子职业', 'ghost');
+    link.type = 'button';
+    link.onclick = () => showTab(find('#rules-classes-tab'), true);
+    sources.append(link);
+  }
   details.append(sources);
   const opening = make('p', lesson.opening, 'rules-lesson-opening');
   destination.replaceChildren(title, opening, exchange, flow, teaching, details);
@@ -714,6 +762,57 @@ picker.onchange = () => renderLesson(Number(picker.value), true);
 find('[data-previous]').onclick = () => renderLesson(lessonIndex - 1, true);
 find('[data-next]').onclick = () => renderLesson(lessonIndex + 1, true);
 renderLesson(0);
+
+function renderClasses() {
+  const panel = find('#rules-classes');
+  const label = make('label', '查职业或领域', 'rules-table-filter');
+  const filter = make('input');
+  Object.assign(filter, {type: 'search', placeholder: '例如：游侠、贤者、Ranger'});
+  label.append(filter);
+  const list = make('div', '', 'rules-class-list');
+  const reference = make('div', '', 'rules-lesson-sources');
+  reference.append(tableLink('中文职业与子职业卡面', classSource));
+  addTableShortcuts(reference, ['classes', 'domains']);
+  panel.append(make('h3', '核心职业'), label, reference, list);
+
+  for (const profile of classProfiles) {
+    const card = make('details', '', 'rules-source rules-class');
+    const name = profile.name + ' [' + profile.english + ']';
+    const summary = make('summary', name);
+    summary.append(make('small', profile.domains + ' · 闪避 ' + profile.evasion + ' · 生命 ' + profile.hp));
+    const body = make('div', '', 'rules-class-body');
+    body.append(make('p', profile.role), make('p', '施法属性 · ' + profile.trait),
+      tableLink('职业卡面', classSource + '#section-' + profile.english.toLowerCase()));
+    for (const [heading, value] of [['职业特性', profile.feature], ['希望特性', profile.hope], ['上桌示例', profile.example]]) {
+      body.append(make('h4', heading), make('p', value));
+    }
+    const branches = make('div', '', 'rules-class-branches');
+    for (const [title, foundation, specialization, mastery] of profile.branches) {
+      const detail = make('details', '', 'rules-source');
+      detail.append(make('summary', subclassNames[title] + ' [' + title + ']'));
+      for (const [heading, value] of [['基础', foundation], ['进阶', specialization], ['精通', mastery]]) {
+        detail.append(make('h4', heading), make('p', value));
+      }
+      detail.append(tableLink('子职业卡面与完整数值', classSource + '#section-' + title.toLowerCase().replaceAll(' ', '-')));
+      branches.append(detail);
+    }
+    body.append(make('h4', '子职业'), branches);
+    card.dataset.match = [name, profile.domains, ...profile.branches.flatMap(([title]) => [title, subclassNames[title]])].join(' ').toLowerCase();
+    card.append(summary, body);
+    list.append(card);
+  }
+  const empty = make('p', '没有找到匹配的职业。');
+  empty.setAttribute('role', 'status');
+  empty.hidden = true;
+  panel.append(empty);
+  filter.addEventListener('input', () => {
+    const term = filter.value.trim().toLowerCase();
+    for (const card of list.children) card.hidden = !card.dataset.match.includes(term);
+    empty.hidden = [...list.children].some(card => !card.hidden);
+  });
+}
+
+if (classProfiles) renderClasses();
 
 function scopeParameter() {
   return playwall ? '&' + playwall.parameters() : '';

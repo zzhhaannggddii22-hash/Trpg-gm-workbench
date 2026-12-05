@@ -14,7 +14,7 @@ from server import rules_desk, triangle_playwall
 RULE_NAMES = {
     "blades_in_the_dark": "暗夜刀锋",
     "cairn": "Cairn",
-    "daggerheart": "匕首心",
+    "daggerheart": "匕首之心",
     "mothership": "母舰 1E",
     "triangle_agency": "三角机构",
     "wildsea": "Wildsea",
@@ -143,8 +143,11 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         return rule
 
     def playwall_campaigns():
+        with connect() as conn:
+            archived_ids = {row["campaign_id"] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
         return [campaign for campaign in discover()
-                if (campaign.get("system_id") or "").replace("_", "").casefold() == "triangleagency"]
+                if campaign["id"] not in archived_ids
+                and (campaign.get("system_id") or "").replace("_", "").casefold() == "triangleagency"]
 
     def playwall_scope(scope, conversation_id="", campaigns=None):
         campaigns = playwall_campaigns() if campaigns is None and (scope or conversation_id) else campaigns or []
@@ -313,6 +316,7 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
             return {"results": public + matches, "playwall_source_ready": ready}
         return {"results": rules_desk.search(
             player_rule_roots(rule), q, mothership=system_id == "mothership",
+            topics=rules_desk.DAGGERHEART_TOPICS if system_id == "daggerheart" else None,
         )}
 
     @router.post("/rules/{system_id}/ask")
@@ -331,6 +335,7 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
         return await rules_desk.ask(
             player_rule_roots(rule), body.question, extract_response, system_name=rule["name"],
             mothership=system_id == "mothership",
+            topics=rules_desk.DAGGERHEART_TOPICS if system_id == "daggerheart" else None,
         )
 
     @router.get("/rules/{system_id}/cards")
