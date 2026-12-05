@@ -40,7 +40,7 @@
 - **GM Session**：每个既有 conversation 对应一个 Sandbox Session，不重复建立聊天身份。
 - **事件账本**：记录玩家输入、模型叙述、只读工具观察、用户批准的状态变更；模型叙述不会自动成为权威状态。
 - **状态投影**：SQLite 保存本地实验状态，使用 `state_revision` 乐观锁；正式 Campaign 文件保持只读。
-- **Context Assembler**：装配现有 GM 工作台六份通用规范、Session 状态、摘要与最近对话窗口。
+- **Context Assembler**：装配六份基础 GM 规范（含每轮公平裁定摘编）、按需专项规范、Session 状态、摘要与最近对话窗口。
 - **Context Inspector**：查看来源文件、字符数、状态版本、历史窗口、摘要标记与事件数量。
 - **受控工具循环**：GM 模式下可调用 `inspect_session`、`search_knowledge` 和 `propose_state_change`；状态提案必须经玩家批准才会应用。支持 Responses API 与 Chat Completions 工具调用协议，限制工具轮数、单回合工具次数和工具输出预算，并阻止重复调用。
 - **知识边界**：未绑定 Campaign 的 Sandbox 只检索六份通用 GM 规范，不会因为本地仓库存在其他 Campaign 文件就自动读取。
@@ -100,8 +100,9 @@ UPSTREAM_MODEL=你的准确模型ID
 UPSTREAM_API_KEY=你的中转站密钥
 REQUEST_TIMEOUT_SECONDS=180
 GM_WORKBENCH_PATH=knowledge/Trpg-gm-workbench
-GM_CONTEXT_MAX_CHARS=100000
-GM_GM_SOURCE_MAX_CHARS=23000
+GM_CONTEXT_MAX_CHARS=256000
+GM_GM_SOURCE_MAX_CHARS=128000
+# GM source threshold is a warning line, not a truncation cap; routed supplements defer only if total request space is insufficient.
 GM_TOOL_MAX_ROUNDS=6
 GM_TOOL_OUTPUT_MAX_CHARS=12000
 GM_PREFLIGHT_TOOL_MAX_ROUNDS=16
