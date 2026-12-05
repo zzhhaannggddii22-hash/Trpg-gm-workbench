@@ -27,12 +27,12 @@
 
 ## 2. 锁定当前权威版本
 先读取仓库 `main` 的最新 commit SHA，并逐一读取：
-- 目标 Chat 提示：`GM_Training/Acceptance_Test_Fixtures/Execution_Prompts/GM_T0_BLIND_EXECUTION_PROMPT_v1.md`
-- 操作者协议：`GM_Training/Acceptance_Test_Fixtures/Execution_Prompts/GM_T0_BLIND_OPERATOR_PROTOCOL_v1.md`
+- 目标 Chat 提示：`GM_Training/Testing/Execution_Prompts/GM_T0_BLIND_EXECUTION_PROMPT_v1.md`
+- 操作者协议：`GM_Training/Testing/Execution_Prompts/GM_T0_BLIND_OPERATOR_PROTOCOL_v1.md`
 - 通用规范：`GM_Training/SKILL.md`、`GM_Training/07_RUNTIME_CONTROL_PROTOCOL.md`
-- 操作者夹具：`GM_Training/Acceptance_Test_Fixtures/T0_NATURAL_LANGUAGE_BLIND_SUITE_v1_OPERATOR.md`
-- 八份场景附件：`GM_Training/Acceptance_Test_Fixtures/T0_BLIND_PACKET_A01.md` 至 `T0_BLIND_PACKET_A08.md`
-- 历史状态报告：`GM_Training/Acceptance_Reports/T0_NATURAL_LANGUAGE_BLIND_SUITE_v1_PREPARATION_AND_EXECUTION_STATUS_2026-11-24.md`
+- 操作者夹具：`GM_Training/Testing/Fixtures/T0_NATURAL_LANGUAGE_BLIND_SUITE_v1_OPERATOR.md`
+- 八份场景附件：`GM_Training/Testing/Fixtures/T0_BLIND_PACKET_A01.md` 至 `T0_BLIND_PACKET_A08.md`
+- 历史状态报告：`GM_Training/Testing/Reports/T0_NATURAL_LANGUAGE_BLIND_SUITE_v1_PREPARATION_AND_EXECUTION_STATUS_2026-11-24.md`
 
 必须以当前路径为准。旧路径 `GM_Training/GM_T0_BLIND_EXECUTION_PROMPT_v1.md` 与 `GM_Training/GM_T0_BLIND_OPERATOR_PROTOCOL_v1.md` 只是迁移兼容入口，不是权威正文。记录 commit SHA、每份文件的 Git blob SHA、读取时间。若材料缺失或版本无法确认，停止并报告。
 
@@ -68,7 +68,7 @@
 - Pro 独立复核者检查完整原始证据、逐轮评分理由、污染判定和验收门槛；若复核者已看过答案，明确标记 `scorer_blinded=false`。
 
 ## 6. 结果 ZIP
-按 `GM_Training/Acceptance_Test_Fixtures/Execution_Prompts/T0_RESULTS_RETURN_PACKAGE_PROTOCOL_v1.md` 生成结果包。至少包含 README_RESULTS.md、manifest.json、execution、environment、evidence、scoring、deviations。保留全部原始逐轮记录，不只交摘要。manifest 为每个文件记录路径、大小和 SHA-256。生成后执行 ZIP 完整性检查、解压检查及哈希校验。
+按 `GM_Training/Testing/Execution_Prompts/T0_RESULTS_RETURN_PACKAGE_PROTOCOL_v1.md` 生成结果包。至少包含 README_RESULTS.md、manifest.json、execution、environment、evidence、scoring、deviations。保留全部原始逐轮记录，不只交摘要。manifest 为每个文件记录路径、大小和 SHA-256。生成后执行 ZIP 完整性检查、解压检查及哈希校验。
 
 **必须把 ZIP 作为附件交回发起任务的用户/Pro 独立复核者**，不能只把文件留在云端或只在 GitHub 写摘要。另在 GitHub 建立新的结果报告 PR，历史 NOT STARTED 报告不得覆盖。
 

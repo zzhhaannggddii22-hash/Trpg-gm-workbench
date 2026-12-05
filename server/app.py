@@ -1645,6 +1645,11 @@ RUNTIME_SKILL_PATHS = frozenset(path.casefold() for path in GM_FILES.values())
 
 def _knowledge_matches_phase(relative: str, authoring: bool) -> bool:
     path = relative.casefold()
+    # Operators load fixtures and scoring material separately from the GM's references.
+    if path.startswith((
+        "gm_training/testing/", "gm_training/acceptance_test_fixtures/", "gm_training/acceptance_reports/",
+    )) or (path.startswith("systems/") and "/testing/" in path):
+        return False
     if authoring:
         return path not in RUNTIME_SKILL_PATHS and not (
             path.startswith("systems/") and path.endswith(("/gm_skill.md", "/runtime_protocol.md"))
@@ -2715,7 +2720,7 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
     binding = json.loads(row["binding_json"] or "{}")
     system_id, binding_conflict = _resolve_session_system(row["mode"], binding)
     if not _knowledge_matches_phase(rel_path.as_posix(), authoring):
-        raise ValueError("当前任务阶段不使用这份 Skill 或方法文件。")
+        raise ValueError("当前任务阶段不使用这份资料。")
     bound_system_source = normalized.startswith("Systems/") and normalized not in SHARED_KNOWLEDGE_DOCS
     if bound_system_source:
         if binding_conflict:

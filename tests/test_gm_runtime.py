@@ -3670,6 +3670,47 @@ def test_live_and_authoring_reference_tools_follow_the_current_phase():
     assert any(hit["path"] == design for hit in matches)
 
 
+@pytest.mark.parametrize("authoring", [False, True])
+@pytest.mark.parametrize("remote", [False, True])
+def test_gm_knowledge_tools_exclude_test_materials(monkeypatch, tmp_path, authoring, remote):
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?",
+                     (json.dumps({"system_id": "worlds_without_number"}), sid))
+    root = tmp_path / "workbench"
+    paths = (
+        "GM_Training/Testing/Fixtures/ORACLE.md",
+        "GM_Training/Acceptance_Test_Fixtures/ORACLE.md",
+        "GM_Training/Acceptance_Reports/ORACLE.md",
+        "Systems/Worlds_Without_Number/Testing/ORACLE.md",
+    )
+    reference = "GM_Training/04_EVALUATION_FRAMEWORK.md"
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    if remote:
+        monkeypatch.setattr(appmod, "_knowledge_local_files", lambda: [])
+        monkeypatch.setattr(appmod, "_github_tree", lambda: [{"path": path} for path in (*paths, reference)])
+        monkeypatch.setattr(appmod, "GM_REMOTE_FILE_CACHE", {})
+        loaded = []
+
+        def read_remote(path):
+            loaded.append(path)
+            return "# sample needle", "github_fallback"
+
+        monkeypatch.setattr(appmod, "_read_source_text", read_remote)
+    else:
+        for path in (*paths, reference):
+            write_gm_fixture(root / path, "# sample needle")
+        monkeypatch.setattr(appmod, "_knowledge_local_files", lambda: [root / path for path in (*paths, reference)])
+
+    result = appmod.execute_gm_tool("search_knowledge", {"query": "sample needle"}, sid, authoring=authoring)
+    assert [hit["path"] for hit in result["results"]] == [reference]
+    for path in paths:
+        with pytest.raises(ValueError, match="当前任务阶段"):
+            appmod.execute_gm_tool("read_knowledge_source", {"path": path}, sid, authoring=authoring)
+    if remote:
+        assert loaded == [reference]
+
+
 def test_blades_design_and_live_context_load_different_system_skills():
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
