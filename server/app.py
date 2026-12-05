@@ -2488,16 +2488,18 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
             return {"profile": profile, "selected_sources": base_sources + extra_sources,
                     "reason": "按明确的桌外工作调用运行摘编。", "needs_system_rules": False, "system_rules_kind": None}
 
-    if re.search(r"证词|口供|证据|线索|印证|署名|目击|辨认来源|核对说法", text):
+    evidence_intent = re.search(r"证词|口供|证据|线索|印证|署名|目击|辨认来源|核对说法", text)
+    transition_intent = re.search(r"换场|转场|切换场景|次日|第二天|隔天|启程|出发(?:前往|去)", text)
+    if evidence_intent:
         scene_sources += ["证据与知情"]
-    if re.search(r"换场|转场|切换场景|次日|第二天|隔天|启程|出发(?:前往|去)", text):
+    if transition_intent:
         scene_sources += ["场景连续性"]
     if rules_intent:
         if character_intent:
             profile = "rules_character"
             selected = scene_sources
             reason = "本轮同时涉及规则裁定和人物互动。"
-        elif scene_intent:
+        elif scene_intent or evidence_intent or transition_intent:
             profile = "rules_scene"
             selected = scene_sources
             reason = "本轮同时涉及规则裁定和现场行动。"

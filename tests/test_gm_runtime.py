@@ -1752,6 +1752,47 @@ def test_bound_daggerheart_first_packet_loads_only_relevant_short_rule_sections(
     assert "## 6. UI 交互契约" not in messages[0]["content"]
 
 
+@pytest.mark.parametrize(("player_input", "special_source"), [
+    ("我复述她刚才纠正的证词。站在这里观察有没有需要判定的规则？", "证据与知情"),
+    ("第二天启程，需要掷骰判断谁会先察觉追踪吗？", "场景连续性"),
+    ("反应掷骰会增加 Hope 或 Fear 吗？", None),
+])
+def test_bound_campaign_rule_request_keeps_concurrent_scene_context(monkeypatch, player_input, special_source):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.status_code == 200, bound.text
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    captured = []
+
+    async def upstream(_client, _url, **kwargs):
+        captured.append(kwargs["json"]["input"][0]["content"])
+        return appmod.httpx.Response(200, json={"output_text": "模拟装载回执。"})
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    sent = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                       json={"role": "user", "content": player_input})
+    assert sent.status_code == 200, sent.text
+    response = client.post("/v1/chat/completions", headers={**AUTH, "X-TRPG-GM-Mode": "true"},
+                           json={"conversation_id": cid, "messages": []})
+    assert response.status_code == 200, response.text
+    [prompt] = captured
+    packet = response.json()["trpg_runtime"]["provider_requests"][0]
+    assert "已绑定 Daggerheart 规则摘编" in prompt
+    for heading in ("主持运行摘编", "人物模拟运行摘编", "叙事呈现运行摘编", "旧钟塔地形摘编", "两人的原有安排"):
+        assert (heading in prompt) == bool(special_source)
+    if special_source:
+        assert packet["context_route"]["profile"] == "rules_scene"
+        assert any(source["name"] == special_source and source["loaded"] for source in packet["sources"])
+        assert sum(source.get("load_reason") == "manifest_live_cast_section" for source in packet["sources"]) == 2
+    else:
+        assert packet["context_route"]["profile"] == "rules"
+
+
 
 @pytest.mark.parametrize("over_threshold", [False, True], ids=["normal", "warning"])
 @pytest.mark.parametrize("view", ["source", "full"])
