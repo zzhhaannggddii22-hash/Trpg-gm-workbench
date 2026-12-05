@@ -24,6 +24,8 @@
 .rules-query { display: grid; gap: 8px; }
 .rules-query label, .rules-course label { font-weight: 650; }
 .rules-query > div { display: flex; gap: 8px; }
+.rules-query .rules-ask-actions { justify-content: space-between; align-items: center; }
+.rules-ask-actions [data-open-config] { color: var(--muted); font-size: 13px; padding: 6px 10px; }
 .rules-query button { justify-self: start; flex: none; }
 .rules-query :is(input, textarea), .rules-course select {
   width: 100%;
@@ -37,17 +39,25 @@
 }
 .rules-desk button, .rules-course select { min-height: 42px; }
 .rules-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rules-chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .rules-desk p[role="status"] { color: var(--muted); font-size: 13px; }
 .rules-desk p[role="status"]:empty { display: none; }
-.rules-source, .rules-panel [data-setup] {
+.rules-source, .rules-lesson-details {
   margin-block: 8px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.rules-source summary, .rules-panel [data-setup] summary { cursor: pointer; font-weight: 650; }
+.rules-source summary, .rules-lesson-details summary { cursor: pointer; font-weight: 650; }
 .rules-source small { display: block; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
-.rules-excerpt, .rules-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.rules-excerpt, .rules-subdialog pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.rules-subdialog p, .rules-subdialog pre, .rules-subdialog dl { margin: 0; }
+.rules-subdialog p { line-height: 1.6; }
+.rules-subdialog dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; }
+.rules-subdialog dt { color: var(--muted); }
+.rules-subdialog dd { margin: 0; overflow-wrap: anywhere; }
+.rules-subdialog dl:empty { display: none; }
+.rules-subdialog pre { padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .rules-source .rules-excerpt { margin-top: 10px; }
 .rules-course {
   display: grid;
@@ -57,7 +67,9 @@
   margin-bottom: 24px;
 }
 .rules-course progress { width: 100%; height: 7px; accent-color: var(--accent); grid-column: 1 / -1; }
-.rules-course small { color: var(--muted); grid-column: 1 / -1; }
+.rules-progress-row { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.rules-progress-row small { color: var(--muted); }
+.rules-progress-row button { margin-inline-start: auto; font-size: 13px; padding: 5px 10px; }
 .rules-exchange { display: grid; gap: 8px; margin: 12px 0 16px; line-height: 1.7; }
 .rules-exchange p { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
 .rules-student { justify-self: end; max-width: 91%; background: var(--user); }
@@ -79,6 +91,11 @@
 }
 .rules-flow li::before { content: counter(lesson-step, decimal-leading-zero); display: block; color: var(--accent); font: 12px ui-monospace, monospace; margin-bottom: 6px; }
 .rules-flow small { display: block; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+.rules-teaching { margin-block: 22px 16px; }
+.rules-teaching p, .rules-lesson-details p { margin: 7px 0 0; line-height: 1.75; }
+.rules-teaching p + p { margin-top: 11px; }
+.rules-lesson-details section { margin-block: 14px; }
+.rules-lesson-details summary { min-height: 32px; line-height: 32px; }
 .rules-lab, .rules-quiz { display: grid; gap: 10px; padding: 14px; margin: 16px 0; border: 1px solid var(--line); border-radius: 12px; }
 .rules-lab { background: var(--bg); }
 .rules-lab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px 16px; }

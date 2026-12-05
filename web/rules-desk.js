@@ -1,4 +1,4 @@
-import {guide, lessons} from './mothership-lessons.js';
+import {guide, lessons, coreLessonCount} from './mothership-lessons.js';
 
 const root = '/api/rules/mothership';
 const progressKey = 'trpg-mothership-lesson-progress';
@@ -22,39 +22,73 @@ desk.innerHTML = `
       <button type="submit" class="primary">查找</button></div>
     </form>
     <div class="rules-chips" aria-label="常用主题">
-      <button type="button" class="ghost">属性检定</button><button type="button" class="ghost">惊恐</button>
-      <button type="button" class="ghost">护甲</button><button type="button" class="ghost">岸假</button>
+      <button type="button" class="ghost" aria-pressed="false">属性检定</button>
+      <button type="button" class="ghost" aria-pressed="false">豁免</button>
+      <button type="button" class="ghost" aria-pressed="false">优劣势</button>
+      <button type="button" class="ghost" aria-pressed="false">压力</button>
+      <button type="button" class="ghost" aria-pressed="false">惊恐</button>
+      <button type="button" class="ghost" aria-pressed="false">护甲</button>
+      <button type="button" class="ghost" aria-pressed="false">损伤</button>
+      <button type="button" class="ghost" aria-pressed="false">休息</button>
     </div>
     <p data-search-status role="status"></p><div data-results></div>
   </div>
   <div class="rules-panel" id="rules-ask" role="tabpanel" aria-labelledby="rules-ask-tab" hidden>
-    <details data-setup><summary>规则问答 API 配置</summary>
-      <p>在服务端的 <code>.env</code> 填入独立的 API 地址、模型和密钥，然后重启服务。API 服务会收到你提交的问题和匹配到的规则片段。</p>
-      <pre>RULES_BASE_URL=https://你的服务地址/v1
-RULES_API_MODE=chat_completions
-RULES_MODEL=你的快速模型
-RULES_API_KEY=你的密钥</pre>
-      <p>API 兼容模式可用 <code>chat_completions</code> 或 <code>responses</code>。</p>
-    </details>
-    <p data-config-status role="status"></p>
     <form class="rules-query" data-ask>
       <label for="rules-question">你想问什么？</label>
       <textarea id="rules-question" rows="3" maxlength="300" placeholder="例如：压力是 8，惊恐骰也掷出 8，算通过吗？" required></textarea>
-      <button type="submit" class="primary" disabled>询问</button>
+      <div class="rules-ask-actions">
+        <button type="submit" class="primary" disabled>询问</button>
+        <button type="button" class="ghost" data-open-config aria-haspopup="dialog">API 配置</button>
+      </div>
     </form>
     <p data-ask-status role="status"></p><div data-answer></div>
   </div>
   <div class="rules-panel" id="rules-learn" role="tabpanel" aria-labelledby="rules-learn-tab" hidden>
     <div class="rules-course">
       <label for="rules-lesson-picker">课程</label><select id="rules-lesson-picker"></select>
-      <progress max="${lessons.length}" aria-label="已掌握课数"></progress><small data-progress></small>
+      <progress max="${coreLessonCount}" aria-label="核心课进度"></progress>
+      <div class="rules-progress-row">
+        <small data-progress role="status"></small>
+        <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" disabled>清空课程记录</button>
+      </div>
     </div>
     <article data-lesson></article>
     <footer class="rules-course-nav">
       <button type="button" data-previous>上一课</button><button type="button" class="primary" data-next>下一课</button>
     </footer>
   </div>`;
-document.body.append(desk);
+const configDialog = document.createElement('dialog');
+configDialog.className = 'dialog rules-subdialog';
+configDialog.setAttribute('aria-labelledby', 'rules-config-title');
+configDialog.innerHTML = `
+  <div class="dialog-head"><span id="rules-config-title">规则问答 API 配置</span></div>
+  <div class="dialog-body">
+    <p data-config-status role="status"></p>
+    <dl data-config-checks></dl>
+    <p>在运行工作台的电脑上编辑 <code>.env</code>，保存后重启工作台服务。API 服务会收到你的问题和匹配到的规则片段。</p>
+    <pre>RULES_BASE_URL=https://你的服务地址/v1
+RULES_API_MODE=chat_completions
+RULES_MODEL=服务商提供的模型 ID
+RULES_API_KEY=你的密钥</pre>
+    <p>接口模式支持 <code>chat_completions</code> 和 <code>responses</code>。</p>
+  </div>
+  <form method="dialog" class="dialog-foot"><button autofocus>关闭</button></form>`;
+const resetDialog = document.createElement('dialog');
+resetDialog.className = 'dialog rules-subdialog';
+resetDialog.setAttribute('aria-labelledby', 'rules-reset-title');
+resetDialog.setAttribute('aria-describedby', 'rules-reset-message');
+resetDialog.innerHTML = `
+  <div class="dialog-head"><span id="rules-reset-title">清空课程记录？</span></div>
+  <div class="dialog-body">
+    <p id="rules-reset-message">清空后，本浏览器的核心课和选修课都会恢复为未完成。</p>
+    <p data-reset-error role="alert" hidden></p>
+  </div>
+  <div class="dialog-foot">
+    <form method="dialog"><button autofocus>取消</button></form>
+    <button type="button" class="danger" data-confirm-reset>确认清空</button>
+  </div>`;
+document.body.append(desk, configDialog, resetDialog);
 
 const find = selector => desk.querySelector(selector);
 const tabs = [...desk.querySelectorAll('[role=tab]')];
@@ -105,10 +139,17 @@ function sourceCard(source, expand = false) {
 }
 
 const searchForm = find('[data-search]');
+const keyword = find('#rules-keyword');
+const chips = [...desk.querySelectorAll('.rules-chips button')];
+function updateChips() {
+  for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.textContent === keyword.value.trim()));
+}
+keyword.addEventListener('input', updateChips);
 async function searchRules(event) {
   event.preventDefault();
-  const query = find('#rules-keyword').value.trim();
+  const query = keyword.value.trim();
   if (!query) return;
+  updateChips();
   const token = ++generation;
   const status = find('[data-search-status]');
   const results = find('[data-results]');
@@ -124,37 +165,53 @@ async function searchRules(event) {
   }
 }
 searchForm.addEventListener('submit', searchRules);
-for (const button of desk.querySelectorAll('.rules-chips button')) {
+for (const button of chips) {
   button.onclick = () => {
-    find('#rules-keyword').value = button.textContent;
+    keyword.value = button.textContent;
     searchForm.requestSubmit();
   };
 }
 
 const askForm = find('[data-ask]');
-const askButton = askForm.querySelector('button');
+const askButton = askForm.querySelector('[type=submit]');
+const openConfig = find('[data-open-config]');
 let askConfigured = false;
 let asking = false;
 async function refreshConfig() {
   if (configRequest) return configRequest;
-  const status = find('[data-config-status]');
+  const status = configDialog.querySelector('[data-config-status]');
+  const checks = configDialog.querySelector('[data-config-checks]');
+  checks.replaceChildren();
   status.textContent = '正在检查规则问答配置…';
   configRequest = (async () => {
     try {
       const data = await request(root + '/status');
       askConfigured = data.configured;
-      find('[data-setup]').open = !data.configured;
-      status.textContent = data.configured ? '' : '配置独立的规则模型后即可询问。';
+      status.textContent = data.configured ? '已配置。可提交问题测试服务是否可用。' : '配置未完成。';
+      if (data.checks) {
+        const rows = [
+          ['API 地址', data.checks.RULES_BASE_URL ? '已填写' : '未填写'],
+          ['接口模式', data.mode || '需填写有效模式'],
+          ['模型', data.model || '未填写'],
+          ['密钥', data.checks.RULES_API_KEY ? '已填写' : '未填写'],
+        ];
+        for (const [label, value] of rows) checks.append(make('dt', label), make('dd', value));
+      }
     } catch (error) {
       askConfigured = false;
       status.textContent = error.detail || error.message;
     } finally {
       configRequest = null;
       askButton.disabled = !askConfigured || asking;
+      openConfig.textContent = askConfigured ? 'API 配置' : 'API 配置 · 待配置';
     }
   })();
   return configRequest;
 }
+openConfig.onclick = () => {
+  configDialog.showModal();
+  refreshConfig();
+};
 askForm.addEventListener('submit', async event => {
   event.preventDefault();
   const question = find('#rules-question').value.trim();
@@ -189,15 +246,54 @@ function readProgress() {
 const completed = readProgress();
 const picker = find('#rules-lesson-picker');
 const destination = find('[data-lesson]');
+const resetButton = find('[data-reset-progress]');
+const resetError = resetDialog.querySelector('[data-reset-error]');
 let lessonIndex = 0;
-lessons.forEach((lesson, index) => picker.add(new Option((index + 1) + '. ' + lesson.title, index)));
+const coreOptions = make('optgroup');
+const optionalOptions = make('optgroup');
+coreOptions.label = '核心课';
+optionalOptions.label = '选修课';
+lessons.forEach((lesson, index) => {
+  const core = index < coreLessonCount;
+  const number = core ? index + 1 : index + 1 - coreLessonCount;
+  (core ? coreOptions : optionalOptions).append(new Option(number + '. ' + lesson.title, index));
+});
+picker.append(coreOptions, optionalOptions);
 
 function progress() {
-  find('progress').value = completed.size;
-  find('[data-progress]').textContent = '已掌握 ' + completed.size + ' / ' + lessons.length + ' 课';
+  const core = [...completed].filter(index => index < coreLessonCount).length;
+  find('progress').value = core;
+  find('[data-progress]').textContent =
+    '核心课 ' + core + ' / ' + coreLessonCount + ' · 选修课 ' + (completed.size - core) + ' / ' + (lessons.length - coreLessonCount);
+  resetButton.disabled = completed.size === 0;
 }
 
-function quiz(lesson) {
+resetButton.onclick = () => {
+  resetError.hidden = true;
+  resetDialog.showModal();
+};
+resetDialog.querySelector('[data-confirm-reset]').onclick = () => {
+  try {
+    localStorage.removeItem(progressKey);
+  } catch {
+    resetError.textContent = '暂时无法清空浏览器中的记录，请重试。';
+    resetError.hidden = false;
+    return;
+  }
+  completed.clear();
+  resetDialog.close();
+  renderLesson(lessonIndex);
+  picker.focus();
+};
+window.addEventListener('storage', event => {
+  if (event.key !== progressKey) return;
+  completed.clear();
+  for (const index of readProgress()) completed.add(index);
+  if (event.newValue === null) renderLesson(lessonIndex);
+  else progress();
+});
+
+function quiz(lesson, lessonNumber) {
   const [question, options, correct, explanation] = lesson.quiz;
   const card = make('section', '', 'rules-quiz');
   card.append(make('h4', '随堂练习'), make('p', question));
@@ -212,7 +308,7 @@ function quiz(lesson) {
       button.dataset.choice = passed ? 'correct' : 'retry';
       feedback.textContent = passed ? '答对了。' + explanation : '再试一次。想想这一课的判定条件。';
       if (passed) {
-        completed.add(lessonIndex);
+        completed.add(lessonNumber);
         try { localStorage.setItem(progressKey, JSON.stringify([...completed])); } catch {}
         progress();
       }
@@ -303,10 +399,21 @@ function renderLesson(index, focus = false) {
   }
   const reference = make('a', '《玩家生存指南》' + lesson.pages + ' 页');
   Object.assign(reference, {href: guide, target: '_blank', rel: 'noopener noreferrer'});
-  destination.replaceChildren(title, exchange, flow);
+  const teaching = make('section', '', 'rules-teaching');
+  teaching.append(make('h4', '怎么用这条规则'), ...lesson.teaching.map(paragraph => make('p', paragraph)));
+  const details = make('details', '', 'rules-lesson-details');
+  details.append(make('summary', '规则详情与例外'));
+  for (const [heading, explanation] of lesson.details) {
+    const block = make('section');
+    block.append(make('h4', heading), make('p', explanation));
+    details.append(block);
+  }
+  details.append(reference);
+  destination.replaceChildren(title, exchange, flow, teaching, details);
   if (lesson.lab) destination.append(renderLab(lesson.lab));
-  destination.append(quiz(lesson), reference);
-  find('[data-previous]').disabled = index === 0;
+  destination.append(quiz(lesson, index));
+  find('[data-previous]').disabled = index === 0 || index === coreLessonCount;
+  find('[data-next]').textContent = index === coreLessonCount - 1 ? '浏览选修课' : '下一课';
   find('[data-next]').disabled = index === lessons.length - 1;
   progress();
   if (focus) {

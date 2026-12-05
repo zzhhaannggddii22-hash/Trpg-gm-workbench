@@ -117,9 +117,17 @@ def _settings():
     ))
 
 
-def configured():
+def configuration_status():
     base, mode, model, key = _settings()
-    return bool(base and model and key and mode in {"chat_completions", "responses"})
+    valid_mode = mode in {"chat_completions", "responses"}
+    checks = {
+        "RULES_BASE_URL": bool(base),
+        "RULES_API_MODE": valid_mode,
+        "RULES_MODEL": bool(model),
+        "RULES_API_KEY": bool(key),
+    }
+    return {"configured": all(checks.values()), "checks": checks,
+            "mode": mode if valid_mode else None, "model": model or None}
 
 
 async def ask(roots, question, extract_response_text):

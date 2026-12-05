@@ -5723,7 +5723,7 @@ def search_mothership_rules(q: rules_desk.RuleQuery, authorization: str | None =
 @app.get("/api/rules/mothership/status")
 def mothership_rules_status(authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
-    return {"configured": rules_desk.configured()}
+    return rules_desk.configuration_status()
 
 
 @app.post("/api/rules/mothership/ask")
