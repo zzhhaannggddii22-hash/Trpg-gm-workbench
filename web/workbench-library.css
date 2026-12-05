@@ -113,7 +113,7 @@
   .library-book:hover, .library-campaign-card:hover { transform: none; }
 }
 
-.library-tabs .library-teaching-tab { margin-inline-start: auto; }
+.library-tabs .library-trailing-tab { margin-inline-start: auto; }
 .rules-desk .rules-tabs[hidden] { display: none; }
 
 .library-character-card { min-height: 104px; border-inline-start: 2px solid var(--accent); align-content: start; }
