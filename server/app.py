@@ -1851,7 +1851,7 @@ GM_TOOL_SCHEMAS = [
     {"type": "function", "name": "inspect_campaign_preflight", "description": "一次性读取当前 Campaign 的精简 Preflight Manifest，返回必要文件存在性、Session 状态、检查点 Revision/角色绑定/动态资源摘要；只读，不初始化资源、不进入场景。Campaign 模式下先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "complete_gm_preflight", "description": "完成真实 GM Preflight 后提交准备结论。必须先恢复并核对本次已经装配的 Campaign、角色、场景、NPC、系统规则和信息边界。Engineering Preflight 已由服务端通过后，提交 READY / READY_WITH_LIMITS / BLOCKED；不代表授权开始。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_binding", "description": "只读核验正式战役绑定及启动资料可用性。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
-    {"type": "function", "name": "read_campaign_source", "description": "读取绑定战役资料。用相对路径或回执路径，填 section 读指定章节。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。"}, "section": {"type": "string", "maxLength": 120}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，沿用 section。"}}, "required": ["path"], "additionalProperties": False}},
+    {"type": "function", "name": "read_campaign_source", "description": "读取绑定战役的章节原文。回读时可用搜索的 revision 校验内容。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。"}, "section": {"type": "string", "maxLength": 120}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，沿用 section。"}, "expected_revision": {"type": "string", "description": "搜索返回的 revision。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "stage_campaign_scene",
      "description": "任何已发生的换景或登记 NPC 登离场都须先调用。分别交代队伍和 NPC 如何移动。最终叙事原样包含每段依据。读到人物资料、点名或看到远处的人均不构成到场。",
      "parameters": {"type": "object", "properties": {"scene_id": {"type": ["string", "null"]},
@@ -1871,8 +1871,8 @@ GM_TOOL_SCHEMAS = [
          for key in ("confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries")
      }, "required": ["confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"],
          "additionalProperties": False}},
-    {"type": "function", "name": "search_knowledge", "description": "在当前战役、系统和 GM 规范中定位来源。用结果的 read_tool、read_path 和 section 补读。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 120}, "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, "required": ["query"], "additionalProperties": False}},
-    {"type": "function", "name": "read_knowledge_source", "description": "读取 GM 规范或绑定系统资料。仅传路径默认读摘编。用 section 读条款，用 view=full 读全文。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。"}, "section": {"type": "string", "maxLength": 120}, "view": {"type": "string", "enum": ["source", "brief", "full"]}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，沿用 view 和 section。"}}, "required": ["path"], "additionalProperties": False}},
+    {"type": "function", "name": "search_knowledge", "description": "按范围定位战役、绑定系统或 GM 规范。用 read_tool、read_path 及 section 或 offset 读原文，revision 可校验版本。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 120}, "limit": {"type": "integer", "minimum": 1, "maximum": 8}, "scope": {"type": "string", "enum": ["campaign", "system", "gm"]}}, "required": ["query"], "additionalProperties": False}},
+    {"type": "function", "name": "read_knowledge_source", "description": "读取 GM 规范或绑定系统资料。仅传路径默认读摘编。用 section 读条款，view=full 读全文。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。"}, "section": {"type": "string", "maxLength": 120}, "view": {"type": "string", "enum": ["source", "brief", "full"]}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，沿用 view 和 section。"}, "expected_revision": {"type": "string", "description": "搜索返回的 revision。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "propose_state_change", "description": "仅为 Sandbox 提交待玩家确认的状态变更提案。正式 Campaign 不开放此工具。", "parameters": {"type": "object", "properties": {"changes": {"type": "object", "minProperties": 1}, "reason": {"type": "string", "minLength": 1, "maxLength": 500}}, "required": ["changes", "reason"], "additionalProperties": False}},
 ]
 
@@ -2109,59 +2109,116 @@ def _knowledge_local_files() -> list[Path]:
     GM_KNOWLEDGE_PATH_CACHE_AT = time.monotonic()
     return list(GM_KNOWLEDGE_PATH_CACHE)
 
+def _knowledge_revision(raw: str, expected: str | None = None) -> str:
+    revision = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    if expected is not None and expected != revision:
+        raise ValueError("资料在检索后已更新。请重新检索或核对新版章节后再引用。")
+    return revision
+
+
+def _knowledge_source_kind(path: str) -> str:
+    folders = {part.casefold() for part in Path(path).parts[:-1]}
+    if folders & {"archive", "archives", "research", "testing", "tests", "training_logs", "reviews"}:
+        return "research_or_history"
+    return "reference"
+
+
+def _campaign_rule_binding(root: Path, manifest: dict[str, Any]) -> dict[str, str]:
+    adapter = manifest.get("campaign_adapter") or {}
+    try:
+        path = _safe_campaign_source(root, adapter.get("system_binding_path") or "SYSTEM_BINDING.md")
+        return _parse_system_binding(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
-                      authoring: bool = False) -> dict[str, Any]:
+                      authoring: bool = False, scope: str | None = None) -> dict[str, Any]:
     if not isinstance(query, str) or len(query.strip()) < 2 or len(query) > 120:
         raise ValueError("query must be 2-120 characters")
-    terms = [x.casefold() for x in query.strip().split() if x]
+    if scope not in (None, "campaign", "system", "gm"):
+        raise ValueError("scope must be campaign, system or gm")
+    terms = query.casefold().split()
+    exact_query = query.strip().casefold()
     hits: list[dict[str, Any]] = []
     warnings: list[str] = []
     local_files = _knowledge_local_files()
     campaign_dir = None
     system_id = None
+    rule_binding = {}
+    active_ids = set()
+    exact_ids = []
     if session_id:
         with db_connect() as conn:
-            row = conn.execute("SELECT mode,binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+            row = conn.execute("SELECT mode,binding_json,state_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise ValueError("session not found")
         binding = json.loads(row["binding_json"] or "{}")
         system_id = re.sub(r"[^a-z0-9]", "", (_bound_system_id(row["mode"], binding) or "").casefold())
         if row["mode"] == "campaign" and binding.get("campaign_id"):
-            campaign_dir = (_campaign_root() / binding["campaign_id"]).resolve()
+            root = _campaign_root().resolve()
+            candidate = (root / binding["campaign_id"]).resolve()
+            if candidate != root and candidate.is_relative_to(root):
+                campaign_dir = candidate
+            state = get_session_state(dict(row)).get("campaign_play")
+            if isinstance(state, dict):
+                active = [state.get("scene_id")]
+                cast = state.get("cast_ids")
+                if isinstance(cast, list):
+                    active.extend(cast)
+                active_ids = {entry_id for entry_id in active if isinstance(entry_id, str)}
     restricted_paths = set()
     campaign_search_available = True
-    if campaign_dir is not None:
+    if campaign_dir is not None and scope != "gm":
         manifest_path = (campaign_dir / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
         if manifest_path.is_relative_to(campaign_dir) and manifest_path.is_file():
             try:
                 manifest = json.loads(manifest_path.read_bytes())
+                rule_binding = _campaign_rule_binding(campaign_dir, manifest)
+                declared_system = re.sub(r"[^a-z0-9]", "", rule_binding.get("system_id", "").casefold())
+                if system_id and declared_system and system_id != declared_system:
+                    warnings.append("战役清单与 SYSTEM_BINDING 的系统标识冲突。请先核对正式绑定。")
+                    system_id = None
                 restricted_paths = {
                     str(item.get("path") or "").replace("\\", "/").casefold()
                     for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
                     if isinstance(item, dict)
                 }
                 entries = _live_campaign_entries(manifest) if manifest.get("campaign_id") == binding["campaign_id"] else {}
-                for entry in _matched_campaign_entries(entries, query):
-                    if entry["path"].casefold() in restricted_paths:
-                        continue
+                for entry in _matched_campaign_entries(entries, query) if scope != "system" else ():
+                    exact = exact_query in _campaign_entry_names(entry)
                     for heading in entry["sections"]:
                         try:
                             excerpt = _read_bound_campaign_source(session_id, entry["path"], 500,
                                                                   sections=(heading,), exact_heading=True)
                         except (OSError, ValueError):
+                            if entry["path"].casefold() not in restricted_paths:
+                                warnings.append(f"登记章节无法读取：{entry['path']} · {heading}。请核对清单。")
                             continue
+                        if exact and entry["id"] not in exact_ids:
+                            exact_ids.append(entry["id"])
                         hits.append({"path": excerpt["path"], "read_path": entry["path"], "section": heading,
                                      "read_tool": "read_campaign_source", "excerpt": excerpt["excerpt"],
                                      "offset": 0, "revision": excerpt["sha256"], "source": "local",
-                                     "source_role": "retrieved_reference_not_canon", "entry_id": entry["id"]})
+                                     "source_role": "retrieved_reference_not_canon", "entry_id": entry["id"],
+                                     "scope": "campaign", "kind": _knowledge_source_kind(entry["path"]),
+                                     "match": "exact" if exact else "registered",
+                                     "active": entry["id"] in active_ids})
             except (OSError, ValueError) as exc:
                 campaign_search_available = False
                 warnings.append(f"战役资料登记不可读：{exc}")
-    indexed_paths = {hit["read_path"].casefold() for hit in hits}
+    indexed_sections = {(hit["read_path"].casefold(), hit["section"]) for hit in hits}
     workbench = GM_WORKBENCH_PATH.resolve()
     for path in local_files:
         resolved = path.resolve()
         campaign_ref = campaign_dir is not None and resolved.is_relative_to(campaign_dir)
+        source_scope = "campaign" if campaign_ref or (
+            not session_id and resolved.is_relative_to(workbench / "Campaigns")
+        ) else (
+            "system" if resolved.is_relative_to(workbench / "Systems") else "gm"
+        )
+        if scope and scope != source_scope:
+            continue
         if session_id and not campaign_ref:
             if not resolved.is_relative_to(workbench):
                 continue
@@ -2179,7 +2236,7 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                     continue
         if session_id and campaign_ref:
             relative = resolved.relative_to(campaign_dir).as_posix().casefold()
-            if not campaign_search_available or relative in restricted_paths or relative in indexed_paths:
+            if not campaign_search_available or relative in restricted_paths:
                 continue
         try:
             raw = path.read_text(encoding="utf-8")
@@ -2188,9 +2245,15 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             continue
         lines = raw.splitlines(keepends=True)
         offset = 0
+        heading = None
         # Match phrases inside short windows and return a resume position for the read tool.
         for i, line in enumerate(lines):
+            if re.match(r"^#{1,6} ", line):
+                heading = line.rstrip()
             window = "".join(lines[i:i+5])
+            if (campaign_ref and (relative, heading) in indexed_sections):
+                offset += len(line)
+                continue
             if all(term in (path.name + "\n" + window).casefold() for term in terms):
                 root = workbench if resolved.is_relative_to(workbench) else APP_ROOT
                 display_path = resolved.relative_to(root).as_posix() if resolved.is_relative_to(root) else resolved.as_posix()
@@ -2199,7 +2262,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                        "read_path": read_path,
                        "read_tool": "read_campaign_source" if campaign_ref else "read_knowledge_source",
                        "excerpt": window[:500], "source_role": "retrieved_reference_not_canon", "source": "local",
-                       "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest()}
+                       "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+                       "scope": source_scope, "kind": _knowledge_source_kind(display_path)}
                 if not campaign_ref:
                     headings = GM_SKILL_SECTIONS.get(path.name, ()) if display_path.startswith("GM_Training/") else ()
                     brief_heading = headings[0] if headings else RUNTIME_BRIEF_HEADING
@@ -2224,6 +2288,10 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                                   re.sub(r"[^a-z0-9]", "", path.split("/")[1].casefold()) == system_id)]
             if session_id:
                 candidates = [path for path in candidates if _knowledge_matches_phase(path, authoring)]
+            if scope:
+                candidates = [path for path in candidates if (
+                    "campaign" if path.startswith("Campaigns/") else "system" if path.startswith("Systems/") else "gm"
+                ) == scope]
             # Prioritize filenames/path segments matching the query; cap fallback fetches to avoid API bursts.
             ranked = sorted(candidates, key=lambda path: (0 if any(t in path.casefold() for t in terms) else 1, path))
             for relative in ranked[:min(GM_KNOWLEDGE_MAX_FILES, 80)]:
@@ -2239,7 +2307,11 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                 for i, line in enumerate(lines):
                     window = "\n".join(lines[max(0, i-2):min(len(lines), i+3)])
                     if all(term in (relative + "\n" + window).casefold() for term in terms):
-                        hits.append({"path": relative, "line": i + 1, "excerpt": window[:1200],
+                        hits.append({"path": relative, "line": i + 1, "excerpt": window[:500],
+                                     "read_path": relative, "read_tool": "read_knowledge_source",
+                                     "scope": "campaign" if relative.startswith("Campaigns/") else
+                                     "system" if relative.startswith("Systems/") else "gm",
+                                     "kind": _knowledge_source_kind(relative),
                                      "source_role": "retrieved_reference_not_canon", "source": "github_fallback",
                                      "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest()})
                         source_mode = "github_fallback"
@@ -2250,14 +2322,22 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             warnings.append(f"GitHub 在线回退失败：{exc}")
     elif not local_files:
         warnings.append(f"本地知识库未找到可检索文件：{GM_WORKBENCH_PATH}；GitHub 在线回退默认关闭。")
-    hits.sort(key=lambda x: (not x.get("entry_id"), x.get("source") != "local",
+    hits.sort(key=lambda x: (x["kind"] == "research_or_history", x.get("match") != "exact",
+                             not x.get("active"), not x.get("entry_id"), x.get("source") != "local",
                              not all(term in x["path"].casefold() for term in terms),
                              x.get("read_tool") != "read_campaign_source",
                              not bool(x.get("brief_view")), x["path"]))
     hits = hits[:min(max(int(limit), 1), 8)]
-    return {"query": query, "results": hits, "source_mode": source_mode,
+    if len(exact_ids) > 1:
+        warnings.append("该名称匹配多个战役资料条目。请按场景和章节核实对象。")
+    result = {"query": query, "results": hits, "source_mode": source_mode,
             "warnings": warnings,
-            "notice": "检索结果是来源摘录，不自动成为当前战役 CANON；请依据来源路径、版本及战役绑定判断权威性。"}
+            "notice": "当前状态核对本桌记录，规则核对绑定版本和适用桌规，地点人物核对战役章节。证据冲突影响裁定时，回查原文再决定。"}
+    if len(exact_ids) > 1:
+        result["ambiguous_entry_ids"] = exact_ids
+    if scope == "system" and rule_binding.get("ruleset_version"):
+        result["ruleset_version"] = rule_binding["ruleset_version"]
+    return result
 
 def _named_markdown_section(raw: str, section: str, *, exact_heading: bool = False) -> str:
     if not isinstance(section, str) or not section.strip() or len(section) > 120:
@@ -2315,7 +2395,7 @@ def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]
                 raise ValueError(f"{entry_id} 需要战役相对路径与准确的 Markdown 标题")
             if any(char in entry["path"] for char in (":", "\\")) or set(entry["path"].split("/")) & {"", ".", ".."}:
                 raise ValueError(f"{entry_id} 的资料路径必须在战役目录内")
-            entries[entry_id] = {**entry, "kind": kind, "sections": headings}
+            entries[entry_id] = {**entry, "kind": kind, "sections": headings, "aliases": aliases}
     if has_opening:
         if manifest["opening_scene_id"] is None:
             raise ValueError("开场必须指定已登记的场景 ID")
@@ -2343,11 +2423,18 @@ def _campaign_scene_state(scene_id: Any, cast_ids: Any, entries: dict[str, dict[
     return result
 
 
+def _campaign_entry_names(entry: dict[str, Any]) -> set[str]:
+    names = [entry["id"], entry["name"], *entry["aliases"]]
+    if entry["kind"] == "reference" and len(entry["sections"]) == 1:
+        names.append(entry["sections"][0].lstrip("#").strip())
+    return {name.strip().casefold() for name in names}
+
+
 def _matched_campaign_entries(entries: dict[str, dict[str, Any]], query: str) -> list[dict[str, Any]]:
     query = query.casefold()
     matches = []
     for entry in entries.values():
-        terms = [entry["id"], entry["name"], *entry.get("aliases", [])]
+        terms = _campaign_entry_names(entry)
         length = max((len(term) for term in terms if re.search(
             (r"\b" + re.escape(term.strip().casefold()) + r"\b") if term.isascii()
             else re.escape(term.strip().casefold()), query)), default=0)
@@ -2367,13 +2454,7 @@ def _explicit_campaign_lookup_target(query: str) -> str | None:
 
 
 def _unique_campaign_reference(entries: dict[str, dict[str, Any]], target: str) -> dict[str, Any] | None:
-    matches = []
-    for entry in entries.values():
-        names = [entry["id"], entry["name"], *entry["aliases"]]
-        if entry["kind"] == "reference" and len(entry["sections"]) == 1:
-            names.append(entry["sections"][0].lstrip("#").strip())
-        if target in {name.strip().casefold() for name in names}:
-            matches.append(entry)
+    matches = [entry for entry in entries.values() if target in _campaign_entry_names(entry)]
     if len(matches) == 1 and matches[0]["kind"] == "reference" and len(matches[0]["sections"]) == 1:
         return matches[0]
     return None
@@ -2381,7 +2462,7 @@ def _unique_campaign_reference(entries: dict[str, dict[str, Any]], target: str) 
 
 def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                            *, section: str | None = None, view: str | None = None,
-                           authoring: bool = False) -> dict[str, Any]:
+                           authoring: bool = False, expected_revision: str | None = None) -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     normalized = relative.strip().replace("\\", "/")
@@ -2433,7 +2514,7 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
     raw, source_mode = _read_source_text(normalized)
     if len(raw) > 2_000_000:
         raise ValueError("source file size is not allowed")
-    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    digest = _knowledge_revision(raw, expected_revision)
     headings = GM_SKILL_SECTIONS.get(rel_path.name, ()) if normalized.startswith("GM_Training/") else ()
     brief_heading = headings[0] if headings else RUNTIME_BRIEF_HEADING
     if view is None:
@@ -2443,7 +2524,8 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
     if view == "brief":
         section = brief_heading
     if section is not None:
-        raw = _named_markdown_section(raw, section)
+        exact = bool(expected_revision and isinstance(section, str) and section.startswith("#"))
+        raw = _named_markdown_section(raw, section, exact_heading=exact)
     start, end = _source_window(raw, offset, max_chars)
     return {"path": str(candidate.relative_to(root)).replace("\\", "/"),
             "chars": len(raw), "sha256": digest, "section": section,
@@ -2761,7 +2843,8 @@ def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
 def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                                 *, section: str | None = None,
                                 sections: tuple[str, ...] = (),
-                                access_mode: str = "interactive", exact_heading: bool = False) -> dict[str, Any]:
+                                access_mode: str = "interactive", exact_heading: bool = False,
+                                expected_revision: str | None = None) -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     with db_connect() as conn:
@@ -2803,21 +2886,25 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
             if requested_sections:
                 if allowed_sections is not None and "*" not in allowed_sections:
                     normalize_heading = lambda value: str(value).strip().lstrip("#").strip()
-                    allowed_normalized = {normalize_heading(value) for value in allowed_sections}
+                    allowed_normalized = {normalize_heading(value): value for value in allowed_sections}
                     unknown = {
                         value for value in requested_sections
                         if normalize_heading(value) not in allowed_normalized
                     }
                     if unknown:
                         raise ValueError("该来源不允许读取所请求的完整章节：" + "、".join(sorted(unknown)))
+                    exact_sections = tuple(allowed_normalized[normalize_heading(value)] for value in requested_sections)
+                    if all(heading.startswith("#") for heading in exact_sections):
+                        sections = exact_sections
+                        exact_heading = True
             elif not access.get("allow_full", False):
                 raise ValueError("该来源只允许读取 Manifest 指定的精简片段，不允许读取全文。")
     raw = candidate.read_text(encoding="utf-8")
-    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    digest = _knowledge_revision(raw, expected_revision)
     if sections:
         raw = "\n\n".join(_named_markdown_section(raw, heading, exact_heading=exact_heading) for heading in sections)
     elif section is not None:
-        raw = _named_markdown_section(raw, section)
+        raw = _named_markdown_section(raw, section, exact_heading=exact_heading and isinstance(section, str) and section.startswith("#"))
     start, end = _source_window(raw, offset, max_chars)
     return {"path": candidate.relative_to(campaign_root.parent).as_posix(),
             "chars": len(raw), "sha256": digest, "section": section,
@@ -3583,27 +3670,29 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
             raise ValueError("inspect_campaign_binding takes no arguments")
         return _inspect_campaign_binding(session_id)
     if name == "read_campaign_source":
-        unknown = set(arguments) - {"path", "max_chars", "offset", "section"}
+        unknown = set(arguments) - {"path", "max_chars", "offset", "section", "expected_revision"}
         if unknown:
             raise ValueError("unknown arguments: " + ", ".join(sorted(unknown)))
         section = arguments.get("section")
         if isinstance(section, str) and not section.strip():
             section = None
         return _read_bound_campaign_source(session_id, arguments.get("path"), arguments.get("max_chars"), arguments.get("offset", 0),
-                                           section=section)
+                                           section=section, expected_revision=arguments.get("expected_revision"),
+                                           exact_heading=bool(section and arguments.get("expected_revision")))
     if name == "search_knowledge":
-        unknown = set(arguments) - {"query", "limit"}
+        unknown = set(arguments) - {"query", "limit", "scope"}
         if unknown:
             raise ValueError("unknown arguments: " + ", ".join(sorted(unknown)))
         return _search_knowledge(arguments.get("query"), arguments.get("limit", 5),
-                                 session_id=session_id, authoring=authoring)
+                                 session_id=session_id, authoring=authoring, scope=arguments.get("scope"))
     if name == "read_knowledge_source":
-        unknown = set(arguments) - {"path", "max_chars", "offset", "section", "view"}
+        unknown = set(arguments) - {"path", "max_chars", "offset", "section", "view", "expected_revision"}
         if unknown:
             raise ValueError("unknown arguments: " + ", ".join(sorted(unknown)))
         return _read_knowledge_source(session_id, arguments.get("path"), arguments.get("max_chars"),
                                       arguments.get("offset", 0), section=arguments.get("section"),
-                                      view=arguments.get("view"), authoring=authoring)
+                                      view=arguments.get("view"), authoring=authoring,
+                                      expected_revision=arguments.get("expected_revision"))
     if name == "propose_state_change":
         unknown = set(arguments) - {"changes", "reason"}
         if unknown:
@@ -3661,10 +3750,7 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
     async with client.stream("POST", url, headers=headers, json=body) as response:
         if response.status_code >= 400:
             error = (await response.aread()).decode("utf-8", errors="replace")
-            raise diagnostics.UpstreamFailure(
-                f"上游流式请求失败（HTTP {response.status_code}）：{error[:1200]}",
-                reason="upstream_http_error", http_status=response.status_code,
-            )
+            raise RuntimeError(f"上游流式请求失败（HTTP {response.status_code}）：{error[:1200]}")
 
         event_data: list[str] = []
 
@@ -3690,11 +3776,9 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
                     response_payload = obj.get("response") or obj
                 elif event_type == "response.failed":
                     detail = (obj.get("response") or {}).get("error") or obj.get("error") or obj
-                    raise diagnostics.UpstreamFailure(f"上游生成失败：{str(detail)[:1200]}", reason="upstream_generation_failed")
+                    raise RuntimeError(f"上游生成失败：{str(detail)[:1200]}")
                 elif event_type == "error":
-                    raise diagnostics.UpstreamFailure(
-                        f"上游生成失败：{str(obj.get('error') or obj)[:1200]}", reason="upstream_generation_failed",
-                    )
+                    raise RuntimeError(f"上游生成失败：{str(obj.get('error') or obj)[:1200]}")
                 return
 
             chat_payload["id"] = obj.get("id") or chat_payload["id"]
@@ -3729,9 +3813,7 @@ async def _stream_upstream_json(client: httpx.AsyncClient, url: str, headers: di
 
     if UPSTREAM_API_MODE == "responses":
         if response_payload is None:
-            raise diagnostics.UpstreamFailure(
-                "中转站流式响应未包含 response.completed 事件", reason="upstream_stream_incomplete",
-            )
+            raise RuntimeError("中转站流式响应未包含 response.completed 事件")
         return response_payload
     chat_payload["choices"][0]["message"]["content"] = "".join(chat_content)
     chat_payload["choices"][0]["message"]["tool_calls"] = [chat_calls[i] for i in sorted(chat_calls)]
@@ -4029,15 +4111,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     log.error("gm_upstream_error status=%s request_chars=%s request_bytes=%s response=%s",
                               response.status_code, request_chars, request_bytes, response.text[:1600])
                     if response.status_code == 413:
-                        raise diagnostics.UpstreamFailure(
+                        raise RuntimeError(
                             f"上游拒绝过大的 GM 请求（HTTP 413）；本次请求约 {request_bytes} bytes / "
-                            f"{request_chars} chars。请检查中转站请求体限制。",
-                            reason="upstream_http_error", http_status=response.status_code,
+                            f"{request_chars} chars。请检查中转站请求体限制。"
                         )
-                    raise diagnostics.UpstreamFailure(
-                        f"上游工具调用请求失败（HTTP {response.status_code}）：{response.text[:1200]}",
-                        reason="upstream_http_error", http_status=response.status_code,
-                    )
+                    raise RuntimeError(f"上游工具调用请求失败（HTTP {response.status_code}）：{response.text[:1200]}")
                 payload = response.json()
             record_provider(payload)
             calls = _responses_tool_calls(payload) if UPSTREAM_API_MODE == "responses" else _chat_tool_calls(payload)
@@ -4108,10 +4186,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 final_response = await _stream_upstream_json(client, final_url, headers, final_body, discard_delta) if stream_callback else await client.post(final_url, headers=headers, json=final_body)
                 call_latencies_ms.append(round((time.perf_counter() - final_started) * 1000, 2))
                 if not stream_callback and final_response.status_code >= 400:
-                    raise diagnostics.UpstreamFailure(
-                        f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）",
-                        reason="upstream_http_error", http_status=final_response.status_code,
-                    )
+                    raise RuntimeError(f"工具轮数达到上限，最终叙述请求失败（HTTP {final_response.status_code}）")
                 final_payload = final_response if stream_callback else final_response.json()
                 record_provider(final_payload)
                 final_text = extract_response_text(final_payload) if UPSTREAM_API_MODE == "responses" else str((final_payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")

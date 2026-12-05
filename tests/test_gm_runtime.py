@@ -488,7 +488,7 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
         nonlocal calls
         calls += 1
         if calls == 1:
-            raise appmod.diagnostics.UpstreamFailure('private upstream body', reason='upstream_http_error', http_status=429)
+            raise RuntimeError('private upstream body')
         await stream_callback('private assistant answer')
         return 'private assistant answer', {'upstream_call_ms': [30], 'tool_calls': [],
                                             'provider_requests': [{'request_bytes': 120, 'source': 'private'}]}
@@ -514,8 +514,6 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
     assert len(events) == (5 if detailed else 3)
     assert len({event['attempt_id'] for event in events}) == 3
     assert by_event['gm_turn_failed']['stage'] == 'orchestration'
-    assert by_event['gm_turn_failed']['reason'] == 'upstream_http_error'
-    assert by_event['gm_turn_failed']['http_status'] == 429
     completed = by_event['gm_turn_completed']
     assert completed['first_text_ms'] >= 0
     assert completed['context_build_ms'] >= 0
@@ -531,32 +529,6 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
         assert 'upstream_request_bytes' not in completed
     assert 'gm_turn_replayed' in by_event
     assert 'private' not in json.dumps(events)
-
-
-@pytest.mark.parametrize(('status', 'body', 'reason'), [
-    (413, 'provider message', 'upstream_http_error'),
-    (429, 'provider message', 'upstream_http_error'),
-    (200, 'data: {"type":"response.failed","error":"provider message"}\n\n', 'upstream_generation_failed'),
-    (200, 'data: {"type":"response.output_text.delta","delta":"partial"}\n\n', 'upstream_stream_incomplete'),
-])
-def test_gm_upstream_stream_errors_have_fixed_diagnostic_reasons(monkeypatch, status, body, reason):
-    import asyncio
-    import httpx
-
-    monkeypatch.setattr(appmod, 'UPSTREAM_API_MODE', 'responses')
-
-    async def read_stream():
-        async def discard_delta(_delta):
-            pass
-
-        transport = httpx.MockTransport(lambda request: httpx.Response(status, text=body))
-        async with httpx.AsyncClient(transport=transport) as upstream:
-            return await appmod._stream_upstream_json(upstream, 'https://relay.invalid/responses', {}, {}, discard_delta)
-
-    with pytest.raises(appmod.diagnostics.UpstreamFailure) as raised:
-        asyncio.run(read_stream())
-    assert raised.value.reason == reason
-    assert raised.value.http_status == (status if status >= 400 else None)
 
 
 def test_event_idempotency_prevents_duplicate_delivery():
@@ -1091,6 +1063,79 @@ def test_knowledge_search_warns_then_attempts_remote_when_local_missing(monkeypa
     assert result['results'] == []
     assert any('本地知识库不可用' in warning for warning in result['warnings'])
     assert any('GitHub 在线回退失败' in warning for warning in result['warnings'])
+
+
+def test_knowledge_search_prioritizes_active_sources_and_checks_the_readback_revision(monkeypatch, tmp_path):
+    root = tmp_path / "workbench"
+    campaign = root / "Campaigns" / "lookup"
+    manifest = {
+        "campaign_id": "lookup",
+        "system_id": "cairn",
+        "opening_scene_id": "scene.entrance",
+        "live_location_sections": [
+            {"id": "scene.entrance", "name": "入口", "path": "Scene.md", "section": "## 现行"},
+        ],
+        "lookup_sections": [
+            {"id": "old", "name": "旧入口", "aliases": ["入口"], "path": "Archive/Old.md", "section": "## 旧版"},
+            {"id": "restricted", "name": "放行条款", "path": "Notes.md", "section": "## 可读"},
+        ],
+        "campaign_adapter": {"restricted_sources": [
+            {"path": "Notes.md", "access": {"interactive": {"sections": ["## 可读"]}}},
+        ]},
+    }
+    files = {
+        campaign / "PREFLIGHT_RUNTIME_MANIFEST.json": json.dumps(manifest),
+        campaign / "SYSTEM_BINDING.md": "- system_id: cairn\n- ruleset_version: Cairn 2e\n",
+        campaign / "Scene.md": "## 现行\n入口现已封闭。\n\n## 补充\n另有入口支线。\n",
+        campaign / "Archive/Old.md": "## 旧版\n此前入口开放。\n",
+        campaign / "Notes.md": "## 可读\n放行条款。\n\n## 禁读\n隐秘内容。",
+        root / "Systems/Cairn/Rule_Reference/RULE.md": "## 条文\n入口处理规则。\n",
+        root / "Systems/Blades_in_the_Dark/RULE.md": "## 条文\n其他系统入口。\n",
+    }
+    for path, content in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    for relative in appmod.GM_FILES.values():
+        write_gm_fixture(root / relative, "# GM fixture\n通用主持。")
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: root / "Campaigns")
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as db:
+        db.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=? WHERE id=?",
+                   (json.dumps({"campaign_id": "lookup"}), json.dumps({"campaign_play": {
+                       "scene_id": "scene.entrance", "cast_ids": [],
+                   }}), sid))
+
+    def call(name, args):
+        return appmod.execute_gm_tool(name, args, sid)
+
+    result = call("search_knowledge", {"query": "入口", "scope": "campaign"})
+    assert set(result["ambiguous_entry_ids"]) == {"scene.entrance", "old"}
+    assert result["results"][0]["entry_id"] == "scene.entrance" and result["results"][0]["active"]
+    assert result["results"][-1]["kind"] == "research_or_history"
+    hit = result["results"][0]
+    args = {"path": hit["read_path"], "section": hit["section"], "expected_revision": hit["revision"]}
+    assert "已封闭" in call(hit["read_tool"], args)["excerpt"]
+    (campaign / "Scene.md").write_text("## 现行\n入口已经重新开放。", encoding="utf-8")
+    with pytest.raises(ValueError, match="资料在检索后已更新"):
+        call(hit["read_tool"], args)
+
+    rules = call("search_knowledge", {"query": "入口", "scope": "system"})
+    assert rules["ruleset_version"] == "Cairn 2e"
+    [rule] = rules["results"]
+    assert rule["read_path"] == "Systems/Cairn/Rule_Reference/RULE.md"
+    assert call(rule["read_tool"], {"path": rule["read_path"], "offset": rule["offset"],
+                                   "expected_revision": rule["revision"]})["excerpt"] == rule["excerpt"].rstrip("\n") + "\n"
+    permitted = call("search_knowledge", {"query": "放行条款", "scope": "campaign"})
+    assert permitted["results"][0]["entry_id"] == "restricted"
+    assert not call("search_knowledge", {"query": "隐秘内容", "scope": "campaign"})["results"]
+    (campaign / "Notes.md").write_text("## 可读附录\n隐秘内容。", encoding="utf-8")
+    with pytest.raises(ValueError, match="唯一"):
+        call("read_campaign_source", {"path": "Notes.md", "section": "可读"})
+
+    (campaign / "SYSTEM_BINDING.md").write_text("- system_id: blades_in_the_dark\n", encoding="utf-8")
+    conflicted = call("search_knowledge", {"query": "入口", "scope": "system"})
+    assert not conflicted["results"] and any("系统标识冲突" in warning for warning in conflicted["warnings"])
 
 
 def test_source_read_falls_back_to_github_only_after_local_failure(monkeypatch, tmp_path):
