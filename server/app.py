@@ -2814,6 +2814,358 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
     return {"conversation": dict(conv), "messages": [dict(row) for row in rows]}
 
 
+ARCHIVE_FORMAT = "trpg-gm-conversation-archive"
+ARCHIVE_SCHEMA_VERSION = 1
+ARCHIVE_MAX_IMPORT_BYTES = 64 * 1024 * 1024
+
+
+def _archive_remap_value(value: Any, mappings: dict[str, dict[str, str]], key: str = "") -> Any:
+    """Remap linked IDs in archived JSON payloads without rewriting ordinary narrative text."""
+    if isinstance(value, list):
+        return [_archive_remap_value(item, mappings, key) for item in value]
+    if isinstance(value, dict):
+        return {name: _archive_remap_value(item, mappings, name) for name, item in value.items()}
+    if isinstance(value, str):
+        mapping_name = {
+            "message_id": "messages", "through_message_id": "messages",
+            "summary_through_message_id": "messages", "turn_id": "turns",
+            "proposal_id": "proposals", "operation_id": "operations",
+            "session_id": "sessions", "conversation_id": "conversations",
+        }.get(key)
+        if mapping_name:
+            return mappings.get(mapping_name, {}).get(value, value)
+    if isinstance(value, int) and not isinstance(value, bool):
+        mapping_name = {
+            "message_id": "messages", "through_message_id": "messages",
+            "summary_through_message_id": "messages", "event_id": "events",
+            "source_event_max_id": "events",
+        }.get(key)
+        if mapping_name:
+            return int(mappings.get(mapping_name, {}).get(str(value), value))
+    return value
+
+
+def _archive_json_field(value: Any, field_name: str, default: Any) -> Any:
+    raw = value.get(field_name, default)
+    if raw is None:
+        return default
+    return raw
+
+
+@app.get("/api/conversations/{conversation_id}/archive")
+async def export_conversation_archive(conversation_id: str,
+                                      authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    with db_connect() as conn:
+        conversation = conn.execute("SELECT * FROM conversations WHERE id=?", (conversation_id,)).fetchone()
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        messages = conn.execute(
+            "SELECT id,role,content,created_at FROM messages WHERE conversation_id=? ORDER BY id",
+            (conversation_id,)).fetchall()
+        session = conn.execute("SELECT * FROM gm_sessions WHERE conversation_id=?", (conversation_id,)).fetchone()
+        payload = {
+            "format": ARCHIVE_FORMAT,
+            "schema_version": ARCHIVE_SCHEMA_VERSION,
+            "exported_at": now_iso(),
+            "conversation": dict(conversation),
+            "messages": [dict(row) for row in messages],
+            "gm_session": None,
+            "gm_events": [],
+            "gm_summaries": [],
+            "gm_proposals": [],
+            "gm_turns": [],
+            "gm_operation_receipts": [],
+            "gm_deliveries": [],
+            "gm_system_states": [],
+        }
+        if session:
+            sid = session["id"]
+            payload["gm_session"] = dict(session)
+            payload["gm_events"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_events WHERE session_id=? ORDER BY id", (sid,)).fetchall()]
+            payload["gm_summaries"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_summaries WHERE session_id=? ORDER BY id", (sid,)).fetchall()]
+            payload["gm_proposals"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_proposals WHERE session_id=? ORDER BY created_at,id", (sid,)).fetchall()]
+            payload["gm_turns"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_turns WHERE conversation_id=? ORDER BY created_at,id", (conversation_id,)).fetchall()]
+            payload["gm_operation_receipts"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_operation_receipts WHERE session_id=? ORDER BY created_at,operation_id", (sid,)).fetchall()]
+            payload["gm_deliveries"] = [dict(row) for row in conn.execute(
+                "SELECT d.* FROM gm_deliveries d JOIN gm_turns t ON t.id=d.turn_id WHERE t.conversation_id=? ORDER BY d.created_at",
+                (conversation_id,)).fetchall()]
+            payload["gm_system_states"] = [dict(row) for row in conn.execute(
+                "SELECT * FROM gm_system_states WHERE session_id=?", (sid,)).fetchall()]
+    return payload
+
+
+@app.post("/api/conversations/import")
+async def import_conversation_archive(request: Request,
+                                      authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    raw_body = await request.body()
+    if len(raw_body) > ARCHIVE_MAX_IMPORT_BYTES:
+        raise HTTPException(status_code=413, detail="Conversation archive exceeds the 64 MiB import limit")
+    try:
+        archive = json.loads(raw_body)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise HTTPException(status_code=400, detail="Archive must be valid UTF-8 JSON")
+    if not isinstance(archive, dict) or archive.get("format") != ARCHIVE_FORMAT:
+        raise HTTPException(status_code=400, detail="Unsupported conversation archive format")
+    version = archive.get("schema_version")
+    if not isinstance(version, int) or isinstance(version, bool) or version != ARCHIVE_SCHEMA_VERSION:
+        raise HTTPException(status_code=400, detail=f"Unsupported conversation archive schema version: {version!r}")
+
+    source_conversation = archive.get("conversation")
+    source_messages = archive.get("messages")
+    source_session = archive.get("gm_session")
+    if not isinstance(source_conversation, dict) or not isinstance(source_messages, list):
+        raise HTTPException(status_code=400, detail="Archive requires a conversation object and messages array")
+    if len(source_messages) > 200000:
+        raise HTTPException(status_code=413, detail="Archive contains too many messages")
+    title = str(source_conversation.get("title") or "导入的对话").strip()[:100] or "导入的对话"
+    rows_by_table = {}
+    for table in ("gm_events", "gm_summaries", "gm_proposals", "gm_turns",
+                  "gm_operation_receipts", "gm_deliveries", "gm_system_states"):
+        rows = archive.get(table, [])
+        if not isinstance(rows, list):
+            raise HTTPException(status_code=400, detail=f"Archive field {table} must be an array")
+        if len(rows) > 500000:
+            raise HTTPException(status_code=413, detail=f"Archive field {table} contains too many rows")
+        rows_by_table[table] = rows
+    if source_session is not None and not isinstance(source_session, dict):
+        raise HTTPException(status_code=400, detail="Archive gm_session must be an object or null")
+    if source_session is None and any(rows_by_table.values()):
+        raise HTTPException(status_code=400, detail="Archive has GM records but no GM session")
+
+    message_records = []
+    seen_message_ids = set()
+    for index, item in enumerate(source_messages):
+        if not isinstance(item, dict) or item.get("role") not in {"user", "assistant", "system"} or not isinstance(item.get("content"), str):
+            raise HTTPException(status_code=400, detail=f"Invalid message at archive index {index}")
+        old_id = item.get("id")
+        if old_id is not None:
+            old_key = str(old_id)
+            if old_key in seen_message_ids:
+                raise HTTPException(status_code=400, detail=f"Duplicate archived message id: {old_key}")
+            seen_message_ids.add(old_key)
+        message_records.append(item)
+
+    old_conversation_id = str(source_conversation.get("id") or "")
+    old_session_id = str((source_session or {}).get("id") or "")
+    new_conversation_id = uuid.uuid4().hex
+    new_session_id = uuid.uuid4().hex if source_session else ""
+    import_id = uuid.uuid4().hex
+    stamp = now_iso()
+    mappings: dict[str, dict[str, str]] = {
+        "conversations": {old_conversation_id: new_conversation_id} if old_conversation_id else {},
+        "sessions": {old_session_id: new_session_id} if old_session_id else {},
+        "messages": {},
+        "events": {},
+        "turns": {},
+        "proposals": {},
+        "operations": {},
+    }
+
+    # New primary keys make imports non-destructive and safe beside a live campaign.
+    for item in message_records:
+        if item.get("id") is not None:
+            mappings["messages"][str(item["id"])] = ""
+    for item in rows_by_table["gm_events"]:
+        if item.get("id") is not None:
+            mappings["events"][str(item["id"])] = str(uuid.uuid4().int % 9000000000000000000)
+    for item in rows_by_table["gm_turns"]:
+        old_id = str(item.get("id") or "")
+        if old_id:
+            mappings["turns"][old_id] = uuid.uuid4().hex
+    for item in rows_by_table["gm_proposals"]:
+        old_id = str(item.get("id") or "")
+        if old_id:
+            mappings["proposals"][old_id] = uuid.uuid4().hex
+    for item in rows_by_table["gm_operation_receipts"]:
+        old_id = str(item.get("operation_id") or "")
+        if old_id:
+            mappings["operations"][old_id] = f"archive:{import_id}:{uuid.uuid4().hex}"
+
+    try:
+        with db_connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                "INSERT INTO conversations(id,title,created_at,updated_at) VALUES(?,?,?,?)",
+                (new_conversation_id, f"{title}（导入）", str(source_conversation.get("created_at") or stamp), stamp))
+            for item in message_records:
+                cur = conn.execute(
+                    "INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+                    (new_conversation_id, item["role"], item["content"], str(item.get("created_at") or stamp)))
+                if item.get("id") is not None:
+                    mappings["messages"][str(item["id"])] = str(cur.lastrowid)
+
+            if source_session:
+                binding_json = _archive_json_field(source_session, "binding_json", "{}")
+                state_json = _archive_json_field(source_session, "state_json", "{}")
+                if not isinstance(binding_json, str) or not isinstance(state_json, str):
+                    raise HTTPException(status_code=400, detail="GM session JSON columns must be strings")
+                summary_through = source_session.get("summary_through_message_id")
+                remapped_summary = mappings["messages"].get(str(summary_through)) if summary_through is not None else None
+                conn.execute(
+                    """INSERT INTO gm_sessions
+                    (id,conversation_id,mode,binding_json,scene_anchor,state_json,state_revision,summary_text,
+                     summary_through_message_id,created_at,updated_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    (new_session_id, new_conversation_id, str(source_session.get("mode") or "sandbox"),
+                     binding_json, str(source_session.get("scene_anchor") or ""), state_json,
+                     int(source_session.get("state_revision") or 0), str(source_session.get("summary_text") or ""),
+                     int(remapped_summary) if remapped_summary else None,
+                     str(source_session.get("created_at") or stamp), stamp))
+
+                turn_key_map = {}
+                for item in rows_by_table["gm_turns"]:
+                    old_through = None
+                    try:
+                        request_json = json.loads(item.get("request_json") or "{}")
+                    except (TypeError, json.JSONDecodeError):
+                        request_json = {}
+                    old_through = request_json.get("through_message_id")
+                    new_through = mappings["messages"].get(str(old_through)) if old_through is not None else None
+                    if new_through is not None:
+                        request_json["through_message_id"] = int(new_through)
+                    request_json["conversation_id"] = new_conversation_id
+                    request_json["session_id"] = new_session_id
+                    old_key = str(item.get("client_turn_key") or "")
+                    new_key = str(new_through) if new_through is not None else f"archive:{import_id}:{old_key}"
+                    turn_key_map[old_key] = new_key
+                    response_json = item.get("response_json")
+                    if response_json:
+                        try:
+                            response_value = json.loads(response_json)
+                            response_value = _archive_remap_value(response_value, mappings)
+                            if isinstance(response_value, dict):
+                                trace = response_value.get("trpg_runtime")
+                                if isinstance(trace, dict):
+                                    trace["turn_id"] = mappings["turns"].get(str(item.get("id")), mappings["turns"].get(str(trace.get("turn_id")), trace.get("turn_id")))
+                            response_json = json.dumps(response_value, ensure_ascii=False, separators=(",", ":"))
+                        except (TypeError, json.JSONDecodeError):
+                            pass
+                    old_status = str(item.get("status") or "failed_retryable")
+                    status = "failed_retryable" if old_status == "processing" else old_status
+                    error_text = item.get("error_text")
+                    if old_status == "processing":
+                        error_text = "归档导入时该回合仍处于 processing；原进程不会随归档恢复，可使用原玩家消息 key 安全重试。"
+                    conn.execute(
+                        """INSERT INTO gm_turns
+                        (id,conversation_id,session_id,client_turn_key,status,request_json,response_json,error_text,created_at,updated_at)
+                        VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                        (mappings["turns"].get(str(item.get("id")), uuid.uuid4().hex),
+                         new_conversation_id,new_session_id,new_key,
+                         status,json.dumps(request_json,ensure_ascii=False,separators=(",",":")),
+                         response_json,error_text,str(item.get("created_at") or stamp),stamp))
+
+                for item in rows_by_table["gm_events"]:
+                    try:
+                        payload = json.loads(item.get("payload_json") or "{}")
+                    except (TypeError, json.JSONDecodeError):
+                        payload = {"archive_unparsed_payload": str(item.get("payload_json") or "")}
+                    payload = _archive_remap_value(payload, mappings)
+                    old_key = item.get("idempotency_key")
+                    new_key = f"archive:{import_id}:{old_key}" if old_key else None
+                    old_event_id = str(item.get("id") or "")
+                    new_event_id = int(mappings["events"].get(old_event_id) or 0) or None
+                    conn.execute(
+                        """INSERT INTO gm_events
+                        (id,session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at)
+                        VALUES(?,?,?,?,?,?,?,?,?)""",
+                        (new_event_id,new_session_id,str(item.get("event_type") or "archived_event"),
+                         str(item.get("actor") or "archive_import"),str(item.get("provenance") or "imported_archive"),
+                         json.dumps(payload,ensure_ascii=False),int(item.get("state_revision") or 0),
+                         new_key,str(item.get("created_at") or stamp)))
+
+                for item in rows_by_table["gm_summaries"]:
+                    old_through = item.get("through_message_id")
+                    new_through = mappings["messages"].get(str(old_through)) if old_through is not None else None
+                    old_event_max = item.get("source_event_max_id")
+                    new_event_max = mappings["events"].get(str(old_event_max)) if old_event_max is not None else None
+                    conn.execute(
+                        """INSERT INTO gm_summaries
+                        (session_id,through_message_id,summary_text,summary_kind,source_event_max_id,created_at)
+                        VALUES(?,?,?,?,?,?)""",
+                        (new_session_id,int(new_through) if new_through else int(mappings["messages"].get(str(old_through),0) or 0),
+                         str(item.get("summary_text") or ""),str(item.get("summary_kind") or "deterministic_pending"),
+                         int(new_event_max) if new_event_max else None,str(item.get("created_at") or stamp)))
+
+                for item in rows_by_table["gm_proposals"]:
+                    proposal_id = mappings["proposals"].get(str(item.get("id")), uuid.uuid4().hex)
+                    proposal_value = _archive_json_field(item, "proposal_json", "{}")
+                    if not isinstance(proposal_value, str):
+                        proposal_value = json.dumps(proposal_value, ensure_ascii=False)
+                    request_key = item.get("request_key")
+                    conn.execute(
+                        """INSERT INTO gm_proposals
+                        (id,session_id,proposal_json,reason,status,base_revision,request_key,created_at,resolved_at)
+                        VALUES(?,?,?,?,?,?,?,?,?)""",
+                        (proposal_id,new_session_id,proposal_value,str(item.get("reason") or ""),
+                         str(item.get("status") or "pending"),int(item.get("base_revision") or 0),
+                         f"archive:{import_id}:{request_key}" if request_key else None,
+                         str(item.get("created_at") or stamp),item.get("resolved_at")))
+
+                for item in rows_by_table["gm_system_states"]:
+                    state_value = _archive_json_field(item, "state_json", "{}")
+                    snapshot_value = item.get("runtime_snapshot_json")
+                    if not isinstance(state_value, str):
+                        state_value = json.dumps(state_value, ensure_ascii=False)
+                    if snapshot_value is not None and not isinstance(snapshot_value, str):
+                        snapshot_value = json.dumps(snapshot_value, ensure_ascii=False)
+                    runtime_session_id = str(item.get("runtime_session_id") or "")
+                    if old_session_id and old_session_id in runtime_session_id:
+                        runtime_session_id = runtime_session_id.replace(old_session_id, new_session_id)
+                    conn.execute(
+                        """INSERT INTO gm_system_states
+                        (session_id,system_id,ruleset_version,runtime_session_id,state_json,runtime_snapshot_json,
+                         runtime_source_revision,state_revision,created_at,updated_at)
+                        VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                        (new_session_id,str(item.get("system_id") or ""),str(item.get("ruleset_version") or ""),
+                         runtime_session_id,state_value,snapshot_value,str(item.get("runtime_source_revision") or ""),
+                         int(item.get("state_revision") or 0),str(item.get("created_at") or stamp),stamp))
+
+                for item in rows_by_table["gm_operation_receipts"]:
+                    result_json = item.get("result_json")
+                    if result_json:
+                        try:
+                            result_json = json.dumps(_archive_remap_value(json.loads(result_json), mappings), ensure_ascii=False)
+                        except (TypeError, json.JSONDecodeError):
+                            pass
+                    old_turn_id = str(item.get("turn_id") or "")
+                    conn.execute(
+                        """INSERT INTO gm_operation_receipts
+                        (operation_id,session_id,turn_id,operation_type,request_hash,status,result_json,created_at)
+                        VALUES(?,?,?,?,?,?,?,?)""",
+                        (mappings["operations"].get(str(item.get("operation_id")), f"archive:{import_id}:{uuid.uuid4().hex}"),
+                         new_session_id,mappings["turns"].get(old_turn_id) if old_turn_id else None,
+                         str(item.get("operation_type") or ""),str(item.get("request_hash") or "archived"),
+                         str(item.get("status") or "indeterminate"),result_json,str(item.get("created_at") or stamp)))
+
+                for item in rows_by_table["gm_deliveries"]:
+                    old_turn_id = str(item.get("turn_id") or "")
+                    new_turn_id = mappings["turns"].get(old_turn_id)
+                    if not new_turn_id:
+                        continue
+                    conn.execute(
+                        """INSERT INTO gm_deliveries(turn_id,response_text,acknowledged,created_at)
+                        VALUES(?,?,?,?)""",
+                        (new_turn_id,str(item.get("response_text") or ""),1 if item.get("acknowledged") else 0,
+                         str(item.get("created_at") or stamp)))
+
+        return {"imported": True, "conversation_id": new_conversation_id,
+                "title": f"{title}（导入）", "message_count": len(message_records),
+                "gm_session_restored": bool(source_session),
+                "notice": "归档已作为新会话导入；原对话与现有 Campaign 未被覆盖。活动中的 processing 回合已标为 failed_retryable，须显式安全重试。"}
+    except HTTPException:
+        raise
+    except (sqlite3.IntegrityError, ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=f"Conversation archive could not be restored safely: {str(exc)[:500]}") from exc
+
+
+
 @app.patch("/api/conversations/{conversation_id}")
 async def rename_conversation(conversation_id: str, request: Request, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
