@@ -72,14 +72,14 @@
       "name": "艾妮娅",
       "aliases": ["艾妮娅·洛温", "亮丝带姑娘", "扎亮色丝带的人"],
       "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
-      "section": "### 表达方式与现场演绎"
+      "section": "### 艾妮娅现场演绎摘编"
     },
     {
       "id": "npc.lisette_veylan",
       "name": "莉赛特",
       "aliases": ["莉赛特·维兰", "黑白头纱", "戴头纱的人"],
       "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
-      "section": "### 现场表达与互动"
+      "section": "### 莉赛特现场演绎摘编"
     }
   ],
   "live_location_sections": [
@@ -90,7 +90,8 @@
       "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
       "sections": [
         "### 旧钟塔地形摘编",
-        "### 两人的原有安排"
+        "### 两人的原有安排",
+        "### 救援起点"
       ]
     },
     {

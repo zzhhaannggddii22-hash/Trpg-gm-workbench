@@ -1395,7 +1395,7 @@ def test_formal_test_opening_sends_both_skills_and_only_selected_card_sections(m
     assert all(marker in system for marker in (
         "## 主持运行摘编", "## 人物模拟运行摘编",
         "## 叙事呈现运行摘编", "两处救援", "亮色丝带", "黑白头纱", "滑动石门",
-        "玻璃工匠把灯罩一只只包进草纸", "### 表达方式与现场演绎", "### 现场表达与互动"))
+        "玻璃工匠把灯罩一只只包进草纸", "### 艾妮娅现场演绎摘编", "### 莉赛特现场演绎摘编"))
     assert system.count("## 开场表演片段") == 2
     assert all(marker not in system for marker in ("狼人身份与私人矛盾", "异端立场", '"sources":', "旧开场已退回"))
     payload = response.json()
@@ -1438,8 +1438,9 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
     regular, regular_sources = assemble("我问她接下来想去哪。")
     assert "人物模拟运行摘编" in regular and "叙事呈现运行摘编" in regular
     location = regular_sources["manifest_live_location_section"]
-    assert location["sections"] == ["### 旧钟塔地形摘编", "### 两人的原有安排"]
-    assert location["chars"] < 420 and "找塔莎·维恩" in regular
+    assert location["sections"] == ["### 旧钟塔地形摘编", "### 两人的原有安排", "### 救援起点"]
+    assert location["chars"] < 520 and "找塔莎·维恩" in regular
+    assert "后续从本桌已发生的行动接续受力、积水与救援进度" in regular
     assert "现场变化以本桌进展为准" in regular
     assert "### 空间布局（主持时按此保持位置连续）" not in regular
     assert "manifest_live_roll_section" not in regular_sources
@@ -1515,7 +1516,11 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert scene_state() == before
     hits = appmod.execute_gm_tool("search_knowledge", {"query": "亮丝带姑娘"}, sid)["results"]
     assert hits[0]["entry_id"] == "npc.anya_lowen"
-    assert hits[0]["section"] == "### 表达方式与现场演绎"
+    assert hits[0]["section"] == "### 艾妮娅现场演绎摘编"
+    extended = appmod.execute_gm_tool("read_campaign_source", {
+        "path": hits[0]["read_path"], "section": "### 表达方式与现场演绎",
+    }, sid)
+    assert extended["excerpt"].startswith("### 表达方式与现场演绎\n")
 
     recorded = []
     scenario = {"target": None, "fail": False, "expected_state": before}
@@ -1550,6 +1555,12 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert scene_state() == before and len(recorded) == 1
     prompt = recorded[-1]["input"][0]["content"]
     assert "旧钟塔地形摘编" in prompt and "scene.clock_tower_landing" in prompt
+    assert "### 艾妮娅现场演绎摘编" in prompt and "### 莉赛特现场演绎摘编" in prompt
+    assert "边动手边修正指令" in prompt and "一次给一个具体指引" in prompt
+    assert "### 表达方式与现场演绎" not in prompt and "### 现场表达与互动" not in prompt
+    sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
+    cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
+    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 550
     scenario.update(target=after, fail=True)
     failed, retry_key = send("我沿石阶走到入口平台，只有亮丝带姑娘跟过来。")
     assert failed.status_code == 502 and scene_state() == before
@@ -1566,8 +1577,10 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     response, _ = send("我问亮丝带姑娘，这里有哪些能用的东西。")
     assert response.status_code == 200, response.text
     prompt = recorded[-1]["input"][0]["content"]
-    assert "## 10. 入口平台现场" in prompt and "### 表达方式与现场演绎" in prompt
-    assert "### 旧钟塔地形摘编" not in prompt and "### 现场表达与互动" not in prompt
+    assert "## 10. 入口平台现场" in prompt and "### 艾妮娅现场演绎摘编" in prompt
+    assert all(heading not in prompt for heading in (
+        "### 旧钟塔地形摘编", "### 救援起点", "### 莉赛特现场演绎摘编",
+    ))
     with appmod.db_connect() as db:
         assert db.execute("SELECT COUNT(*) FROM gm_events WHERE session_id=? AND event_type='campaign_scene_changed'", (sid,)).fetchone()[0] == 1
 
