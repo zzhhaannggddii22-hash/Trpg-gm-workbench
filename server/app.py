@@ -1396,6 +1396,7 @@ def build_gm_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 GM_TOOL_SCHEMAS = [
     {"type": "function", "name": "inspect_session", "description": "查找最近对话之外确实缺失的本桌事件；用 query 指定较早的台词、承诺或行动。首包已提供当前状态和最近对话。只读。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 80}}, "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_preflight", "description": "一次性读取当前 Campaign 的精简 Preflight Manifest，返回必要文件存在性、Session 状态、检查点 Revision/角色绑定/动态资源摘要；只读，不初始化资源、不进入场景。Campaign 模式下先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"type": "function", "name": "complete_gm_preflight", "description": "完成真实 GM Preflight 后提交准备结论。必须先恢复并核对本次已经装配的 Campaign、角色、场景、NPC、系统规则和信息边界。Engineering Preflight 已由服务端通过后，提交 READY / READY_WITH_LIMITS / BLOCKED；不代表授权开始。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": false}},
     {"type": "function", "name": "inspect_campaign_binding", "description": "核验当前会话是否真正绑定正式战役、战役资料是否仍可读取，以及 Preflight 所需文件是否存在。只读。遇到战役状态疑问时先调用。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "read_campaign_source", "description": "从当前已绑定战役读取一份资料。仅补读尚缺且会影响结果的既定事实。可用战役相对路径或回执中的路径，填 section 精确读取。现场新发生的行动和感知由 GM 根据已发资料主持。", "parameters": {"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 240}, "max_chars": {"type": "integer", "minimum": 1, "description": "可选分页长度。按章节或全文读取时可省略。"}, "section": {"type": "string", "maxLength": 120}, "offset": {"type": "integer", "minimum": 0, "description": "续读传 next_offset，并保持相同 section。"}}, "required": ["path"], "additionalProperties": False}},
     {"type": "function", "name": "search_knowledge", "description": "定位 GM 规范、当前绑定系统和当前战役中的来源。结果为短摘录；用 read_tool、read_path 和 offset 补读支持裁定的原文。", "parameters": {"type": "object", "properties": {"query": {"type": "string", "minLength": 2, "maxLength": 120}, "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, "required": ["query"], "additionalProperties": False}},
@@ -2445,6 +2446,7 @@ def _card_resource_profile(path: Path, character_id: str, runtime_character_id: 
 
 
 def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dry_run: bool = False) -> dict[str, Any]:
+    """Build and persist the active resource projection through the bound system adapter."""
     if not start_authorized and not dry_run:
         raise ValueError("资源初始化需要玩家本轮明确输入‘开始’")
     with db_connect() as conn:
@@ -2455,72 +2457,44 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
     campaign_id = binding.get("campaign_id")
     if not campaign_id:
         raise ValueError("Campaign 未绑定")
-    root = (_campaign_root() / campaign_id).resolve()
-    manifest = json.loads((root / "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
-    if manifest.get("campaign_id") != campaign_id:
-        raise ValueError("Preflight Manifest 的 Campaign 目录 ID 与绑定不一致")
-    checkpoint_path = root / "Runtime" / "state" / "campaign.json"
-    checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
-    expected_runtime_id = manifest.get("runtime_campaign_id")
-    checkpoint_binding = checkpoint.get("binding") or {}
-    for entry in manifest.get("preflight_read", []):
-        required_path = (root / str(entry.get("path", ""))).resolve()
-        if not required_path.is_relative_to(root) or not required_path.is_file():
-            raise ValueError(f"Preflight required file is missing: {entry.get('path')}")
-    opening_path = next((root / str(item.get("path", "")) for item in manifest.get("read_on_start_only", []) if "OPENING" in str(item.get("path", "")).upper()), None)
-    if not opening_path or not opening_path.is_file():
-        raise ValueError("Session 01 opening GM-only source is missing")
-    if checkpoint_binding.get("campaign_id") != expected_runtime_id:
-        raise ValueError("Runtime 检查点 Campaign ID 与 Manifest runtime_campaign_id 不一致")
-    if checkpoint_binding.get("ruleset") != "daggerheart" or checkpoint_binding.get("ruleset_version") != "zh-CN-1.3":
-        raise ValueError("Runtime 检查点规则绑定不是 Daggerheart 中文版 1.3")
-    if not checkpoint.get("bound"):
-        raise ValueError("Runtime 检查点未标记为 bound")
-    session_state_path = root / "Sessions" / "SESSION_01_STATE.md"
-    session_state_text = session_state_path.read_text(encoding="utf-8")
-    if not re.search(r"(?im)^-\s*Status:\s*NOT_STARTED\s*$", session_state_text) or not re.search(r"(?im)^-\s*Scene:\s*NOT_OPENED\s*$", session_state_text):
-        raise ValueError("Session 01 状态并非 NOT_STARTED / NOT_OPENED，拒绝从开局基线初始化")
-    system_binding_text = (root / "SYSTEM_BINDING.md").read_text(encoding="utf-8")
-    if "system_id: daggerheart" not in system_binding_text or "中文版 1.3" not in system_binding_text or "expansion_scope: CORE_ONLY" not in system_binding_text:
-        raise ValueError("SYSTEM_BINDING.md does not confirm Daggerheart zh-CN 1.3 Core-only scope")
-    preflight_text = (root / "PREFLIGHT.md").read_text(encoding="utf-8")
-    if "PREPARATION_READY" not in preflight_text or "NOT_STARTED" not in preflight_text:
-        raise ValueError("PREFLIGHT.md does not describe a ready, not-started campaign baseline")
-    for entry in manifest.get("read_on_start_only", []):
-        start_source = (root / str(entry.get("path", ""))).resolve()
-        if not start_source.is_relative_to(root) or not start_source.is_file():
-            raise ValueError(f"Start-time source is missing: {entry.get('path')}")
-    runtime = checkpoint.get("runtime_state") or {}
-    cangfa = (runtime.get("characters") or {}).get("cangfa")
-    cangfa_damage = (runtime.get("damage_targets") or {}).get("cangfa")
-    cangfa_binding = (checkpoint_binding.get("character_bindings") or {}).get("cangfa")
-    if not cangfa or not cangfa_damage or not cangfa_binding:
-        raise ValueError("检查点缺少藏法的独立角色绑定或资源字段")
-    characters = {"cangfa": {
-        "character_id": "cangfa", "display_name": "藏法", "runtime_character_id": "cangfa",
-        "source_sheet_id": cangfa_binding.get("sheet_id"),
-        "source_path": "Runtime/state/campaign.json#binding.character_bindings.cangfa",
-        "source_revision": cangfa_binding.get("sheet_revision"),
-        "hope": cangfa.get("hope"), "hope_max": cangfa.get("hope_max"),
-        "stress": cangfa.get("stress"), "stress_max": cangfa.get("stress_max"),
-        "hp_marked": cangfa_damage.get("hp_marked"), "hp_max": cangfa_damage.get("hp_max"),
-        "armor_slots": cangfa_damage.get("armor_slots"), "armor_slots_marked": cangfa_damage.get("armor_slots_marked"),
-        "major_threshold": cangfa_damage.get("major_threshold"), "severe_threshold": cangfa_damage.get("severe_threshold"),
-        "death_status": cangfa.get("death_status", "alive"), "vulnerable": cangfa.get("vulnerable", False)}}
-    companion_sources = {"anya_lowen": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
-                         "lisette_veylan": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md"}
-    for character_id, relative in companion_sources.items():
-        profile_binding = (manifest.get("runtime_character_bindings") or {}).get(character_id)
-        if not profile_binding:
-            raise ValueError(f"Runtime character binding is missing from Manifest: {character_id}")
-        characters[character_id] = _card_resource_profile(
-            root / relative, character_id, profile_binding.get("runtime_character_id", ""),
-            profile_binding.get("sheet_id", ""))
-    snapshot = {"schema": "daggerheart.quick-resource-state.v1", "campaign_id": campaign_id,
-                "runtime_campaign_id": expected_runtime_id, "source_checkpoint_revision": checkpoint.get("revision"),
-                "source_checkpoint_sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),
-                "characters": characters, "gm": {"fear": runtime.get("gm", {}).get("fear", 0)},
-                "active": True, "created_at": now_iso()}
+
+    report = _inspect_campaign_preflight(session_id)
+    blockers = _campaign_preflight_blockers(report)
+    if blockers:
+        raise ValueError("Engineering Preflight 未通过：" + "；".join(blockers))
+
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / campaign_id).resolve()
+    if not root.is_relative_to(campaign_root) or root == campaign_root or not root.is_dir():
+        raise ValueError("Bound Campaign directory is unavailable")
+    manifest_path = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    checkpoint_relative = str((manifest.get("campaign_adapter") or {}).get("checkpoint_path")
+                              or "Runtime/state/campaign.json")
+    checkpoint_path = _safe_campaign_source(root, checkpoint_relative)
+    checkpoint_bytes = checkpoint_path.read_bytes()
+    checkpoint = json.loads(checkpoint_bytes.decode("utf-8"))
+    adapter_module, _adapter_path = _load_system_preflight_adapter(
+        str(manifest.get("system_id") or ""), str(manifest.get("system_adapter") or "")
+    )
+    builder = getattr(adapter_module, "build_quick_resource_state", None)
+    snapshot = None
+    if callable(builder):
+        snapshot = builder(
+            campaign_root=root, manifest=manifest, checkpoint=checkpoint,
+            checkpoint_sha256=hashlib.sha256(checkpoint_bytes).hexdigest(),
+            created_at=now_iso(),
+        )
+        if snapshot is not None:
+            if not isinstance(snapshot, dict):
+                raise ValueError("System adapter build_quick_resource_state must return an object or None")
+            snapshot.setdefault("campaign_id", campaign_id)
+            snapshot.setdefault("runtime_campaign_id", manifest.get("runtime_campaign_id", campaign_id))
+            snapshot.setdefault("source_checkpoint_revision", checkpoint.get("revision"))
+            snapshot.setdefault("source_checkpoint_sha256", hashlib.sha256(checkpoint_bytes).hexdigest())
+            snapshot.setdefault("active", True)
+            snapshot.setdefault("created_at", now_iso())
+
     if dry_run:
         current_state = json.loads(row["state_json"] or "{}")
         existing = current_state.get("quick_resource_state")
@@ -2533,10 +2507,13 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
         if current_binding.get("status", "preparation") not in {"preparation", "preflight", "not_started"}:
             raise ValueError("Campaign 不处于可初始化的准备阶段")
         return {"validated": True, "replayed": False, "quick_resource_state": snapshot,
-                "notice": "人物卡与活动资源来源已完成只读核验；尚未写入 Session。"}
+                "notice": "系统适配器已完成只读资源核验；尚未写入 Session。"}
+
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        current = conn.execute("SELECT state_json,state_revision,binding_json,mode FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        current = conn.execute(
+            "SELECT state_json,state_revision,binding_json,mode FROM gm_sessions WHERE id=?", (session_id,)
+        ).fetchone()
         if not current or current["mode"] != "campaign":
             raise ValueError("Campaign Session changed during initialization")
         state = json.loads(current["state_json"] or "{}")
@@ -2550,24 +2527,35 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
         current_binding = json.loads(current["binding_json"] or "{}")
         if current_binding.get("status", "preparation") not in {"preparation", "preflight", "not_started"}:
             raise ValueError("Campaign 不处于可初始化的准备阶段")
-        state["quick_resource_state"] = snapshot
-        state["preflight_receipt"] = {"status": "passed", "checkpoint_revision": checkpoint.get("revision"),
-                                       "manifest_sha256": hashlib.sha256((root / "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes()).hexdigest(),
-                                       "initialized_at": snapshot["created_at"]}
+        if snapshot is not None:
+            state["quick_resource_state"] = snapshot
+        state["preflight_receipt"] = {
+            "status": "passed", "checkpoint_revision": checkpoint.get("revision"),
+            "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+            "system_adapter_sha256": report.get("system_adapter_sha256"),
+            "initialized_at": now_iso(),
+        }
         current_binding["status"] = "active"
         new_revision = int(current["state_revision"]) + 1
         stamp = now_iso()
-        conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,binding_json=?,updated_at=? WHERE id=?",
-                     (json.dumps(state, ensure_ascii=False), new_revision,
-                      json.dumps(current_binding, ensure_ascii=False), stamp, session_id))
-        conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) VALUES(?,?,?,?,?,?,?)",
-                     (session_id, "campaign_quick_state_initialized", "gm", "campaign_checkpoint_and_character_cards",
-                      json.dumps({"campaign_id": campaign_id, "checkpoint_revision": checkpoint.get("revision"),
-                                  "character_ids": sorted(characters), "resource_source_sha256": snapshot["source_checkpoint_sha256"]}, ensure_ascii=False),
-                      new_revision, stamp))
+        conn.execute(
+            "UPDATE gm_sessions SET state_json=?,state_revision=?,binding_json=?,updated_at=? WHERE id=?",
+            (json.dumps(state, ensure_ascii=False), new_revision,
+             json.dumps(current_binding, ensure_ascii=False), stamp, session_id)
+        )
+        conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (session_id, "campaign_quick_state_initialized", "gm", "system_preflight_adapter",
+             json.dumps({"campaign_id": campaign_id, "checkpoint_revision": checkpoint.get("revision"),
+                         "character_ids": sorted((snapshot or {}).get("characters", {}).keys()),
+                         "resource_source_sha256": hashlib.sha256(checkpoint_bytes).hexdigest(),
+                         "system_id": manifest.get("system_id")}, ensure_ascii=False),
+             new_revision, stamp)
+        )
     return {"initialized": True, "replayed": False, "state_revision": new_revision,
             "quick_resource_state": snapshot,
-            "notice": "活动 Quick Resource State 已从检查点与独立人物卡初始化到当前 GM Session；Campaign 文件与跨会话检查点未修改。"}
+            "notice": "活动运行状态已由当前系统适配器初始化；Campaign 文件与跨会话检查点未修改。"}
 
 def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, request_key: str = "", start_authorized: bool = False) -> dict[str, Any]:
     if not isinstance(arguments, dict):
@@ -2584,6 +2572,8 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
         if arguments:
             raise ValueError("inspect_campaign_preflight takes no arguments")
         return _inspect_campaign_preflight(session_id)
+    if name == "complete_gm_preflight":
+        return _record_gm_preflight_result(session_id, arguments, request_key)
     if name == "inspect_campaign_binding":
         if arguments:
             raise ValueError("inspect_campaign_binding takes no arguments")
