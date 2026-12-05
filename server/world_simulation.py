@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from typing import Literal
@@ -76,15 +77,43 @@ class Inference(Record):
         return self
 
 
-def with_turn_input(tool, nested=False):
+TIME_CUE = re.compile(
+    r"过后|之后的|接下来.{0,12}(?:小时|分钟|天)|等(?:到|上|待)|歇(?:一会|一下)|休息|短休|长休|休整|过夜|睡(?:觉|到|一觉)|"
+    r"跳时|快进|翌日|次日|明早|天亮|入夜|清晨|第二天|隔天|几(?:天|夜|小时|分钟)|"
+    r"(?:(?:[零一二两三四五六七八九十百半]+|\d+)\s*(?:分钟|刻钟|小时|天|日|夜|周|月)(?:后|之后|过去)|"
+    r"(?:等|过了|经过|耗时|花了|待了)\s*(?:[零一二两三四五六七八九十百半]+|\d+)\s*(?:分钟|刻钟|小时|天|日|夜|周|月))|"
+    r"\b(?:short rest|long rest|overnight|next morning|next day|time skip|wait (?:for|until)|"
+    r"(?:hours?|minutes?|days?|weeks?) (?:later|pass))\b", re.IGNORECASE,
+)
+MANUAL_CUE = re.compile(r"场外|幕后|后台.{0,12}(?:推演|世界)|世界.{0,8}(?:推演|动态)|offscreen|world simulation", re.IGNORECASE)
+
+
+def turn_fields(snapshots, offered, request, *, handoff=False):
+    if not snapshots:
+        return set()
+    if handoff:
+        return {"review"} if offered else set()
+    fields = {"review"} if offered else set()
+    if TIME_CUE.search(request):
+        fields.add("elapsed_minutes")
+    if offered or MANUAL_CUE.search(request) or any(
+        matches(item["thread"], request) for item in snapshots.values()
+    ):
+        fields.add("request")
+    return fields
+
+
+def with_turn_input(tool, fields, nested=False):
     parameters = tool["parameters"]
     world_schema = TurnInput.model_json_schema()
-    definitions = {**parameters.get("$defs", {}), **world_schema.pop("$defs", {})}
+    review_definitions = world_schema.pop("$defs", {})
+    world_schema["properties"] = {key: value for key, value in world_schema["properties"].items() if key in fields}
+    definitions = {**parameters.get("$defs", {}), **(review_definitions if "review" in fields else {})}
     if nested:
         outcome = definitions["Finish"]
         definitions["Finish"] = {**outcome, "properties": {**outcome["properties"], "world_simulation": world_schema}}
         return {**tool, "parameters": {**parameters, "$defs": definitions}}
-    return {**tool, "parameters": {**parameters, "$defs": definitions,
+    return {**tool, "parameters": {**parameters, **({"$defs": definitions} if definitions else {}),
                                     "properties": {**parameters["properties"], "world_simulation": world_schema}}}
 
 

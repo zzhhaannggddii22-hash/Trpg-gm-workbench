@@ -2801,7 +2801,7 @@ def _load_world_simulation_job(job):
     return None
 
 
-def _world_simulation_turn_prompt(offered, snapshots, handoff):
+def _world_simulation_turn_prompt(offered, snapshots, fields):
     cards = []
     for identifier, item in offered.items():
         candidate = item["candidate"]
@@ -2809,18 +2809,14 @@ def _world_simulation_turn_prompt(offered, snapshots, handoff):
                       "可采纳": item["can_adopt"], "拟发生": candidate["event"],
                       "依据": candidate["reason"], "来源": candidate["evidence_ids"],
                       "可观察": candidate["observable"], "可介入": candidate["opportunity"]})
-    note = ("以下资料仅供 GM。推论是有条件的未来发展。实际已到时点且符合本轮行动、正史和人物知情时，"
-            "可在本次提交的 world_simulation.review 采纳、否决或暂缓。采纳可立即用在本轮叙事。"
-            "未采纳的推论不能当作已发生事实。本轮已改变成立条件就暂缓或否决。"
-            "实际告知玩家时填本轮逐字 evidence，GM-only 事实省略 evidence。"
-            "玩家若仍可阻止关键结果，仅在已成立的征兆范围内采用。")
-    if not handoff:
-        note += ("确认经过的游戏内时间可填 elapsed_minutes。影响后台事务的已发生变化应登记 world_change。"
-                 "确有需要时用 request 发起一次后续后台推演，本轮不等待。可请求的事务 ID："
-                 + "、".join(snapshots))
+    parts = []
     if cards:
-        note += "\n未来推论：" + json.dumps(cards, ensure_ascii=False)
-    return note
+        parts.append("以下推论仅供 GM。核对时点、正史、人物知情和本轮行动，通过才在 world_simulation.review 采纳并可立即呈现。"
+                     "条件已变则否决或暂缓。若玩家仍能阻止结果，只采用已成立的征兆。"
+                     "\n未来推论：" + json.dumps(cards, ensure_ascii=False))
+    if "request" in fields:
+        parts.append("可后台检查的事务 ID：" + "、".join(snapshots))
+    return "\n".join(parts)
 
 
 def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
@@ -5301,7 +5297,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if preflight_request or save_request:
         terminal_tool = "complete_gm_preflight" if preflight_request else "stage_session_handoff"
         tool_schemas = [tool for tool in tool_schemas if tool["name"] in followup_lookup_tools | {terminal_tool}]
-    simulation_snapshots, offered_inferences = {}, {}
+    simulation_snapshots, offered_inferences, simulation_fields = {}, {}, set()
     simulation_change = {}
     if campaign_mode and request_key and (structured or save_request) and not preflight_mode:
         simulation_state = get_session_state(dict(session_row))
@@ -5317,11 +5313,16 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 offered_inferences = world_simulation.available(
                     conn, session_id, simulation_state, simulation_snapshots, anchor, handoff=save_request,
                 )
-            if not save_request or offered_inferences:
+            time_context = request_text
+            if pending:
+                time_context += " " + world_simulation.encode(pending)
+            simulation_fields = world_simulation.turn_fields(
+                simulation_snapshots, offered_inferences, time_context, handoff=save_request)
+            if offered_inferences or "request" in simulation_fields:
                 history.append({"role": "system", "content": _world_simulation_turn_prompt(
-                    offered_inferences, simulation_snapshots, save_request)})
-            if save_request and offered_inferences:
-                tool_schemas = [world_simulation.with_turn_input(tool) if tool["name"] == "stage_session_handoff"
+                    offered_inferences, simulation_snapshots, simulation_fields)})
+            if save_request and simulation_fields:
+                tool_schemas = [world_simulation.with_turn_input(tool, simulation_fields) if tool["name"] == "stage_session_handoff"
                                 else tool for tool in tool_schemas]
     l3_actor_ids = (live_scene.get("l3_actor_ids", [])
                     if live_campaign_turn and live_scene and not context_route.get("casual_dialogue") else [])
@@ -5512,8 +5513,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    and not plan.wait and not remaining_actors)]
                 if plan is None:
                     plan_tool = gm_turn.SCENE_PLAN_TOOL if allow_scene_change else gm_turn.PLAN_TOOL
-                    if simulation_snapshots:
-                        plan_tool = world_simulation.with_turn_input(plan_tool, nested=True)
+                    if simulation_fields:
+                        plan_tool = world_simulation.with_turn_input(plan_tool, simulation_fields, nested=True)
                     round_tools.append(campaign_journal.with_known_entries(
                         gm_turn.live_tool(
                             plan_tool, combat_followup=combat_followup, battlefield=battlefield_available,
@@ -5522,8 +5523,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     terminal_tool = gm_turn.PLAN
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
                     finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
-                    if simulation_snapshots:
-                        finish_tool = world_simulation.with_turn_input(finish_tool)
+                    if simulation_fields:
+                        finish_tool = world_simulation.with_turn_input(finish_tool, simulation_fields)
                     round_tools.append(campaign_journal.with_known_entries(
                         gm_turn.live_tool(
                             finish_tool, combat_followup=combat_followup, battlefield=battlefield_available or bool(staged_combat),
@@ -5774,8 +5775,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     raise ValueError("请先取得依赖的工具结果。后台派单可与裁定一起提交。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
                                 if world_input is not None:
-                                    if not simulation_snapshots:
-                                        raise ValueError("本战役未启用后台世界推演")
+                                    if not isinstance(world_input, dict) or world_input.keys() - simulation_fields:
+                                        raise ValueError("只能使用本轮开放的世界推演字段")
                                     simulation_change = world_simulation.validate_turn(
                                         world_input, offered_inferences, simulation_snapshots, answer)
                                 else:
@@ -5902,11 +5903,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     await asyncio.to_thread(_verify_background_excerpts, session_id, job)
                         elif call.get("name") == "stage_session_handoff":
                             args = call.get("arguments")
-                            if isinstance(args, dict) and offered_inferences:
+                            if isinstance(args, dict) and simulation_fields:
                                 args = dict(args)
+                                world_input = args.pop("world_simulation", {})
+                                if not isinstance(world_input, dict) or world_input.keys() - simulation_fields:
+                                    raise ValueError("结团仅可处理本轮提供的未来推论")
                                 simulation_change = world_simulation.validate_turn(
-                                    args.pop("world_simulation", {}), offered_inferences,
-                                    simulation_snapshots, "", handoff=True)
+                                    world_input, offered_inferences, simulation_snapshots, "", handoff=True)
                             expected = {"confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"}
                             if (not isinstance(args, dict) or set(args) != expected
                                     or any(not isinstance(items, list) or any(
@@ -8990,9 +8993,9 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                  current_revision, f"{request_key}:session_saved", stamp),
             )
             trace["session_saved"] = True
-        if simulation_change is not None and decision and (player_changes or elapsed_minutes or simulation_change.get("request")):
+        if decision and (player_changes or elapsed_minutes or (simulation_change or {}).get("request")):
             snapshots, automatic = _world_simulation_snapshots(binding, state)
-            manual = simulation_change.get("request")
+            manual = (simulation_change or {}).get("request")
             minute = state.get(world_simulation.TIME_KEY, 0)
             trigger = " ".join(item["description"] for item in player_changes.values())
             for identifier, item in snapshots.items():

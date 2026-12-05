@@ -58,13 +58,19 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
         prompt = json.dumps(body.get("input"), ensure_ascii=False)
         if mode == "save":
             assert candidate_id in prompt
+            handoff = next(tool for tool in body["tools"] if tool["name"] == "stage_session_handoff")
+            assert set(handoff["parameters"]["properties"]["world_simulation"]["properties"]) == {"review"}
             arguments = {"confirmed_progress": [], "pending_actions": [], "possible_directions": [],
                          "retrieval_queries": [], "world_simulation": {
                              "review": [{"id": candidate_id, "decision": "adopt"}]}}
             name = "stage_session_handoff"
         else:
             outcome = {"actions": [], "scene_changed": False, "narration": "天空晴朗。"}
+            plan = next(tool for tool in body["tools"] if tool["name"] == appmod.gm_turn.PLAN)
+            world_schema = plan["parameters"]["$defs"]["Finish"]["properties"].get("world_simulation")
             if mode == "advance":
+                assert set(world_schema["properties"]) == {"elapsed_minutes"}
+                assert "Review" not in plan["parameters"]["$defs"]
                 outcome["world_simulation"] = {"elapsed_minutes": 60}
             if mode == "adopt":
                 assert candidate_id in prompt and "未来推论" in prompt
@@ -73,6 +79,8 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
                 })
             if mode == "irrelevant":
                 assert candidate_id not in prompt
+                assert world_schema is None
+                assert "world_simulation" not in prompt and "后台检查的事务 ID" not in prompt
             arguments = {"intent": "continue_scene", "goal": "观察当下", "actions": [], "npc_ids": [], "outcome": outcome}
             name = appmod.gm_turn.PLAN
         return appmod.httpx.Response(200, json={"output": [
