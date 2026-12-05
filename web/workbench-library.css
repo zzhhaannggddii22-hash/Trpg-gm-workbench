@@ -103,6 +103,7 @@
 .rules-desk .rules-tabs[hidden] { display: none; }
 
 .library-character-card { min-height: 104px; border-inline-start: 2px solid var(--accent); align-content: start; }
+#archiveFolder > summary::before { content: none; }
 #archiveFolder .conv-list { max-height: 32dvh; }
 .conversation-folder .conv { gap: 5px; padding: 2px 4px 2px 7px; }
 .conversation-folder button.conv-title { border: 0; color: inherit; background: transparent; min-width: 0; min-height: 36px; padding: 6px 4px; text-align: start; }
