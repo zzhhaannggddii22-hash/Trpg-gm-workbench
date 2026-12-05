@@ -3987,6 +3987,13 @@ async def web_manifest():
     return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
 
 
+@app.get("/icons/{size}.png", include_in_schema=False)
+async def app_icon(size: int):
+    if size not in {32, 192, 512}:
+        raise HTTPException(status_code=404)
+    return FileResponse(WEB_DIR / "icons" / f"{size}.png", media_type="image/png")
+
+
 @app.get("/sw.js")
 async def service_worker():
     return FileResponse(WEB_DIR / "sw.js", media_type="application/javascript")
