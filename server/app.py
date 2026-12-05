@@ -1065,7 +1065,7 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
                 "name": label, "path": relative, "chars": 0, "source": "deferred",
                 "revision": by_label[label].get("revision"), "sections": [],
                 "loaded": False, "truncated": False,
-                "reason": "本轮总上下文预算不足，已明确延后；需要时通过 read_knowledge_source 定向读取。"
+                "reason": "本轮规范资料包软预算或总上下文预算不足，已明确延后；需要时通过 read_knowledge_source 定向读取。"
             })
         else:
             sources.append({
