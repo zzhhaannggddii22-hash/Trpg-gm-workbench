@@ -1740,83 +1740,195 @@ def create_state_proposal(session_id: str, changes: dict[str, Any], reason: str,
 
 
 def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
-    """Return a compact, manifest-driven preflight snapshot without loading whole source files into the model."""
+    """Generic deterministic Engineering Preflight driven by system and Campaign declarations."""
     with db_connect() as conn:
-        row = conn.execute("SELECT mode,binding_json,state_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        row = conn.execute("SELECT mode,binding_json,state_revision FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
     if not row:
         raise ValueError("session not found")
     binding = json.loads(row["binding_json"] or "{}")
     campaign_id = binding.get("campaign_id")
     if row["mode"] != "campaign" or not campaign_id:
         return {"bound": False, "mode": row["mode"], "status": "not_bound"}
-    root = (_campaign_root() / campaign_id).resolve()
-    manifest_path = root / "PREFLIGHT_RUNTIME_MANIFEST.json"
+
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / str(campaign_id)).resolve()
+    if not root.is_relative_to(campaign_root) or root == campaign_root or not root.is_dir():
+        return {"bound": True, "campaign_id": campaign_id, "error": "Bound Campaign directory is unavailable"}
+    manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
     if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
         return {"bound": True, "campaign_id": campaign_id, "error": "PREFLIGHT_RUNTIME_MANIFEST.json is missing"}
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_bytes = manifest_path.read_bytes()
+    try:
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        return {"bound": True, "campaign_id": campaign_id, "error": "Invalid Preflight Manifest: " + str(exc)}
+    if manifest.get("schema") != "trpg-campaign-preflight-manifest-v2":
+        return {"bound": True, "campaign_id": campaign_id, "error": "Campaign Manifest must use trpg-campaign-preflight-manifest-v2"}
     if manifest.get("campaign_id") != campaign_id:
         return {"bound": True, "campaign_id": campaign_id, "error": "Preflight manifest campaign_id mismatch"}
-    entries = manifest.get("preflight_read", [])
-    start_files = []
-    for entry in manifest.get("read_on_start_only", []):
-        relative = str(entry.get("path", ""))
-        candidate = (root / relative).resolve()
-        valid = bool(relative and candidate.is_relative_to(root) and candidate.is_file())
-        start_files.append({"path": relative, "purpose": entry.get("purpose"), "present": valid})
-    files = []
+
+    system_id = str(manifest.get("system_id") or "")
+    try:
+        adapter_module, adapter_path = _load_system_preflight_adapter(system_id, str(manifest.get("system_adapter") or ""))
+    except Exception as exc:
+        return {"bound": True, "campaign_id": campaign_id, "error": "System preflight adapter unavailable: " + str(exc)}
+
+    campaign_adapter = manifest.get("campaign_adapter") or {}
+    binding_path = str(campaign_adapter.get("system_binding_path") or "SYSTEM_BINDING.md")
+    file_contents: dict[str, str] = {}
+    files, start_files = [], []
     checkpoint_data = None
-    for entry in entries:
-        relative = str(entry.get("path", ""))
-        candidate = (root / relative).resolve()
-        valid = bool(relative and candidate.is_relative_to(root) and candidate.is_file())
-        item = {"path": relative, "purpose": entry.get("purpose"), "present": valid}
-        if valid:
-            raw = candidate.read_bytes()
-            item["bytes"] = len(raw)
-            item["sha256"] = hashlib.sha256(raw).hexdigest()
+    checkpoint_bytes = None
+
+    for entry in manifest.get("preflight_read", []) or []:
+        if not isinstance(entry, dict):
+            return {"bound": True, "campaign_id": campaign_id, "error": "preflight_read entries must be objects"}
+        relative = str(entry.get("path") or "")
+        item = {"path": relative, "purpose": entry.get("purpose"), "present": False}
+        try:
+            candidate = _safe_campaign_source(root, relative)
+            raw_bytes = candidate.read_bytes()
+            raw = raw_bytes.decode("utf-8")
+            item.update({"present": True, "bytes": len(raw_bytes), "sha256": hashlib.sha256(raw_bytes).hexdigest()})
+            file_contents[relative] = raw
             excerpt_chars = int(entry.get("excerpt_chars", 0) or 0)
             if excerpt_chars and not entry.get("checkpoint"):
-                item["excerpt"] = raw.decode("utf-8")[:max(0, min(excerpt_chars, 4000))]
+                item["excerpt"] = raw[:max(0, min(excerpt_chars, 12000))]
             if entry.get("checkpoint"):
-                try:
-                    checkpoint_data = json.loads(raw.decode("utf-8"))
-                except (UnicodeError, json.JSONDecodeError) as exc:
-                    item["parse_error"] = str(exc)
+                if checkpoint_data is not None:
+                    item["parse_error"] = "Manifest declares more than one checkpoint file"
+                else:
+                    checkpoint_bytes = raw_bytes
+                    checkpoint_data = json.loads(raw)
+        except Exception as exc:
+            item["error"] = str(exc)
+            item["present"] = False
         files.append(item)
-    checkpoint = None
+
+    for entry in manifest.get("read_on_start_only", []) or []:
+        if not isinstance(entry, dict):
+            start_files.append({"path": "", "purpose": None, "present": False, "error": "entry must be an object"})
+            continue
+        relative = str(entry.get("path") or "")
+        try:
+            _safe_campaign_source(root, relative)
+            start_files.append({"path": relative, "purpose": entry.get("purpose"), "present": True})
+        except Exception as exc:
+            start_files.append({"path": relative, "purpose": entry.get("purpose"), "present": False, "error": str(exc)})
+
+    opening_source = campaign_adapter.get("opening_source") or {}
+    opening_status = None
+    if opening_source:
+        relative = str(opening_source.get("path") or "")
+        try:
+            _safe_campaign_source(root, relative)
+            opening_status = {"path": relative, "present": True}
+        except Exception as exc:
+            opening_status = {"path": relative, "present": False, "error": str(exc)}
+
+    if binding_path not in file_contents:
+        try:
+            file_contents[binding_path] = _safe_campaign_source(root, binding_path).read_text(encoding="utf-8")
+        except Exception as exc:
+            return {"bound": True, "campaign_id": campaign_id, "error": "System binding file unavailable: " + str(exc)}
+    system_binding = _parse_system_binding(file_contents.get(binding_path, ""))
+    validation_errors = []
+    if system_binding.get("system_id") != system_id:
+        validation_errors.append("Campaign SYSTEM_BINDING system_id does not match Manifest system_id")
+
+    expected_runtime_id = manifest.get("runtime_campaign_id") or campaign_id
     if checkpoint_data is not None:
+        checkpoint_binding = checkpoint_data.get("binding") or {}
         runtime = checkpoint_data.get("runtime_state") or {}
-        chars = runtime.get("characters") or {}
-        targets = runtime.get("damage_targets") or {}
+        checkpoint_runtime_id = checkpoint_binding.get("campaign_id")
         checkpoint = {
             "revision": checkpoint_data.get("revision"),
-            "runtime_campaign_id": (checkpoint_data.get("binding") or {}).get("campaign_id"),
-            "campaign_id_matches_manifest": (checkpoint_data.get("binding") or {}).get("campaign_id") == manifest.get("runtime_campaign_id", campaign_id),
-            "ruleset": (checkpoint_data.get("binding") or {}).get("ruleset"),
-            "ruleset_version": (checkpoint_data.get("binding") or {}).get("ruleset_version"),
-            "character_bindings": sorted(((checkpoint_data.get("binding") or {}).get("character_bindings") or {}).keys()),
-            "resource_character_ids": sorted(chars.keys()),
-            "damage_target_ids": sorted(targets.keys()),
-            "characters": {key: {field: value.get(field) for field in ("hope", "hope_max", "stress", "stress_max", "death_status") if field in value}
-                           for key, value in chars.items()},
-            "damage_targets": {key: {field: value.get(field) for field in ("hp_marked", "hp_max", "armor_slots", "armor_slots_marked", "major_threshold", "severe_threshold") if field in value}
-                               for key, value in targets.items()},
+            "runtime_campaign_id": checkpoint_runtime_id,
+            "campaign_id_matches_manifest": checkpoint_runtime_id == expected_runtime_id,
+            "ruleset": checkpoint_binding.get("ruleset"),
+            "ruleset_version": checkpoint_binding.get("ruleset_version"),
+            "character_bindings": sorted((checkpoint_binding.get("character_bindings") or {}).keys()),
+            "resource_character_ids": sorted((runtime.get("characters") or {}).keys()),
+            "damage_target_ids": sorted((runtime.get("damage_targets") or {}).keys()),
         }
+    else:
+        checkpoint = None
+
+    if checkpoint_data is not None:
+        validator = getattr(adapter_module, "validate_preflight", None)
+        if not callable(validator):
+            validation_errors.append("System adapter does not implement validate_preflight")
+        else:
+            try:
+                validation_errors.extend(str(x) for x in (validator(root, manifest, checkpoint_data, system_binding) or []))
+            except Exception as exc:
+                validation_errors.append("System adapter validation failed: " + type(exc).__name__ + ": " + str(exc))
+    validation_errors.extend(_campaign_adapter_validation_errors(root, manifest, checkpoint_data, file_contents))
+
+    gm_preflight_sources = []
+    for entry in campaign_adapter.get("gm_preflight_read", []) or []:
+        relative = str(entry.get("path") or "") if isinstance(entry, dict) else ""
+        try:
+            candidate = _safe_campaign_source(root, relative)
+            gm_preflight_sources.append({"path": relative, "present": True,
+                                         "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                                         "required": bool(entry.get("required", True))})
+        except Exception as exc:
+            gm_preflight_sources.append({"path": relative, "present": False,
+                                         "required": bool(entry.get("required", True)), "error": str(exc)})
+
+    system_gm_preflight_sources = []
+    system_folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", system_id.casefold()))
+    system_root = (GM_WORKBENCH_PATH / "Systems" / system_folder).resolve()
+    for entry in getattr(adapter_module, "GM_PREFLIGHT_SOURCES", []) or []:
+        relative = str(entry.get("path") or "")
+        candidate = (GM_WORKBENCH_PATH / relative).resolve()
+        try:
+            if not candidate.is_relative_to(system_root) or not candidate.is_file():
+                raise ValueError("source is outside the bound system directory or missing")
+            system_gm_preflight_sources.append({"path": relative, "present": True,
+                                                "required": bool(entry.get("required", True)),
+                                                "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest()})
+        except Exception as exc:
+            system_gm_preflight_sources.append({"path": relative, "present": False,
+                                                "required": bool(entry.get("required", True)), "error": str(exc)})
+
+    gm_source_hashes = {
+        item["path"]: item.get("sha256")
+        for item in gm_preflight_sources + system_gm_preflight_sources if item.get("present")
+    }
+    for item in gm_preflight_sources + system_gm_preflight_sources:
+        if not item.get("present") and item.get("required", True):
+            validation_errors.append("Required GM Preflight source unavailable: " + str(item.get("path")))
+
+    adapter_bytes = adapter_path.read_bytes()
     return {
         "bound": True, "mode": row["mode"], "campaign_id": campaign_id,
-        "campaign_name": manifest.get("campaign_name"), "session_status": binding.get("status", "preparation"),
-        "session_state_revision": row["state_revision"], "manifest_schema": manifest.get("schema"),
+        "campaign_name": manifest.get("campaign_name"),
+        "session_status": binding.get("status", "preparation"),
+        "session_state_revision": row["state_revision"],
+        "manifest_schema": manifest.get("schema"),
         "manifest_campaign_id_matches_binding": manifest.get("campaign_id") == campaign_id,
         "all_preflight_files_present": bool(files) and all(item.get("present") for item in files),
         "start_files": start_files,
-        "all_start_files_present": bool(start_files) and all(item.get("present") for item in start_files),
+        "all_start_files_present": all(item.get("present") for item in start_files),
+        "opening_source": opening_status,
         "checkpoint_parsed": checkpoint is not None,
-        "checkpoint": checkpoint, "files": files,
-        "on_start_file_count": len(manifest.get("read_on_start_only", [])),
-        "during_play": manifest.get("during_play"),
-        "campaign_session_quick_state_initialization_supported": True, "campaign_files_write_supported": False,
-        "planned_session_character_bindings": manifest.get("runtime_character_bindings", {}),
-        "notice": "只读核验；不初始化活动 Quick Resource State，也不授权进入场景。",
+        "checkpoint": checkpoint,
+        "files": files,
+        "system_id": system_id,
+        "system_binding": system_binding,
+        "system_adapter_path": str(manifest.get("system_adapter") or ""),
+        "system_adapter_sha256": hashlib.sha256(adapter_bytes).hexdigest(),
+        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+        "checkpoint_sha256": hashlib.sha256(checkpoint_bytes).hexdigest() if checkpoint_bytes else None,
+        "campaign_adapter": campaign_adapter,
+        "runtime_character_bindings": manifest.get("runtime_character_bindings", {}),
+        "gm_preflight_sources": gm_preflight_sources,
+        "system_gm_preflight_sources": system_gm_preflight_sources,
+        "gm_preflight_source_hashes": gm_source_hashes,
+        "validation_errors": list(dict.fromkeys(validation_errors)),
+        "notice": "Engineering Preflight is read-only; it does not initialize resources or authorize scene entry.",
     }
 
 def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
@@ -1868,18 +1980,13 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
     campaign_prefix = root.relative_to(campaign_root.parent).as_posix() + "/"
     if relative.casefold().startswith(campaign_prefix.casefold()):
         relative = relative[len(campaign_prefix):]
-    candidate = (root / relative).resolve()
-    if not candidate.is_relative_to(root) or not candidate.is_file() or candidate.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES:
-        raise ValueError("资料路径无效，或不在当前绑定 Campaign 目录内")
-    card_is_restricted = candidate.name.casefold() in OPENING_CHARACTER_FILENAMES
-    if card_is_restricted and not opening_character:
-        raise ValueError("该人物卡仅在开场由后台选取获准的精简片段；请使用当前场景和已知的人物事实继续。")
+    candidate = _safe_campaign_source(root, relative)
+    if candidate.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES:
+        raise ValueError("资料类型不允许作为 Campaign 文本来源读取")
     raw = candidate.read_text(encoding="utf-8")
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-    if opening_character:
-        raw = _extract_markdown_sections(raw, ("## 开场表演片段",), exact=True)
-        if not raw:
-            raise HTTPException(status_code=503, detail=f"开场人物卡缺少获准的开场表演片段：{relative}")
+    if opening_character and not sections and section is None:
+        raise HTTPException(status_code=503, detail="Opening character source must declare exact sections in the Campaign Manifest.")
     if sections:
         raw = "\n\n".join(_named_markdown_section(raw, heading) for heading in sections)
     elif section is not None:
@@ -2061,38 +2168,28 @@ def _load_campaign_opening_brief(campaign_id: str) -> tuple[str, str, str, list[
     root = (campaign_root / campaign_id).resolve()
     if not root.is_relative_to(campaign_root) or not root.is_dir():
         raise ValueError("bound Campaign directory is unavailable")
-    manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
-    if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
-        raise ValueError("PREFLIGHT_RUNTIME_MANIFEST.json is missing")
+    manifest_path = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("campaign_id") != campaign_id:
         raise ValueError("Manifest campaign_id does not match the bound Campaign")
-    opening_entries = [entry for entry in manifest.get("read_on_start_only", [])
-                       if "OPENING" in str(entry.get("path", "")).upper()]
-    if len(opening_entries) != 1:
-        raise ValueError(f"Manifest must identify exactly one opening source; found {len(opening_entries)}")
-    opening_entry = opening_entries[0]
-    relative = str(opening_entry.get("path", ""))
-    source = (root / relative).resolve()
-    if not relative or not source.is_relative_to(root) or not source.is_file():
-        raise ValueError("Manifest opening source is missing or outside the Campaign")
+    opening_entry = (manifest.get("campaign_adapter") or {}).get("opening_source") or {}
+    relative = str(opening_entry.get("path") or "")
+    if not relative:
+        raise ValueError("Campaign adapter does not declare an opening_source")
+    source = _safe_campaign_source(root, relative)
     raw = source.read_text(encoding="utf-8")
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
     headings = opening_entry.get("context_sections")
-    if headings is None:
-        card_match = re.search(r"(?m)^## Runtime Opening Card[^\n]*", raw)
-        headings = [card_match.group(0).rstrip()] if card_match else []
-    if not isinstance(headings, list) or any(not isinstance(heading, str) or not heading.startswith("## ") for heading in headings):
-        raise ValueError("Manifest opening context_sections must contain Markdown headings")
+    if not isinstance(headings, list) or any(not heading.startswith("## ") for heading in headings):
+        raise ValueError("Campaign adapter opening_source.context_sections must contain Markdown headings")
     opening_text = _extract_markdown_sections(raw, tuple(headings), exact=True) if headings else raw
     included_headings = [line.rstrip() for line in opening_text.splitlines() if line.startswith("#")]
     missing = set(headings) - set(included_headings)
     if missing:
-        raise ValueError("Manifest opening context sections are missing: " + ", ".join(sorted(missing)))
+        raise ValueError("Campaign adapter opening context sections are missing: " + ", ".join(sorted(missing)))
     workbench_root = campaign_root.parent
     display_path = str(source.relative_to(workbench_root)).replace("\\", "/")
     return display_path, opening_text, digest, included_headings
-
 
 def _is_test_start_request(text: str) -> bool:
     normalized = re.sub(r"[\s。.!！?？,:：、\"'“”‘’（）()【】\[\]-]+", "", str(text).lower())
@@ -2121,7 +2218,7 @@ def _campaign_preflight_blockers(report: dict[str, Any]) -> list[str]:
     if not report.get("bound") or report.get("mode") != "campaign":
         return ["当前 GM Session 没有绑定正式 Campaign。"]
     if report.get("error"):
-        return [f"Manifest 核验失败：{report['error']}"]
+        return ["Preflight Manifest / 系统适配器核验失败：" + str(report["error"])]
     if not report.get("manifest_campaign_id_matches_binding"):
         blockers.append("Manifest 的 Campaign ID 与正式绑定不一致。")
     if not report.get("all_preflight_files_present"):
@@ -2129,58 +2226,47 @@ def _campaign_preflight_blockers(report: dict[str, Any]) -> list[str]:
         blockers.append("Preflight 必要文件缺失：" + (", ".join(missing) or "Manifest 文件清单不完整"))
     if not report.get("all_start_files_present"):
         missing = [str(item.get("path")) for item in report.get("start_files", []) if not item.get("present")]
-        blockers.append("开场必需资料缺失：" + (", ".join(missing) or "Manifest 未列出开场资料"))
+        blockers.append("开场必需资料缺失：" + (", ".join(missing) or "Manifest 中声明的开场资料不可用"))
+    opening = report.get("opening_source")
+    if opening and not opening.get("present"):
+        blockers.append("开场主持资料不可用：" + str(opening.get("path")))
     if not report.get("checkpoint_parsed"):
         blockers.append("Runtime 检查点无法解析。")
-        return blockers
     checkpoint = report.get("checkpoint") or {}
-    if not checkpoint.get("campaign_id_matches_manifest"):
+    if report.get("checkpoint_parsed") and not checkpoint.get("campaign_id_matches_manifest"):
         blockers.append("Runtime 检查点 Campaign ID 与 Manifest 不一致。")
-    if checkpoint.get("ruleset") != "daggerheart" or checkpoint.get("ruleset_version") != "zh-CN-1.3":
-        blockers.append("Runtime 检查点未绑定《匕首之心》中文版 1.3。")
-    if "cangfa" not in checkpoint.get("character_bindings", []):
-        blockers.append("Runtime 检查点缺少藏法人物绑定。")
-    if "cangfa" not in checkpoint.get("resource_character_ids", []):
-        blockers.append("Runtime 检查点缺少藏法资源状态。")
-    if "cangfa" not in checkpoint.get("damage_target_ids", []):
-        blockers.append("Runtime 检查点缺少藏法伤害状态。")
-    planned = report.get("planned_session_character_bindings") or {}
-    for character_id in ("anya_lowen", "lisette_veylan"):
-        profile = planned.get(character_id) or {}
-        if not profile.get("runtime_character_id") or not profile.get("sheet_id"):
-            blockers.append(f"Manifest 缺少伙伴独立资源绑定：{character_id}。")
-    excerpt_by_path = {item.get("path"): str(item.get("excerpt", "")) for item in report.get("files", [])}
-    system_text = excerpt_by_path.get("SYSTEM_BINDING.md", "")
-    if "system_id: daggerheart" not in system_text or "中文版 1.3" not in system_text or "expansion_scope: CORE_ONLY" not in system_text:
-        blockers.append("SYSTEM_BINDING.md 未完整确认 Core-only 的中文版 1.3 规则绑定。")
-    preflight_text = excerpt_by_path.get("PREFLIGHT.md", "")
-    if "PREPARATION_READY" not in preflight_text or "NOT_STARTED" not in preflight_text:
-        blockers.append("PREFLIGHT.md 未标记为可准备且尚未开场。")
-    session_text = excerpt_by_path.get("Sessions/SESSION_01_STATE.md", "")
-    if not re.search(r"(?im)^-\s*Status:\s*NOT_STARTED\s*$", session_text) or not re.search(r"(?im)^-\s*Scene:\s*NOT_OPENED\s*$", session_text):
-        blockers.append("Session 01 状态不是 NOT_STARTED / NOT_OPENED。")
+    blockers.extend(str(item) for item in (report.get("validation_errors") or []))
     return list(dict.fromkeys(blockers))
 
 
 def _format_campaign_preflight_answer(report: dict[str, Any], blockers: list[str], start_requested: bool) -> str:
     campaign = str(report.get("campaign_name") or report.get("campaign_id") or "正式 Campaign")
+    system_binding = report.get("system_binding") or {}
+    ruleset = str(system_binding.get("ruleset_name") or system_binding.get("ruleset") or report.get("system_id") or "当前系统")
+    version = str(system_binding.get("ruleset_version") or "版本未声明")
     if blockers:
-        heading = "开始请求已被后台拦截" if start_requested else "Preflight 未通过"
-        details = "\n".join(f"- {item}" for item in blockers)
-        action = "未初始化活动资源，也未进入场景。" if start_requested else "本次为只读检查，没有初始化资源或进入场景。"
-        return f"**{heading}。** {campaign} 仍停留在准备阶段。\n\n{details}\n\n{action}"
+        heading = "开始请求已被后台拦截" if start_requested else "Engineering Preflight 未通过"
+        details = "\n".join("- " + item for item in blockers)
+        action = "未初始化活动资源，也未进入场景。" if start_requested else "本次只执行确定性检查，没有调用 GM 模型或改变战役状态。"
+        return "**" + heading + "。** " + campaign + " 仍停留在准备阶段。\n\n" + details + "\n\n" + action
     checkpoint = report.get("checkpoint") or {}
     file_count = len(report.get("files", []))
     start_count = len(report.get("start_files", []))
     if start_requested:
-        return (f"**Preflight 已通过，Session 01 现在可以开始。** {campaign}；规则绑定为《匕首之心》中文版 1.3 Core Set，"
-                f"检查点 Revision {checkpoint.get('revision')}，必要文件 {file_count}/{file_count}、开场资料 {start_count}/{start_count} 已核验。"
-                "后台已初始化本 Session 的活动资源，并装配正式开场资料；现在进入场景。")
+        return ("**工程 Preflight 已通过，Session 现在可以开始。** " + campaign +
+                "；规则绑定为 " + ruleset + " / " + version +
+                "，检查点 Revision " + str(checkpoint.get("revision")) +
+                "，必要文件 " + str(file_count) + "/" + str(file_count) +
+                "、开场资料 " + str(start_count) + "/" + str(start_count) +
+                " 已核验。后台已初始化当前系统适配器声明的活动资源。")
     status = str(report.get("session_status") or "preparation")
-    return (f"**Preflight 只读核验通过。** {campaign}；规则绑定为《匕首之心》中文版 1.3 Core Set，"
-            f"检查点 Revision {checkpoint.get('revision')}，必要文件 {file_count}/{file_count}、开场资料 {start_count}/{start_count} 均可读取。"
-            f"当前 Session 状态为 `{status}`；本次没有初始化资源或改变战役状态。")
-
+    return ("**工程 Preflight 只读核验通过。** " + campaign +
+            "；规则绑定为 " + ruleset + " / " + version +
+            "，检查点 Revision " + str(checkpoint.get("revision")) +
+            "，必要文件 " + str(file_count) + "/" + str(file_count) +
+            "、开场资料 " + str(start_count) + "/" + str(start_count) +
+            " 均可读取。当前 Session 状态为 " + status +
+            "；下一步由 GM 进行实际认知准备。")
 
 def _test_start_diagnostic_payload(context_inspector: dict[str, Any] | None,
                                    workflow_gate: dict[str, Any] | None,
