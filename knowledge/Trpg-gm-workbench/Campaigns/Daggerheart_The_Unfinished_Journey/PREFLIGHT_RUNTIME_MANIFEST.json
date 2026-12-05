@@ -88,7 +88,7 @@
           {
             "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
             "sections": ["### 表达方式与现场演绎"],
-            "focuses": ["portrayal"]
+            "focuses": ["portrayal", "choice"]
           },
           {
             "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
@@ -119,7 +119,7 @@
           {
             "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
             "sections": ["### 现场表达与互动"],
-            "focuses": ["portrayal"]
+            "focuses": ["portrayal", "choice"]
           },
           {
             "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
