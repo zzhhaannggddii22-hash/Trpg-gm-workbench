@@ -211,7 +211,8 @@ class BladesCheck:
 
         effect = list(EFFECTS).index(request.effect)
         if request.threats:
-            if len(choice.slots) != len(request.threats) or len(set(choice.slots)) != len(choice.slots) or not set(choice.slots) <= set(usable):
+            selected = choice.slots or sorted(usable, key=lambda slot: -faces[slot - 1])[:len(request.threats)]
+            if len(selected) != len(request.threats) or len(set(selected)) != len(selected) or not set(selected) <= set(usable):
                 raise ValueError("必须给每项威胁分配一枚不同的可用骰。")
             if options["earned_blade"] != bool(choice.blade):
                 raise ValueError("掷出刀锋后请选择保留或立即提升效果。")
@@ -231,7 +232,7 @@ class BladesCheck:
             if choice.blade == "effect":
                 effect = min(effect + 1, len(EFFECTS) - 1)
             failed = False
-            for threat, slot in zip(request.threats, choice.slots):
+            for threat, slot in zip(request.threats, selected):
                 face = faces[slot - 1]
                 status = "避免" if face == 6 else "减轻" if not threat.severe and face >= 4 else "承受"
                 consequence = {"避免": None, "减轻": threat.reduced, "承受": threat.full}[status]
@@ -241,7 +242,6 @@ class BladesCheck:
                     effect = max(0, effect - 1)
             effect = 0 if failed else effect
             result = "威胁已避免" if all(item["status"] == "避免" for item in outcomes) else "有待处理的威胁后果"
-            selected = choice.slots
         else:
             if choice.slots or choice.blade:
                 raise ValueError("核心行动骰不分配威胁或刀锋。")

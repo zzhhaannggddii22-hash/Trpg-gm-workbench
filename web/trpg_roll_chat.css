@@ -45,6 +45,21 @@
   --result-light: #7a5528;
   box-shadow: 0 9px 24px #03070d66, 0 0 16px #e6aa3433;
 }
+.chat-check[data-system]:is([data-system="triangle_agency"], [data-system="blades_in_the_dark"])[data-verdict="success"] {
+  --result-accent: #b0ddff;
+  --result-edge: #466d99;
+  --result-panel: #152f4d;
+  --result-band: #193957;
+  --result-light: #2b557f;
+}
+.chat-check[data-verdict="fumble"] {
+  --result-accent: #e5e6eb;
+  --result-edge: #595b66;
+  --result-panel: #08090c;
+  --result-band: #101116;
+  --result-light: #30323b;
+  background: #0b0c10;
+}
 .chat-check-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .chat-check-head h3 { flex: 1 1 180px; margin: 0; font-size: clamp(16px, 3.1vw, 19px); line-height: 1.32; }
 .chat-check-trait { color: var(--roll-muted); font-size: 13px; }
@@ -126,6 +141,8 @@
 .chat-die[data-tone="fear"] { --die-line: #d8b9ff; --die-scene: #503677; --die-glow: #af8bff60; }
 .chat-die.die-faded .chat-die-shape { opacity: .67; }
 .chat-die.die-used { --die-line: #ffe3a8; --die-glow: #ffdb8180; }
+.chat-die[data-tone="three"] { --die-line: #ace0ff; --die-scene: #336da1; --die-glow: #73bafa8c; }
+.chat-die[data-tone="miss"] { --die-line: #ffada6; --die-scene: #87404a; --die-glow: #ea6d765e; }
 .chat-die-shape {
   --die-outline: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
   width: clamp(58px, 17vw, 88px);
@@ -142,7 +159,6 @@
   clip-path: var(--die-outline);
 }
 .chat-die[data-sides="4"] .chat-die-shape { --die-outline: polygon(50% 1%, 98% 88%, 2% 88%); }
-.chat-die[data-sides="4"] .chat-die-shape b { transform: translateY(8%); }
 .chat-die[data-sides="6"] .chat-die-shape { --die-outline: polygon(12% 12%, 88% 12%, 88% 88%, 12% 88%); }
 .chat-die[data-sides="8"] .chat-die-shape { --die-outline: polygon(50% 0, 96% 50%, 50% 100%, 4% 50%); }
 .chat-die[data-sides="10"] .chat-die-shape { --die-outline: polygon(50% 1%, 82% 19%, 97% 52%, 83% 73%, 50% 98%, 17% 73%, 3% 52%, 18% 19%); }
@@ -164,6 +180,7 @@
   text-shadow: 0 2px 5px #000d;
   font: 700 clamp(24px, 7vw, 37px)/1 Georgia, serif;
   font-variant-numeric: tabular-nums;
+  transform: translateY(-5%);
 }
 .chat-die-label { text-align: center; }
 .chat-die-mark { color: #f6d590; font-size: 11px; }
@@ -297,6 +314,32 @@
 #chatRollTools button { min-height: 36px; padding: 5px 12px; border-radius: 7px; font-size: 13px; }
 .roll-hint { margin: 0; color: var(--muted); font-size: 13px; }
 .roll-preview-body, #rollPreviewContent { display: grid; gap: 10px; }
+.roll-preview-panel, .roll-practice-result { display: grid; gap: 12px; }
+.roll-practice-result:empty { display: none; }
+.roll-practice-options { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 13px; }
+.roll-practice-options label { display: inline-flex; align-items: center; gap: 8px; }
+.roll-qa-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.roll-qa-budget { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .86em; }
+.roll-qa-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 7px; }
+.staged-roll-form .roll-qa-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: .85em;
+}
+.roll-qa-slot select, .roll-practice-options select {
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px;
+  color: var(--text); background: var(--bg); font: inherit; min-width: 0;
+}
+.roll-qa-slot select { grid-column: 1 / -1; width: 100%; }
+.roll-qa-slot.roll-qa-chosen { border-color: var(--accent); }
+.roll-qa-slot .roll-qa-face { color: var(--text); font-size: 1.1em; }
 .live-roll-form { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
 .live-roll-form details { grid-column: 1 / -1; grid-row: 2; font-size: 13px; }
 .live-roll-form summary { cursor: pointer; color: var(--muted); }

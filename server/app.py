@@ -1136,6 +1136,18 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     live_play = (session["mode"] == "campaign" and binding.get("campaign_id") and campaign_status == "active"
                  and context_route["profile"] in LIVE_CAMPAIGN_PROFILES)
     opening_request = False
+    if session["mode"] == "sandbox" and binding.get("test_mode") and binding.get("test_scenario") == "bridge_before_rain":
+        scenario_root = "GM_Training/MICRO_SANDBOX_LAB/Scenarios/001_BRIDGE_BEFORE_RAIN"
+        for filename, label in (("PLAYER_BRIEF.md", "小剧场《雨前过桥》玩家开场"),
+                                ("GM_PREP.md", "小剧场《雨前过桥》主持资料")):
+            relative = f"{scenario_root}/{filename}"
+            try:
+                scenario, origin = _read_source_text(relative)
+            except RuntimeError as exc:
+                raise HTTPException(503, "小剧场《雨前过桥》的本地资料未就绪。") from exc
+            campaign_source_bundle += f"\n\n===== {label} =====\n{scenario}"
+            sources.append({"name": label, "path": relative, "chars": len(scenario),
+                            "source": origin, "loaded": True, "truncated": False})
     if session["mode"] == "campaign" and binding.get("campaign_id"):
         opening_request = (
             force_opening
@@ -4012,7 +4024,8 @@ def _load_campaign_opening_brief(campaign_id: str) -> tuple[str, str, str, list[
 
 def _is_test_start_request(text: str) -> bool:
     normalized = re.sub(r"[\s。.!！?？,:：、\"'“”‘’（）()【】\[\]-]+", "", str(text).lower())
-    return normalized in {"测试", "测试开始", "开始测试", "测试开场", "开始测试跑团", "test", "teststart"}
+    return normalized in {"测试", "测试开始", "开始测试", "测试开场", "开始测试跑团", "test", "teststart",
+                          "开始小剧场《雨前过桥》"}
 
 
 def _explicit_start_authorized(messages: list[dict[str, Any]]) -> bool:
@@ -6139,6 +6152,9 @@ async def set_conversation_test_mode(conversation_id: str, request: Request,
     enabled = body.get("enabled") if isinstance(body, dict) else None
     if type(enabled) is not bool:
         raise HTTPException(status_code=400, detail="需要明确开启或结束测试模式。")
+    scenario = body.get("scenario")
+    if scenario not in (None, "bridge_before_rain"):
+        raise HTTPException(400, "未知的小剧场。")
     session = ensure_gm_session(conversation_id)
     status = await gm_status(authorization) if enabled else {}
     checks = {
@@ -6156,8 +6172,11 @@ async def set_conversation_test_mode(conversation_id: str, request: Request,
         binding = json.loads(row["binding_json"])
         if enabled:
             binding["test_mode"] = True
+            if scenario and row["mode"] == "sandbox":
+                binding["test_scenario"] = scenario
         else:
             binding.pop("test_mode", None)
+            binding.pop("test_scenario", None)
         conn.execute("UPDATE gm_sessions SET binding_json=?,updated_at=? WHERE id=?",
                      (json.dumps(binding, ensure_ascii=False), now_iso(), session["id"]))
     queued = getattr(request.app.state, "gm_diagnostics", None)

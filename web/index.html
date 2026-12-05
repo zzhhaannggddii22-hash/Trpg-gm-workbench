@@ -165,9 +165,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-choices{display:flex;gap:6px;overflow-x:auto;padding:2px}
 .sheet-choices button{flex:none;font-size:12px;min-height:34px}
 .sheet-choices button[aria-pressed="true"]{background:var(--panel2);border-color:var(--accent);color:var(--text)}
-.workspace-sheet{display:grid;gap:15px;padding:clamp(14px,3vw,25px);min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.sheet-header{display:grid;gap:5px}
-.sheet-header h2{font-size:clamp(22px,4vw,32px);letter-spacing:.02em}
+.workspace-sheet{display:grid;gap:15px;padding:clamp(12px,2.6vw,24px);min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.sheet-header{display:grid;gap:6px;padding:clamp(12px,2.8vw,25px);border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:10px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 13%,var(--panel)),var(--panel) 75%)}
+.sheet-header h2{font-size:clamp(24px,4vw,34px);letter-spacing:.02em}
+.workspace-sheet>.sheet-choices{gap:3px;padding:0 0 2px;border-bottom:1px solid var(--line)}
+.workspace-sheet>.sheet-choices button{padding:7px 11px;border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
+.workspace-sheet>.sheet-choices button[aria-pressed="true"]{border-bottom-color:var(--accent)}
 .workspace-sheet-body{display:grid;gap:14px}
 .workspace-sheet-section{padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px}
 .workspace-sheet-section h3{margin:0 0 9px}
@@ -183,15 +186,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-sheet-copy{line-height:1.7}
 .workspace-sheet-copy>:first-child{margin-top:0}
 .workspace-sheet-copy>:last-child{margin-bottom:0}
-.workspace-sheet-copy .sheet-entry-list{display:grid;gap:9px;padding:0;list-style:none}
-.workspace-sheet-copy .sheet-entry-list-item{margin:0}
 .sheet-entry{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
 .sheet-entry+.sheet-entry{margin-top:9px}
 .sheet-entry h4{margin:0 0 8px;font-size:15px}
 .sheet-entry-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:5px}
-.sheet-entry-head strong{font-size:15px}
+.sheet-entry-head h5{margin:0;font-size:15px;line-height:1.4}
 .sheet-rule-tag{display:inline-block;width:fit-content;padding:2px 7px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--muted);font-size:11px}
-.sheet-rule-cost{display:block;margin-bottom:5px;color:var(--accent2)}
+.sheet-rule-tags{display:flex;flex-wrap:wrap;gap:5px}
+.sheet-rule-category{color:var(--text);background:color-mix(in srgb,#8e6dd3 16%,var(--panel))}
+.sheet-rule-cost{color:var(--text);border-color:color-mix(in srgb,var(--accent) 65%,var(--line));background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
+.workspace-sheet-section:is([data-group="能力"],[data-group="领域卡"],[data-group="装备"]){background:transparent;border:0;padding:4px 0}
+.sheet-entry-group{margin-block:12px}
+.sheet-entry-group h4{margin:0 0 8px;color:var(--muted);font-size:13px}
+.sheet-ability-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:9px;margin-block:8px}
+.sheet-ability{display:grid;align-content:start;gap:6px;border-inline-start:2px solid color-mix(in srgb,var(--accent) 58%,var(--line));background:var(--panel)}
+.sheet-ability+.sheet-ability{margin-top:0}
+.sheet-ability-copy{font-weight:400}
+.sheet-entry[data-equipment] h4{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sheet-entry[data-equipment] .sheet-entry-facts .sheet-stat{background:var(--panel)}
 .sheet-entry-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:7px;margin:0}
 .sheet-entry-facts .sheet-stat{background:transparent;padding:5px 8px}
 .sheet-entry-facts .sheet-stat dd{font-size:15px}
@@ -509,7 +521,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #correctionField[hidden]{display:none}
 .search-scope{display:flex;gap:7px}
 .search-scope button[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--panel2)}
-</style><link rel="stylesheet" href="/trpg-roll-chat.css"><link rel="stylesheet" href="/rules-desk.css"></head><body>
+</style><link rel="stylesheet" href="/trpg-roll-chat.css?v=38"><link rel="stylesheet" href="/rules-desk.css"></head><body>
 
 <div class="shell">
 
@@ -575,7 +587,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <section class="action-group"><h3>其他</h3><div class="action-grid">
       <button id="moreTheme" type="button">切换日光模式</button>
       <button id="testEntry" type="button" aria-haspopup="dialog">开启测试模式</button>
-      <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>检定预览</button>
+      <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>骰子测试桌</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
       <button id="moreRules" type="button" aria-haspopup="dialog">规则</button>
       <button id="moreExport" type="button" aria-haspopup="dialog">导出</button>
@@ -704,11 +716,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </dialog>
 <dialog class="dialog" id="testEntryDialog" aria-labelledby="testEntryTitle">
  <div class="dialog-head"><span id="testEntryTitle">开启测试模式</span><button id="closeTestEntry" class="ghost" type="button" aria-label="关闭">✕</button></div>
- <div class="dialog-body"><p class="context-summary">新开一个测试会话。自动检查 GM 资料、模型配置和日志，随后发起测试开场。测试回合会记录详细诊断。</p></div>
- <div class="dialog-foot"><button class="primary" id="runTestEntry" type="button">开启测试模式</button></div>
+ <div class="dialog-body"><p class="context-summary">小剧场《雨前过桥》：雨就要来了，你得把一篮面包送到河对岸。开场前会检查 GM 资料和模型配置，测试回合会记录诊断。</p></div>
+ <div class="dialog-foot"><button class="primary" id="runTestEntry" type="button">开始小剧场</button></div>
 </dialog>
 <dialog class="dialog" id="rollPreviewDialog" aria-labelledby="rollPreviewTitle">
- <div class="dialog-head"><span id="rollPreviewTitle">检定预览</span><button id="closeRollPreview" class="ghost" type="button" aria-label="关闭">✕</button></div>
+ <div class="dialog-head"><span id="rollPreviewTitle">骰子测试桌</span><button id="closeRollPreview" class="ghost" type="button" aria-label="关闭">✕</button></div>
  <div class="dialog-body roll-preview-body">
   <div class="field"><label for="rollPreviewSystem">规则系统</label><select id="rollPreviewSystem"><option value="daggerheart">匕首心</option><option value="triangle_agency">三角机构</option><option value="blades_in_the_dark">Blades in the Dark</option></select></div>
   <div id="rollPreviewContent"></div>
@@ -722,7 +734,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </dialog>
 
 <script src="/trpg-rolls.js"></script>
-<script src="/trpg-roll-chat.js"></script>
+<script src="/trpg-roll-chat.js?v=38"></script>
 <script>
 
 (()=>{
@@ -2528,10 +2540,10 @@ $('runTestEntry').onclick=async()=>{
  const button=$('runTestEntry');
  button.disabled=true;
  try{
-  const created=await createConversation('GM 开场测试');
+  const created=await createConversation('小剧场｜雨前过桥');
   $('testEntryDialog').close();
   const checks=await api('/api/conversations/'+encodeURIComponent(created.id)+'/test-mode',{
-   method:'PATCH',body:JSON.stringify({enabled:true})
+   method:'PATCH',body:JSON.stringify({enabled:true,scenario:'bridge_before_rain'})
   });
   await openConversation(created.id);
   if(currentId!==created.id||!turnTools.test_mode)return;
@@ -2541,7 +2553,7 @@ $('runTestEntry').onclick=async()=>{
    '详细日志 '+(checks.diagnostics_available?'已启用':'不可用')
   ];
   $('testModeStatus').textContent=results.join(' · ');
-  if(checks.gm_ready&&checks.upstream_configured)await sendMessage('测试开场');
+  if(checks.gm_ready&&checks.upstream_configured)await sendMessage('开始小剧场《雨前过桥》');
  }catch(e){err(e.message)}
  finally{button.disabled=false}
 };
@@ -2602,4 +2614,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js"></script><script type="module" src="/rules-desk.js"></script></body></html>
+</script><script src="/trpg-workspace.js?v=38"></script><script type="module" src="/rules-desk.js"></script></body></html>

@@ -2,7 +2,7 @@
   const { input, operationId, renderDetails, request } = window.TrpgRolls;
   const reveals = new Set();
   const expanded = new Map();
-  const verdictIcons = { success: "✓", failure: "×", critical: "✦" };
+  const verdictIcons = { success: "✓", failure: "×", critical: "✦", fumble: "×" };
 
   function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -18,13 +18,38 @@
     return control;
   }
 
+  function triangleDie(slot, raw, final, removed = false) {
+    return { label: "骰位 " + slot, sides: 4, raw, final, removed,
+      tone: (final ?? raw) === 3 ? "three" : "miss" };
+  }
+
+  function triangleVerdict(count, natural) {
+    if (natural || count === 3) {
+      return { tone: "critical", label: "大成功", qualifier: natural ? "自然三重升华" : "稳定" };
+    }
+    return count ? { tone: "success", label: "成功" } : { tone: "failure", label: "失败" };
+  }
+
+  function bladesVerdict(face) {
+    if (face === 6) return { tone: "critical", label: "大成功" };
+    if (face >= 4) return { tone: "success", label: "成功" };
+    if (face === 1) return { tone: "fumble", label: "大失败" };
+    return { tone: "failure", label: "失败" };
+  }
+
+  function bladesDice(faces, used) {
+    return faces.map((face, index) => ({
+      label: "骰位 " + (index + 1), raw: face, sides: 6, used: used.includes(index + 1),
+    }));
+  }
+
   function tray(dice, rolling = false) {
     const list = el("ul", "chat-dice-tray");
     list.setAttribute("aria-label", "骰盘");
     for (const die of dice) {
       const item = el("li", "chat-die");
       if (Number.isInteger(die.sides)) item.dataset.sides = die.sides;
-      item.dataset.tone = ["hope", "fear"].includes(die.tone) ? die.tone : "neutral";
+      item.dataset.tone = ["hope", "fear", "three", "miss"].includes(die.tone) ? die.tone : "neutral";
       item.classList.toggle("die-used", die.used === true);
       item.classList.toggle("die-faded", die.used === false || die.removed === true);
       const shape = el("span", "chat-die-shape");
@@ -43,6 +68,7 @@
   function renderCheck(view, reveal) {
     const card = el("section", "chat-check");
     card.classList.toggle("chat-check-reveal", reveal);
+    if (view.system_id) card.dataset.system = view.system_id;
     const header = el("header", "chat-check-head");
     header.append(el("h3", "", view.action));
     const trait = view.details?.find(field => field.label === "属性")?.value;
@@ -50,10 +76,13 @@
     card.append(header);
 
     const metrics = view.metrics || [];
-    const tone = view.verdict?.tone;
+    const adopted = view.dice?.filter(die => die.used).map(die => die.final ?? die.raw);
+    const verdict = view.verdict || (view.system_id === "blades_in_the_dark" && adopted?.length
+      ? { ...bladesVerdict(Math.max(...adopted)), qualifier: view.rule_outcome } : null);
+    const tone = verdict?.tone;
     const state = Object.hasOwn(verdictIcons, tone) ? tone : "neutral";
     card.dataset.verdict = state;
-    const outcome = view.verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
+    const outcome = verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
     const status = el("div", "chat-check-status-row");
     if (outcome != null) {
       const result = el("div", "chat-check-result");
@@ -64,7 +93,7 @@
       }
       const copy = el("div", "chat-check-result-copy");
       copy.append(el("strong", "chat-check-verdict", outcome));
-      if (view.verdict?.qualifier) copy.append(el("span", "chat-check-qualifier", view.verdict.qualifier));
+      if (verdict?.qualifier) copy.append(el("span", "chat-check-qualifier", verdict.qualifier));
       result.append(copy);
       status.append(result);
     }
@@ -380,14 +409,14 @@
         el("div", "", liveCheck.effect), el("p", "roll-hint", liveCheck.causality_chain));
       const adjustments = [];
       const recovery = [];
+      let verifyBudget = () => true;
       let reward;
       let additional;
       if (liveCheck.stage === "settle") {
-        const dice = liveCheck.dice.map(die => ({
-          label: "骰位 " + die.slot, raw: die.raw_value, final: die.current_value, sides: 4,
-          removed: die.status === "REMOVED",
-        }));
-        form.append(tray(dice));
+        const dice = liveCheck.dice.map(die =>
+          triangleDie(die.slot, die.raw_value, die.current_value, die.status === "REMOVED"));
+        const board = tray(dice);
+        form.append(board);
         if (Object.keys(liveCheck.rewards).length) {
           options.append(el("strong", "", "自然三重升华 · 请选择奖励"));
           reward = el("select");
@@ -410,18 +439,46 @@
           reward.addEventListener("change", update);
           update();
         } else {
-          options.append(el("strong", "", liveCheck.quality + " QA · 可用 " + liveCheck.qa));
+          const budget = el("span", "roll-qa-budget");
+          budget.setAttribute("role", "status");
+          const heading = el("div", "roll-qa-heading");
+          heading.append(el("strong", "", liveCheck.quality + " QA"), budget);
+          const slots = el("div", "roll-qa-slots");
+          options.append(heading, slots);
           for (const die of liveCheck.dice) {
-            if (die.status === "REMOVED" || !liveCheck.qa) continue;
+            if (die.status === "REMOVED") continue;
             const select = el("select");
-            const label = el("label", "", "骰位 " + die.slot + " · " + die.current_value);
+            const label = el("label", "roll-qa-slot");
+            select.setAttribute("aria-label", "调整骰位 " + die.slot);
+            label.append(el("span", "", "骰位 " + die.slot), el("strong", "roll-qa-face", die.current_value));
             select.append(new Option("保留", ""));
             const faces = die.current_value === 3 ? [1, 2, 4] : [3];
             for (const face of faces) select.append(new Option("改为 " + face + " · 1 QA", face));
             label.append(select);
-            options.append(label);
+            slots.append(label);
             adjustments.push([die.slot, select]);
+            select.addEventListener("change", () => verifyBudget(select));
           }
+          verifyBudget = changed => {
+            let used = adjustments.filter(([, select]) => select.value).length;
+            if (used > liveCheck.qa && changed) {
+              changed.value = "";
+              used -= 1;
+            }
+            const remaining = liveCheck.qa - used;
+            budget.textContent = "剩余 " + Math.max(0, remaining) + " / " + liveCheck.qa;
+            for (const [, select] of adjustments) {
+              select.disabled = remaining <= 0 && !select.value;
+              select.closest("label").classList.toggle("roll-qa-chosen", Boolean(select.value));
+            }
+            const choices = new Map(adjustments.filter(([, select]) => select.value)
+              .map(([slot, select]) => [slot, Number(select.value)]));
+            const updated = liveCheck.dice.map(die => triangleDie(die.slot, die.raw_value,
+              choices.get(die.slot) ?? die.current_value, die.status === "REMOVED"));
+            board.replaceChildren(...tray(updated).children);
+            return remaining >= 0;
+          };
+          verifyBudget();
         }
       }
       const submit = el("button", "primary", liveCheck.stage === "roll" ? "掷 6d4" : "确认结算");
@@ -445,6 +502,11 @@
             recovery.filter(([, field]) => field.field.valueAsNumber > 0)
               .map(([key, field]) => [key, field.field.valueAsNumber]));
         } else if (adjustments.length) {
+          if (!verifyBudget()) {
+            warning.textContent = "QA 不足，请减少调整骰位。";
+            submit.disabled = false;
+            return;
+          }
           choices.adjustments = adjustments.filter(([, select]) => select.value)
             .map(([slot, select]) => ({ slot, face: Number(select.value) }));
         }
@@ -496,31 +558,23 @@
       const form = el("form", "roll-form live-roll-form staged-roll-form");
       const rolling = liveCheck.stage === "roll";
       const options = el("div", "live-roll-options");
+      const adopted = rolling ? [] : [...liveCheck.usable_slots].sort(
+        (left, right) => liveCheck.faces[right - 1] - liveCheck.faces[left - 1]
+      ).slice(0, Math.max(1, liveCheck.threats.length));
       form.append(el("strong", "", liveCheck.character + " · " + liveCheck.action_name),
         el("div", "", liveCheck.intended_effect),
         el("p", "roll-hint", [liveCheck.position, liveCheck.effect + "效果",
           liveCheck.pool ? liveCheck.pool + "d6" : "0d · 两骰取低"].filter(Boolean).join(" · ")));
       if (!rolling) {
-        form.append(tray(liveCheck.faces.map((face, index) => ({
-          label: "骰位 " + (index + 1), raw: face, sides: 6,
-          removed: !liveCheck.usable_slots.includes(index + 1),
-        }))));
+        form.append(tray(bladesDice(liveCheck.faces, adopted)));
       }
-      const slots = liveCheck.threats.map((threat, index) => {
+      liveCheck.threats.forEach((threat, index) => {
         const label = threat.name + (threat.severe ? " · 严峻" : "");
         options.append(el("strong", "", label), el("div", "", threat.full));
         if (!threat.severe) options.append(el("p", "roll-hint", "减轻后果 · " + threat.reduced));
-        if (rolling) return null;
-        const select = el("select");
-        select.required = true;
-        select.setAttribute("aria-label", label + "骰位");
-        select.append(new Option("选择骰位", ""));
-        for (const slot of liveCheck.usable_slots) {
-          select.append(new Option("骰位 " + slot + " · " + liveCheck.faces[slot - 1], slot));
+        if (!rolling && adopted[index]) {
+          options.append(el("p", "roll-hint", "采用骰位 " + adopted[index] + " · " + liveCheck.faces[adopted[index] - 1]));
         }
-        if (liveCheck.usable_slots.length === 1 && index === 0) select.value = String(liveCheck.usable_slots[0]);
-        options.append(select);
-        return select;
       });
       let blade;
       let spend;
@@ -550,11 +604,6 @@
         if (rolling) {
           if (spend?.field.checked) choices.spend_blade = true;
         } else {
-          choices.slots = slots.map(select => Number(select.value));
-          if (new Set(choices.slots).size !== choices.slots.length) {
-            warning.textContent = "请为每项威胁选择一枚不同的骰。";
-            return;
-          }
           if (blade) choices.blade = blade.value;
         }
         submit.disabled = true;
@@ -662,53 +711,96 @@
 
     function mountPreview(host, system, openComposer, close) {
       host.replaceChildren();
-      if (!testMode || !checks) return;
-      if (system === "triangle_agency" || system === "blades_in_the_dark") {
-        const triangle = system === "triangle_agency";
-        const base = triangle ? {
-          character: "测试特工", quality: "共情", effect: "请机构让访客走错门",
-          causality_chain: "引导访客走向另一扇门", rewards: {}, recoverable: [], qa: 2,
-          dice: [3, 2, 1, 4, 3, 2].map((face, index) => ({ slot: index + 1, current_value: face, status: "ACTIVE" })),
-        } : {
-          character: "测试潜行者", action_name: "潜行", intended_effect: "避开走廊守卫",
-          position: "有风险", effect: "标准", pool: 2, can_spend_blade: true, earned_blade: false,
-          threats: [{ name: "守卫起疑", full: "守卫发出警告。", reduced: "守卫只停下看了一眼。" }],
-        };
-        const renderPreview = (stage, blade = false) => {
-          host.replaceChildren(el("p", "roll-hint", "示例会话 · 可试投和结算"));
-          const panel = el("div", "roll-preview-panel");
-          host.append(panel);
-          const faces = blade ? [4, 5, 6] : [4, 5];
-          const model = { ...base, stage, faces, usable_slots: faces.map((_, index) => index + 1) };
-          const mount = triangle ? mountTriangleCheck : mountBladesCheck;
-          mount(panel, model, async ({ input }) => {
-            if (stage === "roll") {
-              renderPreview("settle", input.spend_blade === true);
-              return;
-            }
-            const card = el("div", "chat-roll-message");
-            const dice = triangle ? base.dice.map(die => {
-              const change = input.adjustments?.find(item => item.slot === die.slot);
-              return { label: "骰位 " + die.slot, raw: die.current_value, final: change?.face, sides: 4 };
-            }) : faces.map((face, index) => ({
-              label: "骰位 " + (index + 1), raw: face, sides: 6, used: input.slots?.includes(index + 1),
-            }));
-            card.append(renderCheck({ action: triangle ? base.effect : base.action_name, phase: "resolved",
-              outcome: "示例已结算", dice }, false));
-            host.replaceChildren(card,
-              button("重新试投", () => renderPreview("roll")));
+      if (!testMode) return;
+      const desk = el("section", "roll-preview-panel");
+      host.append(desk);
+      const roll = (number, sides) => Array.from({ length: number }, () => 1 + Math.floor(Math.random() * sides));
+      const result = (view, reset) => desk.replaceChildren(renderCheck(view, true), button("重新试投", reset));
+      const title = "雨前过桥";
+      if (system === "triangle_agency") {
+        const renderTriangle = (stage, faces = []) => {
+          const natural = faces.filter(face => face === 3).length === 3;
+          desk.replaceChildren();
+          mountTriangleCheck(desk, {
+            stage, character: "练习特工", quality: "共情", effect: "请机构让守桥人愿意听完你的方案",
+            causality_chain: "你先帮他整理备用绳，再提出送面包的办法。", qa: 2,
+            rewards: natural ? { employee_of_the_moment: "当刻最佳员工", all_hands: "全员上阵" } : {},
+            recoverable: [], dice: faces.map((face, index) => ({
+              slot: index + 1, raw_value: face, current_value: face, status: "ACTIVE",
+            })),
+          }, async ({ input }) => {
+            if (stage === "roll") return renderTriangle("settle", roll(6, 4));
+            const changes = new Map(input.adjustments?.map(item => [item.slot, item.face]));
+            const dice = faces.map((face, index) => triangleDie(index + 1, face, changes.get(index + 1) ?? face));
+            const threes = dice.filter(die => die.final === 3).length + (input.additional_threes || 0);
+            result({ action: title + " · 请求机构", phase: "resolved", system_id: system, dice,
+              verdict: triangleVerdict(threes, natural), metrics: [{ label: "有效的 3", value: threes }] },
+            () => renderTriangle("roll"));
           });
         };
-        renderPreview("roll");
+        renderTriangle("roll");
         return;
       }
+      if (system === "blades_in_the_dark") {
+        const options = el("div", "roll-practice-options");
+        const pool = el("select");
+        for (let rating = 0; rating <= 4; rating++) pool.append(new Option(String(rating), rating));
+        pool.value = "2";
+        const ratingLabel = el("label", "", "技能等级");
+        ratingLabel.append(pool);
+        const reroll = input("模拟拥有重投能力", { type: "checkbox" });
+        const output = el("div", "roll-practice-result");
+        options.append(ratingLabel, reroll.wrapper);
+        desk.append(el("p", "roll-hint", "避开守桥人的视线，把面包送过河。"), options, output);
+        const display = (faces, rating, canReroll) => {
+          const face = rating ? Math.max(...faces) : Math.min(...faces);
+          const adopted = faces.indexOf(face);
+          output.replaceChildren(renderCheck({
+            action: title + " · 潜行", phase: "resolved", system_id: system,
+            verdict: { ...bladesVerdict(face), qualifier: rating ? "取最高" : "两骰取低" },
+            dice: bladesDice(faces, [adopted + 1]),
+          }, true));
+          if (canReroll) {
+            const actions = el("div", "chat-check-actions");
+            actions.append(button("重投采用骰", () => display(
+              faces.map((value, index) => index === adopted ? roll(1, 6)[0] : value), rating, false)));
+            output.append(actions);
+          }
+        };
+        options.append(button("掷骰", () => {
+          const rating = Number(pool.value);
+          display(roll(rating || 2, 6), rating, reroll.field.checked);
+        }, true));
+        return;
+      }
+
+      const difficulty = 12;
+      const modifier = 1;
+      const description = el("p", "roll-hint", "敏捷 +1 · 难度 12 · 试着踏过浅滩上湿滑的石头。");
+      const rollDaggerheart = () => {
+        const [hope, fear] = roll(2, 12);
+        const total = hope + fear + modifier;
+        const success = total >= difficulty;
+        const verdict = hope === fear ? { tone: "critical", label: "暴击成功" } : {
+          tone: success ? "success" : "failure", label: success ? "成功" : "失败",
+          qualifier: hope > fear ? "带希望" : "带恐惧",
+        };
+        result({ action: title + " · 敏捷行动检定", phase: "resolved", verdict,
+          metrics: [{ label: "总值", value: total }, { label: "难度", value: difficulty }],
+          details: [{ label: "公式", value: hope + " + " + fear + " + " + modifier }],
+          dice: [{ label: "希望骰", raw: hope, tone: "hope", sides: 12 },
+                 { label: "恐惧骰", raw: fear, tone: "fear", sides: 12 }] },
+        rollDaggerheart);
+        if (controls.childElementCount > 1) desk.append(controls);
+      };
+      desk.append(description, button("试掷希望骰与恐惧骰", rollDaggerheart, true));
       const controls = el("div", "chat-check-actions");
       const notice = el("span", "chat-check-status");
       notice.setAttribute("role", "status");
-      if (checks.mode === "sandbox") {
+      if (checks?.mode === "sandbox") {
         controls.append(button("启用匕首心测试桌", () =>
           mutate(sessionPath + "/systems/daggerheart/test-bind", {}, notice), true));
-      } else if (checks.mode === "daggerheart_test") {
+      } else if (checks?.mode === "daggerheart_test") {
         controls.append(button("行动检定", () => { close(); openComposer(); }, true));
         controls.append(button("试玩敌方攻击", () => {
           if (busy) return;
@@ -719,7 +811,7 @@
         }));
       }
       controls.append(notice);
-      host.append(controls);
+      if (controls.childElementCount > 1) desk.append(controls);
     }
 
     return { render, mountedResources, mountChoices, mountControls, mountNarration, mountPreview };
