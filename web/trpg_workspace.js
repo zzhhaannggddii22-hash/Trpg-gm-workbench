@@ -506,10 +506,6 @@
   }
 
   function init() {
-    $("workspaceBtn")?.addEventListener("click", () => {
-      const active = state.conversationId || document.body.dataset.conversationId;
-      if (active) open(active);
-    });
     $("workspaceRefresh")?.addEventListener("click", refresh);
     $("workspaceClose")?.addEventListener("click", () => $("workspaceDialog").close());
     $("workspaceNoteClose")?.addEventListener("click", () => $("workspaceNoteDialog").close());
