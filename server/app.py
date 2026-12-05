@@ -2071,18 +2071,17 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
         r"\b(?:hp|armor|hope|fear|stress)\b)", text)
     rules_intent = roll_intent or resource_intent or re.search(r"规则|裁定|难度|阈值|不可逆|致命后果", text)
     character_intent = re.search(
-        r"(?i)(?:\bnpc\b|同伴|伙伴|队友|艾妮娅|莉赛特|藏法|人物卡|角色卡|人物动机|人物关系|"
-        r"角色性格|说话方式|说话声音|对话|交谈|对某人说|问问|询问.*(?:她|他|npc|伙伴)|角色扮演|"
-        r"学徒|搬运工|提灯旁|石栏边|扎.{0,4}丝带|戴.{0,4}头纱|向[她他]|"
+        r"(?i)(?:\bnpc\b|同伴|伙伴|队友|人物卡|角色卡|人物动机|人物关系|角色性格|"
+        r"说话方式|说话声音|对话|交谈|对某人说|问问|询问.*(?:她|他|npc|伙伴)|角色扮演|"
         r"我.{0,5}(?:问|询问|交谈|说)|(?:她|他|npc|同伴|伙伴).{0,8}(?:说|问|回答|开口|回应))", text)
     recent_assistant_text = "\n".join(str(item.get("content", "")) for item in messages[-4:-1]
                                        if item.get("role") == "assistant")
     ongoing_character_thread = bool(re.search(
-        r"(?i)(?:\bnpc\b|同伴|伙伴|队友|艾妮娅|莉赛特|藏法|人物卡|角色卡|说话|回答|对话|交谈|"
+        r"(?i)(?:\bnpc\b|同伴|伙伴|队友|人物卡|角色卡|说话|回答|对话|交谈|"
         r"[“「][^”」]{1,100}[”」])", recent_assistant_text))
     scene_intent = re.search(
         r"(?i)(?:场景|开场|继续|我(?:走|去|看|问|说|摸|查|调查|尝试|攻击|施法|帮助|移动|行动)|"
-        r"藏法|玩家行动|现场|叙事|描写|描述|发生了什么|接下来)", text)
+        r"玩家行动|现场|叙事|描写|描述|发生了什么|接下来)", text)
 
     if mode == "campaign" and _is_simple_preflight_request(text):
         return {"profile": "preflight", "selected_sources": scene_sources,
