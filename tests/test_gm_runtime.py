@@ -2155,6 +2155,28 @@ def test_trpg_workspace_daggerheart_system_state_merges_player_resources_only():
     assert 'host_notes' not in data['system']['gm']
     assert 'runtime_snapshot' not in data
 
+def test_workspace_npc_sheet_exposes_only_mechanics():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    state = {"player_visible": {"character_sheets": [
+        {"name": "PC", "markdown": "## 背景\n公开的来历"},
+        {"name": "NPC", "role": "npc", "markdown": (
+            "## 2. 核心战斗数值\n生命上限 6\n"
+            "### 创建时资源快照（非实时 Runtime）\n当前 HP 3\n"
+            "## 10. 背景与关系（GM ONLY）\n幕后信息\n"
+        )},
+    ]}}
+    response = client.patch(f"/api/gm/sessions/{session['id']}/state", headers=AUTH,
+                            json={"expected_revision": 0, "state": state})
+    assert response.status_code == 200
+    result = client.get(f"/api/gm/workspace/{cid}/character-sheets", headers=AUTH)
+    assert result.status_code == 200
+    pc, npc = result.json()["sheets"]
+    assert pc["groups"]["背景"][0]["body"] == "公开的来历"
+    assert npc["groups"]["概览"][0]["body"] == "生命上限 6"
+    assert "当前 HP" not in result.text and "幕后信息" not in result.text
+
+
 def test_workspace_recap_uses_visible_messages_and_saves_incrementally(monkeypatch):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
@@ -2167,9 +2189,13 @@ def test_workspace_recap_uses_visible_messages_and_saves_incrementally(monkeypat
              + "这里只列实际装配、门禁和工具记录 DEBUG SECRET", stamp),
         ])
     path = f"/api/gm/workspace/{cid}/recap"
-    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://provider.invalid")
-    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
-    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://gm.invalid")
+    monkeypatch.setattr(appmod.workspace_views, "RECAP_BASE_URL", "https://recap.invalid")
+    monkeypatch.setattr(appmod.workspace_views, "RECAP_API_KEY", "recap-key")
+    monkeypatch.setattr(appmod.workspace_views, "RECAP_API_MODE", "responses")
+    monkeypatch.setattr(appmod.workspace_views, "RECAP_MODEL", "")
+    assert client.post(path, headers=AUTH).status_code == 503
+    monkeypatch.setattr(appmod.workspace_views, "RECAP_MODEL", "recap-model")
     requests = []
 
     class FakeClient:
@@ -2178,6 +2204,9 @@ def test_workspace_recap_uses_visible_messages_and_saves_incrementally(monkeypat
         async def __aexit__(self, *args): pass
 
         async def post(self, url, headers, json):
+            assert url == "https://recap.invalid/responses"
+            assert headers["Authorization"] == "Bearer recap-key"
+            assert json["model"] == "recap-model"
             requests.append(json)
             return appmod.httpx.Response(200, json={"output_text": "• 灯塔修好，航道重新开放。"},
                                           request=appmod.httpx.Request("POST", url))
