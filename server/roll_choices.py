@@ -82,12 +82,16 @@ def conversation_rolls(conn, conversation_id):
         if parent and view:
             if operation == "confirm_roll":
                 parent["view"] = view
+                parent["view_event_id"] = event["id"]
             else:
                 parent["damage"] = view
+                parent["damage_event_id"] = event["id"]
             parent["revision"] = event["state_revision"]
         elif view or damage:
             cards[key] = {"id": key, "message_id": payload.get("message_id"), "created_at": event["created_at"],
-                          "revision": event["state_revision"], "view": view, "damage": damage}
+                          "revision": event["state_revision"], "view": view, "damage": damage,
+                          "view_event_id": event["id"] if view else None,
+                          "damage_event_id": event["id"] if damage and not view else None}
     if session["mode"] == "daggerheart_test":
         turns = conn.execute(
             "SELECT client_turn_key,status FROM gm_turns WHERE session_id=? "

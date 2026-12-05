@@ -100,11 +100,28 @@
     return card;
   }
 
-  function create(conversationId, checks, { headers, refresh, isCurrent, scroll, showError }) {
+  function renderResources(entries) {
+    const card = el("section", "chat-resource-card");
+    const changes = el("ul");
+    for (const change of entries) {
+      const row = el("li");
+      const label = [change.owner, change.label].filter(Boolean).join(" · ");
+      const delta = el("strong", "chat-resource-delta", (change.delta > 0 ? "+" : "−") + Math.abs(change.delta));
+      delta.dataset.tone = change.tone;
+      row.append(el("span", "", label), el("span", "chat-resource-value", change.before + " → " + change.after), delta);
+      changes.append(row);
+    }
+    card.append(el("h3", "", "资源变化"), changes);
+    return card;
+  }
+
+  function create(conversationId, checks, { headers, refresh, isCurrent, scroll, showError, resourceCards = [] }) {
     const sessionPath = checks && "/api/gm/sessions/" + encodeURIComponent(checks.id);
     const playerPath = sessionPath && sessionPath + "/rolls/player";
     const messages = new Map();
     const timeline = checks?.cards ?? [];
+    const resourcesById = new Map(resourceCards.map(item => [item.id, item.changes]));
+    const mountedResources = new Set();
     let busy = false;
 
     function render(entry) {
@@ -113,8 +130,17 @@
       messages.set(entry.id, { wrapper, entry });
       const reveal = reveals.delete(entry.id);
       wrapper.append(el("div", "who", "检定"));
-      for (const view of [entry.view, entry.damage]) {
-        if (view) wrapper.append(renderCheck(view, reveal));
+      for (const [view, eventId] of [[entry.view, entry.view_event_id], [entry.damage, entry.damage_event_id]]) {
+        if (!view) continue;
+        const changes = resourcesById.get(eventId);
+        if (changes) {
+          const check = renderCheck({ ...view, resource_changes: [] }, reveal);
+          check.append(renderResources(changes));
+          wrapper.append(check);
+          mountedResources.add(eventId);
+        } else {
+          wrapper.append(renderCheck(view, reveal));
+        }
       }
       return wrapper;
     }
@@ -272,8 +298,8 @@
       host.append(form);
     }
 
-    return { render, mountChoices, mountControls, mountNarration };
+    return { render, mountedResources, mountChoices, mountControls, mountNarration };
   }
 
-  window.TrpgRollChat = { create };
+  window.TrpgRollChat = { create, renderResources };
 })();

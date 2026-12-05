@@ -423,6 +423,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media(min-width:761px){
  #moreTheme{display:none}
 }
+
+.resume-session-card{display:grid;gap:7px;min-width:0;padding:12px 14px}
+.resume-session-card strong{color:var(--text);overflow-wrap:anywhere}
+.resume-session-meta{display:flex;flex-wrap:wrap;gap:5px 10px;color:var(--muted);font-size:11px}
+.resume-session-meta time{font-variant-numeric:tabular-nums}
+.resume-session-card[data-saved="true"]{border-inline-start:3px solid color-mix(in srgb,var(--accent) 70%,var(--line))}
+.resume-session-card span{overflow-wrap:anywhere}
+.chat-resource-card{box-sizing:border-box;align-self:stretch;width:fit-content;max-width:100%;margin-top:3px;padding:8px 11px;border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:9px;background:var(--panel);color:var(--text);font-size:12px}
+.msg.user .chat-resource-card{align-self:flex-end}
+.chat-resource-card>h3{margin:0 0 5px;font-size:11px;color:var(--muted);font-weight:600}
+.chat-resource-card ul{display:flex;flex-wrap:wrap;gap:5px 12px;margin:0;padding:0;list-style:none}
+.chat-resource-card li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;overflow-wrap:anywhere}
+.chat-resource-value{color:var(--muted);font-variant-numeric:tabular-nums}
+.chat-resource-delta{font-variant-numeric:tabular-nums}
+.chat-resource-delta[data-tone="gain"]{color:#86c7a5}
+.chat-resource-delta[data-tone="cost"]{color:#ef9b97}
+:root[data-theme="light"] .chat-resource-delta[data-tone="gain"]{color:#256c4e}
+:root[data-theme="light"] .chat-resource-delta[data-tone="cost"]{color:#a03e3e}
+</style></head><body>
 </style><link rel="stylesheet" href="/trpg-roll-chat.css"></head><body>
 
 <div class="shell">
@@ -723,7 +742,7 @@ function renderMessage(role,text,typing=false,meta={}){
  chat.append(wrap);scroll();return bubble
 }
 let chatRenderVersion = 0;
-function renderConversationMessages(messages, checks) {
+function renderConversationMessages(messages, checks, resourceCards=[]) {
  const chat=$('chat');
  const id=currentId;
  const version=++chatRenderVersion;
@@ -732,7 +751,7 @@ function renderConversationMessages(messages, checks) {
   headers:auth,
   refresh:()=>refreshConversationView(id),
   isCurrent:()=>currentId===id&&version===chatRenderVersion,
-  scroll,showError:err
+  scroll,showError:err,resourceCards
  });
  const cards=checks?.cards||[];
  let nextCard=0,previousDay='';
@@ -760,10 +779,31 @@ function renderConversationMessages(messages, checks) {
  });
  while(nextCard<cards.length)chat.append(rolls.render(cards[nextCard++]));
  if(!messages.length&&!cards.length)chat.innerHTML='<div class="empty"><div class="sigil">✦</div><strong>空白对话</strong><p>从这里继续。</p></div>';
+ mountResourceCards(resourceCards,rolls.mountedResources);
+ updateJumpLatest();
  rolls.mountControls($('chatRollTools'),$('chatRollToggle'));
  rolls.mountChoices();
  rolls.mountNarration();
 }
+
+function mountResourceCards(cards, mounted){
+ const chat=$('chat');
+ const targets=new Map([...chat.querySelectorAll('.msg[data-message-id]')].map(message=>[message.dataset.messageId,message]));
+ for(const entry of cards){
+  if(mounted.has(entry.id))continue;
+  const card=window.TrpgRollChat.renderResources(entry.changes);
+  const message=targets.get(String(entry.message_id));
+  if(message)message.append(card);
+  else {
+   chat.querySelector('.empty')?.remove();
+   const block=document.createElement('div');
+   block.className='msg';
+   block.append(card);
+   chat.append(block);
+  }
+ }
+}
+
 async function copyPlainText(text,container=document.body){
  let copied=false;
  try{
@@ -885,7 +925,7 @@ async function openConversation(id){
    $('modePill').title='规则系统 · '+$('modePill').textContent
   }
   $('currentTitle').textContent=r.conversation.title;
-  renderConversationMessages(r.messages,r.checks||gm?.session);
+  renderConversationMessages(r.messages,r.checks||gm?.session,r.resource_cards);
   restoreDraft(id);
   renderList((await api('/api/conversations')).data);
   if(seq===openSequence){
@@ -906,7 +946,7 @@ async function refreshConversationView(conversationId){
  if(seq!==openSequence||currentId!==conversationId)return;
  const previousTop=$('chat').scrollTop;const wasNear=nearBottom();
  history=r.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
- renderConversationMessages(r.messages,r.checks);
+ renderConversationMessages(r.messages,r.checks,r.resource_cards);
  if(wasNear){shouldAutoScroll=true;scroll(true)}
  else{shouldAutoScroll=false;$('chat').scrollTop=Math.min(previousTop,Math.max(0,$('chat').scrollHeight-$('chat').clientHeight));updateJumpLatest()}
 }
@@ -1010,7 +1050,7 @@ async function retryPersistedGmTurn(conversationId,key){
   const messages=loaded.messages.map(m=>({role:m.role,content:m.content,id:m.id,created_at:m.created_at}));
   const lastUser=[...loaded.messages].reverse().find(m=>m.role==='user');
   if(!lastUser||String(lastUser.id)!==String(key))throw Error('会话最新玩家消息已变化。请刷新会话后再决定是否重试。');
- if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages,loaded.checks);scroll(true)}
+ if(currentId===conversationId){history=messages;renderConversationMessages(loaded.messages,loaded.checks,loaded.resource_cards);scroll(true)}
   const requestMessages=messages.map(m=>({role:m.role,content:m.content}));
   const bubble=currentId===conversationId?renderMessage('assistant','',true):null;
   const response=await fetch('/v1/chat/completions',{method:'POST',headers:{...auth(),'X-TRPG-GM-Mode':'true','X-Client-Turn-Key':String(key)},signal:retryController.signal,body:JSON.stringify({model:$('model').value.trim()||'trpg-gpt6',conversation_id:conversationId,messages:requestMessages,stream:true})});
@@ -1411,19 +1451,56 @@ async function showLoadSessionDialog(){
  $('loadSessionStatus').textContent='正在读取本地会话…';
  dialog.showModal();
  try{
-  const {data}=await api('/api/conversations');
+  const {data}=await api('/api/conversations?resume=true');
   if(!dialog.open||request!==loadSessionRequest)return;
-  const sessions=data.filter(conversation=>conversation.system_name);
+  const sessions=data.filter(conversation=>conversation.resume)
+   .sort((a,b)=>(b.resume.saved_at||'').localeCompare(a.resume.saved_at||''));
+  const dateFormat=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
   $('loadSessionStatus').textContent=sessions.length?'选择一个本地战役会话，读取后会自动执行预检。':'暂无本地战役会话，可以从完整归档读取。';
   for(const session of sessions){
    const button=document.createElement('button');
    const title=document.createElement('strong');
-   const system=document.createElement('small');
-   button.className='campaign-option';
+   const saved=session.resume;
+   const meta=document.createElement('span');
+   meta.className='resume-session-meta';
+   button.className='campaign-option resume-session-card';
+   button.dataset.saved=String(Boolean(saved.saved_at));
    button.type='button';
    title.textContent=session.title;
-   system.textContent=session.system_name;
-   button.append(title,system);
+   const system=document.createElement('span');
+   system.textContent=session.system_name||'未声明规则系统';
+   const phase=document.createElement('span');
+   phase.textContent=({active:'进行中',preparation:'准备阶段'})[saved.status]||'待续团';
+   meta.append(system,phase);
+   const date=new Date(saved.saved_at||'');
+   if(Number.isFinite(date.getTime())){
+    const time=document.createElement('time');
+    time.dateTime=saved.saved_at;
+    time.textContent='保存于 '+dateFormat.format(date);
+    meta.append(time);
+   }else{
+    const unsaved=document.createElement('span');
+    unsaved.textContent='暂无存档';
+    meta.append(unsaved);
+   }
+   button.append(title,meta);
+   if(saved.scene){
+    const scene=document.createElement('span');
+    scene.textContent='上次停在 '+saved.scene;
+    button.append(scene);
+   }
+   if(saved.pending_actions?.length){
+    const pending=document.createElement('span');
+    pending.className='resume-session-meta';
+    pending.textContent='未决行动';
+    button.append(pending);
+    for(const action of saved.pending_actions){
+     const line=document.createElement('span');
+     line.className='resume-session-meta';
+     line.textContent='· '+action;
+     button.append(line);
+    }
+   }
    button.onclick=async()=>{
     dialog.close();
     const opened=await openConversation(session.id);

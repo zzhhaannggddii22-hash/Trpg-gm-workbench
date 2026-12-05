@@ -26,7 +26,7 @@ from pydantic import ValidationError
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import campaign_world, diagnostics, l3_npc, roll_choices, roll_narration, roll_workflow, scene_continuity, workspace_views
+from server import campaign_world, diagnostics, l3_npc, roll_choices, roll_narration, roll_workflow, scene_continuity, session_cards, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -4687,8 +4687,23 @@ async def health():
     }
 
 
+def _resume_scene_name(campaign_id: str, scene_id: Any) -> str:
+    if not isinstance(scene_id, str):
+        return ""
+    try:
+        root = _campaign_root().resolve()
+        folder = (root / campaign_id).resolve()
+        if folder.parent != root:
+            return ""
+        raw = _safe_campaign_source(folder, "PREFLIGHT_RUNTIME_MANIFEST.json")
+        entry = _live_campaign_entries(json.loads(raw.read_text(encoding="utf-8"))).get(scene_id, {})
+    except (OSError, ValueError, HTTPException):
+        return ""
+    return str(entry.get("name") or "")[:100] if entry.get("kind") == "scene" else ""
+
+
 @app.get("/api/conversations")
-async def list_conversations(authorization: str | None = Header(default=None)):
+async def list_conversations(authorization: str | None = Header(default=None), resume: bool = False):
     check_local_auth(authorization)
     with db_connect() as conn:
         rows = conn.execute("SELECT c.id, c.title, c.title_is_custom, c.created_at, c.updated_at, COUNT(m.id) AS message_count "
@@ -4696,6 +4711,11 @@ async def list_conversations(authorization: str | None = Header(default=None)):
                             "GROUP BY c.id ORDER BY c.updated_at DESC").fetchall()
         conversations = [dict(row) for row in rows]
         workspace_views.apply_legacy_campaign_titles(conn, conversations, _campaign_root, _campaign_system)
+        if resume:
+            cards = session_cards.resume_cards(conn, _resume_scene_name)
+            for item in conversations:
+                if item["id"] in cards:
+                    item["resume"] = cards[item["id"]]
     return {"data": conversations}
 
 
@@ -4724,7 +4744,8 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
         conversation = dict(conv)
         workspace_views.apply_legacy_campaign_titles(conn, [conversation], _campaign_root, _campaign_system)
         checks = roll_choices.conversation_rolls(conn, conversation_id)
-    return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks}
+        resource_cards = session_cards.conversation_resource_changes(conn, conversation_id)
+    return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks, "resource_cards": resource_cards}
 
 
 ARCHIVE_FORMAT = "trpg-gm-conversation-archive"
@@ -5963,7 +5984,11 @@ async def patch_gm_session_state(session_id: str, request: Request, authorizatio
             }}
             current[campaign_world.STATE_KEY] = after
         else:
+            previous_resources = current.get("quick_resource_state")
             current.update(patch)
+            changes = session_cards.resource_changes(previous_resources, current.get("quick_resource_state"))
+            if changes:
+                payload.update(session_cards.resource_event(session_cards.latest_message_id(conn, session_id), changes))
         revision = expected_revision + 1
         stamp = now_iso()
         conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
@@ -6228,6 +6253,7 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
         if state_row["runtime_snapshot_json"]:
             state["runtime_snapshot"] = json.loads(state_row["runtime_snapshot_json"])
         runtime_session_id = state_row["runtime_session_id"]
+        message_id = session_cards.latest_message_id(conn, session_id) or 0
     runtime_request = {
         "schema": module.REQUEST_SCHEMA, "schema_version": module.SCHEMA_VERSION,
         "request_id": operation_id, "runtime_session_id": runtime_session_id,
@@ -6246,6 +6272,7 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
         runtime_snapshot = result.get("runtime_snapshot")
         if not isinstance(new_state, dict) or not isinstance(runtime_snapshot, dict):
             raise RuntimeError("Daggerheart Runtime did not return a durable checkpoint")
+        changes = session_cards.resource_changes(state, new_state)
         with db_connect() as conn:
             next_revision = expected_revision + 1
             updated = conn.execute(
@@ -6258,15 +6285,12 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
                 raise RuntimeError("System state changed before Runtime commit")
             conn.execute("UPDATE gm_operation_receipts SET status='completed',result_json=? WHERE operation_id=?",
                          (json.dumps(result, ensure_ascii=False), receipt_id))
-            message_id = conn.execute(
-                "SELECT MAX(m.id) FROM messages m JOIN gm_sessions s ON s.conversation_id=m.conversation_id "
-                "WHERE s.id=?", (session_id,),
-            ).fetchone()[0] or 0
             conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                          "VALUES(?,?,?,?,?,?,?,?)",
                          (session_id, "system_operation", "gm_runtime", "daggerheart_runtime",
                           json.dumps({"operation_id": operation_id, "operation": operation, "message_id": message_id,
                                       "player_card": result.get("player_card"), "damage_card": result.get("damage_card"),
+                                      **({"resource_changes": changes} if changes else {}),
                                       "host_events": result.get("host_events", [])}, ensure_ascii=False),
                           next_revision, f"daggerheart:{receipt_id}", now_iso()))
         return {"status": "completed", "operation_id": operation_id, **_daggerheart_player_projection(result)}
