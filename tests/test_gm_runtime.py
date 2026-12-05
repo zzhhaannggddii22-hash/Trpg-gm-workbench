@@ -2040,11 +2040,11 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
     worker_protocol = "chat_completions" if protocol == "responses" else "responses"
     configure_test_l3_provider(monkeypatch, worker_protocol)
-    argument = {"actors": [
+    argument = {"dialogue_order": "independent", "followup_actor_id": "npc.anya_lowen", "actors": [
         {"actor_id": "npc.anya_lowen", "focus": "tactical", "decision": "是否留下稳住支架",
-         "observation": "艾妮娅摸到木梁震动", "known_history": "昨夜她亲手加固过这里"},
+         "observation": "艾妮娅摸到木梁震动", "known_history": "昨夜她亲手加固过这里", "speaker_label": "艾妮娅"},
         {"actor_id": "npc.lisette_veylan", "focus": "portrayal", "decision": "闲谈时她怎么看另一侧刻文",
-         "observation": "莉赛特只看见自己这侧文字"},
+         "observation": "莉赛特只看见自己这侧文字", "speaker_label": "莉赛特"},
     ]}
     workers = {}
     gm_requests = []
@@ -2061,7 +2061,8 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
         return original_tool(name, args, *extra, **kwargs)
 
     monkeypatch.setattr(appmod, "execute_gm_tool", execute_tool)
-    npc_reply = {"intent": "稳住木梁", "speech": "先等我压住它。", "constraint": "要有落脚点", "fallback": "提醒大家退后"}
+    npc_reply = {"performance": "艾妮娅把袖子往上一搂，伸手顶住木梁。「先等我压住它。」",
+                 "requires_ruling": "梁底的落脚点能否承重"}
 
     def provider_text(content, mode):
         payload = {"output_text": content} if mode == "responses" else {
@@ -2085,8 +2086,10 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
             if len(workers) == 2:
                 both_started.set()
             await asyncio.wait_for(both_started.wait(), timeout=1)
-            return provider_text(json.dumps(npc_reply, ensure_ascii=False) if context["focus"] == "tactical" else "bad result",
-                                 worker_protocol)
+            reply = npc_reply if context["focus"] == "tactical" else {
+                "performance": "莉赛特举起灯。", "intent": "PRIVATE_SCRATCHPAD",
+            }
+            return provider_text(json.dumps(reply, ensure_ascii=False), worker_protocol)
 
         assert kwargs["headers"]["Authorization"] == "Bearer fake"
         inputs = body["input" if protocol == "responses" else "messages"]
@@ -2107,10 +2110,11 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
         assert json.loads(tool_results["lookup-call"][output_key])["marker"] == "LOCAL_LOOKUP_COMPLETE"
         output = tool_results["l3-call"][output_key]
         result = json.loads(output)
-        assert "decisions" in result, result
-        decisions = result["decisions"]
-        assert decisions[0] == {"actor_id": "npc.anya_lowen", "status": "ok", **npc_reply}
-        assert decisions[1] == {"actor_id": "npc.lisette_veylan", "status": "unavailable"}
+        assert result["performances"] == [
+            {"actor_id": "npc.anya_lowen", "status": "ok", **npc_reply},
+            {"actor_id": "npc.lisette_veylan", "status": "unavailable"},
+        ]
+        assert "PRIVATE_SCRATCHPAD" not in output
         return provider_text("木梁一颤，艾妮娅便按住它。「先等我压住它。」莉赛特借光把刻文又看了一遍。", protocol)
 
     monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
@@ -2140,6 +2144,8 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
         assert all("狼人身份与私人矛盾" not in item.get("content", "") for item in request if item.get("content"))
     assert "昨夜她亲手" not in json.dumps(gm_requests[-1], ensure_ascii=False)
     assert "莉赛特只看见" not in json.dumps(gm_requests[-1], ensure_ascii=False)
+    assert "dialogue_order" not in json.dumps(gm_requests[-1], ensure_ascii=False)
+    assert "followup_actor_id" not in json.dumps(gm_requests[-1], ensure_ascii=False)
     assert response.json()["choices"][0]["message"]["content"].count("先等我压住它") == 1
 
 
@@ -2152,8 +2158,11 @@ def test_l3_handoff_rejects_unregistered_duplicates_and_untargeted_offstage():
         l3.validate_handoffs({"actors": [handoff, handoff]}, ["npc.anya"], ["npc.anya"])
     with pytest.raises(ValueError, match="离场"):
         l3.validate_handoffs({"actors": [handoff]}, ["npc.anya"], [])
+    for focus in ("offstage", "reentry"):
+        with pytest.raises(ValueError, match="离场"):
+            l3.validate_handoffs({"actors": [{**handoff, "focus": focus}]}, ["npc.anya"], [])
     assert l3.validate_handoffs(
-        {"actors": [{**handoff, "focus": "reentry"}]}, ["npc.anya"], [])
+        {"actors": [{**handoff, "focus": "reentry"}]}, ["npc.anya"], ["npc.anya"])
 
 
 @pytest.mark.parametrize("second_status", ["ok", "needs_gm"])
@@ -2198,15 +2207,16 @@ def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, seco
         assert len(data["sources"]) == 1
         assert "own_resources" not in data
         if data["actor_id"] == speakers[0][0]:
-            assert not visible and data["previous_speech"] == ""
+            assert not visible and data["previous_performance"] == ""
             assert "## 原型与人格基线" in data["sources"][0]["excerpt"]
             assert "## 近期目标与个人生活" in data["sources"][0]["excerpt"]
-            reply = {"status": "ok", "speech": "甜一点我就喝。", "gesture": "none", "visible_action": "把杯子捂在掌心"}
+            reply = {"status": "ok", "performance": "把杯子捂在掌心：「甜一点我就喝。」"}
         else:
             assert "甜一点我就喝。" in "".join(visible)
-            assert data["previous_speech"] == "亮丝带姑娘说：甜一点我就喝。"
-            reply = {"status": second_status, "gesture": "none",
-                     "speech": "我通常喝淡的。" if second_status == "ok" else ""}
+            assert data["previous_performance"] == "亮丝带姑娘：把杯子捂在掌心：「甜一点我就喝。」"
+            reply = {"status": second_status}
+            if second_status == "ok":
+                reply["performance"] = "「我通常喝淡的。」"
         return appmod.httpx.Response(200, json={"output_text": json.dumps(reply)},
                                      request=appmod.httpx.Request("POST", url))
 
@@ -2229,7 +2239,8 @@ def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, seco
         assert len(gm_calls) == 2 and "留到了休息时" in answer
 
 
-def test_l3_dependent_dialogue_streams_only_final_narration(monkeypatch):
+@pytest.mark.parametrize("dependent_reaction", [False, True])
+def test_l3_scene_performance_streams_only_final_narration(monkeypatch, dependent_reaction):
     import asyncio
 
     cid = make_conversation()
@@ -2240,38 +2251,61 @@ def test_l3_dependent_dialogue_streams_only_final_narration(monkeypatch):
     assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     configure_test_l3_provider(monkeypatch)
-    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "我请两人谈谈刚才的杯脚。"}])
     visible = []
     workers = []
     first_speech = "这杯脚是磨出来的。"
+    opening = "灯影在杯底晃了一下。"
     ids = ("npc.anya_lowen", "npc.lisette_veylan")
+    if not dependent_reaction:
+        with appmod.db_connect() as conn:
+            state = json.loads(conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])
+            state["campaign_play"]["cast_ids"] = [ids[0]]
+            conn.execute("UPDATE gm_sessions SET state_json=? WHERE id=?", (json.dumps(state), sid))
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "我请两人谈谈刚才的杯脚。"}])
+    expected_batches = 2 if dependent_reaction else 1
 
     async def worker(_client, url, **kwargs):
         handoff = json.loads(kwargs["json"]["input"][-1]["content"])
         assert handoff["actor_id"] == ids[len(workers)]
+        assert handoff["scene"]
+        assert visible == [opening]
+        assert "scene_opening" not in handoff
         if workers:
             assert first_speech in handoff["observation"]
         workers.append(handoff["actor_id"])
-        decision = {"intent": "看看杯脚", "speech": first_speech, "constraint": "", "fallback": ""}
-        return appmod.httpx.Response(200, json={"output_text": json.dumps(decision, ensure_ascii=False)},
+        performance = {"performance": f"她把杯子歪向灯下。\n「{first_speech}」"}
+        return appmod.httpx.Response(200, json={"output_text": json.dumps(performance, ensure_ascii=False)},
                                      request=appmod.httpx.Request("POST", "http://provider.invalid"))
 
     async def stream(_client, _url, _headers, body, on_delta):
-        if len(workers) < 2:
+        if len(workers) < expected_batches:
             schema = next(item for item in body["tools"] if item["name"] == appmod.l3_npc.TOOL_NAME)
             args = {"actors": [{"actor_id": ids[len(workers)], "focus": "portrayal", "decision": "说出看法",
                                 "observation": first_speech if workers else "台面上有旧玻璃杯"}]}
             if workers:
+                assert schema["parameters"]["properties"]["actors"]["items"]["properties"]["actor_id"]["enum"] == [ids[1]]
                 assert schema["parameters"]["properties"]["reacting_to"]["enum"] == [ids[0]]
-                args.update(reacting_to=ids[0], ready_to_narrate=True)
+                args["reacting_to"] = ids[0]
+            elif dependent_reaction:
+                args["followup_actor_id"] = ids[1]
+            else:
+                properties = schema["parameters"]["properties"]
+                assert properties["actors"]["items"]["properties"]["actor_id"]["enum"] == [ids[0]]
+                assert "followup_actor_id" not in properties
+            if not workers:
+                assert "scene_opening" in schema["parameters"]["properties"]
+                args["scene_opening"] = opening
             await on_delta("工具前言")
             return {"output": [{"type": "function_call", "name": appmod.l3_npc.TOOL_NAME,
                                 "call_id": f"actor-{len(workers)}", "arguments": json.dumps(args)}]}
         assert body["tool_choice"] == "none"
-        await on_delta("她拿起杯子。")
-        assert visible == ["她拿起杯子。"]
+        assert "tools" not in body
+        await on_delta(opening[:4])
+        assert visible == [opening]
+        await on_delta(opening[4:] + "\n\n她拿起杯子。")
+        assert visible == [opening, "\n\n她拿起杯子。"]
         await on_delta("朋友把灯移了过来。")
-        return {"output_text": "她拿起杯子。朋友把灯移了过来。"}
+        return {"output_text": opening + "\n\n她拿起杯子。朋友把灯移了过来。"}
 
     async def on_player_delta(text):
         visible.append(text)
@@ -2281,9 +2315,9 @@ def test_l3_dependent_dialogue_streams_only_final_narration(monkeypatch):
     answer, trace = asyncio.run(appmod.run_gm_orchestration(
         messages, sid, stream_callback=on_player_delta, context_inspector=inspector,
     ))
-    assert answer == "".join(visible) == "她拿起杯子。朋友把灯移了过来。"
-    assert trace["upstream_calls"] == 3
-    assert trace["l3_npc_batch"]["batch_count"] == 2
+    assert answer == "".join(visible) == opening + "\n\n她拿起杯子。朋友把灯移了过来。"
+    assert trace["upstream_calls"] == expected_batches + 1
+    assert trace["l3_npc_batch"]["batch_count"] == expected_batches
 
 
 @pytest.mark.parametrize(
