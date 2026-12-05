@@ -1614,6 +1614,66 @@ def test_modest_history_overflow_keeps_shorter_scene_and_trims_only_the_excess(m
     assert threshold - 64 <= recent["chars"] <= threshold
 
 
+@pytest.mark.parametrize("structured", [False, True])
+def test_gm_request_fits_long_distinct_history_around_current_input(monkeypatch, structured):
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    cid = make_conversation()
+    prose = "".join(f"第{index}阶石砖上有深浅错落的纹路。" for index in range(800))
+    promise = "米拉承诺天亮前会来。"
+    original = f"你站在阶梯旁。{prose}{promise}"
+    if structured:
+        original = "- " + original
+    budget = 6000
+    monkeypatch.setattr(appmod, "GM_RECENT_CONTEXT_MAX_CHARS", budget)
+    current = "我留在桥头，等米拉回来。"
+    with appmod.db_connect() as conn:
+        previous, reply, boundary = [
+            conn.execute(
+                "INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+                (cid, role, content, appmod.now_iso()),
+            ).lastrowid
+            for role, content in (
+                ("user", "我答应留在这里。" * 900 if structured else "我回到桥头。"),
+                ("assistant", original),
+                ("user", current),
+            )
+        ]
+    sent = []
+
+    async def upstream(_client, _url, **kwargs):
+        sent.extend(kwargs["json"]["input"])
+        return appmod.httpx.Response(200, json={"output_text": "你在桥头等候。"})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    response = client.post("/v1/chat/completions", headers={**AUTH, "X-TRPG-GM-Mode": "true"},
+                           json={"conversation_id": cid, "messages": []})
+    assert response.is_success, response.text
+    dialogue = [item for item in sent if item.get("role") in ("assistant", "user")]
+    assert dialogue[-1] == {"role": "user", "content": current}
+    [excerpt] = [item["content"] for item in dialogue if item["role"] == "assistant"]
+    assert f"#{reply}" in excerpt and original not in excerpt
+    if structured:
+        assert f"#{previous}" in dialogue[0]["content"]
+    else:
+        assert dialogue[0]["content"] == "我回到桥头。"
+        assert promise in excerpt
+    recent = next(block for block in response.json()["trpg_runtime"]["provider_requests"][0]["context_blocks"]
+                  if block["name"] == "近期对话")
+    assert recent["chars"] == sum(len(item["content"]) for item in dialogue) <= budget
+    assert recent["history_message_ids"] == ([previous, reply] if structured else [reply])
+    recovered = appmod.execute_gm_tool("inspect_session", {"message_id": reply},
+                                      appmod.ensure_gm_session(cid)["id"], history_through_message_id=boundary)
+    assert recovered["message"]["excerpt"] == original[:1600]
+
+    # If the current input itself needs all the space, keep it intact.
+    monkeypatch.setattr(appmod, "GM_RECENT_CONTEXT_MAX_CHARS", len(current) - 1)
+    messages, _ = appmod._load_server_owned_history(cid, boundary)
+    assembled, _ = appmod.build_gm_context(cid, messages)
+    assert assembled[1:] == [{"role": "user", "content": current}]
+
+
 def test_gm_compacts_recent_narration_and_reads_the_original_with_neighbors(monkeypatch):
     monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")

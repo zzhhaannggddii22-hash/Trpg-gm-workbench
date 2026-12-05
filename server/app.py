@@ -1037,7 +1037,8 @@ _HISTORY_EVIDENCE = re.compile(
 )
 
 
-def _shorten_narration(content: str, message_id: int, requested_savings: int) -> str:
+def _shorten_narration(content: str, message_id: int, requested_savings: int,
+                       *, preserve_distinct: bool = True) -> str:
     # Keep offsets into the original so surviving paragraphs and dialogue keep their formatting.
     boundaries = [0, *(match.end() for match in _HISTORY_SENTENCE_BREAK.finditer(content)), len(content)]
     boundaries = [offset for index, offset in enumerate(boundaries) if not index or offset != boundaries[index - 1]]
@@ -1053,7 +1054,7 @@ def _shorten_narration(content: str, message_id: int, requested_savings: int) ->
         canonical_text = sentence.strip()
         # Preserve each distinct beat before dropping a repetition. Wording alone cannot
         # tell whether an unquoted observation establishes geometry, a clue, or a mannerism.
-        if canonical_text and canonical_text not in seen_sentences:
+        if preserve_distinct and canonical_text and canonical_text not in seen_sentences:
             protected.add(number)
             seen_sentences.add(canonical_text)
         if quote_depth or ascii_quote or _HISTORY_EVIDENCE.search(sentence):
@@ -1096,29 +1097,66 @@ def _shorten_narration(content: str, message_id: int, requested_savings: int) ->
 
 def _compact_recent_dialogue(recent: list[dict[str, Any]], sources: list[dict[str, Any]],
                              session: dict[str, Any]) -> tuple[list[dict[str, Any]], list[int]]:
-    """Shorten the longest eligible GM replies first, keeping the soft limit on dialogue."""
+    """Fit retrievable history around the full current turn."""
     remaining = sum(len(item["content"]) for item in recent) - GM_RECENT_CONTEXT_MAX_CHARS
-    compacted_ids = []
-    if remaining <= 0 or not any(item.get("message_id") for item in sources):
-        return recent, compacted_ids
+    if remaining <= 0 or not sources or not sources[-1].get("message_id"):
+        return recent, []
     with db_connect() as conn:
         after_id, after_timestamp = _history_scope(conn, session)
-    candidates = sorted(enumerate(zip(recent, sources)), key=lambda entry: -len(entry[1][0]["content"]))
-    for index, (item, source) in candidates:
+    through_id = sources[-1]["message_id"]
+    history = {
+        index: source["message_id"]
+        for index, (item, source) in enumerate(zip(recent, sources))
+        if item["role"] in ("assistant", "user")
+        and after_id < (source.get("message_id") or 0) < through_id
+        and source.get("created_at", "") > after_timestamp
+    }
+    compacted_ids = set()
+    candidates = sorted(history, key=lambda index: -len(recent[index]["content"]))
+    for index in candidates:
         if remaining <= 0:
             break
-        message_id = source.get("message_id")
+        item = recent[index]
+        message_id = history[index]
         content = item["content"]
-        if (item["role"] != "assistant" or len(content) < 1000 or not message_id
-                or re.search(r"(?m)^\s*(?:```|~~~|\||[-*+]\s|\d+[.)]\s)", content)
-                or message_id <= after_id or source.get("created_at", "") <= after_timestamp):
+        if (item["role"] != "assistant" or len(content) < 1000
+                or re.search(r"(?m)^\s*(?:```|~~~|\||[-*+]\s|\d+[.)]\s)", content)):
             continue
         excerpt = _shorten_narration(content, message_id, remaining)
+        if len(content) - len(excerpt) < remaining:
+            evidence_excerpt = _shorten_narration(content, message_id, remaining, preserve_distinct=False)
+            excerpt = min(excerpt, evidence_excerpt, key=len)
         if excerpt != content:
             recent[index] = {**item, "content": excerpt}
-            compacted_ids.append(message_id)
+            compacted_ids.add(message_id)
             remaining -= len(content) - len(excerpt)
-    return recent, sorted(compacted_ids)
+
+    # Keep older player wording when possible. Dense quotes and structured replies
+    # can be fetched intact by ID when there is no room for a sentence excerpt.
+    by_role_and_age = sorted(history, key=lambda index: recent[index]["role"] == "user")
+    for index in by_role_and_age:
+        if remaining <= 0:
+            break
+        item = recent[index]
+        message_id = history[index]
+        reference = f"［历史消息 #{message_id} · 原文按需回查］"
+        saved = len(item["content"]) - len(reference)
+        if saved > 0:
+            recent[index] = {**item, "content": reference}
+            compacted_ids.add(message_id)
+            remaining -= saved
+
+    omitted = set()
+    for index, source in enumerate(sources):
+        if remaining <= 0:
+            break
+        if not (0 < (source.get("message_id") or 0) < through_id):
+            continue
+        omitted.add(index)
+        if index in history:
+            compacted_ids.add(history[index])
+        remaining -= len(recent[index]["content"])
+    return [item for index, item in enumerate(recent) if index not in omitted], sorted(compacted_ids)
 
 
 def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
@@ -1611,8 +1649,9 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         compacted_ids = []
     recent_chars = sum(len(item["content"]) for item in recent)
     _warn_gm_context_size("recent_dialogue", recent_chars, GM_RECENT_CONTEXT_MAX_CHARS, session_id=session["id"])
-    if compacted_ids:
-        route_block += ("\n近期摘录保留原发言角色和顺序。核对省略部分时，用 inspect_session 的 message_id 读取原文。")
+    if recent_chars < original_recent_chars:
+        route_block += ("\n近期历史可能含摘录或消息索引。用 inspect_session 的 message_id 回查原文，"
+                        "也可用 query 搜索未装入的发言。")
     prepared_block = ""
     explicit_lookup = any(item.get("load_reason") == "manifest_explicit_lookup" for item in sources)
     if live_play and not (opening_request or workflow_only or binding_conflict or explicit_lookup):
