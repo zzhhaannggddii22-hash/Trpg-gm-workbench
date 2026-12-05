@@ -971,8 +971,8 @@ def _truncate_context_text(text: str, max_chars: int) -> str:
 
 def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | None = None,
                      route_reason: str = "本轮任务路由") -> tuple[str, list[dict[str, Any]]]:
-    # GM_GM_SOURCE_MAX_CHARS is a warning threshold, not a truncation limit.
-    # The actual hard ceiling is the remaining total request budget supplied by the caller.
+    # GM_GM_SOURCE_MAX_CHARS is a soft package target: optional supplements defer above it.
+    # Mandatory base sources are never truncated; the total request budget remains the hard ceiling.
     source_warning_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
     hard_budget = GM_CONTEXT_MAX_CHARS if max_chars is None else max(0, max_chars)
     selected_labels = (selected_labels or set()) | {"GM Runtime Context"}
@@ -1030,7 +1030,7 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
     deferred_for_budget = []
     for label in optional_labels:
         candidate = bundle + chunks_by_label[label]
-        if len(candidate) <= hard_budget:
+        if len(candidate) <= hard_budget and len(candidate) <= source_warning_limit:
             bundle = candidate
             included_labels.add(label)
         else:
@@ -1043,8 +1043,12 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
             "当前总上下文允许时已完整装入，不按预警线截断。"
         )
     if deferred_for_budget:
+        if hard_budget <= source_warning_limit:
+            reason = "本轮总上下文剩余空间不足"
+        else:
+            reason = f"规范资料包超过 {source_warning_limit} 字符目标预算"
         warnings.append(
-            "本轮总上下文剩余空间不足，已延后可选专项摘编：" + "、".join(deferred_for_budget)
+            reason + "，已按路由优先级延后可选专项摘编：" + "、".join(deferred_for_budget)
             + "。未截断已装入的规范；需要相关细则时应按需读取原文。"
         )
 
