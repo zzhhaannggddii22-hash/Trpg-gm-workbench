@@ -391,6 +391,7 @@
       const surface = node("div", "workspace-map-surface");
       surface.setAttribute("role", "group");
       surface.setAttribute("aria-label", map.title || "当前地图");
+      let selectedDetails = null;
       markers.forEach((marker, index) => {
         const button = node("button", "workspace-map-marker", marker.label || marker.name || String(index + 1));
         button.type = "button";
@@ -398,9 +399,9 @@
         button.style.top = marker.y + "%";
         button.title = [marker.name, marker.category, marker.status].filter(Boolean).join(" · ");
         button.addEventListener("click", () => {
-          const detail = $("workspaceMapSelection");
-          detail.replaceChildren();
-          detail.append(node("strong", "", marker.name || marker.label || "地图标记"));
+          if (!selectedDetails) return;
+          selectedDetails.replaceChildren();
+          selectedDetails.append(node("strong", "", marker.name || marker.label || "地图标记"));
           const meta = [marker.category, marker.status].filter(Boolean).join(" · ");
           if (meta) detail.append(node("div", "workspace-muted", meta));
           if (marker.notes) detail.append(node("p", "workspace-card-copy", marker.notes));
@@ -411,6 +412,7 @@
       const selected = node("div", "workspace-note-card");
       selected.id = "workspaceMapSelection";
       selected.append(node("div", "workspace-muted", "选择地图标记查看公开说明。"));
+      selectedDetails = selected;
       card.append(selected);
     } else {
       card.append(node("div", "workspace-empty", "地图图层已建立，但当前没有带坐标的公开标记。"));
