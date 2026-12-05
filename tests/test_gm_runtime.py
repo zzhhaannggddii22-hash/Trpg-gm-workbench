@@ -1508,16 +1508,16 @@ def test_bound_daggerheart_first_packet_loads_only_relevant_short_rule_sections(
 
 
 
-@pytest.mark.parametrize("context_limit", [128000, 4500])
+@pytest.mark.parametrize("fits", [True, False], ids=["fits", "limited"])
 @pytest.mark.parametrize("view", ["source", "full"])
-def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, context_limit, view):
+def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, fits, view):
     import asyncio
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     relative = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
     appmod._resolve_workbench_path()
     original = (appmod.GM_WORKBENCH_PATH / relative).read_text(encoding="utf-8")
-    assert len(original) > 12000
+    context_limit = len(original) + 128000 if fits else min(4500, len(original))
     captured = []
 
     async def emit(_text):
@@ -1542,7 +1542,7 @@ def test_whole_skill_read_reaches_provider_unmodified_when_it_fits(monkeypatch, 
     assert output["view"] == view
     assert output["chars"] == len(original)
     assert trace["tool_calls"][0]["excerpt_chars"] == len(output["excerpt"])
-    if context_limit >= len(original) + 1000:
+    if fits:
         assert output["excerpt"] == original
         assert not output["truncated"] and output["next_offset"] is None
     else:
@@ -1564,7 +1564,11 @@ def test_path_only_skill_read_uses_brief_but_full_and_section_are_available():
     section = read(section="说话者声音与动作表演锚点")
     assert auto["view"] == "brief" and auto["section"] == "## 人物模拟运行摘编"
     assert not auto["truncated"] and len(auto["excerpt"]) < 1000
-    assert whole["view"] == "full" and not whole["truncated"] and whole["chars"] > 12000
+    original = (appmod.GM_WORKBENCH_PATH / path).read_text(encoding="utf-8")
+    assert whole["view"] == "full" and not whole["truncated"]
+    assert whole["chars"] == len(original)
+    assert whole["excerpt"] == original
+    assert len(auto["excerpt"]) < len(whole["excerpt"])
     assert section["view"] == "source" and section["excerpt"].startswith("### 9.5")
 
 
