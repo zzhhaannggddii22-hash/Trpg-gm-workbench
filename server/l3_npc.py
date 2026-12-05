@@ -42,6 +42,7 @@ DIALOGUE_INSTRUCTIONS = (
     "演绎当前 NPC 在这一拍的公开回应。挑她在此刻留意的人或物，让它改变她怎么接话。"
     "台词写给眼前的对象，用人物自己的措辞和节奏。可加贴着台词的小动作，也可以只说话。"
     "以 observation 给出的站位、视听和可触及范围为准。previous_performance 是主持确认能被她感知的先前言行。"
+    "接住已经听见的话或看见的动作，顺势回答、接手或做眼下还缺的一步。"
     "只返回 JSON 对象，包含 status 为 ok 和 performance 为可直接显示的一段动作及带引号的原话，260 字以内。"
     "需要裁定、未知事实、秘密披露、承诺或其他世界变化时，只返回 status 为 needs_gm。"
 )
@@ -49,6 +50,7 @@ DIALOGUE_INSTRUCTIONS = (
 NPC_INSTRUCTIONS = (
     "模拟当前 NPC 在这一拍的完整反应。用她的目标、关系、偏好和亲历决定她先留意什么、当下做什么、向谁开口。"
     "以 observation 给出的站位、视听和可触及范围为准。分清亲历、转述、猜测和未知。"
+    "接住已听见的原话或正在发生的动作。用她自己的方式回应、接手或补一步，两人同拍时沿各自分工行动。"
     "以第三人称写她实际做出来的一小段现场。让动作和带引号的原话交织，措辞和节奏来自人物档案。"
     "让现场具体的人和物进入她的动作。一个试探、停手、改口或拒绝都可以成为完整反应，沉默时用行动表演。"
     "把动机与权衡留在模拟里，通过看得见的取舍表现。可写角色当场向同伴提出的计划。"
@@ -86,7 +88,10 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
         **{name: {"type": "string", "maxLength": limit} for name, limit in HANDOFF_FIELDS.items()},
     }
     fields["decision"]["description"] = "本拍待决定的言行；reentry 仅限已登场人物。"
-    fields["observation"]["description"] = "从角色站位列可感知和触及的人事物，含关键距离与遮挡。"
+    fields["observation"]["description"] = (
+        "从该角色站位列可感知和触及的人事物，含距离与遮挡。影响接话时，附上一句她已听见的原话和说话者，"
+        "或一个她已看见的动作。计划中的言行写进 decision 或 coordination。"
+    )
     fields["known_history"]["description"] = "角色已知且影响判断的往事。"
     if combat_available:
         combat_fields = dict(COMBAT_HANDOFF["properties"])
@@ -110,7 +115,7 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
     if combat_available:
         properties["coordination"] = {
             "type": "string", "maxLength": 600,
-            "description": "同批人物都能看见或听见的配合计划、优先目标和其他人正在做什么。条件动作注明先后。"
+            "description": "同批人物共知的配合与优先目标。分别写清谁开口、谁接手或各自负责哪一步，条件动作注明先后。"
         }
     if scene_opening_available:
         properties["scene_opening"] = {
@@ -318,7 +323,7 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
             "要开口时，写她此刻脱口而出的原话。沿用人物摘编里的起句、用词和节奏，让熟人能听出是谁。"
             "能指着眼前的人或东西说，就用她叫得出口的称呼和具体的词。急时允许只说半句，放松的一瞬可以露出平日的语气。"
             "把能力名、数值和条件留给 requires_ruling。公开台词写给现场人物，贴着一个正在发生的动作。"
-            "沿用可感知的同伴计划，写到准备或尝试，留出前置行动失败或目标已受控时收手的余地。"
+            "沿用 coordination 中共知的分工，写到准备或尝试。给前置行动失败或目标已受控留出收手的余地。"
         )
     if combat_action:
         instructions += (

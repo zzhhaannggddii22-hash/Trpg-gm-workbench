@@ -4109,6 +4109,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         **({"combat": previews} if previews else {}),
         **({"quotes": quotes, "dialogue_complete": len(quotes) == len(actors)} if dialogue_order else {}),
         "gm_note": ("performance 是人物自己的现场正文。保留动作与台词的联系和有辨识度的原话。"
+                    "两段演出若都在传同一个提醒，保留最贴合现场的一次，让另一人接话、接手或用动作回应。"
+                    "人物有意重申时，保留复述。"
                     "按需处理 requires_ruling；确认登离场后登记在场名单。用环境、衔接和实际后果把各段连成一场。"
                     "可沿现场自然写到下一处玩家选择；短暂露面的角色或缺失的演出用现场人物摘编承接。"),
     }, {

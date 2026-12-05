@@ -68,7 +68,9 @@ def test_combat_previews_leave_ledger_intact_and_allow_cancelled_suffix():
     attack = results[1]
     assert attack["result"] == "success" and attack["damage"]["groups"][0]["count"] == 2
     assert attack["stress_cost"] == 1
-    assert checkpoints[1]["characters"]["a"]["stress"] == 5
+    dice = attack["roll"]["dice"]
+    stress_cleared_on_critical = int(dice["hope"] == dice["fear"])
+    assert checkpoints[1]["characters"]["a"]["stress"] == 5 - stress_cleared_on_critical
     assert resources == original
 
     resources["damage_targets"] = {"shell": {
