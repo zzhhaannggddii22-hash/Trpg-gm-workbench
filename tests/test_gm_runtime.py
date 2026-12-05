@@ -382,13 +382,13 @@ def test_gm_source_soft_target_defers_optional_sections_with_warning(monkeypatch
     root = tmp_path / 'workbench'
     runtime = root / appmod.GM_FILES['GM Runtime Context']
     runtime.parent.mkdir(parents=True, exist_ok=True)
-    runtime.write_text('# Runtime\\n' + ('r' * 100), encoding='utf-8')
+    runtime.write_text('# Runtime\n' + ('r' * 100), encoding='utf-8')
     fairness = root / appmod.GM_FILES['公正裁决']
     fairness.parent.mkdir(parents=True, exist_ok=True)
-    fairness.write_text('# Fairness\\n\\n## 运行摘编\\n公平约束。', encoding='utf-8')
+    fairness.write_text('# Fairness\n\n## 运行摘编\n公平约束。', encoding='utf-8')
     evidence = root / appmod.GM_ROUTED_FILES['证据与知情']
     evidence.parent.mkdir(parents=True, exist_ok=True)
-    evidence.write_text('## 运行摘编\\n' + ('证据账本规则。' * 150), encoding='utf-8')
+    evidence.write_text('## 运行摘编\n' + ('证据账本规则。' * 150), encoding='utf-8')
 
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
     monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
