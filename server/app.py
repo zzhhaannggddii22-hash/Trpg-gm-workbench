@@ -568,12 +568,15 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                                        "characters": raw_system_state.get("characters", {}),
                                        "gm": raw_system_state.get("gm", {}),
                                        "damage_targets": raw_system_state.get("damage_targets", {})}
+    # Player-authored workspace notes are a private annotation layer, not GM knowledge.
+    # Keep them in SQLite and archives, but never inject them into the model's Session state.
+    context_state_projection = {key: value for key, value in state.items() if key != "player_notes"}
     context_state = {
         "session_id": session["id"], "mode": session["mode"],
         "binding": {key: value for key, value in binding.items() if key != "sources"},
         "campaign_status": binding.get("status") if session["mode"] == "campaign" else None,
         "bound_system_id": bound_system_id,
-        "scene_anchor": session["scene_anchor"], "state": state,
+        "scene_anchor": session["scene_anchor"], "state": context_state_projection,
         "system_state": system_state_projection,
         "state_revision": session["state_revision"],
         "summary_present": bool(session["summary_text"]),
