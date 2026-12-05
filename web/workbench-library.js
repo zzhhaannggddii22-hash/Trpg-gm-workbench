@@ -321,11 +321,15 @@
 
   function characterGrid(cards, back) {
     const grid = element('div', '', 'library-campaign-grid library-character-grid');
-    for (const {sheet, system_id: systemId, campaign_title: campaignTitle} of cards) {
+    for (const {sheet, system_id: systemId, campaign_title: campaignTitle, localCard} of cards) {
       const entry = action('', () => {
-        openPage(sheet.name);
-        breadcrumb('返回人物列表', back);
-        window.TRPGWorkspace.renderSheet(content, sheet, systemId, dependencies.markdown);
+        if (localCard) {
+          viewCard(localCard, back);
+        } else {
+          openPage(sheet.name);
+          breadcrumb('返回人物列表', back);
+          window.TRPGWorkspace.renderSheet(content, sheet, systemId, dependencies.markdown);
+        }
       }, 'library-campaign-card library-character-card');
       const identity = sheet.identity || {};
       const label = sheet.is_l3 ? 'L3 NPC' : sheet.role === 'npc' ? 'NPC' : '玩家角色';
@@ -504,11 +508,17 @@
       }
       const people = element('div', '', 'library-content');
       const registered = campaign.registered_sheets || [];
-      if (registered.length) {
-        const entries = registered.map(sheet => ({sheet, system_id: campaign.system_id}));
-        const grid = characterGrid(entries, back);
-        people.append(section('玩家角色与 L3 NPC', grid));
-        if (!draft) overview.append(section('玩家角色与 L3 NPC', characterGrid(entries, back)));
+      const entries = registered.map(sheet => ({sheet, system_id: campaign.system_id}));
+      if (registered.length) people.append(section('已登记人物', characterGrid(entries, back)));
+      if (!draft) {
+        const names = new Set(registered.map(sheet => sheet.name));
+        for (const card of campaign.cards) {
+          if (names.has(card.name) || (card.kind !== 'pc' && !card.l3)) continue;
+          entries.push({localCard: card, sheet: {
+            name: card.name, role: card.kind, is_l3: Boolean(card.l3),
+          }});
+        }
+        if (entries.length) overview.append(section('玩家角色与 L3 NPC', characterGrid(entries, back)));
       }
       if (!campaign.cards.length && !registered.length) cards.append(element('p', '此战役还没有加入人物卡。'));
       people.append(cards);
