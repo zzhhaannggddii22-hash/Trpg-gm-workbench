@@ -1476,6 +1476,10 @@ def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overw
             ('archive-test-operation', sid, turn_id, 'test_operation', 'stable-hash', 'completed',
              json.dumps({'operation_id': 'archive-test-operation', 'turn_id': turn_id}), stamp))
         conn.execute(
+            "INSERT INTO gm_operation_receipts(operation_id,session_id,turn_id,operation_type,request_hash,status,result_json,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            ('archive-test-operation-executing', sid, turn_id, 'test_operation', 'unknown-hash', 'executing', None, stamp))
+        conn.execute(
             "INSERT INTO gm_system_states(session_id,system_id,ruleset_version,runtime_session_id,state_json,"
             "runtime_snapshot_json,runtime_source_revision,state_revision,created_at,updated_at) "
             "VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -1518,7 +1522,11 @@ def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overw
             "SELECT * FROM gm_deliveries WHERE turn_id=?", (restored_turn['id'],)
         ).fetchone()
         restored_receipt = conn.execute(
-            "SELECT * FROM gm_operation_receipts WHERE session_id=?", (new_session['id'],)
+            "SELECT * FROM gm_operation_receipts WHERE session_id=? AND status='completed'", (new_session['id'],)
+        ).fetchone()
+        restored_executing_receipt = conn.execute(
+            "SELECT * FROM gm_operation_receipts WHERE session_id=? AND operation_type='test_operation' AND status='indeterminate' "
+            "AND operation_id<>?", (new_session['id'], 'archive-test-operation')
         ).fetchone()
         restored_system = conn.execute(
             "SELECT * FROM gm_system_states WHERE session_id=?", (new_session['id'],)
@@ -1534,6 +1542,9 @@ def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overw
     assert restored_delivery['turn_id'] == restored_turn['id']
     assert restored_receipt['operation_id'] != 'archive-test-operation'
     assert restored_receipt['turn_id'] == restored_turn['id']
+    assert restored_executing_receipt is not None
+    assert restored_executing_receipt['status'] == 'indeterminate'
+    assert 'manual_reconciliation_required' in restored_executing_receipt['result_json']
     assert restored_system['runtime_source_revision'] == 'source-revision'
     assert original_turn['status'] == 'completed'
 
@@ -1564,4 +1575,24 @@ def test_conversation_archive_marks_interrupted_processing_turn_retryable():
         turn = conn.execute("SELECT status,error_text FROM gm_turns WHERE conversation_id=?", (new_cid,)).fetchone()
     assert turn['status'] == 'failed_retryable'
     assert '安全重试' in turn['error_text']
+
+def test_init_db_marks_orphaned_processing_turn_retryable_after_restart():
+    cid = make_conversation()
+    saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                        json={'role': 'user', 'content': '服务重启前的行动'}).json()
+    session = appmod.ensure_gm_session(cid)
+    stamp = appmod.now_iso()
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "INSERT INTO gm_turns(id,conversation_id,session_id,client_turn_key,status,request_json,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            ('orphan-processing-turn', cid, session['id'], str(saved['message_id']), 'processing',
+             json.dumps({'through_message_id': saved['message_id'], 'gm_mode': True}), stamp, stamp))
+    appmod.init_db()
+    with appmod.db_connect() as conn:
+        row = conn.execute(
+            "SELECT status,error_text FROM gm_turns WHERE id='orphan-processing-turn'"
+        ).fetchone()
+    assert row['status'] == 'failed_retryable'
+    assert 'Backend restarted' in row['error_text']
 
