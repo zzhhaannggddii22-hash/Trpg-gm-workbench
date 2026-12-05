@@ -1,0 +1,79 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "Zarek",
+  "system_id": "triangle_agency",
+  "lookup_sections": [
+    {
+      "id": "scene.trains_briefing",
+      "name": "Blame It on the Trains 任务前简报",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "## 3. 任务前调查与简报（SOURCE）",
+      "aliases": [
+        "Blame It on the Trains",
+        "列车任务",
+        "车站简报"
+      ]
+    },
+    {
+      "id": "loc-buford-circle",
+      "name": "布福德环形车站",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "## 4. 初始调查入口（SOURCE）",
+      "aliases": [
+        "Buford Circle Station",
+        "Buford Circle",
+        "布福德车站"
+      ]
+    },
+    {
+      "id": "loc-sunshine-mural",
+      "name": "阳光之城壁画",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "### 4.4 地点：The City of Sunshine 壁画（SOURCE）",
+      "aliases": [
+        "The City of Sunshine",
+        "阳光之城"
+      ]
+    },
+    {
+      "id": "npc-queenie",
+      "name": "奎妮",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "### 4.1 NPC：Queenie 与 Divines（SOURCE）",
+      "aliases": [
+        "Queenie",
+        "Divines"
+      ]
+    },
+    {
+      "id": "npc-randall-vaconne",
+      "name": "兰德尔·瓦康",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "### 4.2 NPC：Randall Vaconne（SOURCE）",
+      "aliases": [
+        "Randall Vaconne",
+        "Randall"
+      ]
+    },
+    {
+      "id": "npc-dave-buckley",
+      "name": "戴夫·巴克利",
+      "path": "模组/Blame_It_on_the_Trains/01_GM_PREP.md",
+      "section": "### 4.3 NPC：Dave Buckley（SOURCE）",
+      "aliases": [
+        "Dave Buckley",
+        "Dave"
+      ]
+    },
+    {
+      "id": "intel.trains_disclosure",
+      "name": "列车任务信息披露",
+      "path": "模组/Blame_It_on_the_Trains/10_PLAYER_FACING_GATE.md",
+      "section": "## 3. Disclosure checks before every response",
+      "aliases": [
+        "列车线索披露",
+        "列车任务玩家知情"
+      ]
+    }
+  ]
+}

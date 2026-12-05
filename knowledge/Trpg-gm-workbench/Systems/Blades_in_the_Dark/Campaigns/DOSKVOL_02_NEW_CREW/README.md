@@ -38,6 +38,8 @@
 
 **只有玩家明确说出「开始」后，才进入正式游戏。** 在此之前，人物建档、规则核验、Crew 建立和 Runtime 准备都属于准备工作，不推进游戏内时间、不启动 Score、不生成正式开场场景。
 
+开场确认后先按 [Preflight 的续接段](./PREFLIGHT.md#h-开始与下次接续)读取状态。两位伙伴参与时，从[人物表演 Runtime](./CHARACTERS/CHARACTER_PERFORMANCE_RUNTIME.md)定位实际在场者的辨识度与行动边界。开局机会按玩家选择调用，相应事件发生后再写入战役状态。
+
 ## Crew 建团卡
 
 - [CREW_CARD.md｜灰栅事务所开局 Crew 卡](./CREW_CARD.md)

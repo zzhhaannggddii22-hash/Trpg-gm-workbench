@@ -81,6 +81,8 @@
 
 ## 7. 运行时调用入口
 
+以[战役清单](../../PREFLIGHT_RUNTIME_MANIFEST.json)按客栈、人物称呼或待查物件定位对应章节。传闻与直接观察的区别用 §4 核实。测试时先让玩家泛称「店主」或「送货人」，再核对接到具体事务的人和所知是否正确。
+
 - 完整场景事实：[NQB01_V03_GM_PACKET.md](../../../../GM_Training/Testing/Baselines/NQB01_V03_GM_PACKET.md)
 - 玩家开场材料：[NQB01_V03_PLAYER_PROMPT.md](../../../../GM_Training/Testing/Baselines/NQB01_V03_PLAYER_PROMPT.md)
 - NPC / 物件规范 ID：[02_NAME_INDEX.md](./02_NAME_INDEX.md)

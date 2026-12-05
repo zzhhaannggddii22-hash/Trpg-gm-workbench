@@ -6,6 +6,7 @@
 
 - **最终战役裁定：** [DECISIONS.md](./DECISIONS.md)
 - **预演与测试报告：** [PREFLIGHT_REPORT.md](./PREFLIGHT_REPORT.md)
+- **按需调用：** [现场条目](./PREFLIGHT_RUNTIME_MANIFEST.json)可定位单人协作和预演隔离。复盘正式战役时，以 Campaign 01 的活动状态与账本为准。
 - **可重复的确定性测试：** [tests/test_blades_solo_preflight.py](../../tests/test_blades_solo_preflight.py)
 - **规则基准：** 《暗夜刀锋》中文版 V1.3
 - **人物卡：** [奥兰·潘德瑞恩（私人资料库）](https://github.com/zzhhaannggddii22-hash/personal-context-archive/blob/main/TRPG/CHARACTERS/Blades%20in%20the%20Dark/Orlan_Pandren.md)

@@ -1,0 +1,58 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "CA01_Zaf",
+  "system_id": "cairn",
+  "lookup_sections": [
+    {
+      "id": "scene.ebb_start",
+      "name": "EBB 开场委托",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/PLAYER_START.md",
+      "section": "## 委托",
+      "aliases": [
+        "Escape to Blackboot Bog",
+        "EBB",
+        "Wigand"
+      ]
+    },
+    {
+      "id": "route.ebb",
+      "name": "EBB 路网",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+      "section": "## 3. 路线",
+      "aliases": [
+        "路线选择",
+        "去沼泽",
+        "路程"
+      ]
+    },
+    {
+      "id": "location.marmorbruck",
+      "name": "Marmorbruck 桥",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+      "section": "### B. Bridge — Marmorbruck",
+      "aliases": [
+        "Marmorbruck",
+        "石桥"
+      ]
+    },
+    {
+      "id": "location.winterfluss",
+      "name": "Winterfluss 河",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+      "section": "### C. River — Winterfluss",
+      "aliases": [
+        "Winterfluss"
+      ]
+    },
+    {
+      "id": "location.blackboot_bog",
+      "name": "Blackboot Bog",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+      "section": "### K. Bog — Blackboot Bog（PDF p16–17）",
+      "aliases": [
+        "黑靴沼泽",
+        "沼泽腹地"
+      ]
+    }
+  ]
+}

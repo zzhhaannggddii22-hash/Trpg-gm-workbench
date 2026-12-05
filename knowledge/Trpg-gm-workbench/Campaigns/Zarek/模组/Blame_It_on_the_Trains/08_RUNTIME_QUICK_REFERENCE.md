@@ -41,6 +41,8 @@
 
 ## Live execution reminders
 
+进入车站、接触奎妮、兰德尔或戴夫，或调查壁画时，按[战役清单](../../PREFLIGHT_RUNTIME_MANIFEST.json)直接读取对应场景或人物章节。要将线索告诉玩家时，用 [Player-Facing Gate](./10_PLAYER_FACING_GATE.md) 核对实际接触、可观察程度和获知顺序。
+
 - Follow the player's actual route; never force a prepared route.
 - Do not infer NPC knowledge from GM knowledge.
 - Keep fixed source facts, Campaign rulings, GM adaptation, inference and UNKNOWN separate.

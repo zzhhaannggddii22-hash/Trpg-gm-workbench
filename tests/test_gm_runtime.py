@@ -1400,6 +1400,44 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
         appmod.execute_gm_tool("read_campaign_source", {"path": "../../GM_Training/SKILL.md"}, sid)
 
 
+@pytest.mark.parametrize(("campaign_id", "alias", "entry_id"), [
+    ("Blades_Orlan_Ashes_and_Debts", "派系反应", "faction.response"),
+    ("CA01_Zaf", "石桥", "location.marmorbruck"),
+    ("NQB01_Runtime_Test", "受潮纸箱", "npc-zs"),
+    ("TEST_ONLY_Blades_Orlan_Solo_Preflight", "单人桌协作", "test.solo_cooperation"),
+    ("TEST_ONLY_Cairn_VR_Twin_Lakes", "时间循环", "location.deadmill"),
+    ("Triangle_Agency_Lauren_Cheng", "程乐言的声音", "npc.lauren_voice"),
+    ("Triangle_Agency_Zafa", "晨会", "scene.springs_briefing"),
+    ("Zarek", "奎妮", "npc-queenie"),
+])
+def test_campaign_reference_manifest_resolves_sections_without_enabling_opening(campaign_id, alias, entry_id):
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH, json={"campaign_id": campaign_id})
+    assert bound.status_code == 200, bound.text
+    manifest_path = appmod._campaign_root() / campaign_id / "PREFLIGHT_RUNTIME_MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    entries = appmod._live_campaign_entries(manifest)
+    for entry in entries.values():
+        source = appmod._read_bound_campaign_source(sid, entry["path"], sections=tuple(entry["sections"]),
+                                                     exact_heading=True)
+        assert all(heading in source["excerpt"].splitlines() for heading in entry["sections"])
+
+    hits = appmod.execute_gm_tool("search_knowledge", {"query": alias}, sid)["results"]
+    assert hits[0]["entry_id"] == entry_id
+    assert all(hit["path"].startswith(f"Campaigns/{campaign_id}/") for hit in hits if "entry_id" in hit)
+    source = appmod.execute_gm_tool("read_campaign_source", {"path": hits[0]["read_path"],
+                                                           "section": hits[0]["section"]}, sid)
+    assert source["excerpt"].startswith(hits[0]["section"] + "\n")
+    assert not any("/Archive/" in entry["path"] or entry["path"].startswith("Archive/") for entry in entries.values())
+    assert appmod._campaign_preflight_blockers(appmod._inspect_campaign_preflight(sid))
+    if campaign_id == "Blades_Orlan_Ashes_and_Debts":
+        other_campaign = "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW/README.md"
+        with pytest.raises(ValueError, match="独立战役档案"):
+            appmod.execute_gm_tool("read_knowledge_source", {"path": other_campaign}, sid)
+        hits = appmod.execute_gm_tool("search_knowledge", {"query": "灰栅事务所"}, sid)["results"]
+        assert not any(hit["path"].startswith("Systems/Blades_in_the_Dark/Campaigns/") for hit in hits)
+
+
 def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
@@ -1468,7 +1506,7 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     response, _ = send("我问亮丝带姑娘，这里有哪些能用的东西。")
     assert response.status_code == 200, response.text
     prompt = recorded[-1]["input"][0]["content"]
-    assert "### 空间布局" in prompt and "### 表达方式与现场演绎" in prompt
+    assert "## 10. 入口平台现场" in prompt and "### 表达方式与现场演绎" in prompt
     assert "### 旧钟塔地形摘编" not in prompt and "### 现场表达与互动" not in prompt
     with appmod.db_connect() as db:
         assert db.execute("SELECT COUNT(*) FROM gm_events WHERE session_id=? AND event_type='campaign_scene_changed'", (sid,)).fetchone()[0] == 1
@@ -1481,7 +1519,7 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     scenario.update(target=None, expected_state=improvised)
     response, _ = send("我观察巷子里有什么。")
     assert response.status_code == 200, response.text
-    assert "### 空间布局" not in recorded[-1]["input"][0]["content"]
+    assert "## 10. 入口平台现场" not in recorded[-1]["input"][0]["content"]
 
 
 @pytest.mark.parametrize(

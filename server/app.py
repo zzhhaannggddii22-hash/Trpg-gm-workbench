@@ -1659,7 +1659,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                     for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
                     if isinstance(item, dict)
                 }
-                for entry in _matched_campaign_entries(_live_campaign_entries(manifest), query):
+                entries = _live_campaign_entries(manifest) if manifest.get("campaign_id") == binding["campaign_id"] else {}
+                for entry in _matched_campaign_entries(entries, query):
                     if entry["path"].casefold() in restricted_paths:
                         continue
                     for heading in entry["sections"]:
@@ -1688,6 +1689,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             if local_relative.as_posix() not in SHARED_KNOWLEDGE_DOCS:
                 if parts[0] == "Systems":
                     if not system_id or len(parts) < 3 or re.sub(r"[^a-z0-9]", "", parts[1].casefold()) != system_id:
+                        continue
+                    if parts[2].casefold() == "campaigns":
                         continue
                 elif parts[0] != "GM_Training":
                     continue
@@ -1733,7 +1736,8 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             if session_id:
                 candidates = [path for path in candidates if path.startswith("GM_Training/")
                               or path in SHARED_KNOWLEDGE_DOCS
-                              or (path.startswith("Systems/") and system_id and
+                              or (path.startswith("Systems/") and system_id and len(path.split("/")) >= 3
+                                  and path.split("/")[2].casefold() != "campaigns" and
                                   re.sub(r"[^a-z0-9]", "", path.split("/")[1].casefold()) == system_id)]
             # Prioritize filenames/path segments matching the query; cap fallback fetches to avoid API bursts.
             ranked = sorted(candidates, key=lambda path: (0 if any(t in path.casefold() for t in terms) else 1, path))
@@ -1801,11 +1805,12 @@ def _source_window(text: str, offset: int, max_chars: int | None) -> tuple[int, 
 
 
 def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    if "opening_scene_id" not in manifest:
-        return {}
+    has_opening = "opening_scene_id" in manifest
+    groups = [("lookup_sections", "reference")]
+    if has_opening:
+        groups[:0] = [("live_location_sections", "scene"), ("live_cast_sections", "npc")]
     entries = {}
-    for key, kind in (("live_location_sections", "scene"), ("live_cast_sections", "npc"),
-                      ("lookup_sections", "reference")):
+    for key, kind in groups:
         group = manifest.get(key, [])
         if not isinstance(group, list):
             raise ValueError(f"{key} 必须为列表")
@@ -1826,9 +1831,10 @@ def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]
             if any(char in entry["path"] for char in (":", "\\")) or set(entry["path"].split("/")) & {"", ".", ".."}:
                 raise ValueError(f"{entry_id} 的资料路径必须在战役目录内")
             entries[entry_id] = {**entry, "kind": kind, "sections": headings}
-    if manifest["opening_scene_id"] is None:
-        raise ValueError("开场必须指定已登记的场景 ID")
-    _campaign_scene_state(manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), entries)
+    if has_opening:
+        if manifest["opening_scene_id"] is None:
+            raise ValueError("开场必须指定已登记的场景 ID")
+        _campaign_scene_state(manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), entries)
     return entries
 
 
@@ -1891,6 +1897,8 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
         parts = rel_path.parts
         if len(parts) < 3:
             raise ValueError("system source path must include a file under its bound system")
+        if parts[2].casefold() == "campaigns":
+            raise ValueError("系统规则入口不读取独立战役档案")
         requested_system = re.sub(r"[^a-z0-9]", "", parts[1].casefold())
         bound_system = re.sub(r"[^a-z0-9]", "", str(system_id).casefold())
         if not bound_system or requested_system != bound_system:
@@ -2101,7 +2109,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
                 validation_errors.append("System adapter validation failed: " + type(exc).__name__ + ": " + str(exc))
     validation_errors.extend(_campaign_adapter_validation_errors(root, manifest, checkpoint_data, file_contents))
     live_report = {}
-    if "opening_scene_id" in manifest:
+    if "opening_scene_id" in manifest or "lookup_sections" in manifest:
         live_report["live_source_hashes"] = {}
         try:
             for entry in _live_campaign_entries(manifest).values():
@@ -2432,7 +2440,7 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
     live_scene = None
     locations = [entry for entry in data.get("live_location_sections", []) if entry["path"] == location_path]
     cast = data.get("live_cast_sections", [])
-    if entries:
+    if "opening_scene_id" in data:
         if data.get("campaign_id") != campaign_id:
             raise ValueError("现场资料清单与当前战役绑定不符")
         active = state.get("campaign_play") or {}
@@ -2742,7 +2750,6 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     checkpoint_relative = str((manifest.get("campaign_adapter") or {}).get("checkpoint_path")
                                or "Runtime/state/campaign.json")
-    live_entries = _live_campaign_entries(manifest)
     checkpoint_path = _safe_campaign_source(root, checkpoint_relative)
     checkpoint_bytes = checkpoint_path.read_bytes()
     checkpoint = json.loads(checkpoint_bytes.decode("utf-8"))
@@ -2801,9 +2808,9 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
             raise ValueError("Campaign 不处于可初始化的准备阶段")
         if snapshot is not None:
             state["quick_resource_state"] = snapshot
-        if live_entries:
+        if "opening_scene_id" in manifest:
             state["campaign_play"] = _campaign_scene_state(
-                manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), live_entries)
+                manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), _live_campaign_entries(manifest))
         state["preflight_receipt"] = {
             "status": "passed", "checkpoint_revision": checkpoint.get("revision"),
             "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),

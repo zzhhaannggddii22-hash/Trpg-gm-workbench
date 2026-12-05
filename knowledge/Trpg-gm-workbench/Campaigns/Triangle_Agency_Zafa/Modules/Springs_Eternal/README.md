@@ -18,8 +18,8 @@
 
 - [GM Prep](./01_GM_PREP.md) — GM-only：原作事实、场景、人物、异常、玩法组织与单人桌适配。
 - [Name Index](./02_NAME_INDEX.md) — 名称与规范 ID。
-- [Runtime State](./03_RUNTIME_STATE.md) — 初始未开场快照与待启动事项。
-- [Resource Ledger](./08_RESOURCE_LEDGER.md) — 本模组独立资源流水；当前为空，任务资源与 Chaos Pool 尚未初始化。
+- [Runtime State](./03_RUNTIME_STATE.md) — Session 01 已初始化，等待首次开场；续接时先核对当前阶段。
+- [Resource Ledger](./08_RESOURCE_LEDGER.md) — 本模组独立资源流水，开场前已有任务池建立和初始发放记录。
 - [Session Log](./04_SESSION_LOG.md) — 实际发生事件的追加记录。
 - [Player Notes](./05_PLAYER_NOTES.md) — 玩家角色实际获知信息。
 - [Source & Rule Crosscheck](./07_SOURCE_AND_RULE_CROSSCHECK.md) — 来源、规则依赖、路径压力测试、Prep Rule Validation 与第二轮复审记录。
@@ -28,6 +28,8 @@
 - [Campaign Playwall / Intermission Ledger](../../PLAYWALL_UNLOCK_LEDGER.md) — 任务结团后的 Time、轨迹标记、Playwall 授权与 Life / Work / Power 幕间事务。
 
 ## 运行边界
+
+- 开场先核对 Runtime State，再读 GM Prep §3A 和公开任务目标。实际调查到达街区、FOUNT 或地下入口时，按[战役清单](../../PREFLIGHT_RUNTIME_MANIFEST.json)定位对应小节。知道某个地点的名称只提供导航，角色所知按现场接触累积。
 
 - 本模组属于扎法新 Campaign；不继承扎雷克旧 Campaign 的任何任务、状态、Chaos Runtime 或 NPC 共同经历。
 - 程乐言（Lauren Cheng）以本 Campaign 的正式同行搭档身份参与；其知识、能力、资源和行动受独立人物卡约束。

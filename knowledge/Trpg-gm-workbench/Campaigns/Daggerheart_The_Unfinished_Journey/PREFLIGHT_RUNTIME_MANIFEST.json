@@ -98,7 +98,23 @@
       "name": "入口平台",
       "aliases": ["石阶下方的平台", "铜环平台"],
       "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "## 10. 入口平台现场"
+    }
+  ],
+  "lookup_sections": [
+    {
+      "id": "location.clock_tower_layout",
+      "name": "旧钟塔空间布局",
+      "aliases": ["侧廊平台", "闸门凹室", "圆形转台"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
       "section": "### 空间布局（主持时按此保持位置连续）"
+    },
+    {
+      "id": "module.thornwood_messenger",
+      "name": "檀木林信使",
+      "aliases": ["Thornwood Messenger", "哈什村", "白焰秘法师"],
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 2. 场景结构（来源页码）"
     }
   ],
   "live_roll_sections": [

@@ -19,6 +19,7 @@
 - [系统绑定](./SYSTEM_BINDING.md)
 - [正式人物卡](./人物档案/Lauren_Cheng_正式人物卡.md)
 - [GM-only 人物深层档案](./人物档案/Lauren_Cheng_GM_ONLY.md)
+- [人物资料调用](./PREFLIGHT_RUNTIME_MANIFEST.json)可按名字或现场需要定位可感知印象、声音和自主性小节。当前可用于人物准备。
 
 ## 运行边界
 
