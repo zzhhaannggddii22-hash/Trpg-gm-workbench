@@ -5,7 +5,7 @@
 ## 当前系统
 
 - [Triangle Agency / 三角机构](./Triangle_Agency/README.md) — `system_id: triangle_agency`；当前正式实战规则版本为用户指定的中文 v22。
-- [Cairn /《石冢》](./Cairn/README.md) — `system_id: cairn`；Cairn Second Edition；第二套系统接入准备中，当前为 candidate，尚未开放正式运行。
+- [Cairn /《石冢》](./Cairn/README.md) — `system_id: cairn`；Cairn Second Edition；已接入工作台，待首场跑团验证。
 - [Blades in the Dark /《暗影之刃》（中文 SRD 译名：《暗夜冷锋》）](./Blades_in_the_Dark/README.md) — `system_id: blades_in_the_dark`；已在《灰烬与欠账》运行中文核心规则书 V1.3（英文原版 v8.2）。战役扩展按其绑定启用。
 
 - [Daggerheart™ Compatible /《匕首心》](./Daggerheart/README.md) — `system_id: daggerheart`；默认规则集 Daggerheart Core Set；SRD 2.0 混合收录 Core 与 Hope & Fear，已分库并默认关闭扩展；`status: active`，`readiness: ACTIVE_WITH_LIMITS`（允许正式 Campaign 运行，未实现或来源未覆盖的机制按系统入口标记为限制，不得臆测补齐）。
@@ -22,6 +22,7 @@ systems:
     system_entry: Systems/Cairn/README.md
     ruleset_versions: ["Cairn Second Edition"]
     status: candidate
+    operational_scope: GM Runtime 已接入，CA01_Zaf 开团预检已通过，待首场跑团验证
   - system_id: blades_in_the_dark
     system_entry: Systems/Blades_in_the_Dark/README.md
     ruleset_versions: ["中文核心规则书 V1.3（2017 Digital Release v8.2）"]
@@ -69,7 +70,9 @@ Daggerheart 已开放正式 Campaign 运行（`active`），但采用有限范�
 
 ## Cairn 接入状态
 
-Cairn 已建立独立系统入口、规则索引、专属 GM Skill、Preflight、规范化运行手册与测试夹具。状态继续保持 candidate。允许独立合成回归及用户明确授权的 TEST_ONLY_NON_CANON 短团验证；正式 Campaign 裁定仍须等官方来源核验、正反例与跨系统隔离测试、Preflight 和 1–2 次真实短团复盘后再评估。详见 [Cairn 接入研究](./Cairn/Research/INITIAL_RESEARCH.md)。
+Cairn 2e 的独立 Python 适配器由绑定战役按需加载。三属性豁免、单骰伤害、重伤、救助和短休已通过隔离回归测试，常用裁定可读[规则速查](./Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md)对应小节。
+
+[CA01_Zaf](../Campaigns/CA01_Zaf/) 已通过 EBB 的只读开团预检，等待玩家开始。系统保留 `candidate` 状态，待首场跑团验证。
 
 ## Wildsea 研究状态
 
