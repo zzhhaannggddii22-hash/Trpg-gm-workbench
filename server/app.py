@@ -88,11 +88,11 @@ def _warn_gm_context_size(scope: str, chars: int, threshold: int, *, session_id:
 async def lifespan(application: FastAPI):
     with ExitStack() as cleanup:
         application.state.gm_diagnostics = None
-        if os.getenv("GM_TEST_DIAGNOSTICS") == "1":
-            try:
-                application.state.gm_diagnostics = cleanup.enter_context(diagnostics.server_logging(APP_ROOT / "logs"))
-            except (OSError, RuntimeError) as exc:
-                log.warning("gm_test_diagnostics_unavailable error_type=%s", type(exc).__name__)
+        application.state.gm_diagnostics_detailed = os.getenv("GM_TEST_DIAGNOSTICS") == "1"
+        try:
+            application.state.gm_diagnostics = cleanup.enter_context(diagnostics.server_logging(APP_ROOT / "logs"))
+        except (OSError, RuntimeError) as exc:
+            log.warning("gm_diagnostics_unavailable error_type=%s", type(exc).__name__)
         yield
 
 
@@ -5859,9 +5859,14 @@ async def chat_completions(request: Request, authorization: str | None = Header(
         diagnostic_queue = getattr(request.app.state, "gm_diagnostics", None)
         turn_diagnostic = None
         if diagnostic_queue is not None:
-            turn_diagnostic = diagnostics.TurnDiagnostics(diagnostic_queue, turn["id"], request_id, request_started)
-            turn_diagnostic.event("gm_turn_replayed" if replay else "gm_turn_started",
-                                  context_build_ms=context_build_ms, stream=bool(body.get("stream", False)))
+            detailed = request.app.state.gm_diagnostics_detailed
+            turn_diagnostic = diagnostics.TurnDiagnostics(
+                diagnostic_queue, turn["id"], request_id, request_started,
+                context_build_ms=context_build_ms, stream=bool(body.get("stream", False)), detailed=detailed)
+            if replay:
+                turn_diagnostic.event("gm_turn_replayed", elapsed_ms=diagnostics.elapsed_ms(request_started))
+            elif detailed:
+                turn_diagnostic.event("gm_turn_started")
         if not body.get("stream", False):
             if not replay:
                 diagnostic_stage = "orchestration"
