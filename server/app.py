@@ -12,7 +12,7 @@ import sqlite3
 import sys
 import threading
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 import time
 import uuid
 from typing import Any
@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import l3_npc, workspace_views
+from server import diagnostics, l3_npc, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -84,7 +84,19 @@ def _warn_gm_context_size(scope: str, chars: int, threshold: int, *, session_id:
         log.warning("gm_context_size_warning scope=%s session_id=%s chars=%s threshold=%s",
                     scope, session_id, chars, threshold)
 
-app = FastAPI(title=APP_NAME, version="0.8.24-dev")
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    with ExitStack() as cleanup:
+        application.state.gm_diagnostics = None
+        if os.getenv("GM_TEST_DIAGNOSTICS") == "1":
+            try:
+                application.state.gm_diagnostics = cleanup.enter_context(diagnostics.server_logging(APP_ROOT / "logs"))
+            except (OSError, RuntimeError) as exc:
+                log.warning("gm_test_diagnostics_unavailable error_type=%s", type(exc).__name__)
+        yield
+
+
+app = FastAPI(title=APP_NAME, version="0.8.24-dev", lifespan=lifespan)
 DATA_DIR = APP_ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "trpg_agent.db"
@@ -5844,8 +5856,15 @@ async def chat_completions(request: Request, authorization: str | None = Header(
     request_id = "chatcmpl-" + uuid.uuid4().hex[:16]
     started = time.perf_counter()
     if gm_mode and session_id:
+        diagnostic_queue = getattr(request.app.state, "gm_diagnostics", None)
+        turn_diagnostic = None
+        if diagnostic_queue is not None:
+            turn_diagnostic = diagnostics.TurnDiagnostics(diagnostic_queue, turn["id"], request_id, request_started)
+            turn_diagnostic.event("gm_turn_replayed" if replay else "gm_turn_started",
+                                  context_build_ms=context_build_ms, stream=bool(body.get("stream", False)))
         if not body.get("stream", False):
             if not replay:
+                diagnostic_stage = "orchestration"
                 try:
                     orchestration_started = time.perf_counter()
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key,
@@ -5860,8 +5879,13 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "assembled_input_chars": trace.get("assembled_input_chars", sum(len(str(m.get("content", ""))) for m in messages)),
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "delivery_mode": "buffered_after_generation"}
+                    if turn_diagnostic:
+                        diagnostic_stage = "save"
+                        save_started = time.perf_counter()
                     result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
                 except Exception as exc:
+                    if turn_diagnostic:
+                        turn_diagnostic.failed(exc, diagnostic_stage)
                     with db_connect() as conn:
                         conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=?,updated_at=? WHERE id=?",
                                      (str(exc)[:1500], now_iso(), turn["id"]))
@@ -5869,6 +5893,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                     if isinstance(exc, HTTPException):
                         raise
                     raise HTTPException(status_code=502, detail=f"GM orchestration failed: {str(exc)[:1500]}") from exc
+                if turn_diagnostic:
+                    turn_diagnostic.completed(trace, save_started)
             return JSONResponse(result)
 
         if replay:
@@ -5897,6 +5923,7 @@ async def chat_completions(request: Request, authorization: str | None = Header(
         async def gm_stream():
             yield "data: " + json.dumps(sse_chunk("", HOST_MODEL, request_id, role=True), ensure_ascii=False) + "\n\n"
             async def produce_turn():
+                diagnostic_stage = "orchestration"
                 try:
                     orchestration_started = time.perf_counter()
                     answer, trace = await run_gm_orchestration(messages, session_id, request_key, stream_callback=enqueue_delta,
@@ -5912,16 +5939,24 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
                              "first_text_ms": first_text_ms,
                              "delivery_mode": "stream_during_final_round"}
+                    if turn_diagnostic:
+                        diagnostic_stage = "save"
+                        save_started = time.perf_counter()
                     result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
                     if result["trpg_runtime"].get("session_saved"):
                         await enqueue_delta(answer)
                     log.info("gm_request_ok rounds=%s tool_calls=%s elapsed=%.3f replay=False", trace.get("rounds"), len(trace.get("tool_calls", [])), time.perf_counter()-started)
                 except Exception as exc:
+                    if turn_diagnostic:
+                        turn_diagnostic.failed(exc, diagnostic_stage)
                     with db_connect() as conn:
                         conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=?,updated_at=? WHERE id=?",
                                      (str(exc)[:1500], now_iso(), turn["id"]))
                     log.exception("gm_orchestration_error")
                     await event_queue.put(("error", str(exc)[:1500]))
+                else:
+                    if turn_diagnostic:
+                        turn_diagnostic.completed(trace, save_started, first_text_ms)
                 finally:
                     await event_queue.put(("end", None))
 

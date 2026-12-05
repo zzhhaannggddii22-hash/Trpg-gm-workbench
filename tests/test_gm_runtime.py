@@ -451,6 +451,64 @@ def test_gm_stream_uses_real_sse_frame_delimiters(monkeypatch, tmp_path):
     assert 'data: [DONE]\n\n' in r.text
 
 
+@pytest.mark.parametrize('enabled', [False, True])
+def test_diagnostics_are_opt_in_and_preserve_stream_retry_and_replay(monkeypatch, tmp_path, enabled):
+    root = tmp_path / 'knowledge'
+    for relative in appmod.GM_FILES.values():
+        source = root / relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        write_gm_fixture(source, 'private GM source')
+    monkeypatch.setattr(appmod, 'APP_ROOT', tmp_path)
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'UPSTREAM_BASE_URL', 'https://relay.invalid/v1')
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_KEY', 'private relay key')
+    if enabled:
+        monkeypatch.setenv('GM_TEST_DIAGNOSTICS', '1')
+    else:
+        monkeypatch.delenv('GM_TEST_DIAGNOSTICS', raising=False)
+
+    calls = 0
+
+    async def fake_orchestration(*args, stream_callback=None, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError('private upstream body')
+        await stream_callback('private assistant answer')
+        return 'private assistant answer', {'upstream_call_ms': [30], 'tool_calls': [],
+                                            'provider_requests': [{'request_bytes': 120, 'source': 'private'}]}
+
+    monkeypatch.setattr(appmod, 'run_gm_orchestration', fake_orchestration)
+    cid = make_conversation()
+    saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
+                        json={'role': 'user', 'content': 'private player input'}).json()
+    headers = {**AUTH, 'X-TRPG-GM-Mode': 'true', 'X-Client-Turn-Key': str(saved['message_id'])}
+    body = {'conversation_id': cid, 'stream': True, 'messages': []}
+    with TestClient(appmod.app) as running:
+        failed = running.post('/v1/chat/completions', headers=headers, json=body)
+        retried = running.post('/v1/chat/completions', headers=headers, json=body)
+        replayed = running.post('/v1/chat/completions', headers=headers, json=body)
+    turn_id = retried.headers['X-TRPG-Turn-ID']
+    assert failed.headers['X-TRPG-Turn-ID'] == replayed.headers['X-TRPG-Turn-ID'] == turn_id
+    assert 'private upstream body' in failed.text
+    assert all('private assistant answer' in response.text and 'data: [DONE]' in response.text
+               for response in (retried, replayed))
+    assert calls == 2
+    events = appmod.diagnostics.read_events(tmp_path / 'logs', turn_id, 100)
+    if not enabled:
+        assert not (tmp_path / 'logs').exists()
+        assert not events
+        return
+    by_event = {event['event']: event for event in events}
+    assert len({event['attempt_id'] for event in events}) == 3
+    assert by_event['gm_turn_failed']['stage'] == 'orchestration'
+    assert by_event['gm_turn_completed']['first_text_ms'] >= 0
+    assert by_event['gm_turn_completed']['upstream_call_ms'] == [30]
+    assert by_event['gm_turn_completed']['upstream_request_bytes'] == [120]
+    assert 'gm_turn_replayed' in by_event
+    assert 'private' not in json.dumps(events)
+
+
 def test_event_idempotency_prevents_duplicate_delivery():
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
