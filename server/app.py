@@ -135,6 +135,7 @@ def db_connect():
 
 def init_db():
     with db_connect() as conn:
+        retrieval_assist.init_alias_index(conn)
         conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
             campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS conversations (
@@ -1647,6 +1648,11 @@ RUNTIME_SKILL_PATHS = frozenset(path.casefold() for path in GM_FILES.values())
 
 def _knowledge_matches_phase(relative: str, authoring: bool) -> bool:
     path = relative.casefold()
+    # Operators load fixtures and scoring material separately from the GM's references.
+    if path.startswith((
+        "gm_training/testing/", "gm_training/acceptance_test_fixtures/", "gm_training/acceptance_reports/",
+    )) or (path.startswith("systems/") and "/testing/" in path):
+        return False
     if authoring:
         return path not in RUNTIME_SKILL_PATHS and not (
             path.startswith("systems/") and path.endswith(("/gm_skill.md", "/runtime_protocol.md"))
@@ -2183,17 +2189,16 @@ def _campaign_rule_binding(root: Path, manifest: dict[str, Any]) -> dict[str, st
 
 _RETRIEVAL_ASSIST = retrieval_assist.Cache()
 GM_RETRIEVAL_ASSIST = os.getenv("GM_RETRIEVAL_ASSIST", "true").strip().lower() in {"1", "true", "yes", "on"}
-GM_RETRIEVAL_AI = os.getenv("GM_RETRIEVAL_AI", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _retrieval_snapshot(session_id):
+def _retrieval_snapshot(session_id, *, require_active=True):
     with db_connect() as conn:
         row = conn.execute("SELECT mode,binding_json,state_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
     if not row or row["mode"] != "campaign":
         return None
     binding = json.loads(row["binding_json"])
     campaign_id = binding.get("campaign_id")
-    if not isinstance(campaign_id, str) or binding.get("status") != "active":
+    if not isinstance(campaign_id, str) or (require_active and binding.get("status") != "active"):
         return None
     campaign_root = _campaign_root().resolve()
     root = (campaign_root / campaign_id).resolve()
@@ -2214,7 +2219,7 @@ def _retrieval_snapshot(session_id):
     return campaign_id, root, hashlib.sha256(raw).hexdigest(), system_scope, scene
 
 
-def _retrieval_catalog(snapshot, hint):
+def _retrieval_catalog(snapshot, hint, *, batch=False):
     _campaign_id, root, revision, (system_folder, _version, workbench), scene = snapshot
     raw = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes()
     if hashlib.sha256(raw).hexdigest() != revision:
@@ -2257,6 +2262,8 @@ def _retrieval_catalog(snapshot, hint):
                     candidate = retrieval_assist.Candidate(path.stem, heading, (name,), relative, path, "system")
                     ranked.append((4 * int(retrieval_assist.terms_match(hint, (name,))), candidate))
     ranked.sort(key=lambda item: -item[0])
+    if batch:
+        return list({retrieval_assist.alias_source_key(item): item for _, item in ranked}.values())
     # Keep some bound-rule choices available even in campaigns with many registered sections.
     selected = [item for _, item in ranked if item.scope == "campaign"][:24]
     selected += [item for _, item in ranked if item.scope == "system"][:8]
@@ -2264,7 +2271,7 @@ def _retrieval_catalog(snapshot, hint):
     return sorted(selected, key=rank.__getitem__)[:retrieval_assist.MAX_CANDIDATES]
 
 
-def _prepare_retrieval_sources(session_id, candidates, choices):
+def _prepare_retrieval_sources(session_id, candidates, choices, *, expected_revision=None):
     prepared = []
     for index, aliases in choices.items():
         item = candidates[index]
@@ -2272,9 +2279,11 @@ def _prepare_retrieval_sources(session_id, candidates, choices):
             stamp = retrieval_assist.file_stamp(item.path)
             if item.scope == "campaign":
                 source = _read_bound_campaign_source(
-                    session_id, item.relative, 850, section=item.heading, exact_heading=True)
+                    session_id, item.relative, 850, section=item.heading, exact_heading=True,
+                    expected_revision=expected_revision)
             else:
-                source = _read_knowledge_source(session_id, item.relative, 850, section=item.heading, local_only=True)
+                source = _read_knowledge_source(session_id, item.relative, 850, section=item.heading, local_only=True,
+                                                expected_revision=expected_revision)
             if source["excerpt"] and stamp == retrieval_assist.file_stamp(item.path):
                 metadata = {"path": source["path"], "section": item.heading, "revision": source["sha256"],
                             "truncated": source["truncated"], "read_path": item.relative, "scope": item.scope,
@@ -2285,15 +2294,19 @@ def _prepare_retrieval_sources(session_id, candidates, choices):
     return prepared
 
 
-def _retrieval_hits(session_id, query, *, aliases_only=False):
+def _retrieval_hits(session_id, query, *, aliases_only=False, scope=None):
     if not GM_RETRIEVAL_ASSIST:
-        return []
-    entries = _RETRIEVAL_ASSIST.aliases if aliases_only else _RETRIEVAL_ASSIST.ready
-    if session_id not in entries:
         return []
     try:
         snapshot = _retrieval_snapshot(session_id)
-        return _RETRIEVAL_ASSIST.hits(session_id, snapshot, query, aliases_only=aliases_only) if snapshot else []
+        if snapshot is None:
+            return []
+        local = [] if aliases_only else _RETRIEVAL_ASSIST.hits(session_id, snapshot, query)
+        if len(local) >= retrieval_assist.MAX_LOADED:
+            return local
+        saved = _saved_retrieval_hits(session_id, snapshot, query, scope)
+        sources = {(item.metadata["path"], item.metadata["section"]): item for item in (*local, *saved)}
+        return list(sources.values())[:retrieval_assist.MAX_LOADED]
     except (OSError, ValueError, RuntimeError, sqlite3.Error):
         return []
 
@@ -2314,15 +2327,100 @@ def _queue_retrieval_preparation(session_id, answer, trace):
     )
     refresh = lookup_missed or bool(trace.get("gm_turn_status") == "rule_review"
                                      or trace.get("campaign_world_updated") or trace.get("campaign_journal_items"))
-    choose = None
-    if GM_RETRIEVAL_AI and workspace_views.recap_configured():
-        async def choose(candidates, hint):
-            return await retrieval_assist.model_choices(
-                candidates, hint, url=workspace_views.RECAP_BASE_URL, mode=workspace_views.RECAP_API_MODE,
-                model=workspace_views.RECAP_MODEL, key=workspace_views.RECAP_API_KEY,
-                parse_response=extract_response_text)
     _RETRIEVAL_ASSIST.offer(session_id, _narration_only(answer)[:700], refresh, _retrieval_snapshot,
-                            _retrieval_catalog, _prepare_retrieval_sources, choose)
+                            _retrieval_catalog, _prepare_retrieval_sources)
+
+
+_RETRIEVAL_ALIAS_BATCH = asyncio.Lock()
+
+
+def _unindexed_retrieval_sources(session_id, snapshot, topic):
+    with db_connect() as conn:
+        indexed = retrieval_assist.indexed_revisions(conn, retrieval_assist.alias_scope_key(snapshot))
+    candidates = _retrieval_catalog(snapshot, topic, batch=True)
+    revisions = {}
+    pending = []
+    for item in candidates:
+        if item.path not in revisions:
+            try:
+                raw = item.path.read_text(encoding="utf-8")
+                revisions[item.path] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+            except (OSError, UnicodeError):
+                revisions[item.path] = None
+        revision = revisions[item.path]
+        if revision and indexed.get(retrieval_assist.alias_source_key(item)) != revision:
+            pending.append(item)
+    sources = []
+    for index, candidate in enumerate(pending):
+        if len(sources) >= retrieval_assist.ALIAS_BATCH_SIZE:
+            return sources, len(pending) - index
+        sources.extend(_prepare_retrieval_sources(session_id, [candidate], {0: ()}))
+    return sources, 0
+
+
+def _saved_retrieval_hits(session_id, snapshot, query, scope=None):
+    with db_connect() as conn:
+        rows = retrieval_assist.matching_aliases(conn, retrieval_assist.alias_scope_key(snapshot), query, scope)
+    found = []
+    for row in rows:
+        source_scope, relative, heading = row["source_scope"], row["read_path"], row["section"]
+        root = snapshot[1] if source_scope == "campaign" else snapshot[3][2]
+        try:
+            path = _safe_campaign_source(root, relative)
+        except ValueError:
+            continue
+        item = retrieval_assist.Candidate(heading.lstrip("# "), heading, (), relative, path, source_scope)
+        prepared = _prepare_retrieval_sources(
+            session_id, [item], {0: tuple(json.loads(row["aliases_json"]))}, expected_revision=row["revision"])
+        if prepared:
+            found.extend(prepared)
+        if len(found) >= retrieval_assist.MAX_LOADED:
+            break
+    return found
+
+
+@app.post("/api/gm/workspace/{conversation_id}/retrieval-aliases")
+async def build_retrieval_aliases(conversation_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    if not workspace_views.recap_configured():
+        raise HTTPException(status_code=503, detail="请先配置总结模型。")
+    try:
+        body = await request.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="请提交 JSON 格式的检索主题。") from exc
+    topic = body.get("topic", "") if isinstance(body, dict) else None
+    if not isinstance(topic, str) or len(topic) > 120:
+        raise HTTPException(status_code=400, detail="检索主题最多 120 字。")
+    if _RETRIEVAL_ALIAS_BATCH.locked():
+        raise HTTPException(status_code=409, detail="已有一批检索词正在生成。")
+    async with _RETRIEVAL_ALIAS_BATCH:
+        sid = ensure_gm_session(conversation_id)["id"]
+        try:
+            snapshot = await asyncio.to_thread(_retrieval_snapshot, sid, require_active=False)
+            if snapshot is None:
+                raise HTTPException(status_code=409, detail="请先绑定战役并核对资料清单和规则版本。")
+            sources, remaining = await asyncio.to_thread(_unindexed_retrieval_sources, sid, snapshot, topic.strip())
+        except (OSError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail="当前战役的资料清单或规则来源无法读取。") from exc
+        if not sources:
+            return {"processed": 0, "aliases": 0, "remaining": remaining}
+        try:
+            choices = await retrieval_assist.generate_aliases(
+                [source.candidate for source in sources], url=workspace_views.RECAP_BASE_URL,
+                mode=workspace_views.RECAP_API_MODE, model=workspace_views.RECAP_MODEL,
+                key=workspace_views.RECAP_API_KEY, parse_response=extract_response_text)
+        except (TimeoutError, ValueError, TypeError, KeyError, IndexError, AttributeError, httpx.HTTPError) as exc:
+            raise HTTPException(status_code=502, detail="模型未按时返回有效检索词，可重试这一批。") from exc
+        try:
+            current = await asyncio.to_thread(_retrieval_snapshot, sid, require_active=False)
+        except (OSError, ValueError):
+            current = None
+        if current is None or current[:4] != snapshot[:4] or any(not source.fresh() for source in sources):
+            raise HTTPException(status_code=409, detail="批量生成期间资料已更新，请重新运行。")
+        with db_connect() as conn:
+            retrieval_assist.save_aliases(conn, retrieval_assist.alias_scope_key(snapshot), sources, choices)
+        return {"processed": len(sources), "aliases": sum(map(len, choices.values())), "remaining": remaining}
+
 
 def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
                       authoring: bool = False, scope: str | None = None) -> dict[str, Any]:
@@ -2430,7 +2528,7 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                 warnings.append(f"战役资料登记不可读：{exc}")
     if session_id and not authoring and not binding_conflict and scope != "gm":
         indexed_paths = {(hit["path"], hit["section"]) for hit in hits}
-        for item in _retrieval_hits(session_id, query, aliases_only=True):
+        for item in _retrieval_hits(session_id, query, aliases_only=True, scope=scope):
             ref = item.metadata
             if (not scope or scope == ref["scope"]) and (ref["path"], ref["section"]) not in indexed_paths:
                 hits.append({**ref, "excerpt": item.excerpt[:500], "offset": 0, "source": "local",
@@ -2776,7 +2874,7 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
     binding = json.loads(row["binding_json"] or "{}")
     system_id, binding_conflict = _resolve_session_system(row["mode"], binding)
     if not _knowledge_matches_phase(rel_path.as_posix(), authoring):
-        raise ValueError("当前任务阶段不使用这份 Skill 或方法文件。")
+        raise ValueError("当前任务阶段不使用这份资料。")
     bound_system_source = normalized.startswith("Systems/") and normalized not in SHARED_KNOWLEDGE_DOCS
     if bound_system_source:
         if binding_conflict:

@@ -242,25 +242,54 @@
   .roll-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .chat-check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.chat-check-actions button, #chatRollTools > button { min-height: 44px; }
+.chat-check-actions button { min-height: 44px; }
 .chat-check button.ghost { color: var(--roll-ink); border-color: var(--result-edge); }
 .chat-check-status { font-size: 13px; color: var(--muted); }
 .chat-check .chat-check-status { color: var(--roll-muted); }
 #chatRollTools {
-  margin-block-end: 8px;
-  padding: 10px 12px;
+  margin-block-end: 7px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--panel);
 }
-#chatRollTools .chat-check-actions { justify-content: flex-end; }
-#chatRollTools .roll-fields label:first-child { grid-column: 1 / -1; }
-#chatRollTools input { border: 1px solid var(--line); border-radius: 8px; padding: 6px; color: var(--text); background: var(--panel2); }
-#chatRollTools input[type="checkbox"] { min-height: 22px; margin: 0; }
+.roll-fields, .roll-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 8rem) repeat(2, minmax(0, 5rem));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roll-report { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+#chatRollTools label { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: var(--muted); }
+#chatRollTools input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--panel2);
+  font-size: 16px;
+}
+#chatRollTools input:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+.roll-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+#chatRollTools .roll-form-actions label { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; cursor: pointer; }
+#chatRollTools input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+.roll-form-actions .chat-check-status:empty { display: none; }
+#chatRollTools button { min-height: 36px; padding: 5px 12px; border-radius: 7px; font-size: 13px; }
+.roll-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.roll-preview-body, #rollPreviewContent { display: grid; gap: 10px; }
 @media (max-width: 520px) {
   .chat-check { gap: 9px; }
   .chat-check-actions button { flex: 1 1 125px; }
   #chatRollTools { padding: 7px 9px; }
+  .roll-fields { grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); }
+  .roll-action-field { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-roll-message, .chat-check-reveal .chat-die-shape,

@@ -135,14 +135,8 @@
 - [P1-0 修复与 P1-0C 交接](./Testing/Reports/GM_RUNTIME_P1_0_REMEDIATION_AND_P1_0C_HANDOFF.md)
 - [P1-0R 持久化故障注入报告](./Testing/Reports/GM_RUNTIME_P1_0R_FAULT_INJECTION_REPORT_2026-11-25.md)
 - [性能优化阶段交接与地基质量暂缓清单](./Testing/Reports/GM_RUNTIME_PERFORMANCE_PHASE_HANDOFF_2026-11-25.md)
-- [P0 合成验收夹具 v1](./Testing/Fixtures/GM_RUNTIME_P0_FIXTURE_v1.md)
-- [P0 回归夹具 v2](./Testing/Fixtures/GM_RUNTIME_P0_REGRESSION_v2.md)
-- [P0 回归夹具 v3](./Testing/Fixtures/GM_RUNTIME_P0_REGRESSION_v3.md)
-- [P1-0C 定向回归夹具 v1](./Testing/Fixtures/GM_RUNTIME_P1_0C_CORRECTIVE_REGRESSION_v1.md)
-- [P1-0C 定向回归夹具 v2](./Testing/Fixtures/GM_RUNTIME_P1_0C_CORRECTIVE_REGRESSION_v2.md)
 - [ISSUE-007–010 定向回归夹具 v1](./Acceptance_Test_Fixtures/ISSUE_007_010_TARGETED_REGRESSION_v1/START.md) 与 [执行报告](./Acceptance_Test_Fixtures/ISSUE_007_010_TARGETED_REGRESSION_v1/RUN_REPORT.md)：不完整数据分析、资源同轮结算、NPC 信息边界与空间事实来源。
 - [T0 自然语言盲测执行状态](./Testing/Reports/T0_NATURAL_LANGUAGE_BLIND_SUITE_v1_PREPARATION_AND_EXECUTION_STATUS_2026-11-24.md)
-- [验收执行提示词与操作者协议](./Testing/Execution_Prompts/README.md)：P0/P1/T0 执行提示与操作者隔离资料。
 
 运行可靠性测试、叙事综合能力评估和真实跑团体验分别报告。合成测试通过不能证明实际跑团整体优秀；训练样本优秀也不能证明运行可靠性验收通过。
 

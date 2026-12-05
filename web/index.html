@@ -325,12 +325,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .roll-details summary{cursor:pointer;min-height:44px;padding:12px 4px;color:var(--text)}
 .roll-details ul,.roll-result>ul{margin:0;padding-inline-start:22px;line-height:1.65;color:var(--muted)}
 .roll-form,.roll-fields{display:grid;gap:8px;min-width:0}
-.roll-fields{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;border:0}
-.roll-fields label{display:grid;gap:4px;min-width:0;font-size:13px}
-.roll-fields label:first-child,.roll-fields label:last-child{grid-column:1/-1}
-.roll-fields label:last-child{display:flex;align-items:center;min-height:44px;justify-content:space-between;cursor:pointer}
-.roll-fields input{width:100%;min-width:0;min-height:44px;font-size:16px}
-.roll-fields input[type=checkbox]{width:22px;min-height:22px}
 .roll-controls button{min-height:44px}
 .roll-player-actions{display:flex;flex-wrap:wrap;gap:8px}
 .roll-player-actions button{flex:1 1 155px;min-height:44px}
@@ -537,6 +531,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <section class="action-group"><h3>其他</h3><div class="action-grid">
       <button id="moreTheme" type="button">切换日光模式</button>
       <button id="testEntry" type="button" aria-haspopup="dialog">开启测试模式</button>
+      <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>检定预览</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
       <button id="moreExportArchive" type="button">导出完整归档<span>聊天 + GM 状态 + 事件账本</span></button>
       <button id="moreExportJson" type="button">导出聊天 JSON<span>仅聊天消息结构</span></button>
@@ -646,6 +641,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  <div class="dialog-head"><span id="testEntryTitle">开启测试模式</span><button id="closeTestEntry" class="ghost" type="button" aria-label="关闭">✕</button></div>
  <div class="dialog-body"><p class="context-summary">新开一个测试会话。自动检查 GM 资料、模型配置和日志，随后发起测试开场。测试回合会记录详细诊断。</p></div>
  <div class="dialog-foot"><button class="primary" id="runTestEntry" type="button">开启测试模式</button></div>
+</dialog>
+<dialog class="dialog" id="rollPreviewDialog" aria-labelledby="rollPreviewTitle">
+ <div class="dialog-head"><span id="rollPreviewTitle">检定预览</span><button id="closeRollPreview" class="ghost" type="button" aria-label="关闭">✕</button></div>
+ <div class="dialog-body roll-preview-body">
+  <div class="field"><label for="rollPreviewSystem">规则系统</label><select id="rollPreviewSystem"><option value="daggerheart">匕首心</option><option value="triangle_agency">三角机构</option></select></div>
+  <div id="rollPreviewContent"></div>
+ </div>
 </dialog>
 <dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索对话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><div class="search-scope" role="group" aria-label="搜索范围"><button id="searchCurrentScope" type="button" aria-pressed="true">本场</button><button id="searchCampaignScope" type="button" aria-pressed="false">本战役</button></div><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
 <dialog class="dialog" id="renameDialog">
@@ -832,6 +834,8 @@ function showTurnTools(data={}){
  turnTools=data;
  $('testModeBanner').hidden=!data.test_mode;
  $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
+ $('rollPreviewEntry').hidden=!data.test_mode;
+ if(!data.test_mode)$('rollPreviewDialog').close();
  if(!data.test_mode)$('testModeStatus').textContent='';
  else if(!$('testModeStatus').textContent)$('testModeStatus').textContent='测试回合会记录详细诊断。';
  const card=$('pendingAction');
@@ -882,7 +886,8 @@ function renderConversationMessages(messages, checks, resourceCards=[], correcti
   headers:auth,
   refresh:()=>refreshConversationView(id),
   isCurrent:()=>currentId===id&&version===chatRenderVersion,
-  scroll,showError:err,resourceCards
+  scroll,showError:err,resourceCards,
+  pending:turnTools.pending,testMode:turnTools.test_mode,reportRoll:sendMessage
  });
  const cards=checks?.cards||[];
  let nextCard=0,previousDay='';
@@ -914,6 +919,19 @@ function renderConversationMessages(messages, checks, resourceCards=[], correcti
  mountCorrectionNotes(corrections);
  updateJumpLatest();
  rolls.mountControls($('chatRollTools'),$('chatRollToggle'));
+ const preview=$('rollPreviewDialog');
+ function renderRollPreview(){
+  rolls.mountPreview($('rollPreviewContent'),$('rollPreviewSystem').value,()=>{
+   if($('chatRollTools').hidden)$('chatRollToggle').click()
+  },()=>preview.close())
+ }
+ $('rollPreviewSystem').onchange=renderRollPreview;
+ $('rollPreviewEntry').onclick=()=>{
+  $('actionsDialog').close();
+  renderRollPreview();
+  preview.showModal();
+ };
+ if(preview.open)renderRollPreview();
  rolls.mountChoices();
  rolls.mountNarration();
 }
@@ -2052,6 +2070,7 @@ $('showSessionList').onclick=()=>{$('actionsDialog').close();$('sidebar').classL
 
 
 $('moreBtn').onclick=()=>$('actionsDialog').showModal();
+$('closeRollPreview').onclick=()=>$('rollPreviewDialog').close();
 $('closeActions').onclick=()=>$('actionsDialog').close();
 $('moreExportJson').onclick=()=>{exportConversation('json');$('actionsDialog').close()};
 $('moreExportMd').onclick=()=>{exportConversation('md');$('actionsDialog').close()};

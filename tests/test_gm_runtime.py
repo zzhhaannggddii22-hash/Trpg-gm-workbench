@@ -1907,10 +1907,12 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert "边动手边修正指令" in prompt and "一次给一个具体指引" in prompt
     assert "写出接话的时机" in prompt
     assert "再补她漏说的半句" in prompt and "常挑他刚用了哪个字" in prompt
+    assert "闲聊也有手头的事" in prompt and "按同一次交流组织段落" in prompt
+    assert "爱甜点、鲜亮的织物和戏剧" in prompt and "会泡茶、缝衣补线" in prompt
     assert "### 表达方式与现场演绎" not in prompt and "### 现场表达与互动" not in prompt
     sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
     cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
-    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 950
+    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 1100
     scenario["target"] = {**after, "movement": {
         "party": {"from_location": before["scene_id"], "excerpt": "你沿石阶走到入口平台。"},
     }}
@@ -2182,7 +2184,7 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     assert all("## 6. 领域卡" not in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert any("### 现场表达与互动" in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert sum(source["chars"] for source in trace["provider_requests"][0]["sources"]
-               if source.get("load_reason") == "manifest_live_cast_section") < 950
+               if source.get("load_reason") == "manifest_live_cast_section") < 1100
     for request in gm_requests:
         assert all("狼人身份与私人矛盾" not in item.get("content", "") for item in request if item.get("content"))
     assert "昨夜她亲手" not in json.dumps(gm_requests[-1], ensure_ascii=False)
@@ -3670,6 +3672,47 @@ def test_live_and_authoring_reference_tools_follow_the_current_phase():
     assert any(hit["path"] == design for hit in matches)
 
 
+@pytest.mark.parametrize("authoring", [False, True])
+@pytest.mark.parametrize("remote", [False, True])
+def test_gm_knowledge_tools_exclude_test_materials(monkeypatch, tmp_path, authoring, remote):
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?",
+                     (json.dumps({"system_id": "worlds_without_number"}), sid))
+    root = tmp_path / "workbench"
+    paths = (
+        "GM_Training/Testing/Fixtures/ORACLE.md",
+        "GM_Training/Acceptance_Test_Fixtures/ORACLE.md",
+        "GM_Training/Acceptance_Reports/ORACLE.md",
+        "Systems/Worlds_Without_Number/Testing/ORACLE.md",
+    )
+    reference = "GM_Training/04_EVALUATION_FRAMEWORK.md"
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    if remote:
+        monkeypatch.setattr(appmod, "_knowledge_local_files", lambda: [])
+        monkeypatch.setattr(appmod, "_github_tree", lambda: [{"path": path} for path in (*paths, reference)])
+        monkeypatch.setattr(appmod, "GM_REMOTE_FILE_CACHE", {})
+        loaded = []
+
+        def read_remote(path):
+            loaded.append(path)
+            return "# sample needle", "github_fallback"
+
+        monkeypatch.setattr(appmod, "_read_source_text", read_remote)
+    else:
+        for path in (*paths, reference):
+            write_gm_fixture(root / path, "# sample needle")
+        monkeypatch.setattr(appmod, "_knowledge_local_files", lambda: [root / path for path in (*paths, reference)])
+
+    result = appmod.execute_gm_tool("search_knowledge", {"query": "sample needle"}, sid, authoring=authoring)
+    assert [hit["path"] for hit in result["results"]] == [reference]
+    for path in paths:
+        with pytest.raises(ValueError, match="当前任务阶段"):
+            appmod.execute_gm_tool("read_knowledge_source", {"path": path}, sid, authoring=authoring)
+    if remote:
+        assert loaded == [reference]
+
+
 def test_blades_design_and_live_context_load_different_system_skills():
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
@@ -4104,7 +4147,7 @@ def test_structured_turn_resume_keeps_only_unsettled_actions():
     resumed.check("我掷出 8 和 5", pending, [])
     assert [item.quote for item in resumed.actions] == ["翻窗"]
 
-def test_retrieval_assist_runs_in_background_and_indexes_verified_aliases(monkeypatch, tmp_path):
+def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch, tmp_path):
     import asyncio
 
     assist = appmod.retrieval_assist
@@ -4126,51 +4169,56 @@ def test_retrieval_assist_runs_in_background_and_indexes_verified_aliases(monkey
     }, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(appmod, "_campaign_root", lambda: campaign.parent)
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path)
-    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
     binding = {"campaign_id": campaign.name, "status": "active"}
     with appmod.db_connect() as conn:
         conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), sid))
     snapshot = appmod._retrieval_snapshot(sid)
 
+    model_calls = []
+
+    async def choose(candidates, **kwargs):
+        model_calls.append([item.heading for item in candidates])
+        assert model_calls[-1] == ["## 索道"]
+        return {0: ("坐吊篮",)}
+
+    monkeypatch.setattr(appmod.workspace_views, "recap_configured", lambda: True)
+    monkeypatch.setattr(assist, "generate_aliases", choose)
+
     async def use_cache():
-        started = asyncio.Event()
-        release = asyncio.Event()
-        calls = []
-
-        async def choose(candidates, hint):
-            calls.append(hint)
-            assert [candidate.heading for candidate in candidates] == ["## 索道"]
-            started.set()
-            await release.wait()
-            return {0: ("坐吊篮",)}
-
         args = (sid, "你看到一座索道。", False, appmod._retrieval_snapshot,
-                appmod._retrieval_catalog, appmod._prepare_retrieval_sources, choose)
+                appmod._retrieval_catalog, appmod._prepare_retrieval_sources)
         cache.offer(*args)
         assert cache.hits(sid, snapshot, "索道") == []
-        await asyncio.wait_for(started.wait(), 3)
-        assert cache.hits(sid, snapshot, "坐吊篮") == []
+        await asyncio.wait_for(cache.tasks[sid], 3)
         assert "先拉两下铃绳" in cache.hits(sid, snapshot, "查看索道")[0].excerpt
-
-        release.set()
-        await cache.tasks[sid]
-        cache.offer(*args)
-        await cache.tasks[sid]
-        assert calls == ["你看到一座索道。"]
+        assert cache.hits(sid, snapshot, "坐吊篮") == []
 
     asyncio.run(use_cache())
-    [item] = appmod._retrieval_hits(sid, "我想坐吊篮过去")
+    assert model_calls == []
+    batch_path = f"/api/gm/workspace/{cid}/retrieval-aliases"
+    result = client.post(batch_path, headers=AUTH, json={"topic": "索道"})
+    assert result.status_code == 200, result.text
+    assert result.json() == {"processed": 1, "aliases": 1, "remaining": 0}
+    assert client.post(batch_path, headers=AUTH, json={}).json()["processed"] == 0
+    assert model_calls == [["## 索道"]]
+
+    # A different session and an empty process cache still find the saved index.
+    monkeypatch.setattr(appmod, "_RETRIEVAL_ASSIST", assist.Cache())
+    new_session = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), new_session))
+    [item] = appmod._retrieval_hits(new_session, "我想坐吊篮过去")
     assert item.metadata["read_path"] == "guide.md"
-    alias_results = appmod._search_knowledge("坐吊篮", session_id=sid)["results"]
+    alias_results = appmod._search_knowledge("坐吊篮", session_id=new_session)["results"]
     assert alias_results[0]["match"] == "assistant_alias"
     assert "先拉两下铃绳" in alias_results[0]["excerpt"]
 
-    new_scene = (*snapshot[:-1], {"location_name": "山顶", "cast_ids": []})
-    assert cache.hits(sid, new_scene, "坐吊篮") == []
-    assert cache.hits(sid, new_scene, "坐吊篮", aliases_only=True)
     source_path.write_text("## 索道\n已封闭。", encoding="utf-8")
-    assert cache.hits(sid, snapshot, "坐吊篮") == []
-    assert cache.hits(sid, snapshot, "坐吊篮", aliases_only=True) == []
+    assert appmod._retrieval_hits(new_session, "坐吊篮") == []
+    assert client.post(batch_path, headers=AUTH, json={}).json()["processed"] == 1
+    assert "已封闭" in appmod._retrieval_hits(new_session, "坐吊篮")[0].excerpt
 
 
 def test_campaign_prep_rejects_broken_lookup_and_bound_rule_version(monkeypatch, tmp_path):
@@ -4270,4 +4318,3 @@ def test_critical_scene_sources_require_complete_reads_before_ruling(monkeypatch
     assert trace["campaign_source_coverage"]["rule.daggerheart_range_and_sight"]["sections"][0]["status"] == (
         "read" if resolve else "unread"
     )
-

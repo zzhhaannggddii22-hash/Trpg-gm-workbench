@@ -870,6 +870,57 @@
     }
     card.append(status, actions);
     container.append(card);
+    if (state.data.session?.mode === "campaign") renderRetrievalAliases(container, recap.configured === true);
+  }
+
+  let retrievalAliasRequest = null;
+
+  function renderRetrievalAliases(container, configured) {
+    const card = node("section", "workspace-card");
+    const topic = node("input", "");
+    topic.type = "text";
+    topic.maxLength = 120;
+    topic.placeholder = "优先主题（可选）";
+    topic.setAttribute("aria-label", "优先生成检索词的主题");
+    const status = node("div", "workspace-muted", configured ?
+      "每批最多处理 20 节，生成时可以继续跑团。" : "请先配置总结模型。");
+    status.setAttribute("role", "status");
+    const button = node("button", "ghost", "生成一批检索词");
+    button.type = "button";
+    const conversationId = state.conversationId;
+    function update() {
+      button.disabled = !configured || Boolean(retrievalAliasRequest?.running);
+      const current = retrievalAliasRequest;
+      if (current?.conversationId === conversationId) status.textContent = current.message;
+    }
+    button.addEventListener("click", async () => {
+      const request = { conversationId, running: true, message: "正在补检索词，可继续跑团。" };
+      retrievalAliasRequest = request;
+      update();
+      try {
+        const path = "/api/gm/workspace/" + encodeURIComponent(conversationId) + "/retrieval-aliases";
+        const response = await fetch(path, {
+          method: "POST",
+          headers: { ...authHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ topic: topic.value.trim() })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "生成检索词失败。");
+        request.message = result.processed ?
+          "已检查 " + result.processed + " 节，保存 " + result.aliases + " 个检索词。剩余 " + result.remaining + " 节。" :
+          "当前没有可更新的章节。";
+      } catch (error) {
+        request.message = error.message;
+      } finally {
+        request.running = false;
+        if (state.conversationId === conversationId && state.tab === "recap") render();
+      }
+    });
+    const actions = node("div", "workspace-note-actions");
+    actions.append(topic, button);
+    card.append(node("h3", "", "资料检索词"), status, actions);
+    update();
+    container.append(card);
   }
 
   async function generateRecap(rebuild = false) {
