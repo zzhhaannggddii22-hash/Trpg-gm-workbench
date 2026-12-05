@@ -166,6 +166,63 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .bubble table{border-collapse:collapse;width:100%;font-size:.92em;display:block;overflow:auto;max-width:100%;margin:12px 0}.bubble th,.bubble td{border:1px solid var(--line);padding:7px 9px;text-align:left;min-width:76px}.bubble th{background:var(--panel2);font-weight:650}.bubble blockquote{margin:10px 0;padding:5px 12px;border-left:3px solid var(--accent);color:var(--muted);background:var(--panel2);border-radius:0 8px 8px 0}.bubble hr{border:0;border-top:1px solid var(--line);margin:16px 0}.bubble a{color:var(--accent2);text-decoration:underline;text-underline-offset:2px}.bubble pre{position:relative;max-width:100%;overflow:auto}.bubble pre code{background:transparent;padding:0}.copy-code{float:right;margin:0 0 6px 8px;padding:4px 8px;font-size:10px;border-radius:7px}.bubble.long-collapsed{max-height:1100px;overflow:hidden;mask-image:linear-gradient(to bottom,#000 88%,transparent)}.long-message-toggle{display:block;margin:8px 0 0 auto;padding:6px 10px;font-size:11px;color:var(--muted)}.message-search-dialog{width:min(720px,calc(100vw - 28px))}
 @media(max-width:760px){.turn-recovery{align-items:flex-start;flex-direction:column;gap:7px}.date-divider{margin:18px auto 13px}.message-search-dialog{width:100%}.message-search-results{max-height:47dvh}.bubble th,.bubble td{padding:6px 7px}}
 
+
+/* Independent TRPG workspace */
+.workspace-dialog{width:min(960px,calc(100vw - 28px));max-height:90dvh;overflow:hidden}
+.workspace-dialog .dialog-body{overflow:auto;max-height:calc(90dvh - 150px)}
+.workspace-head-actions{display:flex;align-items:center;gap:7px}
+.workspace-head-actions button{font-size:11px;padding:6px 10px}
+.workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:0 18px 12px;color:var(--muted);font-size:11px}
+.workspace-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 18px 12px}
+.workspace-tabs button{padding:9px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font-size:12px}
+.workspace-tabs button.active{border-color:var(--accent);background:var(--panel);color:var(--text);font-weight:650}
+.workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.workspace-section-title{grid-column:1/-1;font-size:11px;color:var(--muted);letter-spacing:.04em;padding:5px 2px 0}
+.workspace-card{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:13px;display:flex;flex-direction:column;gap:10px}
+.workspace-card h3{font-size:14px;margin:0;font-weight:650}
+.workspace-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.workspace-source{flex:none;font-size:10px;color:var(--muted);border:1px solid var(--line);padding:3px 7px;border-radius:20px}
+.workspace-muted{font-size:11px;line-height:1.55;color:var(--muted)}
+.workspace-card-copy,.workspace-note{font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.workspace-note{color:var(--muted)}
+.workspace-resource-list{display:grid;gap:9px}
+.workspace-resource{display:grid;gap:4px}
+.workspace-resource-head{display:flex;justify-content:space-between;gap:9px;font-size:11px;color:var(--muted)}
+.workspace-resource-head strong{font-variant-numeric:tabular-nums;color:var(--text)}
+.workspace-resource-track{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.workspace-resource-fill{height:100%;border-radius:9px;background:var(--accent)}
+.workspace-chips{display:flex;flex-wrap:wrap;gap:6px}
+.workspace-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border-radius:8px;border:1px solid var(--line);font-size:10px;color:var(--muted)}
+.workspace-chip strong{color:var(--text);font-weight:650}
+.workspace-empty{display:flex;flex-direction:column;gap:7px;align-items:flex-start;padding:24px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.65}
+.workspace-empty strong{color:var(--text);font-size:13px}
+.workspace-empty p{margin:0}
+.workspace-world-location{font-size:20px;font-weight:650;letter-spacing:.01em}
+.workspace-world-row{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:12px}
+.workspace-world-row>strong{font-size:11px;color:var(--muted);font-weight:550}
+.workspace-world-value{line-height:1.65;min-width:0;overflow-wrap:anywhere}
+.workspace-world-value ul{margin:0;padding-left:18px}
+.workspace-world-subrow{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.workspace-footnote{font-size:10px;line-height:1.6;color:var(--muted);padding:2px 1px}
+.workspace-timeline{display:grid;gap:9px}
+.workspace-event{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);display:grid;gap:6px}
+.workspace-event-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.workspace-event-head strong{font-size:12px}
+.workspace-event-head time{font-size:10px;color:var(--muted)}
+.workspace-event p{font-size:12px;line-height:1.6;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-event-card{font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--muted)}
+@media(max-width:680px){
+ .workspace-dialog{width:calc(100vw - 16px);max-height:94dvh;margin:auto}
+ .workspace-dialog .dialog-body{max-height:calc(94dvh - 160px);padding:12px}
+ .workspace-tabs{padding:0 12px 10px;gap:5px}
+ .workspace-tabs button{font-size:11px;padding:9px 4px}
+ .workspace-grid{grid-template-columns:1fr}
+ .workspace-section-title{grid-column:auto}
+ .workspace-meta{padding:0 12px 9px}
+ .workspace-world-row{grid-template-columns:75px minmax(0,1fr);gap:8px}
+ .workspace-head-actions button{padding:6px 8px}
+}
+
 </style></head><body>
 
 <div class="shell">
@@ -176,7 +233,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn ghost" id="menuBtn" aria-label="菜单">☰</button><div class="title-wrap"><div class="title" id="currentTitle">新对话</div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">GM SANDBOX</span><button class="icon-btn desktop-action" id="exportChat" title="导出">⇩</button><button class="icon-btn desktop-action" id="renameChat" title="重命名">✎</button><button class="icon-btn" id="moreBtn" title="会话与更多操作" aria-label="更多操作">⋯</button><button class="icon-btn" id="themeBtn" title="切换浅色/深色">☼</button><button class="icon-btn" id="settingsBtn" title="设置">⚙</button></div></header>
 
-<div class="toolbar"><label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label><span class="source-state" id="gmState">正在检查 GM 规范…</span><button class="ghost" id="inspectContext" style="font-size:11px;padding:6px 9px">查看上下文</button><button class="ghost" id="campaignBtn" style="font-size:11px;padding:6px 9px">选择战役</button><span class="spacer"></span><button class="ghost" id="deleteChat" style="font-size:11px;padding:6px 9px">删除对话</button></div>
+<div class="toolbar"><label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label><span class="source-state" id="gmState">正在检查 GM 规范…</span><button class="ghost" id="inspectContext" style="font-size:11px;padding:6px 9px">查看上下文</button><button class="ghost" id="workspaceBtn" style="font-size:11px;padding:6px 9px">TRPG 工作区</button><button class="ghost" id="campaignBtn" style="font-size:11px;padding:6px 9px">选择战役</button><span class="spacer"></span><button class="ghost" id="deleteChat" style="font-size:11px;padding:6px 9px">删除对话</button></div>
 
 <section class="chat" id="chat"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></section>
 
@@ -215,6 +272,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
   <div class="dialog-foot"><button id="cancelCampaign" type="button">取消</button><button class="primary" id="confirmCampaign" type="button" disabled>绑定并核验</button></div>
 </dialog>
+
+<dialog class="dialog workspace-dialog" id="workspaceDialog">
+  <div class="dialog-head">
+    <div><span id="workspaceTitle">TRPG 工作区</span><div class="workspace-muted" id="workspaceSubtitle">正在读取当前会话</div></div>
+    <div class="workspace-head-actions"><button id="workspaceRefresh" type="button">刷新</button><button class="ghost" id="workspaceClose" aria-label="关闭">✕</button></div>
+  </div>
+  <div class="workspace-meta"><span id="workspaceStatus">等待读取</span><span id="workspaceRevision"></span></div>
+  <div class="workspace-tabs" role="tablist" aria-label="TRPG 工作区">
+    <button type="button" role="tab" aria-selected="true" class="active" data-workspace-tab="characters">人物</button>
+    <button type="button" role="tab" aria-selected="false" data-workspace-tab="npcs">NPC</button>
+    <button type="button" role="tab" aria-selected="false" data-workspace-tab="world">世界</button>
+    <button type="button" role="tab" aria-selected="false" data-workspace-tab="events">记录</button>
+  </div>
+  <div class="dialog-body" id="workspaceContent"><div class="workspace-empty">选择一个会话后，这里会显示当前桌的公开状态。</div></div>
+</dialog>
+
 <dialog class="dialog message-search-dialog" id="messageSearchDialog"><div class="dialog-head"><span>搜索当前会话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
 <dialog class="dialog" id="renameDialog">
   <div class="dialog-head"><span>重命名对话</span><button class="ghost" id="closeRename" aria-label="关闭">✕</button></div>
@@ -403,7 +476,7 @@ async function newConversation(){const c=await api('/api/conversations',{method:
 async function openConversation(id){
  if(currentId&&currentId!==id)saveDraft();
  saveReadingPosition();
- const seq=++openSequence;currentId=id;history=[];shouldAutoScroll=true;
+ const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
  clearTurnRecovery();
  $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取会话状态…';
  $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';
@@ -796,7 +869,7 @@ function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').class
 
 const savedTheme=localStorage.getItem('trpg-agent-theme')||'dark';document.documentElement.dataset.theme=savedTheme;$('themeBtn').textContent=savedTheme==='light'?'☾':'☼';$('themeBtn').onclick=()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;localStorage.setItem('trpg-agent-theme',next);$('themeBtn').textContent=next==='light'?'☾':'☼'};
 
-$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('campaignBtn').onclick=bindCampaign;$('inspectContext').onclick=inspectContext;$('closeContext').onclick=()=>$('contextDialog').close();$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
+$('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('workspaceBtn').onclick=()=>window.TRPGWorkspace?.open(currentId);$('campaignBtn').onclick=bindCampaign;$('inspectContext').onclick=inspectContext;$('closeContext').onclick=()=>$('contextDialog').close();$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendMessage();return}
  if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();sendMessage()}
 });$('stop').onclick=()=>{if(currentId)controllers.get(currentId)?.abort()};$('gmMode').onchange=()=>{localStorage.setItem('trpg-agent-gm-mode',$('gmMode').checked?'true':'false');$('modePill').textContent=$('gmMode').checked?'GM SANDBOX':'CHAT MODE'};
@@ -997,4 +1070,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script></body></html>
+</script><script src="/trpg-workspace.js"></script></body></html>
