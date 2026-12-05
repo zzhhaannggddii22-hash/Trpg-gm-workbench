@@ -111,12 +111,17 @@ def _percentile_result(face, target):
 
 
 class MothershipCheck:
+    compatible_checkpoint_revisions = frozenset({
+        "93883165a9edabb8607b21a0e13094dc2955df6d4572b4ce9ad689d2ccb3c626",
+        "805e1dc71604648627d3feace9c2a982fa473c20f6154ec3a2adfd207529410e",
+    })
     GM_OFFER = (
         "仅当行动有真实失败代价时登记 wait=roll。"
         "system_input 用 mechanic=stat（trait 为 strength/speed/intellect/combat，可填角色卡上的 skill）"
-        "或 mechanic=save（trait 为 sanity/fear/body）。edge 只填已裁定的 normal/advantage/disadvantage。"
+        "或 mechanic=save（trait 为 sanity/fear/body，可填确实适用的已习得 skill）。"
+        "edge 只填已裁定的 normal/advantage/disadvantage，双方都有则用 normal。"
         "询问玩家并确认行动后交还掷骰按钮。惊恐使用 mechanic=panic，无 trait 或 skill。"
-        "只要待处理惊恐为真，就先给玩家惊恐检定。失败后的惊恐表具体后果、持续效果与职业例外由监守按速查核对。"
+        "只要待处理惊恐为真，就先给玩家惊恐检定。惊恐可用已确认的优劣势；职业次数和持续效果由监守按速查核对。"
         "黑犬明确适用修理程序且当前任务日为 1–6 时，stat 可加 repair={day,fixes_source}；"
         "先核对已公开的危险与修理目标，只有确实修理源头才能设 fixes_source=true。近距离与黑犬互动或经过它时给劣势。"
         "提交的额外故障编号属于监守信息，依当前备团索引在实际发生时呈现。只按本次结果推进时间，压力已由服务端结算。"
@@ -140,23 +145,22 @@ class MothershipCheck:
             raise ValueError("母舰检定需要已锁定的测试桌检查点。")
         [(actor_id, actor)] = resources["characters"].items()
         if request.mechanic == "panic":
-            if request.trait or request.skill or request.repair or request.edge != "normal":
-                raise ValueError("惊恐检定只读取当前压力，特殊职业修正请手动裁定。")
+            if request.trait or request.skill or request.repair:
+                raise ValueError("惊恐检定只使用压力和已确认的优劣势。")
             return cls(request, actor_id, actor, actor["stress"], 0)
         if resources.get("panic_due"):
             raise ValueError("上一笔关键失败已登记惊恐，请先完成惊恐检定。")
         if actor["stress"] >= 20:
             raise ValueError("压力已到上限；请按角色当前状态手动处理超出压力的规则。")
-        if request.mechanic == "save":
-            if request.trait not in actor["saves"] or request.skill or request.repair:
-                raise ValueError("豁免需要匹配理智、恐惧或身体；技能和修理仅用于属性检定。")
-            return cls(request, actor_id, actor, actor["saves"][request.trait], 0)
-        if request.trait not in actor["attributes"] or (request.skill and request.skill not in actor["skills"]):
+        scores = actor["saves"] if request.mechanic == "save" else actor["attributes"]
+        if request.mechanic == "save" and request.repair:
+            raise ValueError("修理只适用于属性检定。")
+        if request.trait not in scores or (request.skill and request.skill not in actor["skills"]):
             raise ValueError("请使用当前测试角色已有的属性和技能。")
         if request.repair and request.repair.fixes_source and resources["source_repaired"]:
             raise ValueError("该测试任务的初始故障已经修复。")
         modifier = actor["skills"].get(request.skill, 0)
-        return cls(request, actor_id, actor, actor["attributes"][request.trait] + modifier, modifier)
+        return cls(request, actor_id, actor, scores[request.trait] + modifier, modifier)
 
     def player_options(self):
         request = self.request
@@ -175,12 +179,13 @@ class MothershipCheck:
         evidence = {"system_id": SYSTEM_ID, "ruleset_version": VERSION, "rule_source": RULE_PATH, "note": note,
                     "mechanic": request.mechanic}
         if request.mechanic == "panic":
-            faces = [_die(20)]
-            chosen = 0
-            success = faces[0] > self.target
+            faces = [_die(20) for _ in range(1 if request.edge == "normal" else 2)]
+            face = min(faces) if request.edge == "disadvantage" else max(faces)
+            chosen = faces.index(face)
+            success = face > self.target
             result = "通过惊恐检定" if success else "触发惊恐效果"
             updated["panic_due"] = False
-            evidence.update(panic_table_roll=faces[0] if not success else None, stress_threshold=self.target)
+            evidence.update(panic_table_roll=face if not success else None, stress_threshold=self.target)
             metrics = [("压力", self.target)]
         else:
             faces = [_die(100) - 1 for _ in range(1 if request.edge == "normal" else 2)]

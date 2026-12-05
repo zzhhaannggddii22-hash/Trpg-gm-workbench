@@ -37,6 +37,13 @@
   --result-band: #49252e;
   --result-light: #643039;
 }
+.chat-check.chat-critical-failure {
+  --result-accent: #ffaea9;
+  --result-edge: #c1787b;
+  --result-panel: #4b2029;
+  --result-band: #5b2631;
+  --result-light: #853645;
+}
 .chat-check[data-verdict="critical"] {
   --result-accent: #ffe4a0;
   --result-edge: #9d7941;

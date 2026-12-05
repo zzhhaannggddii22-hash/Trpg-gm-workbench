@@ -8645,7 +8645,8 @@ def _campaign_check_adapter(binding, state):
     rules = _campaign_rule_binding(root, manifest)
     quick = state.get("quick_resource_state") or {}
     revision = (state.get("preflight_receipt") or {}).get("system_adapter_sha256")
-    if (not revision or hashlib.sha256(path.read_bytes()).hexdigest() != revision
+    compatible_revisions = getattr(adapter, "compatible_checkpoint_revisions", ())
+    if (not revision or (hashlib.sha256(path.read_bytes()).hexdigest() != revision and revision not in compatible_revisions)
             or quick.get("campaign_id") != campaign_id
             or quick.get("ruleset_version") != (rules.get("ruleset_version") or rules.get("edition"))):
         raise ValueError("规则版本或适配器已变化，请核对当前战役的资源检查点。")

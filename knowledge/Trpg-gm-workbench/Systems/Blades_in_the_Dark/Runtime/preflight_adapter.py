@@ -115,6 +115,10 @@ def _die():
 
 
 class BladesCheck:
+    compatible_checkpoint_revisions = frozenset({
+        "ec43ae0a6f3940f31b95ffb496b752d13b99211a6c41ac345e60bbf99847965e",
+        "557daa32eee0297709711b7c23edb3d2e5bf1861831f1ada305cc40510e5228e",
+    })
     GM_OFFER = (
         "自动掷骰须由玩家先声明做法并选定实际使用的 Action。仅在当前战役规则适用、效果和风险向玩家说清后登记 wait=roll。"
         "核心桌：system_input 包含 mechanic=action_roll、action（英文 Action）、intended_effect、position"
@@ -160,7 +164,7 @@ class BladesCheck:
         return {"system_id": SYSTEM_ID, "mechanic": request.mechanic, "character": self.actor["display_name"],
                 "action_name": request.action, "intended_effect": request.intended_effect,
                 "effect": EFFECTS[request.effect], "position": POSITIONS.get(request.position),
-                "pool": rating + max(0, len(request.threats) - 1),
+                "pool": rating + max(0, len(request.threats) - 1), "rating": rating,
                 "can_spend_blade": request.mechanic == "threat_roll" and self.actor["blades"] > 0,
                 "threats": [threat.model_dump() for threat in request.threats]}
 
@@ -180,8 +184,13 @@ class BladesCheck:
         if selected.spend_blade and not options["can_spend_blade"]:
             raise ValueError("没有可用于本次威胁骰的刀锋。")
         pool = options["pool"] + int(selected.spend_blade)
-        faces = [_die() for _ in range(pool or 2)]
-        slots = list(range(1, pool + 1)) if pool else [faces.index(min(faces)) + 1]
+        if not options["rating"] and not selected.spend_blade:
+            faces = [_die() for _ in range(pool + 2)]
+            lowest_slot = 1 if faces[0] <= faces[1] else 2
+            slots = [lowest_slot, *range(3, len(faces) + 1)]
+        else:
+            faces = [_die() for _ in range(pool)]
+            slots = list(range(1, pool + 1))
         return {"faces": faces, "slots": slots, "spent_blade": selected.spend_blade, "basis": self._basis(),
                 "view_id": uuid4().hex}
 

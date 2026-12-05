@@ -144,7 +144,8 @@ def _project_direct_check(data, system):
     if tone:
         view["verdict"] = {"tone": tone, "label": outcome, "qualifier": qualifier}
     if system == "cairn" and "减伤后" in values:
-        stages = [("伤害骰", dice[0]["raw"]), ("护甲", values["护甲"]), ("有效伤害", values["减伤后"])]
+        damage_die = next((die for die in dice if die.get("used")), dice[0])
+        stages = [("伤害骰", damage_die["raw"]), ("护甲", values["护甲"]), ("有效伤害", values["减伤后"])]
         stages += [(label, values[label]) for label in ("当前 HP", "伤疤查表") if label in values]
         view["damage_steps"] = _fields(stages)
     return view
@@ -266,8 +267,18 @@ def project_player_card(card):
                      details=((item["label"], item["value"]) for item in data["details"]),
                      dice=data["dice"])
         view["system_id"] = "blades_in_the_dark"
-        if data.get("result") not in ("成功", "大成功"):
-            view["rule_outcome"] = data.get("result")
+        outcome = view["outcome"]
+        label, tone = {
+            "大成功": ("大成功", "critical"), "成功": ("成功", "success"),
+            "成功但有后果": ("部分成功", "success"),
+            "玩家选择退让或承受轻微后果后行动": ("部分成功", "success"),
+            "1–3 · GM 裁定后果": ("失败", "failure"),
+            "威胁已避免": ("威胁已避免", "success"),
+            "有待处理的威胁后果": ("威胁后果待处理", "neutral"),
+        }.get(outcome, (outcome, "neutral"))
+        if label:
+            view["verdict"] = {"label": label, "tone": tone,
+                               "qualifier": outcome if label != outcome and tone != "neutral" else None}
         return {**view, "view_id": data["view_id"], "revision": data["revision"]}
     if card.get("component") == "DaggerheartAdversaryAttackCard":
         return _daggerheart_attack_view(data)

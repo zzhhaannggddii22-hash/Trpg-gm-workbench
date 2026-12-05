@@ -64,6 +64,7 @@ class DaggerheartRequest(BaseModel):
     actor_id: Label | None = None
     flow: Literal["action", "reaction", "spellcast", "attack"] = "action"
     situation: Literal["normal", "advantage", "disadvantage"] = "normal"
+    confirmed_modifier: int = Field(default=0, ge=-20, le=20)
     abilities: list[DaggerheartAbility] = Field(default_factory=list, max_length=6)
     experience_relevance: dict[Label, Literal["applicable", "inapplicable"]] = Field(default_factory=dict, max_length=24)
     reroll_abilities: list[DaggerheartReroll] = Field(default_factory=list, max_length=6)
@@ -157,6 +158,7 @@ class DaggerheartCheck:
             "system_id": "daggerheart",
             "character": self.actor["display_name"], "trait": request.trait, "modifier": self.modifier,
             "difficulty": request.difficulty if request.show_difficulty else None,
+            "confirmed_modifier": request.confirmed_modifier,
             "resources": {"hope": self.actor["hope"], "stress": self.actor["stress"],
                           "stress_max": self.actor["stress_max"]},
             "experiences": [{"name": name, "value": value, "relevance": request.experience_relevance.get(name)}
@@ -172,8 +174,12 @@ class DaggerheartCheck:
         for selected, available in ((choices.experiences, self.experiences), (choices.abilities, self.abilities)):
             if len(set(selected)) != len(selected) or not set(selected) <= available.keys():
                 raise ValueError("所选经历或能力重复，或本次检定不可用。")
-        if choices.modifier and not note:
-            raise ValueError("请在备注说明额外调整值的来源。")
+        confirmed_modifier = self.request.confirmed_modifier
+        if dice is not None and choices.modifier and not confirmed_modifier:
+            # Older saved rolls retain the modifier already shown to the player.
+            confirmed_modifier = choices.modifier
+        if choices.modifier and choices.modifier != confirmed_modifier:
+            raise ValueError("请先让 GM 确认额外修正，再掷骰。")
         if any(self.request.experience_relevance.get(item) == "inapplicable" for item in choices.experiences):
             raise ValueError("所选经历不适用于这次行动。")
         abilities = [self.abilities[item] for item in choices.abilities]
@@ -194,8 +200,8 @@ class DaggerheartCheck:
         actor["vulnerable"] = actor["stress"] == actor["stress_max"]
         runtime = load_runtime()._load_runtime({"characters": {self.actor_id: actor}, "gm": {"fear": resources["gm"]["fear"]}})
         modifiers = [{"source": item.name, "value": item.modifier} for item in abilities if item.modifier]
-        if choices.modifier:
-            modifiers.append({"source": "玩家额外修正", "value": choices.modifier})
+        if confirmed_modifier:
+            modifiers.append({"source": "已确认的额外修正", "value": confirmed_modifier})
         request = self.request
         situational = ["GM 已裁定"] if request.situation != "normal" else []
         runtime.prepare(
@@ -217,7 +223,7 @@ class DaggerheartCheck:
             "actor": self.actor["display_name"], "name": name, "flow": request.flow, "trait": request.trait,
             "base_modifier": self.modifier, "difficulty": request.difficulty,
             "result": card["data"]["result"], "total": result["total"], "dice": card["data"]["dice"],
-            "experiences": choices.experiences, "abilities": choices.abilities, "modifier": choices.modifier, "note": note,
+            "experiences": choices.experiences, "abilities": choices.abilities, "modifier": confirmed_modifier, "note": note,
         }
         if reroll:
             evidence["reroll"] = reroll.name
