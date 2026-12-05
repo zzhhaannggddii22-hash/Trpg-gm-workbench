@@ -473,7 +473,7 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
         nonlocal calls
         calls += 1
         if calls == 1:
-            raise RuntimeError('private upstream body')
+            raise appmod.diagnostics.UpstreamFailure('private upstream body', reason='upstream_http_error', http_status=429)
         await stream_callback('private assistant answer')
         return 'private assistant answer', {'upstream_call_ms': [30], 'tool_calls': [],
                                             'provider_requests': [{'request_bytes': 120, 'source': 'private'}]}
@@ -499,6 +499,8 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
     assert len(events) == (5 if detailed else 3)
     assert len({event['attempt_id'] for event in events}) == 3
     assert by_event['gm_turn_failed']['stage'] == 'orchestration'
+    assert by_event['gm_turn_failed']['reason'] == 'upstream_http_error'
+    assert by_event['gm_turn_failed']['http_status'] == 429
     completed = by_event['gm_turn_completed']
     assert completed['first_text_ms'] >= 0
     assert completed['context_build_ms'] >= 0
@@ -514,6 +516,32 @@ def test_diagnostics_preserve_stream_retry_and_replay(monkeypatch, tmp_path, det
         assert 'upstream_request_bytes' not in completed
     assert 'gm_turn_replayed' in by_event
     assert 'private' not in json.dumps(events)
+
+
+@pytest.mark.parametrize(('status', 'body', 'reason'), [
+    (413, 'provider message', 'upstream_http_error'),
+    (429, 'provider message', 'upstream_http_error'),
+    (200, 'data: {"type":"response.failed","error":"provider message"}\n\n', 'upstream_generation_failed'),
+    (200, 'data: {"type":"response.output_text.delta","delta":"partial"}\n\n', 'upstream_stream_incomplete'),
+])
+def test_gm_upstream_stream_errors_have_fixed_diagnostic_reasons(monkeypatch, status, body, reason):
+    import asyncio
+    import httpx
+
+    monkeypatch.setattr(appmod, 'UPSTREAM_API_MODE', 'responses')
+
+    async def read_stream():
+        async def discard_delta(_delta):
+            pass
+
+        transport = httpx.MockTransport(lambda request: httpx.Response(status, text=body))
+        async with httpx.AsyncClient(transport=transport) as upstream:
+            return await appmod._stream_upstream_json(upstream, 'https://relay.invalid/responses', {}, {}, discard_delta)
+
+    with pytest.raises(appmod.diagnostics.UpstreamFailure) as raised:
+        asyncio.run(read_stream())
+    assert raised.value.reason == reason
+    assert raised.value.http_status == (status if status >= 400 else None)
 
 
 def test_event_idempotency_prevents_duplicate_delivery():
