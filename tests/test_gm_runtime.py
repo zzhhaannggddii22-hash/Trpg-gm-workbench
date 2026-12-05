@@ -339,6 +339,7 @@ def test_gm_source_soft_budget_warns_without_truncating(monkeypatch, tmp_path):
     runtime.parent.mkdir(parents=True, exist_ok=True)
     runtime.write_text('# Runtime\n' + ('x' * 100), encoding='utf-8')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, '_resolve_workbench_path', lambda: {'resolved': True, 'path': str(root)})
     monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
     monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 50)
     appmod.GM_SOURCE_CACHE.clear()
@@ -362,6 +363,7 @@ def test_gm_source_hard_budget_defers_optional_sections_with_warning(monkeypatch
     evidence.write_text('## 运行摘编\n' + ('证据账本规则。' * 150), encoding='utf-8')
 
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, '_resolve_workbench_path', lambda: {'resolved': True, 'path': str(root)})
     monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
     monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 10000)
     appmod.GM_SOURCE_CACHE.clear()
@@ -391,6 +393,7 @@ def test_gm_source_soft_target_defers_optional_sections_with_warning(monkeypatch
     evidence.write_text('## 运行摘编\n' + ('证据账本规则。' * 150), encoding='utf-8')
 
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, '_resolve_workbench_path', lambda: {'resolved': True, 'path': str(root)})
     monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
     monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 500)
     appmod.GM_SOURCE_CACHE.clear()
@@ -743,7 +746,8 @@ def test_daggerheart_context_binds_only_its_system_sources(monkeypatch, tmp_path
         path.parent.mkdir(parents=True, exist_ok=True)
         write_gm_fixture(path, '# Generic source\nGeneric GM rules.\n')
     for key in ("公正裁决", "掷骰路由", "系统隔离"):
-        path = root / appmod.GM_ROUTED_FILES[key]
+        relative = appmod.GM_FILES[key] if key in appmod.GM_FILES else appmod.GM_ROUTED_FILES[key]
+        path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("## 运行摘编\n\n核对当前系统与动作。\n", encoding="utf-8")
     for relative in appmod.DAGGERHEART_CONTEXT_FILES.values():
@@ -944,7 +948,8 @@ def test_campaign_binding_inspector_and_readonly_source_tool(monkeypatch, tmp_pa
     inspected = appmod.execute_gm_tool('inspect_campaign_binding', {}, session['id'])
     assert inspected['bound'] is True
     assert inspected['campaign_title'] == '未竟之旅'
-    assert inspected['required_files']['PC_CANGFA.md']['loaded'] is False
+    assert inspected['engineering_preflight_blockers']
+    assert any("Manifest" in item for item in inspected['engineering_preflight_blockers'])
 
     source = appmod.execute_gm_tool('read_campaign_source', {'path': 'PREFLIGHT.md'}, session['id'])
     assert '等待玩家明确开始' in source['excerpt']
