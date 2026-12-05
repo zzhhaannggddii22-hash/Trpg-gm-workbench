@@ -237,6 +237,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-note-form textarea{min-height:86px;resize:vertical}
 .workspace-note-form .field label{font-size:11px}
 .workspace-note-status{font-size:11px;color:var(--muted);min-height:18px}
+#workspaceNoteDialog .dialog-foot{flex-wrap:wrap}
+#workspaceNoteLatest[hidden]{display:none}
+#workspaceNoteLatestCopy{margin-top:6px;max-height:140px;overflow:auto}
 
 
 .workspace-map-surface{position:relative;min-height:320px;aspect-ratio:16/9;max-height:520px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background-color:var(--panel);background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:8.333% 12.5%}
@@ -299,9 +302,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <dialog class="dialog workspace-dialog" id="workspaceNoteDialog">
   <div class="dialog-head"><span id="workspaceNoteTitle">新增记录</span><button class="ghost" id="workspaceNoteClose" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
-    <input id="workspaceNoteId" type="hidden">
-    <select id="workspaceNoteType" hidden><option value="npc">NPC</option><option value="world">世界</option></select>
     <div class="workspace-note-form">
+      <details id="workspaceNoteLatest" class="workspace-note-card" hidden>
+        <summary>服务端最新记录</summary>
+        <p id="workspaceNoteLatestCopy" class="workspace-card-copy"></p>
+      </details>
       <div id="workspaceNpcFields">
         <div class="field"><label for="workspaceNpcName">人物名称</label><input id="workspaceNpcName" maxlength="160" placeholder="例如：伊芙"></div>
         <div class="field"><label for="workspaceNpcRole">身份 / 角色</label><input id="workspaceNpcRole" maxlength="160" placeholder="例如：站务员"></div>
@@ -317,10 +322,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
         <div class="field"><label for="workspaceWorldBody">记录内容</label><textarea id="workspaceWorldBody" maxlength="4000"></textarea></div>
         <div class="field"><label for="workspaceWorldTags">标签（逗号分隔）</label><input id="workspaceWorldTags" maxlength="500"></div>
       </div>
-      <div class="workspace-note-status" id="workspaceNoteStatus"></div>
+      <div class="workspace-note-status" id="workspaceNoteStatus" role="status"></div>
     </div>
   </div>
-  <div class="dialog-foot"><button id="workspaceNoteCancel" type="button">取消</button><button class="primary" id="workspaceNoteSave" type="button">保存记录</button></div>
+  <div class="dialog-foot"><button id="workspaceNoteCancel" type="button">取消</button><button id="workspaceNoteReload" type="button" hidden>读取最新版本</button><button class="primary" id="workspaceNoteSave" type="button">保存记录</button></div>
 </dialog>
 
 <dialog class="dialog workspace-dialog" id="workspaceDialog">
@@ -328,7 +333,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <div><span id="workspaceTitle">TRPG 工作区</span><div class="workspace-muted" id="workspaceSubtitle">正在读取当前会话</div></div>
     <div class="workspace-head-actions"><button id="workspaceRefresh" type="button">刷新</button><button class="ghost" id="workspaceClose" aria-label="关闭">✕</button></div>
   </div>
-  <div class="workspace-meta"><span id="workspaceStatus">等待读取</span><span id="workspaceRevision"></span></div>
+  <div class="workspace-meta"><span id="workspaceStatus" role="status">等待读取</span><span id="workspaceRevision"></span></div>
   <div class="workspace-tabs" role="tablist" aria-label="TRPG 工作区">
     <button type="button" role="tab" aria-selected="true" class="active" data-workspace-tab="characters">人物</button>
     <button type="button" role="tab" aria-selected="false" data-workspace-tab="npcs">NPC</button>

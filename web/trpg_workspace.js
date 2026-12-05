@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { conversationId: null, data: null, tab: "characters", loading: false };
+  const state = { conversationId: null, data: null, tab: "characters", request: null, error: null, editor: null };
 
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -21,10 +21,11 @@
     return { Authorization: "Bearer " + key };
   }
 
-  async function fetchWorkspace(conversationId) {
+  async function fetchWorkspace(conversationId, signal) {
     const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId), {
       headers: authHeaders(),
-      cache: "no-store"
+      cache: "no-store",
+      signal
     });
     if (!response.ok) {
       let detail = "HTTP " + response.status;
@@ -42,30 +43,49 @@
       showError("请先创建或打开一个会话。");
       return;
     }
-    state.conversationId = conversationId;
+    setSession(conversationId);
     if (!$("workspaceDialog").open) $("workspaceDialog").showModal();
-    refresh();
+    if (!state.request) refresh();
   }
 
   function setSession(conversationId) {
-    state.conversationId = conversationId || null;
-    if ($("workspaceDialog")?.open && state.conversationId) refresh();
+    const nextId = conversationId || null;
+    if (nextId === state.conversationId) return;
+    state.request?.abort();
+    state.request = null;
+    state.conversationId = nextId;
+    state.data = null;
+    state.error = null;
+    state.editor = null;
+    $("workspaceNoteDialog").close();
+    if ($("workspaceDialog").open && nextId) refresh();
+    else render();
   }
 
   async function refresh() {
-    if (!state.conversationId || state.loading) return;
-    state.loading = true;
-    $("workspaceRefresh").disabled = true;
-    $("workspaceStatus").textContent = "正在读取当前会话的公开状态…";
+    const conversationId = state.conversationId;
+    if (!conversationId) return null;
+    state.request?.abort();
+    const request = new AbortController();
+    state.request = request;
+    state.error = null;
+    render();
     try {
-      state.data = await fetchWorkspace(state.conversationId);
-      render();
+      const data = await fetchWorkspace(conversationId, request.signal);
+      if (state.request !== request) return null;
+      state.data = data;
+      return data;
     } catch (error) {
-      $("workspaceStatus").textContent = "状态读取失败";
-      $("workspaceContent").replaceChildren(node("div", "workspace-empty", error.message));
+      if (state.request === request) {
+        state.data = null;
+        state.error = error.message || "请重试。";
+      }
+      return null;
     } finally {
-      state.loading = false;
-      $("workspaceRefresh").disabled = false;
+      if (state.request === request) {
+        state.request = null;
+        render();
+      }
     }
   }
 
@@ -102,11 +122,27 @@
   }
 
   function render() {
-    if (!state.data) return;
-    renderHeader();
     renderTabs();
+    $("workspaceRefresh").disabled = !state.conversationId || Boolean(state.request);
     const content = $("workspaceContent");
     content.replaceChildren();
+    if (!state.data) {
+      $("workspaceTitle").textContent = "TRPG 工作区";
+      $("workspaceSubtitle").textContent = "";
+      $("workspaceRevision").textContent = "";
+      if (state.error) {
+        $("workspaceStatus").textContent = "状态读取失败";
+        empty(content, state.error, "请选择「刷新」重试。");
+      } else if (state.conversationId) {
+        $("workspaceStatus").textContent = state.request ? "正在读取当前会话的公开状态…" : "等待读取";
+      } else {
+        $("workspaceStatus").textContent = "未选择会话";
+        empty(content, "请先创建或打开一个会话。");
+      }
+      return;
+    }
+    renderHeader();
+    if (state.request) $("workspaceStatus").textContent = "正在刷新当前会话…";
     if (state.tab === "characters") renderCharacters(content);
     else if (state.tab === "npcs") renderNpcs(content);
     else if (state.tab === "world") renderWorld(content);
@@ -391,7 +427,10 @@
       const surface = node("div", "workspace-map-surface");
       surface.setAttribute("role", "group");
       surface.setAttribute("aria-label", map.title || "当前地图");
-      let selectedDetails = null;
+      const selectedDetails = node("div", "workspace-note-card");
+      selectedDetails.id = "workspaceMapSelection";
+      selectedDetails.setAttribute("aria-live", "polite");
+      selectedDetails.append(node("div", "workspace-muted", "选择地图标记查看公开说明。"));
       markers.forEach((marker, index) => {
         const button = node("button", "workspace-map-marker", marker.label || marker.name || String(index + 1));
         button.type = "button";
@@ -399,21 +438,15 @@
         button.style.top = marker.y + "%";
         button.title = [marker.name, marker.category, marker.status].filter(Boolean).join(" · ");
         button.addEventListener("click", () => {
-          if (!selectedDetails) return;
           selectedDetails.replaceChildren();
           selectedDetails.append(node("strong", "", marker.name || marker.label || "地图标记"));
           const meta = [marker.category, marker.status].filter(Boolean).join(" · ");
-          if (meta) detail.append(node("div", "workspace-muted", meta));
-          if (marker.notes) detail.append(node("p", "workspace-card-copy", marker.notes));
+          if (meta) selectedDetails.append(node("div", "workspace-muted", meta));
+          if (marker.notes) selectedDetails.append(node("p", "workspace-card-copy", marker.notes));
         });
         surface.append(button);
       });
-      card.append(surface);
-      const selected = node("div", "workspace-note-card");
-      selected.id = "workspaceMapSelection";
-      selected.append(node("div", "workspace-muted", "选择地图标记查看公开说明。"));
-      selectedDetails = selected;
-      card.append(selected);
+      card.append(surface, selectedDetails);
     } else {
       card.append(node("div", "workspace-empty", "地图图层已建立，但当前没有带坐标的公开标记。"));
     }
@@ -524,8 +557,19 @@
   }
 
   function openNoteEditor(type, note = null) {
-    $("workspaceNoteType").value = type;
-    $("workspaceNoteId").value = note?.id || "";
+    state.editor = {
+      conversationId: state.conversationId,
+      revision: state.data.session.workspace_revision,
+      type,
+      noteId: note?.id || null,
+      busy: false,
+      conflict: false
+    };
+    $("workspaceNoteLatest").hidden = true;
+    $("workspaceNoteLatest").open = false;
+    $("workspaceNoteLatestCopy").textContent = "";
+    $("workspaceNoteSave").textContent = "保存记录";
+    renderNoteActions();
     const isNpc = type === "npc";
     $("workspaceNpcFields").hidden = !isNpc;
     $("workspaceWorldFields").hidden = isNpc;
@@ -549,8 +593,9 @@
   }
 
   async function saveNote() {
-    if (!state.data || !state.conversationId) return;
-    const type = $("workspaceNoteType").value;
+    const editor = state.editor;
+    if (!editor || editor.busy || editor.conflict) return;
+    const { type, conversationId, noteId, revision } = editor;
     const fields = type === "npc" ? {
       name: $("workspaceNpcName").value.trim(),
       role: $("workspaceNpcRole").value.trim(),
@@ -569,42 +614,110 @@
       $("workspaceNoteStatus").textContent = type === "npc" ? "请填写人物名称。" : "请填写标题和内容。";
       return;
     }
-    $("workspaceNoteSave").disabled = true;
+    editor.busy = true;
+    renderNoteActions();
     $("workspaceNoteStatus").textContent = "正在保存…";
     try {
-      await mutateNote(type, "save", fields, $("workspaceNoteId").value || null);
-      $("workspaceNoteDialog").close();
-      await refresh();
+      await mutateNote(conversationId, revision, type, "save", fields, noteId);
+      if (state.editor === editor) $("workspaceNoteDialog").close();
+      if (state.conversationId === conversationId) await refresh();
     } catch (error) {
-      $("workspaceNoteStatus").textContent = error.message;
+      if (state.editor !== editor) return;
+      editor.conflict = error.conflict;
+      if (editor.conflict) $("workspaceNoteLatest").hidden = true;
+      $("workspaceNoteStatus").textContent = editor.conflict
+        ? "这桌的笔记已有更新。读取最新版本后可核对内容，你的输入会保留。"
+        : error.message;
     } finally {
-      $("workspaceNoteSave").disabled = false;
+      editor.busy = false;
+      if (state.editor === editor) renderNoteActions();
     }
+  }
+
+  function renderNoteActions() {
+    const { busy, conflict } = state.editor;
+    $("workspaceNoteSave").disabled = busy || conflict;
+    $("workspaceNoteReload").hidden = !conflict;
+    $("workspaceNoteReload").disabled = busy;
+  }
+
+  async function reloadNote() {
+    const editor = state.editor;
+    if (!editor || !editor.conflict || editor.busy) return;
+    editor.busy = true;
+    renderNoteActions();
+    $("workspaceNoteStatus").textContent = "正在读取最新版本…";
+    const data = await refresh();
+    if (state.editor !== editor) return;
+    editor.busy = false;
+    if (!data) {
+      $("workspaceNoteStatus").textContent = "读取失败，草稿已保留。请重试。";
+      renderNoteActions();
+      return;
+    }
+    editor.revision = data.session.workspace_revision;
+    editor.conflict = false;
+    $("workspaceNoteStatus").textContent = "已读取最新版本。请核对草稿后保存。";
+    if (editor.noteId) {
+      const key = editor.type === "npc" ? "npcs" : "world";
+      const latest = data.player_notes?.[key]?.find(note => note.id === editor.noteId);
+      if (latest) {
+        const fields = editor.type === "npc" ? {
+          name: "人物名称", role: "身份 / 角色", status: "当前状态", location: "所在地点",
+          relationship: "与队伍的关系", description: "已知情况", notes: "个人备注"
+        } : { title: "记录标题", category: "分类", body: "记录内容", tags: "标签" };
+        $("workspaceNoteLatestCopy").textContent = Object.entries(fields)
+          .filter(([key]) => latest[key]?.length)
+          .map(([key, label]) => label + "：" + (Array.isArray(latest[key]) ? latest[key].join("、") : latest[key]))
+          .join("\n\n");
+        $("workspaceNoteLatest").hidden = false;
+        $("workspaceNoteLatest").open = true;
+        $("workspaceNoteLatest").scrollIntoView({ block: "nearest" });
+      } else {
+        editor.noteId = null;
+        $("workspaceNoteLatest").hidden = true;
+        $("workspaceNoteSave").textContent = "另存为新笔记";
+        $("workspaceNoteStatus").textContent = "原笔记已删除。你可以把当前草稿另存为新笔记。";
+      }
+    }
+    renderNoteActions();
   }
 
   async function deleteNote(type, note) {
     if (!note?.id || !window.confirm("删除这条个人记录？不会修改 Campaign 文件或正式世界状态。")) return;
+    const conversationId = state.conversationId;
+    const revision = state.data.session.workspace_revision;
     try {
-      await mutateNote(type, "delete", {}, note.id);
-      await refresh();
+      await mutateNote(conversationId, revision, type, "delete", {}, note.id);
+      if (state.conversationId === conversationId) await refresh();
     } catch (error) {
-      window.alert("删除失败：" + error.message);
+      if (state.conversationId !== conversationId) return;
+      if (error.conflict) {
+        const data = await refresh();
+        if (state.conversationId !== conversationId) return;
+        window.alert(data ? "笔记已有更新。请核对最新内容后再删除。" : "笔记已有更新，但读取失败。请刷新后重试。");
+      } else {
+        window.alert("删除失败：" + error.message);
+      }
     }
   }
 
-  async function mutateNote(type, action, fields, noteId) {
-    const response = await fetch("/api/gm/workspace/" + encodeURIComponent(state.conversationId) + "/notes", {
+  async function mutateNote(conversationId, revision, type, action, fields, noteId) {
+    const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + "/notes", {
       method: "POST",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({
         note_type: type, action, fields, note_id: noteId,
-        expected_revision: state.data.session.workspace_revision
+        expected_revision: revision
       })
     });
     if (!response.ok) {
       let detail = "HTTP " + response.status;
       try { detail = (await response.json()).detail || detail; } catch (_) {}
-      throw new Error(detail);
+      const error = new Error(detail);
+      error.conflict = response.status === 409 && error.message.startsWith("stale workspace revision")
+        || response.status === 404 && detail === "workspace note not found";
+      throw error;
     }
     return response.json();
   }
@@ -615,13 +728,17 @@
     $("workspaceNoteClose")?.addEventListener("click", () => $("workspaceNoteDialog").close());
     $("workspaceNoteCancel")?.addEventListener("click", () => $("workspaceNoteDialog").close());
     $("workspaceNoteSave")?.addEventListener("click", saveNote);
+    $("workspaceNoteReload")?.addEventListener("click", reloadNote);
+    $("workspaceNoteDialog")?.addEventListener("close", (event) => {
+      if (!event.currentTarget.open) state.editor = null;
+    });
     $("workspaceDialog")?.addEventListener("click", (event) => {
       if (event.target === $("workspaceDialog")) $("workspaceDialog").close();
     });
     document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
       button.addEventListener("click", () => {
         state.tab = button.dataset.workspaceTab;
-        if (state.data) render();
+        render();
       });
     });
     window.TRPGWorkspace = { open, refresh, setSession };
