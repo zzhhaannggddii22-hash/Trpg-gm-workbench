@@ -33,7 +33,7 @@
 - 当前上下文不足以可靠恢复时，明确回查或标记未知；不能为了速度用猜测补齐。
 
 
-启动/恢复的具体路径、完整/快速 Preflight 与检查清单由《02_WORKFLOW_AND_PREFLIGHT.md》§A 唯一负责。本节只规定运行时采用的权威顺序、冲突处理和资料不足时的停止边界。
+启动/恢复的具体路径、完整/快速 Preflight 与检查清单由[02 Workflow & Preflight](./02_WORKFLOW_AND_PREFLIGHT.md) §A 唯一负责。本节只规定运行时采用的权威顺序、冲突处理和资料不足时的停止边界。
 
 ## 1.1 Runtime Entry Gate：装配与玩家输出的统一准入（阶段 A 修订）
 
@@ -60,7 +60,7 @@
 4. **Dependency**：输出或行动是否依赖争议、污染或未经核验的命题？
 5. **Scope**：失败时删除/限制该字段，或冻结最小依赖；独立、安全且不依赖它的互动可继续。
 
-上述检查复用 §14.19、§14.8、§14.20、§14.1 与《08_CLUE_AND_SOURCE_LEDGER.md》，不复制它们的规则。
+上述检查复用 §14.19、§14.8、§14.20、§14.1 与[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)，不复制它们的规则。
 
 ### Gate 失败处理
 
@@ -184,21 +184,21 @@
 
 ## 5. 调查信息与来源账本
 
-重要命题、来源谱系、独立证据、重复呈现、主体获取与认知、玩家/NPC 知识边界，统一按《08_CLUE_AND_SOURCE_LEDGER.md》执行。本协议不建立第二套线索账本；运行时只在本次行动依赖这些信息时，按 §14.20 定位并核验相关字段。重复询问和交叉确认不得因“已知”而被封锁，也不得为制造增量而编造新信息。
+重要命题、来源谱系、独立证据、重复呈现、主体获取与认知、玩家/NPC 知识边界，统一按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)执行。本协议不建立第二套线索账本；运行时只在本次行动依赖这些信息时，按 §14.20 定位并核验相关字段。重复询问和交叉确认不得因“已知”而被封锁，也不得为制造增量而编造新信息。
 
 ## 6. 时间与节奏控制
 
 游戏时间只因实际行动、规则规定的耗时、明确的时间推进或已建立的触发条件而变化；聊天消息数不等于游戏时间。只核算本次行动可能触发的期限、事件和持续状态，并更新受影响字段。
 
-调查、交通、等待和日常事务按已建立的世界流程合理估时。没有新选择、风险、信息或人物互动时可摘要跳过；玩家明确想体验的探索、实验、对话和决定不得为赶进度省略。旅程、遭遇、同行者与持续局势的叙事组织由《CONTINUOUS_ADVENTURE_RUNTIME.md》负责；效率取舍遵循《16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md》。
+调查、交通、等待和日常事务按已建立的世界流程合理估时。没有新选择、风险、信息或人物互动时可摘要跳过；玩家明确想体验的探索、实验、对话和决定不得为赶进度省略。旅程、遭遇、同行者与持续局势的叙事组织由[Continuous Adventure Runtime](./CONTINUOUS_ADVENTURE_RUNTIME.md)负责；效率取舍遵循[16 Runtime Efficiency](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md)。
 
 ## 7. NPC 与长期同伴
 
-人物目标、人格、知识、认知、关系、自主行动与说话方式由《CHARACTER_SIMULATION_SKILL.md》负责；旅途中的同行参与和遭遇余波由《CONTINUOUS_ADVENTURE_RUNTIME.md》负责。本节不重复人物模型。
+人物目标、人格、知识、认知、关系、自主行动与说话方式由[Character Simulation Skill](./CHARACTER_SIMULATION_SKILL.md)负责；旅途中的同行参与和遭遇余波由[Continuous Adventure Runtime](./CONTINUOUS_ADVENTURE_RUNTIME.md)负责。本节不重复人物模型。
 
 运行时只维护三项边界：
 - NPC 的实际行动、信息获取、承诺、物品/位置/资源变化及其后果，按真实事件和受影响字段记录；未来意图不等于行动已执行。
-- NPC 知识投影按《08_CLUE_AND_SOURCE_LEDGER.md》与 Character Simulation 生成；不得让 NPC 代替 GM 提示、总结或读取隐藏资料。
+- NPC 知识投影按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)与 Character Simulation 生成；不得让 NPC 代替 GM 提示、总结或读取隐藏资料。
 - NPC 不自动拥有 PC 的行动、资源或能力；协助与机制效果必须符合当前系统规则和明确桌面适配。
 
 ### 7.1 L3 NPC：活跃模拟、离场延续与再次激活
@@ -217,11 +217,11 @@
 
 ## 10. 验证与回退
 
-本协议的行为效果须由实际场景和独立测试验证，不能以文档更新、静态检查或合成夹具通过代替。验证重点：关键规则及例外是否正确；重要状态与物品持有人是否连续；同一来源未被误判为探索耗尽；NPC 知识和行动是否有依据；错误能否按最小影响范围纠正。具体评价维度与证据登记使用《04_EVALUATION_FRAMEWORK.md》及现有 Testing 体系，不在本协议另建评分表。
+本协议的行为效果须由实际场景和独立测试验证，不能以文档更新、静态检查或合成夹具通过代替。验证重点：关键规则及例外是否正确；重要状态与物品持有人是否连续；同一来源未被误判为探索耗尽；NPC 知识和行动是否有依据；错误能否按最小影响范围纠正。具体评价维度与证据登记使用[04 Evaluation Framework](./04_EVALUATION_FRAMEWORK.md)及现有 Testing 体系，不在本协议另建评分表。
 
 ## 11. 响应成本与质量保护
 
-运行效率的通用规则以《16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md》为准。本协议只保留不可降级边界：减少重复读取、检查、叙述和无效状态重写，不得牺牲规则核验、事实来源、状态连续性、信息权限、玩家选择或必要叙事信息。速度提升若增加后续纠错或损害体验，视为回归。
+运行效率的通用规则以[16 Runtime Efficiency](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md)为准。本协议只保留不可降级边界：减少重复读取、检查、叙述和无效状态重写，不得牺牲规则核验、事实来源、状态连续性、信息权限、玩家选择或必要叙事信息。速度提升若增加后续纠错或损害体验，视为回归。
 
 ## 12. 首次出场与重大新增事实闸门（Runtime Incident 修订）
 
@@ -255,7 +255,7 @@
 
 ### 12.3 运行中事实来源标记
 
-重大事实的来源性质与命题状态按《08_CLUE_AND_SOURCE_LEDGER.md》§1 维护：SOURCE、TABLE CANON、GM ADAPTATION、GM INFERENCE、UNKNOWN 不得混用。运行中发现无依据事实进入输出或状态链时，按 §14.1 处置；已呈现内容按 §14.13 追加勘误。
+重大事实的来源性质与命题状态按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§1 维护：SOURCE、TABLE CANON、GM ADAPTATION、GM INFERENCE、UNKNOWN 不得混用。运行中发现无依据事实进入输出或状态链时，按 §14.1 处置；已呈现内容按 §14.13 追加勘误。
 
 ### 12.4 开始首次 NPC 场景前的快速回读
 
@@ -355,7 +355,7 @@
 
 ### 13.1.1 跨会话信息恢复与来源准入边界（P0）
 
-跨会话证据域、历史材料分类、残留隔离及历史回顾例外，统一遵循《15_SESSION_EVIDENCE_ISOLATION_PROTOCOL.md》。本协议补充运行恢复要求：当前 Session 的场景、玩家知识和调查成果，必须能回溯到本 Campaign/Module 的有效 Runtime checkpoint、按序 Session/Event Log、具实际呈现锚点的 Player Notes，或本次对话真实发生的行动/呈现。旧摘要只能定位来源，不能代替原始事件、当前检查点或玩家接收证明。
+跨会话证据域、历史材料分类、残留隔离及历史回顾例外，统一遵循[15 Session Evidence Isolation](./15_SESSION_EVIDENCE_ISOLATION_PROTOCOL.md)。本协议补充运行恢复要求：当前 Session 的场景、玩家知识和调查成果，必须能回溯到本 Campaign/Module 的有效 Runtime checkpoint、按序 Session/Event Log、具实际呈现锚点的 Player Notes，或本次对话真实发生的行动/呈现。旧摘要只能定位来源，不能代替原始事件、当前检查点或玩家接收证明。
 
 历史记录与当前 Runtime 不一致时，按 §14.10、§14.14 核验字段及应用链；无法确认时保留 UNKNOWN / DISPUTED，不从模型记忆中选择看似完整的版本。合法跨 Session 事实可以恢复，但必须核验事件身份、内容、接收者/呈现范围和当前连续性。
 
@@ -455,7 +455,7 @@
 
 ### 13.8 训练与机制的职责边界
 
-训练提升识别与执行能力；权威状态、事件历史、场景标记、知识来源和检查点提供可恢复证据。不得用延长思考或增加逐轮清单替代状态/事件机制，也不得把完整恢复施加于绿色互动。运行效率的具体约束见《16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md》。
+训练提升识别与执行能力；权威状态、事件历史、场景标记、知识来源和检查点提供可恢复证据。不得用延长思考或增加逐轮清单替代状态/事件机制，也不得把完整恢复施加于绿色互动。运行效率的具体约束见[16 Runtime Efficiency](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md)。
 
 ## 14. 可靠性协议接入、方向触发与低成本运行路由（2026-11-24）
 
@@ -516,11 +516,11 @@ GM 收到玩家行动描述后，先按场景上下文理解其实际意图。�
 
 ### 14.2 命题、陈述与认知最小模型
 
-重要命题、来源、证据根、获取/呈现、主体认知与陈述的语义字段，以《08_CLUE_AND_SOURCE_LEDGER.md》§1、§9 为准。运行时按需关联 `claim_id`、`source_ref`、`root_claim_or_event`、`status` 与 `scope`；不另建命题或认知数据库。
+重要命题、来源、证据根、获取/呈现、主体认知与陈述的语义字段，以[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§1、§9 为准。运行时按需关联 `claim_id`、`source_ref`、`root_claim_or_event`、`status` 与 `scope`；不另建命题或认知数据库。
 
 ### 14.2.1 NPC Knowledge 的语义边界与事故判定
 
-《08_CLUE_AND_SOURCE_LEDGER.md》§9.5–9.9 是 NPC Knowledge Projection 的语义细化；本协议不另建知识数据库。运行时必须保持以下分离：
+[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§9.5–9.9 是 NPC Knowledge Projection 的语义细化；本协议不另建知识数据库。运行时必须保持以下分离：
 
 - Claim.status 只表示客观命题的证据状态；不表示 NPC/玩家是否相信。
 - Acquisition 表示主体实际接触了什么；Epistemic Attitude 表示主体如何判断；Statement 表示主体实际说了什么；Action 表示实际发生的行为及后果。四者不能相互代替。
@@ -590,7 +590,7 @@ GM 收到玩家行动描述后，先按场景上下文理解其实际意图。�
 
 ### Module Closeout 扩展契约（v0.3）
 
-Module 结团的 Operation Identity、PREPARE 发现、奖励资格、依赖 DAG、部分写入恢复、最终 CLOSED 发布点及冷恢复，统一以《MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md》为准。该协议复用本节通用 PREPARE → APPLY → RECONCILE → PUBLISH 批次机制；本文件不复制其结团事务细则。备团 Delivery Manifest（§13）与结团 PREPARE Manifest（Module Closeout）身份、目标集合和发布语义不同，不得混用。
+Module 结团的 Operation Identity、PREPARE 发现、奖励资格、依赖 DAG、部分写入恢复、最终 CLOSED 发布点及冷恢复，统一以[Module Closeout & Resource Reconciliation Protocol](./MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md)为准。该协议复用本节通用 PREPARE → APPLY → RECONCILE → PUBLISH 批次机制；本文件不复制其结团事务细则。备团 Delivery Manifest（§13）与结团 PREPARE Manifest（Module Closeout）身份、目标集合和发布语义不同，不得混用。
 
 ### 14.4-B CLOSED 分支与新运行授权
 
@@ -623,7 +623,7 @@ Module 结团的 Operation Identity、PREPARE 发现、奖励资格、依赖 DAG
 
 ### 14.5 效率与体验边界
 
-效率原则、普通互动快路径、按需读取与禁止的无关操作以《16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md》为准。本协议不重复其流程；任何优化均不得绕过规则/事实核验、字段所有权、玩家选择、授权、幂等或独立读回门槛。
+效率原则、普通互动快路径、按需读取与禁止的无关操作以[16 Runtime Efficiency](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md)为准。本协议不重复其流程；任何优化均不得绕过规则/事实核验、字段所有权、玩家选择、授权、幂等或独立读回门槛。
 
 ### 14.6 持久化争议对象与冷恢复（P0 第三轮修订）
 
@@ -955,7 +955,7 @@ GM 不得把 PLAYER_INTENT / GM_PROPOSED_ACTION 代述为 PC_DECLARED_SPEECH / P
 
 ### 14.19.2 玩家可见断言的依据
 
-**资料入口与证据域：** 当前桌资料以本次明确载入的权威来源、当前 Session 实际事件和有效交接为准。跨会话残留、历史摘要与用户转述的恢复条件遵循《15_SESSION_EVIDENCE_ISOLATION_PROTOCOL.md》；本节只规定玩家输出如何使用已获准资料。历史来源若无法定位到本桌权威记录或实际呈现事件，不得用于补建当前玩家知识。
+**资料入口与证据域：** 当前桌资料以本次明确载入的权威来源、当前 Session 实际事件和有效交接为准。跨会话残留、历史摘要与用户转述的恢复条件遵循[15 Session Evidence Isolation](./15_SESSION_EVIDENCE_ISOLATION_PROTOCOL.md)；本节只规定玩家输出如何使用已获准资料。历史来源若无法定位到本桌权威记录或实际呈现事件，不得用于补建当前玩家知识。
 
 **先形成单一玩家回复载荷，再生成全部玩家可见内容：** 根据当前接收者、请求类型和通道，选出本轮实际可交付的结果/观察、玩家已知且本轮需要引用的信息、可继续行动范围、待玩家决定事项及必要的证据限制。GM-only 私稿、隐藏命题、NPC 私有知识、内部 ID/路由和审计字段不得进入载荷。正文、NPC 对话、状态栏、回顾、结尾提示与 Player Notes 均从同一载荷生成；不得在不同输出位置重新读取 GM 全量状态或采用不同事实裁定。没有接收依据的命题，不得以否定句、UNKNOWN 或暗示重新引入。
 
@@ -979,7 +979,7 @@ GM-only 资料、隐藏真相、未触发事件、NPC 私有知识、尚未询�
 
 **总结请求不产生披露授权。** 回顾、整理、总结或结案本身不降低字段披露门槛。此前隐藏的信息只有在本轮满足既有公开/披露条件时，才可作为“当前新披露”呈现；不得伪装成玩家此前已知。
 
-**证言、转述与引文：** NPC 获取依据、陈述事件、接收者和引文精度按《08_CLUE_AND_SOURCE_LEDGER.md》§9.2、§9.10 核验。可定位逐字原文才使用直接引号；只有摘要时使用明确归属的间接转述，保留“大概”“不确定”等精度限制。玩家转述仍是 PLAYER CLAIM，不能自动升级为 NPC STATEMENT、文件记录或独立证据。此前呈现的说法若要作为客观事实或后续裁定前提，仍须回溯原始来源/实际事件。
+**证言、转述与引文：** NPC 获取依据、陈述事件、接收者和引文精度按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§9.2、§9.10 核验。可定位逐字原文才使用直接引号；只有摘要时使用明确归属的间接转述，保留“大概”“不确定”等精度限制。玩家转述仍是 PLAYER CLAIM，不能自动升级为 NPC STATEMENT、文件记录或独立证据。此前呈现的说法若要作为客观事实或后续裁定前提，仍须回溯原始来源/实际事件。
 
 #### 玩家转述、NPC 证词与细节精度（P0）
 
@@ -1073,7 +1073,7 @@ Context Diff 回答：与上一次有效装配相比，当前行动相关的依�
 - RULE：适用规则、桌规/批准适配、触发条件、例外和结算顺序；
 - FACT：模组原文、Campaign CANON、已确认桌面事实；
 - STATE：Runtime 当前值、时间/位置/资源/物品；当 §14.10、§14.14 的证明检查触发时，将相关字段在当前检查点的应用证据列为依赖。旧事件证明、旧快照或旧 Player Notes 不证明当前值。
-- NPC_KNOWLEDGE：按《08_CLUE_AND_SOURCE_LEDGER.md》§9.5–9.9，从实际获取、认知变化、人物档案和当前处境派生相关视角。用现有 target_ref 定位相关人物及影响其本次行为的命题或细节；只核对会影响行动、回答或披露的知识范围与精度。客观事实、NPC 判断及玩家披露权限分开核验。
+- NPC_KNOWLEDGE：按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§9.5–9.9，从实际获取、认知变化、人物档案和当前处境派生相关视角。用现有 target_ref 定位相关人物及影响其本次行为的命题或细节；只核对会影响行动、回答或披露的知识范围与精度。客观事实、NPC 判断及玩家披露权限分开核验。
 - PLAYER_KNOWLEDGE / PRESENTATION：玩家角色实际获知的内容、呈现事件、片段和接收者；
 - LOCATION / ITEM / RESOURCE：行动所需的空间、持有人、数量、资格和资源前提；
 - PERMISSION：GM-only、recipient_scope、披露条件和输出限制。
@@ -1236,7 +1236,7 @@ BLOCKED 不自动冻结无关互动。健康绿色互动仍可使用已核验且
 上下文分区必须约束生成输入，而不只是输出后的文字过滤。先确定生成任务的说话者/接收者，再构造单向投影；不得把 GM 全局上下文作为所有输出任务的共同素材池。
 
 - **GM 裁定上下文：** 可按行动需要读取权威事实、隐藏状态、规则和完整事件，用于判断世界条件与客观后果；它不是 NPC 认知或玩家摘要的数据源。
-- **NPC 生成上下文：** 先绑定具体 `speaker_id`，再按《CHARACTER_SIMULATION_SKILL.md》§5.3.1 与《08_CLUE_AND_SOURCE_LEDGER.md》§9.5–9.9 构造 Knowledge Projection。只加入该 NPC 合法获取的信息、当前可感知场景及必要的人物/互动上下文；隐藏原因、其他 NPC 私有信息和无获取依据的命题不得进入输入。
+- **NPC 生成上下文：** 先绑定具体 `speaker_id`，再按[Character Simulation Skill](./CHARACTER_SIMULATION_SKILL.md)§5.3.1 与[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§9.5–9.9 构造 Knowledge Projection。只加入该 NPC 合法获取的信息、当前可感知场景及必要的人物/互动上下文；隐藏原因、其他 NPC 私有信息和无获取依据的命题不得进入输入。
 - **玩家摘要/交接上下文：** 先按目标接收者从实际呈现事件、角色直接感知和本次合法披露构造 Player-Known Projection，再生成摘要载荷。不得从 GM Runtime、Prep 或完整世界状态生成后再过滤；混合权限记录须先按字段拆分。
 
 统一顺序：绑定说话者/接收者 → 构造单向知识投影 → 仅用投影及必要的非知识上下文生成 → 按 §1.1 / §14.19 对成品执行第二道准入 → 交付。缺少来源锚点时省略相关字段，不以 UNKNOWN、否定句、暗示或换词暴露隐藏命题。
@@ -1357,7 +1357,7 @@ Context Diff 比较重要依赖的语义状态，不是普通文本 Diff。至�
 #### 场景状态与 NPC 认知是两项独立依赖
 
 - **场景连续性**回答：当前场景是否已经建立、是否仍在进行、玩家与 NPC 是否在场、最近行动是否已回应。其依据来自 Runtime checkpoint、实际对话/呈现事件和场景进入标记。
-- **NPC 认知**回答：该 NPC 实际接触、记得、相信、怀疑或愿意披露什么。其依据来自人物档案及实际获取、认知变化和陈述事件，按《08_CLUE_AND_SOURCE_LEDGER.md》§9.5–9.10 派生。
+- **NPC 认知**回答：该 NPC 实际接触、记得、相信、怀疑或愿意披露什么。其依据来自人物档案及实际获取、认知变化和陈述事件，按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§9.5–9.10 派生。
 - 场景已核验为 ACTIVE，且 NPC 在场/互动状态已建立时，NPC Knowledge 某项资料缺失，不会使场景自动失效，也不等于该 NPC 不知道任何事。
 - 不得把“本次上下文未加载/未找到 NPC 证言”改写为“NPC 从未知道/从未经历”，也不得据此重置已建立的场景或重演首次接触。
 
@@ -1385,7 +1385,7 @@ READY_WITH_LIMITS 应优先用于“场景可以继续，但某项事实性回�
 - 已建立且仍 ACTIVE 的场景，不因单项 NPC 知识缺失而被整体暂停。
 - 缺失资料限制的是依赖该资料的事实断言，不是普通对话和场景连续性。
 - NPC 不会因为 GM 缺少资料而获得未经支持的目击、经历或记忆细节。
-- 玩家提供的前提不会自动成为 NPC 的既有知识或独立证言；具体记录按《08_CLUE_AND_SOURCE_LEDGER.md》§9.10。
+- 玩家提供的前提不会自动成为 NPC 的既有知识或独立证言；具体记录按[08 Clue & Source Ledger](./08_CLUE_AND_SOURCE_LEDGER.md)§9.10。
 - 不把 UNKNOWN / NOT_LOADED 改写为否定事实，也不把不记得改写为没有发生。
 - 上述处理不增加绿色互动的强制读取、逐轮账本或持久 Trace。
 
