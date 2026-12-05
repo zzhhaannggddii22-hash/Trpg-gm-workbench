@@ -27,7 +27,7 @@
 - `GET /api/conversations/{conversation_id}/archive`
 - `POST /api/conversations/import`
 
-导入时若归档包含尚处于 `processing` 的 GM 回合，会将其标记为 `failed_retryable`；原生成任务不能随归档复活，但可以沿用归档中的玩家消息 key 安全重试。
+导入时若归档包含尚处于 `processing` 的 GM 回合，会将其标记为 `failed_retryable`；原生成任务不能随归档复活，但可以沿用归档中的玩家消息 key 安全重试。 完整归档保存的是会话及其运行状态，不会把 `knowledge/` 中的规则书、模组和 Campaign 源文件复制进 JSON；这些资料仍由本地知识库独立管理，导入到另一台电脑时也需要同步相应知识库。
 
 ## 升级
 
