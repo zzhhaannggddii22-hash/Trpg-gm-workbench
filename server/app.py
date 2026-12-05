@@ -1101,7 +1101,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     binding = json.loads(session["binding_json"] or "{}")
     context_route = _classify_context_route(messages, session["mode"], binding)
     authoring = context_route["profile"] in AUTHORING_PROFILES
-    bound_system_id = _bound_system_id(session["mode"], binding)
+    system_id, binding_conflict = _resolve_session_system(session["mode"], binding)
+    bound_system_id = None if binding_conflict else system_id
     state = get_session_state(session)
     system_scope = "GM Sandbox（测试桌）。本次没有绑定正式 Campaign、规则系统或模组。"
     campaign_status = binding.get("status", "preparation")
@@ -1236,10 +1237,11 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 "当前是开团第一步：通过 GM Preflight 快速初始化本场会话。确认本场主持职责、系统规则、"
                 "战役 CANON、角色、知识边界、资源及运行限制。有独立模组时核对其已交付资料。"
                 "新开场定位准备好的入口；续接定位最后实际呈现、已保存状态和待回应行动。"
-                "区分已发生与候选内容。按需用只读工具补齐影响本场的资料。"
-                "续接时把保存的进展与当前场景、事实、资源和授权核对。依据玩家意图选择要查的后续素材。"
-                "候选方向仍是未发生的可能性。冲突影响本场时定向查证或报告限制。"
-                "调用 complete_gm_preflight 提交 READY、READY_WITH_LIMITS 或 BLOCKED，简报当前就绪情况和下一步。"
+                "服务端已核验绑定和必要文件。先判断已装配资料能否支持本场开局。只查会改变就绪结论的具体缺口，"
+                "优先使用给出的文件路径和章节。完整人物卡和完整规则书留到实际触发时核对。"
+                "续接时核对已保存的进展与当前状态，候选方向留待玩家选择。"
+                "形成判断后立即调用 complete_gm_preflight。可继续但有待核细节时提交 READY_WITH_LIMITS，"
+                "关键依赖缺失时提交 BLOCKED。然后简报下一步。"
                 "本阶段不初始化资源、不呈现场景、不推进剧情，也不代表玩家已授权开始。"
             )
         if preflight_only and campaign_status == "active":
@@ -1393,6 +1395,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             "用绑定规则和原文核对事实，区分开局条件、候选路径和既成事件。"
             "用已有 Campaign 资料和章节登记交付，现场开局与状态更新留给运行流程。"
         )
+    if binding_conflict:
+        system_prefix += "\n" + binding_conflict + " 暂缓依赖系统规则的裁定，照常处理可独立确认的现场事实。\n"
     state_block = "" if authoring else (
         "\n\n===== 当前 GM Session 状态（以服务端绑定记录为准）=====\n"
         + json.dumps(context_state, ensure_ascii=False, separators=(",", ":"))
@@ -1472,7 +1476,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "summary_present": bool(session["summary_text"]),
         "workflow_only_request": workflow_only,
         "world_facts_available": bool(runtime_records) and not authoring,
-        "context_route": {**context_route, "bound_system_id": bound_system_id},
+        "context_route": {**context_route, "bound_system_id": bound_system_id,
+                          **({"binding_conflict": binding_conflict} if binding_conflict else {})},
         "sources": sources, "source_chars": sum(x.get("chars", 0) for x in sources),
         "context_blocks": context_blocks,
         "recent_message_count": len(recent),
@@ -2114,6 +2119,8 @@ def _knowledge_local_files() -> list[Path]:
 
 def _knowledge_revision(raw: str, expected: str | None = None) -> str:
     revision = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    if isinstance(expected, str) and not expected.strip():
+        expected = None
     if expected is not None and expected != revision:
         raise ValueError("资料在检索后已更新。请重新检索或核对新版章节后再引用。")
     return revision
@@ -2128,8 +2135,9 @@ def _knowledge_source_kind(path: str) -> str:
 
 def _campaign_rule_binding(root: Path, manifest: dict[str, Any]) -> dict[str, str]:
     adapter = manifest.get("campaign_adapter") or {}
+    binding_path = adapter.get("system_binding_path") if isinstance(adapter, dict) else None
     try:
-        path = _safe_campaign_source(root, adapter.get("system_binding_path") or "SYSTEM_BINDING.md")
+        path = _safe_campaign_source(root, binding_path or "SYSTEM_BINDING.md")
         return _parse_system_binding(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
@@ -2145,7 +2153,6 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
     exact_query = query.strip().casefold()
     hits: list[dict[str, Any]] = []
     warnings: list[str] = []
-    local_files = _knowledge_local_files()
     campaign_dir = None
     system_id = None
     rule_binding = {}
@@ -2157,7 +2164,11 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
         if not row:
             raise ValueError("session not found")
         binding = json.loads(row["binding_json"] or "{}")
-        system_id = re.sub(r"[^a-z0-9]", "", (_bound_system_id(row["mode"], binding) or "").casefold())
+        bound_system, binding_conflict = _resolve_session_system(row["mode"], binding)
+        if binding_conflict and scope != "gm":
+            warnings.append(binding_conflict)
+        if not binding_conflict:
+            system_id = _system_id_key(bound_system)
         if row["mode"] == "campaign" and binding.get("campaign_id"):
             root = _campaign_root().resolve()
             candidate = (root / binding["campaign_id"]).resolve()
@@ -2178,16 +2189,13 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             try:
                 manifest = json.loads(manifest_path.read_bytes())
                 rule_binding = _campaign_rule_binding(campaign_dir, manifest)
-                declared_system = re.sub(r"[^a-z0-9]", "", rule_binding.get("system_id", "").casefold())
-                if system_id and declared_system and system_id != declared_system:
-                    warnings.append("战役清单与 SYSTEM_BINDING 的系统标识冲突。请先核对正式绑定。")
-                    system_id = None
                 restricted_paths = {
                     str(item.get("path") or "").replace("\\", "/").casefold()
                     for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
                     if isinstance(item, dict)
                 }
                 entries = _live_campaign_entries(manifest) if manifest.get("campaign_id") == binding["campaign_id"] else {}
+                direct = [entry for entry in entries.values() if exact_query in _campaign_entry_names(entry)]
                 for entry in _matched_campaign_entries(entries, query) if scope != "system" else ():
                     exact = exact_query in _campaign_entry_names(entry)
                     for heading in entry["sections"]:
@@ -2207,10 +2215,17 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                                      "scope": "campaign", "kind": _knowledge_source_kind(entry["path"]),
                                      "match": "exact" if exact else "registered",
                                      "active": entry["id"] in active_ids})
+                if (len(direct) == 1 and len(direct[0]["sections"]) == 1 and not warnings
+                        and scope != "system"):
+                    exact_hit = next((hit for hit in hits if hit["entry_id"] == direct[0]["id"]), None)
+                    if exact_hit and exact_hit["kind"] == "reference":
+                        return {"query": query, "results": [exact_hit], "source_mode": "local", "warnings": [],
+                                "notice": "已定位唯一登记章节。关键裁定请回读原文并核对适用范围。"}
             except (OSError, ValueError) as exc:
                 campaign_search_available = False
                 warnings.append(f"战役资料登记不可读：{exc}")
     indexed_sections = {(hit["read_path"].casefold(), hit["section"]) for hit in hits}
+    local_files = _knowledge_local_files()
     workbench = GM_WORKBENCH_PATH.resolve()
     for path in local_files:
         resolved = path.resolve()
@@ -2483,6 +2498,10 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
         raise ValueError("absolute paths and parent traversal are not allowed")
     if not (normalized.startswith(("GM_Training/", "Systems/")) or normalized in SHARED_KNOWLEDGE_DOCS):
         raise ValueError("只允许读取 GM_Training、已绑定系统和共享规程")
+    if isinstance(section, str) and not section.strip():
+        section = None
+    if isinstance(view, str) and not view.strip():
+        view = None
     if view is not None and view not in ("source", "brief", "full"):
         raise ValueError("view must be source, brief or full")
     if view in ("brief", "full") and section is not None:
@@ -2492,11 +2511,13 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
     if not row:
         raise ValueError("session not found")
     binding = json.loads(row["binding_json"] or "{}")
-    system_id = _bound_system_id(row["mode"], binding)
+    system_id, binding_conflict = _resolve_session_system(row["mode"], binding)
     if not _knowledge_matches_phase(rel_path.as_posix(), authoring):
         raise ValueError("当前任务阶段不使用这份 Skill 或方法文件。")
     bound_system_source = normalized.startswith("Systems/") and normalized not in SHARED_KNOWLEDGE_DOCS
     if bound_system_source:
+        if binding_conflict:
+            raise ValueError(binding_conflict)
         if system_id is None:
             raise ValueError("当前 Session 没有已核验的系统绑定")
         parts = rel_path.parts
@@ -3042,25 +3063,37 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
             "needs_system_rules": False, "system_rules_kind": None}
 
 
-def _bound_system_id(mode: str, binding: dict[str, Any]) -> str | None:
+def _system_id_key(system_id: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (system_id or "").casefold())
+
+
+def _resolve_session_system(mode: str, binding: dict[str, Any]) -> tuple[str | None, str | None]:
+    session_system = str(binding["system_id"]) if binding.get("system_id") else None
     if mode != "campaign" or not binding.get("campaign_id"):
-        return str(binding.get("system_id")) if binding.get("system_id") else None
+        return session_system, None
     campaign_id = str(binding["campaign_id"])
     if "/" in campaign_id or "\\" in campaign_id or campaign_id in {".", ".."}:
-        return None
+        return None, None
     campaign_root = _campaign_root().resolve()
     root = (campaign_root / campaign_id).resolve()
-    if not root.is_relative_to(campaign_root) or not root.is_dir():
-        return None
+    if root == campaign_root or not root.is_relative_to(campaign_root) or not root.is_dir():
+        return None, None
     manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
-    if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
-        return str(binding.get("system_id")) if binding.get("system_id") else None
+    manifest = {}
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return str(binding.get("system_id")) if binding.get("system_id") else None
-    system_id = manifest.get("system_id") or binding.get("system_id")
-    return str(system_id) if system_id else None
+        if manifest_path.is_relative_to(root) and manifest_path.is_file():
+            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                manifest = data
+    except (OSError, ValueError):
+        pass
+    manifest_system = manifest.get("system_id")
+    manifest_system = manifest_system if isinstance(manifest_system, str) and manifest_system.strip() else None
+    rules_system = _campaign_rule_binding(root, manifest).get("system_id")
+    candidates = [candidate for candidate in (manifest_system, rules_system, session_system) if candidate]
+    if len({_system_id_key(candidate) for candidate in candidates}) > 1:
+        return None, "会话、战役清单与 SYSTEM_BINDING 的系统标识冲突。请先核对正式绑定。"
+    return (candidates[0] if candidates else None), None
 
 def _is_opening_restart_request(text: str) -> bool:
     if not text:

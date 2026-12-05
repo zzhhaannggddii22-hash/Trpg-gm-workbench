@@ -1084,6 +1084,7 @@ def test_knowledge_search_prioritizes_active_sources_and_checks_the_readback_rev
         ]},
     }
     files = {
+        campaign / "README.md": "# Lookup campaign\n",
         campaign / "PREFLIGHT_RUNTIME_MANIFEST.json": json.dumps(manifest),
         campaign / "SYSTEM_BINDING.md": "- system_id: cairn\n- ruleset_version: Cairn 2e\n",
         campaign / "Scene.md": "## 现行\n入口现已封闭。\n\n## 补充\n另有入口支线。\n",
@@ -1097,6 +1098,8 @@ def test_knowledge_search_prioritizes_active_sources_and_checks_the_readback_rev
         path.write_text(content, encoding="utf-8")
     for relative in appmod.GM_FILES.values():
         write_gm_fixture(root / relative, "# GM fixture\n通用主持。")
+    for label in ("掷骰路由", "系统隔离"):
+        (root / appmod.GM_ROUTED_FILES[label]).write_text("## 运行摘编\n规则来源以系统绑定为准。", encoding="utf-8")
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
     monkeypatch.setattr(appmod, "_campaign_root", lambda: root / "Campaigns")
     sid = appmod.ensure_gm_session(make_conversation())["id"]
@@ -1126,6 +1129,9 @@ def test_knowledge_search_prioritizes_active_sources_and_checks_the_readback_rev
     assert rule["read_path"] == "Systems/Cairn/Rule_Reference/RULE.md"
     assert call(rule["read_tool"], {"path": rule["read_path"], "offset": rule["offset"],
                                    "expected_revision": rule["revision"]})["excerpt"] == rule["excerpt"].rstrip("\n") + "\n"
+    assert "入口处理规则" in call(rule["read_tool"], {
+        "path": rule["read_path"], "section": "", "view": "full", "expected_revision": "",
+    })["excerpt"]
     permitted = call("search_knowledge", {"query": "放行条款", "scope": "campaign"})
     assert permitted["results"][0]["entry_id"] == "restricted"
     assert not call("search_knowledge", {"query": "隐秘内容", "scope": "campaign"})["results"]
@@ -1136,6 +1142,36 @@ def test_knowledge_search_prioritizes_active_sources_and_checks_the_readback_rev
     (campaign / "SYSTEM_BINDING.md").write_text("- system_id: blades_in_the_dark\n", encoding="utf-8")
     conflicted = call("search_knowledge", {"query": "入口", "scope": "system"})
     assert not conflicted["results"] and any("系统标识冲突" in warning for warning in conflicted["warnings"])
+    with pytest.raises(ValueError, match="系统标识冲突"):
+        call("read_knowledge_source", {"path": rule["read_path"]})
+    assert "已经重新开放" in call("read_campaign_source", {"path": "Scene.md", "section": "## 现行"})["excerpt"]
+    with appmod.db_connect() as db:
+        cid = db.execute("SELECT conversation_id FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0]
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "怎么进行一次检定？"}])
+    assert inspector["context_route"]["bound_system_id"] is None
+    assert "暂缓依赖系统规则" in messages[0]["content"]
+    assert not any(source["loaded"] and source["path"].startswith("Systems/") for source in inspector["sources"])
+
+
+def test_exact_registered_section_skips_full_text_scan_without_hiding_fallback(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.is_success
+    scans = []
+
+    def files():
+        scans.append(True)
+        return []
+
+    monkeypatch.setattr(appmod, "_knowledge_local_files", files)
+    monkeypatch.setattr(appmod, "GM_ALLOW_GITHUB_FALLBACK", False)
+    hits = appmod.execute_gm_tool("search_knowledge", {"scope": "campaign", "query": "旧钟塔空间布局"}, sid)
+    assert [hit["entry_id"] for hit in hits["results"]] == ["location.clock_tower_layout"]
+    assert not scans
+    appmod.execute_gm_tool("search_knowledge", {"scope": "campaign", "query": "旧钟塔"}, sid)
+    assert scans == [True]
 
 
 def test_source_read_falls_back_to_github_only_after_local_failure(monkeypatch, tmp_path):
