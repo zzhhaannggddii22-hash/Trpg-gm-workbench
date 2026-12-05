@@ -1843,6 +1843,7 @@ def test_zafa_companion_is_listed_under_zafa_instead_of_as_a_campaign():
 
 
 def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
@@ -2062,6 +2063,7 @@ def test_named_l3_provider_uses_only_its_own_configuration(monkeypatch):
 
 @pytest.mark.parametrize("protocol", ["responses", "chat_completions"])
 def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monkeypatch, protocol):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     import asyncio
     import threading
 
@@ -2203,6 +2205,7 @@ def test_l3_handoff_rejects_unregistered_duplicates_and_untargeted_offstage():
 
 @pytest.mark.parametrize("second_status", ["ok", "needs_gm"])
 def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, second_status):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     import asyncio
 
     cid = make_conversation()
@@ -2277,6 +2280,7 @@ def test_l3_pure_dialogue_streams_before_second_actor_finishes(monkeypatch, seco
 
 @pytest.mark.parametrize("dependent_reaction", [False, True])
 def test_l3_scene_performance_streams_only_final_narration(monkeypatch, dependent_reaction):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     import asyncio
 
     cid = make_conversation()
@@ -2535,6 +2539,7 @@ def test_bound_daggerheart_first_packet_loads_only_relevant_short_rule_sections(
     ("反应掷骰会增加 Hope 或 Fear 吗？", None),
 ])
 def test_bound_campaign_rule_request_keeps_concurrent_scene_context(monkeypatch, player_input, special_source):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
@@ -3719,6 +3724,7 @@ def test_daggerheart_preflight_keeps_the_brief_and_start_gate():
 
 
 def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
     response = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
@@ -3799,3 +3805,99 @@ def test_campaign_session_save_survives_archive_and_resume_preflight(monkeypatch
     assert all(tool["name"] != "complete_gm_preflight" for tool in sent[-1]["tools"])
     assert "候选：归途枢纽" not in sent[-1]["input"][0]["content"]
     assert facts["copper-key"]["text"] in sent[-1]["input"][0]["content"]
+
+
+@pytest.mark.parametrize("protocol", ["responses", "chat_completions"])
+@pytest.mark.parametrize("refused", [False, True])
+def test_structured_turn_rejects_untriggered_action_and_replays(monkeypatch, protocol, refused):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", protocol)
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    binding = {"campaign_id": "Daggerheart_The_Unfinished_Journey", "status": "active", "system_id": "daggerheart"}
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), sid))
+
+    player_text = "我把钥匙交给守卫。如果他拒绝，我才翻窗。"
+    opening = "守卫推开钥匙。" if refused else "守卫收下了钥匙。"
+    plan = {"intent": "action", "goal": "通过守卫", "npc_ids": [], "actions": [
+        {"quote": "把钥匙交给守卫", "target": "守卫", "method": "递交"},
+        {"quote": "翻窗", "when": {"action": 1, "outcome": "refused"}},
+    ]}
+    first = {"action": 1, "outcome": "refused" if refused else "accepted", "narration": opening,
+             "ruling": "递钥匙本身无需检定", "world_change": None if refused else opening}
+    second = {"action": 2, "outcome": "completed", "narration": "你翻过窗台。敏捷检定成功。",
+              "ruling": "窗台狭窄，立足不稳", "world_change": "你翻过窗台。",
+              "check": {"name": "敏捷", "rule": "动作检定", "result": "敏捷检定成功", "source": "gm_quick"}}
+    calls = [(appmod.gm_turn.PLAN, plan), (appmod.gm_turn.FINISH, {"actions": [first, second]})]
+    if not refused:
+        calls.append((appmod.gm_turn.FINISH, {"actions": [first]}))
+    requests = []
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        requests.append(body)
+        name, args = calls[len(requests) - 1]
+        assert name in {tool.get("function", tool)["name"] for tool in body["tools"]}
+        arguments = json.dumps(args, ensure_ascii=False)
+        call_id = f"decision-{len(requests)}"
+        if protocol == "responses":
+            output = {"output": [{"type": "function_call", "call_id": call_id, "name": name, "arguments": arguments}]}
+        else:
+            output = {"choices": [{"message": {"tool_calls": [{"type": "function", "id": call_id,
+                       "function": {"name": name, "arguments": arguments}}]}}]}
+        return appmod.httpx.Response(200, json=output)
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                json={"role": "user", "content": player_text}).raise_for_status()
+    headers = {**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": "conditional-action"}
+
+    def send():
+        return client.post("/v1/chat/completions", headers=headers, json={"conversation_id": cid, "messages": []})
+
+    response = send()
+    assert response.is_success, response.text
+    result = response.json()
+    answer = result["choices"][0]["message"]["content"]
+    assert opening in answer and ("翻过窗台" in answer) == refused
+    assert result["trpg_runtime"]["gm_turn_status"] == "resolved"
+    assert len(requests) == len(calls)
+    if not refused:
+        assert result["trpg_runtime"]["tool_calls"][1]["status"] == "rejected"
+    assert send().json() == result
+    assert len(requests) == len(calls)
+
+    workspace = client.get(f"/api/gm/workspace/{cid}", headers=AUTH).json()
+    assert len(workspace["rolls"]) == int(refused)
+    if refused:
+        assert workspace["rolls"][0]["card"]["result"] == "敏捷检定成功"
+    with appmod.db_connect() as conn:
+        receipts = conn.execute("SELECT payload_json FROM gm_events WHERE session_id=? AND event_type=?",
+                                (sid, appmod.gm_turn.EVENT)).fetchall()
+        assert len(receipts) == 1
+        receipt = json.loads(receipts[0]["payload_json"])
+        assert len(receipt["outcome"]["actions"]) == 1 + int(refused)
+        state = json.loads(conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0])
+        [event] = state["campaign_world"]["events"].values()
+        assert event["description"] == ("你翻过窗台。" if refused else opening)
+
+
+def test_structured_turn_resume_keeps_only_unsettled_actions():
+    turn = appmod.gm_turn
+    plan = turn.Plan.model_validate({"intent": "action", "goal": "通过守卫", "npc_ids": [], "actions": [
+        {"quote": "交钥匙"}, {"quote": "翻窗", "when": {"action": 1, "outcome": "refused"}},
+    ]})
+    plan.check("交钥匙，如果守卫拒绝就翻窗", None, [])
+    finish = turn.Finish.model_validate({"actions": [{"action": 1, "outcome": "refused",
+        "narration": "守卫拒绝钥匙。", "ruling": "守卫有明确命令"}],
+        "wait": "roll", "prompt": "请提供敏捷检定的骰面。",
+        "roll_request": {"action": 2, "name": "敏捷", "rule": "动作检定", "reason": "窗台立足不稳"}})
+    _, pending = finish.resolve(plan)
+    assert [(item["quote"], item["when"]) for item in pending["actions"]] == [("翻窗", None)]
+    resumed = turn.Plan.model_validate({"intent": "action", "goal": "翻窗", "npc_ids": [],
+                                       "resume": True, "actions": pending["actions"]})
+    resumed.check("我掷出 8 和 5", pending, [])
+    assert [item.quote for item in resumed.actions] == ["翻窗"]
