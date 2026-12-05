@@ -1871,3 +1871,32 @@ def test_player_workspace_notes_are_not_injected_into_gm_context(monkeypatch, tm
     assert workspace.status_code == 200
     assert workspace.json()['player_notes']['npcs'][0]['description'] == 'PLAYER_PRIVATE_NOTE_7E1C'
 
+def test_trpg_workspace_notes_round_trip_through_complete_archive():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    saved = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
+        'note_type': 'world', 'action': 'save', 'expected_revision': 0,
+        'fields': {'title': '灰桥港', 'category': '地点',
+                   'body': '港口西侧有一座废弃灯塔。', 'tags': ['地点', '灯塔']}
+    })
+    assert saved.status_code == 200, saved.text
+    assert saved.json()['workspace_revision'] == 1
+
+    archive_response = client.get(f'/api/conversations/{cid}/archive', headers=AUTH)
+    assert archive_response.status_code == 200
+    archive = archive_response.json()
+    assert len(archive['gm_workspace_notes']) == 1
+    assert archive['gm_session']['workspace_revision'] == 1
+
+    imported = client.post('/api/conversations/import', headers=AUTH, json=archive)
+    assert imported.status_code == 200, imported.text
+    new_cid = imported.json()['conversation_id']
+    restored = client.get(f'/api/gm/workspace/{new_cid}', headers=AUTH)
+    assert restored.status_code == 200
+    data = restored.json()
+    assert data['session']['workspace_revision'] == 1
+    assert data['session']['state_revision'] == session['state_revision']
+    assert data['player_notes']['world'][0]['title'] == '灰桥港'
+    assert data['player_notes']['world'][0]['body'] == '港口西侧有一座废弃灯塔。'
+    assert data['player_notes']['world'][0]['id'] != archive['gm_workspace_notes'][0]['id']
+
