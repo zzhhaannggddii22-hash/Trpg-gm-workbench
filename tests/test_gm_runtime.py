@@ -4318,3 +4318,87 @@ def test_critical_scene_sources_require_complete_reads_before_ruling(monkeypatch
     assert trace["campaign_source_coverage"]["rule.daggerheart_range_and_sight"]["sections"][0]["status"] == (
         "read" if resolve else "unread"
     )
+
+
+def test_background_dispatch_commits_with_single_model_call_and_reads_later(monkeypatch):
+    import asyncio
+
+    work = appmod.background_work
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod.workspace_views, "recap_configured", lambda: True)
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps({
+            "campaign_id": "Daggerheart_The_Unfinished_Journey", "system_id": "daggerheart", "status": "active",
+        }), session["id"]))
+
+    packets = []
+    job_topic = "替同伴承伤"
+    outcome = {"intent": "question", "goal": "回答当前可见内容", "actions": [], "npc_ids": [],
+               "outcome": {"actions": [], "scene_changed": False, "narration": "此刻石门还开着。"}}
+
+    async def gm_provider(_client, _url, **kwargs):
+        tools = {tool["name"] for tool in kwargs["json"]["tools"]}
+        assert work.DISPATCH in tools and work.READ in tools
+        packets.append(kwargs["json"])
+        calls = [(work.DISPATCH, {"kind": "retrieval_aliases", "topic": job_topic}), (appmod.gm_turn.PLAN, outcome)]
+        return appmod.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": f"work-{index}", "name": name, "arguments": json.dumps(args)}
+            for index, (name, args) in enumerate(calls)
+        ]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", gm_provider)
+    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                json={"role": "user", "content": "门还开着吗？"}).raise_for_status()
+    headers = {**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": "background-dispatch"}
+    response = client.post("/v1/chat/completions", headers=headers, json={"conversation_id": cid, "messages": []})
+    assert response.is_success, response.text
+    assert response.json()["choices"][0]["message"]["content"] == "此刻石门还开着。"
+    job_id = response.json()["trpg_runtime"]["background_job_id"]
+    assert len(packets) == 1
+    assert client.post("/v1/chat/completions", headers=headers,
+                       json={"conversation_id": cid, "messages": []}).json() == response.json()
+    assert len(packets) == 1
+
+    called = []
+
+    async def run_aliases(sid, topic, *, require_active):
+        assert sid == session["id"] and topic == job_topic and require_active
+        called.append(topic)
+        return {"processed": 1, "aliases": 3, "remaining": 0}
+
+    monkeypatch.setattr(appmod, "_run_alias_batch", run_aliases)
+    job = work.claim(appmod.db_connect)
+    assert work.claim(appmod.db_connect) is None
+    with appmod.db_connect() as conn:
+        assert work.read(conn, session["id"], job["binding_json"], {})["jobs"][0]["status"] == "running"
+        assert "error" in work.read(conn, "other-session", job["binding_json"], {"job_id": job_id})
+    assert called == []
+    result = asyncio.run(appmod._execute_background_work(job))
+    work.finish(appmod.db_connect, job_id, result=result)
+    with appmod.db_connect() as conn:
+        [saved] = work.read(conn, session["id"], job["binding_json"], {"job_id": job_id})["jobs"]
+        assert saved["status"] == "completed" and saved["result"]["aliases"] == 3
+
+
+def test_background_rules_worker_accepts_only_exact_quotes():
+    import asyncio
+
+    work = appmod.background_work
+    request = work.Dispatch(kind="rule_excerpts", topic="承伤", sources=[
+        work.RuleSection(path="Systems/Daggerheart/Rule_Reference/CORE_RULES_RUNTIME.md", section="## 承伤")
+    ])
+    source = {"path": request.sources[0].path, "section": "## 承伤", "sha256": "revision",
+              "excerpt": "护甲选择后结算伤害。", "truncated": False}
+
+    async def provider(messages):
+        assert "护甲选择后结算伤害。" in messages[1]["content"]
+        return [{"id": 0, "quote": "凭空生成这句话"}, {"id": 0, "quote": "护甲选择后结算伤害。"}]
+
+    result = asyncio.run(work.extract_rules(request, [source], provider))
+    assert result == {"excerpts": [{"path": source["path"], "section": source["section"],
+                                   "revision": "revision", "quote": source["excerpt"]}], "truncated_sources": 0}

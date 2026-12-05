@@ -28,7 +28,7 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     campaign_journal, campaign_world, conversation_tools, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
-    campaign_sources, retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
+    background_work, campaign_sources, retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -97,7 +97,14 @@ async def lifespan(application: FastAPI):
             application.state.gm_diagnostics = cleanup.enter_context(diagnostics.server_logging(APP_ROOT / "logs"))
         except (OSError, RuntimeError) as exc:
             log.warning("gm_diagnostics_unavailable error_type=%s", type(exc).__name__)
-        yield
+        worker = (asyncio.create_task(background_work.run_worker(db_connect, _execute_background_work))
+                  if workspace_views.recap_configured() else None)
+        try:
+            yield
+        finally:
+            if worker:
+                worker.cancel()
+                await asyncio.gather(worker, return_exceptions=True)
 
 
 app = FastAPI(title=APP_NAME, version="0.8.24-dev", lifespan=lifespan)
@@ -136,6 +143,7 @@ def db_connect():
 def init_db():
     with db_connect() as conn:
         retrieval_assist.init_alias_index(conn)
+        background_work.init_db(conn)
         conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
             campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS conversations (
@@ -2385,13 +2393,17 @@ async def build_retrieval_aliases(conversation_id: str, request: Request, author
         raise HTTPException(status_code=400, detail="检索主题最多 120 字。")
     if _RETRIEVAL_ALIAS_BATCH.locked():
         raise HTTPException(status_code=409, detail="已有一批检索词正在生成。")
+    sid = ensure_gm_session(conversation_id)["id"]
+    return await _run_alias_batch(sid, topic.strip(), require_active=False)
+
+
+async def _run_alias_batch(sid, topic, *, require_active):
     async with _RETRIEVAL_ALIAS_BATCH:
-        sid = ensure_gm_session(conversation_id)["id"]
         try:
-            snapshot = await asyncio.to_thread(_retrieval_snapshot, sid, require_active=False)
+            snapshot = await asyncio.to_thread(_retrieval_snapshot, sid, require_active=require_active)
             if snapshot is None:
                 raise HTTPException(status_code=409, detail="请先绑定战役并核对资料清单和规则版本。")
-            sources, remaining = await asyncio.to_thread(_unindexed_retrieval_sources, sid, snapshot, topic.strip())
+            sources, remaining = await asyncio.to_thread(_unindexed_retrieval_sources, sid, snapshot, topic)
         except (OSError, ValueError) as exc:
             raise HTTPException(status_code=409, detail="当前战役的资料清单或规则来源无法读取。") from exc
         if not sources:
@@ -2404,7 +2416,7 @@ async def build_retrieval_aliases(conversation_id: str, request: Request, author
         except (TimeoutError, ValueError, TypeError, KeyError, IndexError, AttributeError, httpx.HTTPError) as exc:
             raise HTTPException(status_code=502, detail="模型未按时返回有效检索词，可重试这一批。") from exc
         try:
-            current = await asyncio.to_thread(_retrieval_snapshot, sid, require_active=False)
+            current = await asyncio.to_thread(_retrieval_snapshot, sid, require_active=require_active)
         except (OSError, ValueError):
             current = None
         if current is None or current[:4] != snapshot[:4] or any(not source.fresh() for source in sources):
@@ -2412,6 +2424,71 @@ async def build_retrieval_aliases(conversation_id: str, request: Request, author
         with db_connect() as conn:
             retrieval_assist.save_aliases(conn, retrieval_assist.alias_scope_key(snapshot), sources, choices)
         return {"processed": len(sources), "aliases": sum(map(len, choices.values())), "remaining": remaining}
+
+
+def _background_rule_source(session_id, snapshot, reference, *, expected_revision=None):
+    folder, _version, workbench = snapshot[3]
+    path = Path(reference.path)
+    if folder is None or path.parts[1] != folder or re.search(r"gm[_ -]?only|主持人专用", path.name, re.I):
+        raise ValueError("后台任务只能读取当前系统可用于整理的规则参考。")
+    root = workbench / "Systems" / folder / "Rule_Reference"
+    if not (workbench / path).resolve().is_relative_to(root.resolve()) or root.resolve() != root:
+        raise ValueError("后台任务只能读取当前规则目录。")
+    return _read_knowledge_source(
+        session_id, reference.path, 4500, section=reference.section, local_only=True,
+        expected_revision=expected_revision,
+    )
+
+
+def _verify_background_excerpts(session_id, job):
+    try:
+        snapshot = _retrieval_snapshot(session_id)
+        if snapshot is None:
+            raise ValueError("规则绑定不可用。")
+        checked = set()
+        for item in job["result"]["excerpts"]:
+            key = item["path"], item["section"], item["revision"]
+            if key not in checked:
+                reference = background_work.RuleSection(path=item["path"], section=item["section"])
+                _background_rule_source(session_id, snapshot, reference, expected_revision=item["revision"])
+                checked.add(key)
+    except (OSError, ValueError, RuntimeError):
+        job.pop("result")
+        job.update(status="stale", error="原文已变化，请读取当前资料。")
+
+
+async def _execute_background_work(row):
+    session_id = row["session_id"]
+    if not workspace_views.recap_configured():
+        raise ValueError("缺少总结模型配置。")
+    with db_connect() as conn:
+        session = conn.execute("SELECT binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        if not session or session["binding_json"] != row["binding_json"]:
+            raise ValueError("后台任务的战役绑定已变化。")
+    request = background_work.Dispatch.model_validate_json(row["request_json"])
+    if request.kind == "retrieval_aliases":
+        return await _run_alias_batch(session_id, request.topic, require_active=True)
+
+    snapshot = await asyncio.to_thread(_retrieval_snapshot, session_id)
+    if snapshot is None:
+        raise ValueError("无法核对后台任务的规则版本。")
+    sources = await asyncio.to_thread(
+        lambda: [_background_rule_source(session_id, snapshot, reference) for reference in request.sources])
+    async def model_request(messages):
+        return await retrieval_assist.request_json(
+            messages, url=workspace_views.RECAP_BASE_URL, mode=workspace_views.RECAP_API_MODE,
+            model=workspace_views.RECAP_MODEL, key=workspace_views.RECAP_API_KEY,
+            parse_response=extract_response_text,
+        )
+    result = await background_work.extract_rules(request, sources, model_request)
+    current = await asyncio.to_thread(_retrieval_snapshot, session_id)
+    if current is None or current[:4] != snapshot[:4]:
+        raise ValueError("生成期间规则绑定已变化。")
+    await asyncio.to_thread(lambda: [
+        _background_rule_source(session_id, current, reference, expected_revision=source["sha256"])
+        for reference, source in zip(request.sources, sources)
+    ])
+    return result
 
 
 def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
@@ -4578,6 +4655,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     scene_rejected = False
     session_handoff = None
     journal_entries = []
+    queued_work = None
+    allow_background_work = structured and workspace_views.recap_configured()
     gm_preflight_receipt = None
     ready_to_narrate = False
     repeated_lookups = set()
@@ -4711,6 +4790,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 # Protect the final decision slot from repeated optional lookups on source-critical turns.
                 if required_this_turn and terminal_tool and round_no == round_limit:
                     round_tools = [tool for tool in round_tools if tool["name"] == terminal_tool]
+                if terminal_tool:
+                    if allow_background_work:
+                        round_tools.append(background_work.DISPATCH_TOOL)
+                    if round_no < round_limit:
+                        round_tools.append(background_work.READ_TOOL)
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -4892,6 +4976,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if structured:
                 # A plan can authorize NPC handoffs in the same provider response.
                 indexed_calls.sort(key=lambda item: item[1].get("name") != gm_turn.PLAN)
+                indexed_calls.sort(key=lambda item: item[1].get("name") == background_work.DISPATCH)
             for call_index, call in indexed_calls:
                 total_tool_calls += 1
                 key = (call.get("name"), json.dumps(call.get("arguments"), sort_keys=True, ensure_ascii=False))
@@ -4923,8 +5008,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 proposed = plan
                                 outcome = gm_turn.Finish.model_validate(call.get("arguments"))
                             if outcome is not None:
-                                if len(calls) != 1:
-                                    raise ValueError("请在依赖的工具返回结果后单独提交裁定。")
+                                submission = call["name"]
+                                if batch_names.count(submission) != 1 or any(
+                                    name not in {submission, background_work.DISPATCH} for name in batch_names
+                                ):
+                                    raise ValueError("请先取得依赖的工具结果。后台派单可与裁定一起提交。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
                                 destination = scene_update["after"]["scene_id"] if scene_update else None
                                 settled = {action.action for action in outcome.actions}
@@ -4965,6 +5053,19 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 }
                             plan = proposed
                             result = {"accepted": True}
+                        elif call.get("name") == background_work.DISPATCH:
+                            if decision is None or batch_names.count(background_work.DISPATCH) != 1:
+                                raise ValueError("每轮最多派一份后台工作，请与本轮最终裁定一起提交。")
+                            with db_connect() as conn:
+                                queued_work, result = background_work.stage(
+                                    conn, session_id, session_row["binding_json"], request_key, call.get("arguments"))
+                        elif call.get("name") == background_work.READ:
+                            with db_connect() as conn:
+                                result = background_work.read(
+                                    conn, session_id, session_row["binding_json"], call.get("arguments"))
+                            for job in result.get("jobs", ()):
+                                if "excerpts" in job.get("result", {}):
+                                    await asyncio.to_thread(_verify_background_excerpts, session_id, job)
                         elif call.get("name") == "stage_session_handoff":
                             args = call.get("arguments")
                             expected = {"confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"}
@@ -5206,6 +5307,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 decision["outcome"].pop("journal", None)
                 decision_trace = completed_turn_trace(round_no, request_chars, request_bytes)
                 decision_trace["_gm_decision"] = decision
+                if queued_work:
+                    decision_trace["_background_work"] = queued_work
                 if scene_update:
                     decision_trace["_scene_update"] = scene_update
                 if journal_entries:
@@ -7293,6 +7396,7 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     decision = trace.pop("_gm_decision", None)
     session_handoff = trace.pop("_session_handoff", None)
     journal_entries = trace.pop("_journal_entries", None)
+    queued_work = trace.pop("_background_work", None)
     response["trpg_runtime"] = trace
     with db_connect() as conn:
         if scene_update or decision or session_handoff is not None or journal_entries:
@@ -7409,6 +7513,9 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                 )
                 if count:
                     trace["campaign_journal_items"] = count
+        if queued_work:
+            background_work.enqueue(conn, session_id, revision_row["binding_json"], queued_work)
+            trace["background_job_id"] = queued_work["id"]
         conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
                      "VALUES(?,?,?,?,?,?,?,?)",
                      (session_id, "assistant_narration", "gm", "model_output",
