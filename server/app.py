@@ -4522,8 +4522,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    (session_id,)).fetchone()
     campaign_mode = bool(session_row and session_row["mode"] == "campaign")
     session_binding = json.loads(session_row["binding_json"] or "{}") if session_row else {}
-    if (campaign_mode and session_binding.get("status") == "active"
-            and session_binding.get("system_id") == "daggerheart" and request_text.strip() == conversation_tools.REISSUE_CHECK):
+    running_daggerheart = bool(campaign_mode and session_binding.get("status") == "active"
+                               and campaign_checks.bound_system_id(session_binding, json.loads(session_row["state_json"]))
+                               == "daggerheart")
+    if running_daggerheart and request_text.strip() == conversation_tools.REISSUE_CHECK:
         answer, trace = await _reissue_campaign_check(session_id, session_row, session_binding, original_history or messages)
         if stream_callback and "_gm_decision" not in trace:
             await stream_callback(answer)
@@ -4700,10 +4702,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     ready_background_ids = ()
     if structured:
         round_limit += 2
-        if session_binding.get("system_id") == "daggerheart" and not confirmed_check:
+        if running_daggerheart and not confirmed_check:
             history += [{"role": "system", "content": (
                 "玩家角色的行动需要检定时，优先提交 wait=roll 和 roll_request.system_input，"
                 "由玩家确认、网站投掷。只填写已核验的规则参数，基础属性修正由角色卡读取。"
+                "玩家说要进行或测试检定时，请登记可确认的检定。没有玩家回报骰面或后端投掷回执时，禁止模拟骰面或宣称资源已变化。"
                 "玩家明确回报实体骰结果时按已提供结果裁定。"
             )}]
         with db_connect() as conn:
@@ -5708,9 +5711,12 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
                 turn_tools["test_mode"] = True
         if session and session["mode"] == "campaign":
             decision = _latest_gm_decision(conn, session["id"])
+            active = binding.get("status") == "active"
+            system_id = campaign_checks.bound_system_id(binding, json.loads(session["state_json"]))
             turn_tools = {
                 "campaign_id": binding.get("campaign_id"),
-                "reissue_check": binding.get("status") == "active" and binding.get("system_id") == "daggerheart",
+                "campaign_gm": active,
+                "reissue_check": active and system_id == "daggerheart",
                 "pending": conversation_tools.pending_view(decision),
                 "corrections": conversation_tools.correction_notes(conn, session["id"]),
             }

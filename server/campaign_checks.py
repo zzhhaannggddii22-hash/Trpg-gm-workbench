@@ -16,6 +16,16 @@ EVENT = "campaign_check_confirmed"
 REISSUE_TOOL = "identify_previous_check"
 
 
+def bound_system_id(binding, state):
+    system = binding.get("system_id")
+    if isinstance(system, str) and system.strip():
+        return system.strip().lower()
+    resources = state.get("quick_resource_state") or {}
+    if binding.get("campaign_id") and resources.get("campaign_id") == binding["campaign_id"]:
+        return resources.get("schema", "").partition(".")[0].lower()
+    return ""
+
+
 class CheckOptions(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 

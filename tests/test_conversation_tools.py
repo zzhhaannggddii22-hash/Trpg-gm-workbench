@@ -152,11 +152,14 @@ def test_text_only_check_can_be_reissued_in_the_bound_system(monkeypatch):
     sid = bind(conversation_id, campaign)
     appmod._initialize_campaign_quick_state(sid, start_authorized=True)
     with appmod.db_connect() as conn:
-        conn.execute("UPDATE gm_sessions SET binding_json=json_set(binding_json,'$.status','active') WHERE id=?", (sid,))
+        conn.execute("UPDATE gm_sessions SET binding_json=json_remove("
+                     "json_set(binding_json,'$.status','active'),'$.system_id','$.system_name') WHERE id=?", (sid,))
     command = appmod.conversation_tools.REISSUE_CHECK
     post_message(conversation_id, "请进行一次察觉检定，难度 12。这次测试用 1d20。", role="assistant")
     url = f"/api/conversations/{conversation_id}"
-    assert client.get(url, headers=AUTH).json()["turn_tools"]["reissue_check"] is True
+    turn_tools = client.get(url, headers=AUTH).json()["turn_tools"]
+    assert turn_tools["campaign_gm"] is True
+    assert turn_tools["reissue_check"] is True
     rollback = client.get(f"/api/gm/sessions/{sid}/state/rollback", headers=AUTH)
     assert rollback.status_code == 409
     assert rollback.json()["detail"] == "当前回合没有可撤销的场景或世界记录。"
