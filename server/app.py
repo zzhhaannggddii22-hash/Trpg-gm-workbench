@@ -3421,6 +3421,10 @@ async def read_trpg_workspace(conversation_id: str,
             "SELECT id,event_type,actor,provenance,payload_json,state_revision,created_at "
             "FROM gm_events WHERE session_id=? ORDER BY id DESC LIMIT 120", (session["id"],)
         ).fetchall()
+        workspace_note_rows = conn.execute(
+            "SELECT id,note_type,note_json,created_at,updated_at FROM gm_workspace_notes "
+            "WHERE session_id=? ORDER BY created_at,id LIMIT 400", (session["id"],)
+        ).fetchall()
     if not conversation or not row:
         raise HTTPException(status_code=404, detail="Conversation or GM session not found")
 
@@ -3619,33 +3623,37 @@ async def read_trpg_workspace(conversation_id: str,
         if len(visible_events) >= 40:
             break
 
-    raw_player_notes = state.get("player_notes") if isinstance(state.get("player_notes"), dict) else {}
-    def safe_note_list(bucket: str, allowed_fields: tuple[str, ...]) -> list[dict[str, Any]]:
-        items = raw_player_notes.get(bucket, [])
-        if not isinstance(items, list):
-            return []
-        result = []
-        for item in items[:200]:
-            if not isinstance(item, dict):
-                continue
-            safe = {key: item[key] for key in ("id", *allowed_fields, "created_at", "updated_at")
-                    if key in item and isinstance(item[key], (str, int, float, bool, list, type(None)))}
-            if isinstance(safe.get("tags"), list):
-                safe["tags"] = [tag for tag in safe["tags"] if isinstance(tag, str)][:20]
-            result.append(safe)
-        return result
-
-    safe_player_notes = {
-        "npcs": safe_note_list("npcs", ("name", "role", "status", "location", "relationship",
-                                        "description", "last_seen", "notes")),
-        "world": safe_note_list("world", ("title", "category", "body", "tags")),
+    safe_player_notes = {"npcs": [], "world": []}
+    allowed_note_fields = {
+        "npc": ("name", "role", "status", "location", "relationship", "description", "last_seen", "notes"),
+        "world": ("title", "category", "body", "tags"),
     }
+    for note_row in workspace_note_rows:
+        bucket = "npcs" if note_row["note_type"] == "npc" else "world" if note_row["note_type"] == "world" else None
+        if not bucket:
+            continue
+        try:
+            note_data = json.loads(note_row["note_json"] or "{}")
+        except (TypeError, json.JSONDecodeError):
+            continue
+        if not isinstance(note_data, dict):
+            continue
+        fields = allowed_note_fields[note_row["note_type"]]
+        safe_note = {key: note_data[key] for key in fields
+                     if key in note_data and isinstance(note_data[key], (str, int, float, bool, list, type(None)))}
+        if isinstance(safe_note.get("tags"), list):
+            safe_note["tags"] = [tag for tag in safe_note["tags"] if isinstance(tag, str)][:20]
+        safe_player_notes[bucket].append({
+            "id": note_row["id"], **safe_note,
+            "created_at": note_row["created_at"], "updated_at": note_row["updated_at"],
+        })
     return {
         "conversation": dict(conversation),
         "session": {
             "id": row["id"],
             "mode": row["mode"],
             "state_revision": int(row["state_revision"]),
+            "workspace_revision": int(row["workspace_revision"]),
             "scene_anchor": row["scene_anchor"],
             "binding": binding,
             "campaign_status": binding.get("status") if row["mode"] == "campaign" else None,
