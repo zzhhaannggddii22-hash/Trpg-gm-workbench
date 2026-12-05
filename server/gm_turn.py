@@ -154,11 +154,27 @@ class BattlefieldUpdate(TurnModel):
     evidence: ShortText = Field(description="逐字摘录本轮叙事中目标的出现、位置变化或离场。")
 
 
+class NPCCommitment(TurnModel):
+    recipient: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)] | None = Field(
+        default=None, description="承诺的对象。",
+    )
+    trigger: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None = Field(
+        default=None, description="兑现的期限或触发条件。",
+    )
+    status: Literal["open", "fulfilled", "cancelled"] = "open"
+    id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")] | None = Field(
+        default=None, description="兑现或撤回时引用已召回条目的 ID，新增承诺时省略。",
+    )
+
+
 class NPCMemory(TurnModel):
     actor_ids: Annotated[list[ShortText], Field(min_length=1, max_length=4, description="明确亲历的在场 NPC。")]
     kind: Literal["observation", "commitment"]
     excerpt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=160)] = Field(
         description="最终正文的连续原文，记重要的亲历、亲耳听见的交代或已经做出的承诺。"
+    )
+    commitment: NPCCommitment | None = Field(
+        default=None, description="仅用于 NPC 自己的承诺。登记对象和期限，兑现或明确撤回时更新原条目。",
     )
 
 
@@ -357,4 +373,11 @@ def live_tool(tool_schema, *, combat_followup=False, battlefield=False, memory_a
     else:
         finish["properties"].pop("npc_memories")
         definitions.pop("NPCMemory")
+        definitions.pop("NPCCommitment")
     return schema
+
+
+DISPATCH_PLAN_TOOL = tool(
+    PLAN, Plan, "登记玩家行动或由在场人物推进的一拍。"
+    "需要人物判断时，同批调用 simulate_l3_npcs。需要核对事实时，同批查阅或搜索。",
+)
