@@ -6110,6 +6110,16 @@ async def favicon():
     return FileResponse(WEB_DIR / "icons" / "favicon.ico", media_type="image/x-icon")
 
 
+@app.get("/rule-covers/{filename}", include_in_schema=False)
+async def rule_cover(filename: str):
+    if not re.fullmatch(r"[a-z_]+\.(webp|jpg)", filename):
+        raise HTTPException(404)
+    asset = WEB_DIR / "rule-covers" / filename
+    if not asset.is_file():
+        raise HTTPException(404)
+    return FileResponse(asset)
+
+
 @app.get("/icons/{size}.png", include_in_schema=False)
 async def app_icon(size: int):
     if size not in {32, 192, 512}:

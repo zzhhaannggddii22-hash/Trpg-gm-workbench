@@ -2,15 +2,14 @@ import {guide, playerAids, playerSheet, wardenScreen, lessons, coreLessonCount, 
 
 const root = '/api/rules/mothership';
 const progressKey = 'trpg-mothership-lesson-progress';
-const desk = document.createElement('dialog');
-desk.className = 'dialog rules-desk';
+const desk = document.createElement('section');
+desk.className = 'rules-desk';
 desk.setAttribute('aria-labelledby', 'ruleDeskTitle');
 desk.innerHTML = `
   <header class="dialog-head">
     <div><h2 id="ruleDeskTitle">母舰 <small>1E</small></h2></div>
     <div class="rules-header-actions">
       <button type="button" class="ghost danger" data-reset-progress aria-haspopup="dialog" hidden disabled>清空课程记录</button>
-      <button class="ghost" type="button" data-close aria-label="关闭规则">✕</button>
     </div>
   </header>
   <div class="rules-tabs" role="tablist" aria-label="规则功能">
@@ -107,7 +106,7 @@ resetDialog.innerHTML = `
     <form method="dialog"><button autofocus>取消</button></form>
     <button type="button" class="danger" data-confirm-reset>确认清空</button>
   </div>`;
-document.body.append(desk, configDialog, resetDialog);
+document.body.append(configDialog, resetDialog);
 
 const find = selector => desk.querySelector(selector);
 const tabs = [...desk.querySelectorAll('[role=tab]')];
@@ -145,11 +144,6 @@ for (const [index, tab] of tabs.entries()) {
     }
   });
 }
-find('[data-close]').onclick = () => desk.close();
-desk.addEventListener('close', () => {
-  if (!desk.open) document.getElementById('moreBtn').focus();
-});
-
 const tableName = table => table.zh + '[' + table.en + ']';
 const tableFilter = find('[data-table-filter]');
 const tableContainer = find('[data-tables]');
@@ -639,11 +633,9 @@ find('[data-next]').onclick = () => renderLesson(lessonIndex + 1, true);
 renderLesson(0);
 
 window.TRPGRules = {
-  open(api) {
+  mount(api, container) {
     request = api;
-    desk.showModal();
-    const selected = find('[role=tab][aria-selected=true]');
-    selected.focus();
-    if (selected.id === 'rules-ask-tab') refreshConfig();
+    container.append(desk);
+    if (find('#rules-ask-tab').getAttribute('aria-selected') === 'true') refreshConfig();
   },
 };

@@ -500,25 +500,6 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 .workspace-map-marker:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:680px){.workspace-map-surface{min-height:250px;aspect-ratio:4/3}.workspace-map-marker{max-width:108px;min-height:30px;padding:4px 6px;font-size:10px}}
 
-.campaign-manager[open]{display:flex;flex-direction:column;width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:hidden}
-.campaign-manager>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
-.campaign-manager-nav{display:flex;flex-wrap:wrap;gap:8px}
-.campaign-manager-nav [aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-.campaign-manager-list{display:grid;gap:8px;min-width:0}
-.campaign-manager-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
-.campaign-manager-row>div{min-width:0;overflow-wrap:anywhere}
-.campaign-manager-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex-shrink:0;max-width:50%}
-.campaign-manager-row small{display:block;margin-top:4px;color:var(--muted)}
-.campaign-manager-row button{flex:none}
-.campaign-manager h3,.campaign-manager p,.campaign-manager pre{margin:0}
-.campaign-manager select{width:100%;min-width:0;padding:10px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;font:inherit}
-.campaign-manager pre{padding:12px;border:1px solid var(--line);border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace}
-.campaign-manager .campaign-option{overflow-wrap:anywhere}
-@media(max-width:540px){
- .campaign-manager[open]{max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
- .campaign-manager>.dialog-body{padding:12px}
- .campaign-manager-row button,.campaign-manager-nav button,.campaign-manager .campaign-option,.campaign-manager select{min-height:44px}
-}
 .context-dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(960px,calc(100vw - 40px));max-height:min(820px,88dvh)}
 .context-dialog>.dialog-head,.context-dialog>.dialog-foot{flex:none}
 .context-dialog>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start}
@@ -615,21 +596,22 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <div class="brand">TRPG <span style="color:var(--accent)">GM</span></div>
   <nav class="workbench-nav" aria-label="工作台菜单">
     <details id="conversationFolder" class="conversation-folder" open>
-      <summary>对话</summary>
+      <summary id="sideConversations" data-active>对话</summary>
       <div class="side-actions"><button class="primary" id="newChat" type="button">＋ 新建对话</button></div>
       <div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div>
       <div class="conv-list" id="convList"></div>
     </details>
-    <button class="workbench-nav-item" id="sideRules" type="button" aria-haspopup="dialog">规则</button>
-    <button class="workbench-nav-item" id="sideCampaigns" type="button" aria-haspopup="dialog">战役管理</button>
+    <button class="workbench-nav-item" id="sideRules" type="button" aria-controls="workbenchLibrary">规则</button>
+    <button class="workbench-nav-item" id="sideCampaigns" type="button" aria-controls="workbenchLibrary">战役管理</button>
   </nav>
   <div class="side-foot"><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div>
 </aside>
 
 <div class="overlay" id="overlay"></div>
 
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="工作台菜单" aria-label="工作台菜单" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="sidebarToggle" type="button" title="工作台菜单" aria-label="工作台菜单" aria-controls="sidebar" aria-expanded="false"><span class="menu-glyph" aria-hidden="true"></span></button><span id="workspacePageLabel" hidden></span><div class="title-wrap" id="chatTitleGroup"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn" id="moreBtn" type="button" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog">⋯</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
 
+<div class="chat-view" id="conversationPage">
 <div class="toolbar">
   <label class="toggle"><input type="checkbox" id="gmMode" aria-label="GM 主持模式" checked><span>GM</span></label>
   <button class="ghost" id="resourcesBtn" type="button" aria-haspopup="dialog">资源</button>
@@ -652,6 +634,8 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
 <button class="ghost" type="button" data-format="list" title="项目列表">≡</button>
 </div></details><button class="ghost" id="chatRollToggle" type="button" aria-controls="chatRollTools" aria-expanded="false" hidden>检定</button><button class="ghost" id="correctionBtn" type="button" aria-haspopup="dialog">回合更正</button></div><div class="composer"><textarea id="message" rows="1" placeholder="描述你的行动，或直接和 GM 交谈…"></textarea><button class="primary send composer-action" id="send" type="button" aria-label="发送" title="发送"><span class="send-glyph" aria-hidden="true"></span></button><button class="composer-action" id="stop" type="button" aria-label="停止生成" title="停止生成" hidden disabled><span class="stop-glyph" aria-hidden="true"></span></button></div><div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="modelLabel">trpg-gpt6</span></div><div class="error" id="error"></div></div></div>
 
+</div>
+<section class="workbench-library" id="workbenchLibrary" aria-labelledby="libraryTitle" hidden></section>
 </main></div>
 
 <dialog class="dialog" id="settingsDialog"><div class="dialog-head"><span>工作台设置</span><button class="ghost" id="closeSettings">✕</button></div><div class="dialog-body"><div class="field"><label for="apiKey">本地 API Key（LOCAL_API_KEY）</label><input id="apiKey" type="password" autocomplete="off" placeholder="粘贴 .env 中的 LOCAL_API_KEY"></div><div class="field"><label for="model">本地模型标识</label><input id="model" value="trpg-gpt6"></div><div class="field-note">密钥仅保存在当前浏览器的本地存储中，不会写入 GitHub。电脑浏览器和手机浏览器的设置彼此独立；手机首次连接时也需要填写同一个本地 API Key。</div><div class="field"><label for="chatFontSize">聊天字体大小</label><input id="chatFontSize" type="range" min="13" max="20" step="1" value="14"></div><div class="field"><label for="chatFontFamily">聊天字体</label><select id="chatFontFamily"><option value="default">跟随界面</option><option value="sans">无衬线</option><option value="serif">衬线</option><option value="mono">等宽</option></select></div><label class="setting-check"><input id="compactMode" type="checkbox"> 紧凑消息布局</label></div><div class="dialog-foot"><button class="ghost" id="settingsRecapSetup" type="button">配置总结 API</button><button id="settingsFullscreen" type="button">全屏</button><button class="primary" id="saveSettings">保存设置</button></div></dialog><dialog class="dialog" id="gmReadyDialog" aria-labelledby="gmReadyTitle"><div class="dialog-head"><span id="gmReadyTitle">检查 GM 就绪资料</span></div><div class="dialog-body"><div class="status-box" id="gmDetails">正在读取 GM 规范状态…</div><div class="source-list" id="sourceList"></div></div><div class="dialog-foot"><button id="reloadGM" type="button">重新读取 GM 规范</button><button id="closeGMReady" type="button">关闭</button></div></dialog>
@@ -722,32 +706,6 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   </div>
   <div class="dialog-foot"><button id="copyRecapSetup" type="button">复制配置</button><button id="closeRecapSetup" type="button">关闭</button></div>
 </dialog>
-<dialog class="dialog campaign-manager" id="campaignManager" aria-labelledby="campaignManagerTitle">
-  <div class="dialog-head"><span id="campaignManagerTitle">战役管理</span><button class="ghost" id="closeCampaignManager" type="button" aria-label="关闭战役管理">✕</button></div>
-  <div class="dialog-body">
-    <nav class="campaign-manager-nav" aria-label="战役管理视图">
-      <button id="manageActiveCampaigns" type="button" aria-pressed="true">当前战役</button>
-      <button id="manageArchivedCampaigns" type="button" aria-pressed="false">战役档案库</button>
-    </nav>
-    <p class="field-note" id="campaignManagerStatus" role="status"></p>
-    <div class="campaign-manager-list" id="campaignManagerContent"></div>
-  </div>
-</dialog>
-
-<dialog class="dialog" id="renameCampaignDialog" aria-labelledby="renameCampaignTitle">
-  <div class="dialog-head" id="renameCampaignTitle">重命名战役</div>
-  <form id="renameCampaignForm">
-    <div class="dialog-body">
-      <div class="field"><label for="renameCampaignInput">战役名称</label><input id="renameCampaignInput" type="text" required></div>
-      <p class="error" id="renameCampaignError" role="status"></p>
-    </div>
-    <div class="dialog-foot">
-      <button id="cancelCampaignRename" type="button">取消</button>
-      <button class="primary" id="saveCampaignRename" type="submit">保存</button>
-    </div>
-  </form>
-</dialog>
-
 <dialog class="dialog" id="campaignDialog">
   <div class="dialog-head"><span id="campaignTitle">选择正式战役</span><button class="ghost" id="closeCampaign" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
@@ -1261,9 +1219,9 @@ async function refreshList(){const r=await api('/api/conversations');renderList(
 async function createConversation(title='新对话'){
  return api('/api/conversations',{method:'POST',body:JSON.stringify({title})})
 }
-async function newConversation(){
+async function newConversation(reveal=true){
  const conversation=await createConversation();
- await openConversation(conversation.id)
+ await openConversation(conversation.id,{reveal})
 }
 
 let openingInitialConversation;
@@ -1272,14 +1230,15 @@ function openInitialConversation(){
   openingInitialConversation=(async()=>{
    const conversations=await refreshList();
    if(currentId)return;
-   if(conversations.length)await openConversation(conversations[0].id);
-   else await newConversation()
+   if(conversations.length)await openConversation(conversations[0].id,{reveal:false});
+   else await newConversation(false)
   })().finally(()=>{openingInitialConversation=null})
  }
  return openingInitialConversation
 }
 
-async function openConversation(id){
+async function openConversation(id,{reveal=true}={}){
+ if(reveal)navigateWorkbench('chat');
  if(currentId&&currentId!==id)saveDraft();
  saveReadingPosition();
  const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
@@ -1683,173 +1642,7 @@ async function bindCampaign(newCampaign=false){
   closeMobileSidebar()
  }catch(e){err(e.message)}
 }
-let campaignManagerRequest=0;
-let applyCampaignRename;
-function openCampaignRename(campaign,updateTitle){
- const input=$('renameCampaignInput');
- input.value=campaign.title;
- $('renameCampaignError').textContent='';
- applyCampaignRename=async title=>{
-  const path='/api/gm/campaigns/'+encodeURIComponent(campaign.id)+'/title';
-  const result=await api(path,{method:'PATCH',body:JSON.stringify({title})});
-  campaign.title=result.title;
-  updateTitle();
- };
- $('renameCampaignDialog').showModal();
- input.select();
-}
-async function saveCampaignRename(event){
- event.preventDefault();
- const button=$('saveCampaignRename');
- const input=$('renameCampaignInput');
- const error=$('renameCampaignError');
- const cancel=$('cancelCampaignRename');
- const title=input.value.trim();
- if(!title||Array.from(title).length>160){
-  error.textContent='战役名称须为 1 至 160 个字符。';
-  input.focus();
-  return;
- }
- button.disabled=cancel.disabled=input.disabled=true;
- error.textContent='';
- try{
-  await applyCampaignRename(title);
-  $('renameCampaignDialog').close();
-  $('campaignManagerStatus').textContent='已重命名战役。';
- }catch(failure){
-  error.textContent=failure.detail||failure.message;
- }finally{
-  button.disabled=cancel.disabled=input.disabled=false;
-  if($('renameCampaignDialog').open)input.focus();
- }
-}
-function campaignManagerButton(label,onClick,className='ghost'){
- const button=document.createElement('button');
- button.type='button';
- button.className=className;
- button.textContent=label;
- button.onclick=onClick;
- return button
-}
-async function showManagedCampaigns(archived=false,notice=''){
- const request=++campaignManagerRequest;
- const status=$('campaignManagerStatus');
- const content=$('campaignManagerContent');
- $('manageActiveCampaigns').setAttribute('aria-pressed',String(!archived));
- $('manageArchivedCampaigns').setAttribute('aria-pressed',String(archived));
- content.replaceChildren();
- status.textContent='正在读取战役…';
- try{
-  const listing=await api('/api/gm/campaign-management');
-  if(request!==campaignManagerRequest)return;
-  const campaigns=archived?listing.archived:listing.active;
-  status.textContent=notice||(campaigns.length?'':archived?'档案库还没有已结束的战役。':'没有可管理的当前战役。');
-  for(const campaign of campaigns){
-   const row=document.createElement('div');
-   row.className='campaign-manager-row';
-   const text=document.createElement('div');
-   const title=document.createElement('strong');
-   const meta=document.createElement('small');
-   meta.textContent=[campaign.kind==='test'?'测试战役':'',campaign.system_name,
-    archived?new Date(campaign.ended_at).toLocaleDateString():''].filter(Boolean).join(' · ');
-   text.append(title,meta);
-   const button=archived
-    ?campaignManagerButton('打开档案',()=>openManagedArchive(campaign))
-    :campaignManagerButton('标记结束',()=>updateCampaignArchive(campaign,true,button));
-   const rename=campaignManagerButton('重命名',()=>openCampaignRename(campaign,updateTitle));
-   function updateTitle(){
-    title.textContent=campaign.title;
-    for(const action of [rename,button])action.setAttribute('aria-label',action.textContent+' · '+campaign.title);
-   }
-   updateTitle();
-   const actions=document.createElement('div');
-   actions.className='campaign-manager-actions';
-   actions.append(rename,button);
-   row.append(text,actions);
-   content.append(row)
-  }
- }catch(error){
-  if(request===campaignManagerRequest)status.textContent=error.message
- }
-}
-async function updateCampaignArchive(campaign,ended,button){
- const request=campaignManagerRequest;
- button.disabled=true;
- $('campaignManagerStatus').textContent='正在保存…';
- try{
-  const path='/api/gm/campaigns/'+encodeURIComponent(campaign.id)+'/archive';
-  await api(path,{method:'PATCH',body:JSON.stringify({ended})});
-  if(request===campaignManagerRequest){
-   const refreshed=showManagedCampaigns(ended,ended?'已移入战役档案库。':'已恢复到战役选择。');
-   $(ended?'manageArchivedCampaigns':'manageActiveCampaigns').focus();
-   await refreshed
-  }
- }catch(error){
-  if(request===campaignManagerRequest)$('campaignManagerStatus').textContent=error.message
- }finally{
-  button.disabled=false
- }
-}
-async function openManagedArchive(campaign){
- const request=++campaignManagerRequest;
- const status=$('campaignManagerStatus');
- const content=$('campaignManagerContent');
- const path='/api/gm/campaigns/'+encodeURIComponent(campaign.id)+'/archive';
- const actions=document.createElement('div');
- actions.className='campaign-manager-nav';
- const back=campaignManagerButton('← 返回档案库',()=>{
-  showManagedCampaigns(true);
-  $('manageArchivedCampaigns').focus()
- });
- const restore=campaignManagerButton('恢复战役',()=>updateCampaignArchive(campaign,false,restore));
- const title=document.createElement('h3');
- title.textContent=campaign.title;
- actions.append(back,restore);
- status.textContent='正在打开档案…';
- content.replaceChildren(actions,title);
- back.focus();
- try{
-  const archive=await api(path);
-  if(request!==campaignManagerRequest)return;
-  status.textContent='';
-  for(const conversation of archive.conversations){
-   content.append(campaignManagerButton(conversation.title,()=>{
-    $('campaignManager').close();
-    openConversation(conversation.id)
-   },'campaign-option'))
-  }
-  if(archive.files.length){
-   const field=document.createElement('label');
-   field.className='field';
-   const select=document.createElement('select');
-   select.append(new Option('选择档案文件…',''));
-   for(const file of archive.files)select.append(new Option(file,file));
-   const preview=document.createElement('pre');
-   let fileSequence=0;
-   preview.hidden=true;
-   select.onchange=async()=>{
-    const fileRequest=++fileSequence;
-    const file=select.value;
-    preview.hidden=!file;
-    preview.textContent='';
-    if(!file)return;
-    preview.textContent='正在读取…';
-    try{
-     const doc=await api(path+'?path='+encodeURIComponent(file));
-     if(request===campaignManagerRequest&&fileRequest===fileSequence)
-      preview.textContent=doc.content+(doc.truncated?'\n\n［预览已截断］':'')
-    }catch(error){
-     if(request===campaignManagerRequest&&fileRequest===fileSequence)preview.textContent=error.message
-    }
-   };
-   field.append('战役资料',select);
-   content.append(field,preview)
-  }
-  if(!archive.files.length&&!archive.conversations.length)status.textContent='本地没有找到此战役的资料或会话。';
- }catch(error){
-  if(request===campaignManagerRequest)status.textContent=error.message
- }
-}
+
 async function confirmCampaignBinding(prepareModule=false){
  if((!pendingCampaignId&&!prepareModule)||!pendingCampaignConversationId||campaignBindingInProgress)return;
  campaignBindingInProgress=true;
@@ -2513,6 +2306,7 @@ async function deleteConversation(){
 
 $('showSessionList').onclick=()=>{
  $('actionsDialog').close();
+ navigateWorkbench('chat');
  $('conversationFolder').open=true;
  setSidebarOpen(true);
  $('sessionSearch').focus();
@@ -2533,39 +2327,68 @@ $('moreExportJson').onclick=()=>{$('exportDialog').close();exportConversation('j
 $('moreExportMd').onclick=()=>{$('exportDialog').close();exportConversation('md')};
 $('moreCopyAll').onclick=()=>{copyConversation();$('actionsDialog').close()};
 $('moreCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign()};
-function openWorkbenchLibrary(view){
+let workbenchView='chat';
+const workbenchSections={rules:'规则',campaigns:'战役管理'};
+const workbenchCallbacks={
+ api,openConversation,
+ renderMarkdown:(target,value)=>{target.innerHTML=markdown(value)},
+ openAuthoring:async(id,prompt)=>{
+  $('conversationFolder').open=true;
+  if(!await openConversation(id)||currentId!==id||workbenchView!=='chat')return;
+  $('gmMode').checked=true;
+  $('message').value=prompt;
+  $('message').dispatchEvent(new Event('input'));
+  $('message').focus();
+ }
+};
+function displayWorkbench(view){
+ const chat=view==='chat';
+ if(view===workbenchView)return;
+ if(!chat&&workbenchView==='chat'){
+  saveDraft();
+  saveReadingPosition();
+ }
+ workbenchView=view;
+ $('conversationPage').hidden=!chat;
+ $('workbenchLibrary').hidden=chat;
+ for(const id of ['chatTitleGroup','modePill','moreBtn'])$(id).hidden=!chat;
+ $('workspacePageLabel').hidden=chat;
+ $('workspacePageLabel').textContent=workbenchSections[view]||'';
+ $('sideConversations').toggleAttribute('data-active',chat);
+ for(const [section,id] of [['rules','sideRules'],['campaigns','sideCampaigns']]){
+  if(section===view)$(id).setAttribute('aria-current','page');
+  else $(id).removeAttribute('aria-current');
+ }
  closeMobileSidebar();
- window.TRPGWorkbench.open(view,{
-  api,openConversation,
-  renderMarkdown:(target,value)=>{target.innerHTML=markdown(value)},
-  openAuthoring:async(id,prompt)=>{
-   $('conversationFolder').open=true;
-   if(!await openConversation(id)||currentId!==id)return;
-   $('gmMode').checked=true;
-   $('message').value=prompt;
-   $('message').dispatchEvent(new Event('input'));
-   $('message').focus();
-  },
-  openArchives:()=>{
-   $('campaignManager').showModal();
-   showManagedCampaigns(true)
-  }
- })
+ if(chat){
+  window.TRPGWorkbench.leave();
+  if(currentId)restoreReadingPosition(currentId);
+  $('chat').focus({preventScroll:true});
+ }else{
+  window.TRPGWorkbench.open(view,workbenchCallbacks);
+ }
 }
-$('sideRules').onclick=()=>openWorkbenchLibrary('rules');
-$('sideCampaigns').onclick=()=>openWorkbenchLibrary('campaigns');
-$('closeCampaignManager').onclick=()=>$('campaignManager').close();
-$('renameCampaignForm').onsubmit=saveCampaignRename;
-$('cancelCampaignRename').onclick=()=>$('renameCampaignDialog').close();
-$('renameCampaignDialog').addEventListener('cancel',event=>{
- if($('saveCampaignRename').disabled)event.preventDefault();
-});
-$('campaignManager').addEventListener('close',()=>{
- if($('campaignManager').open)return;
- campaignManagerRequest++
-});
-$('manageActiveCampaigns').onclick=()=>showManagedCampaigns();
-$('manageArchivedCampaigns').onclick=()=>showManagedCampaigns(true);
+function navigateWorkbench(view){
+ if(view!==workbenchView){
+  window.history.pushState(null,'','#'+view);
+  displayWorkbench(view);
+ }else if(view!=='chat')window.TRPGWorkbench.open(view,workbenchCallbacks);
+}
+function readWorkbenchLocation(){
+ const view=location.hash.slice(1);
+ displayWorkbench(Object.hasOwn(workbenchSections,view)?view:'chat');
+}
+$('sideRules').onclick=()=>{closeMobileSidebar();navigateWorkbench('rules')};
+$('sideCampaigns').onclick=()=>{closeMobileSidebar();navigateWorkbench('campaigns')};
+$('sideConversations').onclick=event=>{
+ if(workbenchView==='chat')return;
+ event.preventDefault();
+ $('conversationFolder').open=true;
+ navigateWorkbench('chat');
+};
+window.addEventListener('hashchange',readWorkbenchLocation);
+window.addEventListener('popstate',readWorkbenchLocation);
+window.addEventListener('DOMContentLoaded',readWorkbenchLocation);
 $('moreSaveSession').onclick=()=>{$('actionsDialog').close();saveCampaignSession()};
 $('moreLoadSession').onclick=()=>{$('actionsDialog').close();showLoadSessionDialog()};
 $('moreNewCampaign').onclick=()=>{$('actionsDialog').close();bindCampaign(true)};

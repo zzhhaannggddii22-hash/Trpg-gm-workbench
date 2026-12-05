@@ -1,9 +1,10 @@
-.rules-desk[open] {
-  width: min(860px, calc(100vw - 32px));
-  max-height: min(90dvh, 920px);
+.rules-desk {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
 .rules-desk h2, .rules-desk h3, .rules-desk h4 { margin: 0; }
 .rules-desk h2 { font-size: 21px; }
@@ -21,7 +22,7 @@
   border-bottom: 1px solid var(--line);
 }
 .rules-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
-.rules-panel { min-height: 0; padding: 20px; overflow: auto; overscroll-behavior: contain; }
+.rules-panel { min-height: 0; padding: 20px; }
 .rules-desk [hidden] { display: none !important; }
 .rules-query { display: grid; gap: 8px; }
 .rules-query label, .rules-course label { font-weight: 650; }
@@ -145,7 +146,6 @@
 .rules-quiz [data-choice="retry"] { border-color: var(--danger); }
 .rules-course-nav { display: flex; justify-content: space-between; margin-top: 16px; }
 @media (max-width: 760px) {
-  .rules-desk[open] { width: 100%; max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top))); }
   .rules-tabs, .rules-panel { padding: 12px; }
   .rules-tabs { gap: 6px; }
   .rules-desk button, .rules-course select { min-height: 44px; }

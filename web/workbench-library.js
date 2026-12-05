@@ -7,16 +7,20 @@
     ['prep', '备团', '备团。请先核对规则、现有材料与交接要求，列出待确认的资料。'],
   ];
   let dependencies, generation = 0;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'dialog campaign-manager workbench-library';
-  dialog.setAttribute('aria-labelledby', 'libraryTitle');
-  dialog.innerHTML = '<header class="dialog-head"><h2 id="libraryTitle"></h2><button type="button" class="ghost" data-close aria-label="关闭">✕</button></header><div class="dialog-body"><p class="library-status" role="status"></p><div class="library-content"></div></div>';
-  document.body.append(dialog);
-  const heading = dialog.querySelector('h2');
-  const status = dialog.querySelector('[role=status]');
-  const content = dialog.querySelector('.library-content');
-  dialog.querySelector('[data-close]').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { generation++; });
+  const covers = {
+    blades_in_the_dark: ['blades_in_the_dark.webp', 'Blades in the Dark', 'https://evilhat.com/product/blades-in-the-dark/'],
+    cairn: ['cairn.webp', 'Second Edition', 'https://www.exaltedfuneral.com/products/cairn-2e-boxed-set'],
+    daggerheart: ['daggerheart.webp', 'Daggerheart', 'https://www.daggerheart.com/'],
+    mothership: ['mothership.webp', 'Player’s Survival Guide', 'https://www.tuesdayknightgames.com/products/mothership-players-survival-guide'],
+    triangle_agency: ['triangle_agency.webp', 'Triangle Agency', 'https://shop.hauntedtable.games/products/triangle-agency-core-rulebook'],
+    wildsea: ['wildsea.webp', 'The Wildsea', 'https://www.myth.works/products/the-wildsea'],
+  };
+  const page = document.getElementById('workbenchLibrary');
+  page.innerHTML = '<div class="library-inner"><div class="library-breadcrumbs"></div><header class="sheet-header library-heading"><h1 id="libraryTitle"></h1></header><p class="library-status" role="status"></p><div class="library-content"></div></div>';
+  const breadcrumbs = page.querySelector('.library-breadcrumbs');
+  const heading = page.querySelector('h1');
+  const status = page.querySelector('[role=status]');
+  const content = page.querySelector('.library-content');
   const pathPart = encodeURIComponent;
   const rulePath = id => '/rules/' + pathPart(id);
   const campaignPath = id => '/campaigns/' + pathPart(id);
@@ -34,13 +38,51 @@
   function openPage(title) {
     const ticket = ++generation;
     heading.textContent = title;
+    breadcrumbs.replaceChildren();
     status.textContent = '';
     content.replaceChildren();
-    dialog.querySelector('.dialog-body').scrollTop = 0;
-    if (!dialog.open) dialog.showModal();
+    page.scrollTop = 0;
     heading.tabIndex = -1;
-    heading.focus({preventScroll: true});
-    return () => ticket === generation && dialog.open;
+    if (!page.hidden) heading.focus({preventScroll: true});
+    return () => ticket === generation && !page.hidden;
+  }
+
+  function breadcrumb(label, back) {
+    breadcrumbs.replaceChildren(action('‹ ' + label, back, 'ghost'));
+  }
+
+  function tabs(target, label, entries, selected = entries[0][0]) {
+    const bar = element('nav', '', 'library-tabs sheet-choices');
+    bar.setAttribute('aria-label', label);
+    for (const [index, [title, panel]] of entries.entries()) {
+      const button = action(title, () => {
+        entries.forEach(([, item], position) => {
+          item.hidden = position !== index;
+          bar.children[position].setAttribute('aria-pressed', String(position === index));
+        });
+      }, 'ghost');
+      button.setAttribute('aria-pressed', String(title === selected));
+      panel.hidden = title !== selected;
+      bar.append(button);
+    }
+    target.append(bar, ...entries.map(([, panel]) => panel));
+  }
+
+  function bookCover(id, label) {
+    const cover = element('div', '', 'library-book-cover');
+    cover.dataset.system = id;
+    const fallback = element('span', label);
+    fallback.setAttribute('aria-hidden', 'true');
+    cover.append(fallback);
+    if (covers[id]) {
+      const img = element('img');
+      img.alt = '';
+      img.addEventListener('load', () => { fallback.hidden = true; }, {once:true});
+      img.src = '/rule-covers/' + covers[id][0];
+      img.addEventListener('error', () => img.remove(), {once:true});
+      cover.append(img);
+    }
+    return cover;
   }
 
   function action(label, callback, className) {
@@ -74,6 +116,12 @@
     }
   }
 
+  async function update(request, next) {
+    const ticket = generation;
+    const result = await request;
+    if (ticket === generation) return next(result);
+  }
+
   function toolbar(...children) {
     const row = element('div', '', 'library-actions');
     row.append(...children);
@@ -91,7 +139,8 @@
     const label = element('div');
     label.append(element('strong', title));
     if (details) label.append(element('small', details));
-    line.append(label, toolbar(...actions));
+    line.append(label);
+    if (actions.length) line.append(toolbar(...actions));
     return line;
   }
 
@@ -138,10 +187,11 @@
   }
 
   async function authoring(systemId, workflow, prompt, campaignId, cardId) {
+    const ticket = generation;
     const conversation = await api('/authoring-conversations', 'POST', {
       system_id: systemId, workflow, campaign_id: campaignId, card_id: cardId,
     });
-    dialog.close();
+    if (ticket !== generation) return;
     await dependencies.openAuthoring(conversation.id, prompt);
   }
 
@@ -152,21 +202,33 @@
   }
 
   function rules() {
-    return load('规则', () => api('/rules'), result => {
-      if (!result.rules.length) content.append(element('p', '暂无已装载的规则。'));
-      for (const rule of result.rules) {
-        content.append(row(rule.name, '', action('打开', () => ruleDetails(rule.id))));
+    return load('规则书架', () => api('/rules'), ({rules: items}) => {
+      if (!items.length) {
+        content.append(element('p', '暂无已装载的规则。'));
+        return;
       }
+      const shelf = element('div', '', 'library-bookshelf');
+      for (const rule of items) {
+        const chapter = action('', () => ruleDetails(rule.id), 'library-book');
+        const caption = element('div', '', 'library-book-label');
+        caption.append(element('strong', rule.name));
+        if (covers[rule.id] && covers[rule.id][1] !== rule.name) caption.append(element('small', covers[rule.id][1]));
+        chapter.append(bookCover(rule.id, rule.name), caption);
+        shelf.append(chapter);
+      }
+      content.append(shelf);
     });
   }
 
   function ruleDetails(id) {
     return load('规则', () => api(rulePath(id)), rule => {
       heading.textContent = rule.name;
-      const back = action('← 规则', rules, 'ghost');
-      content.append(toolbar(back, action('人物卡池', () => pool(id, rule.name))));
+      breadcrumb('规则书架', rules);
+      const overview = element('div', '', 'library-details');
+      const lookup = element('div', '', 'library-content');
       if (id === 'mothership') {
-        content.append(toolbar(action('查找、询问与教学', () => window.TRPGRules.open(dependencies.api), 'primary')));
+        if (window.TRPGRules) window.TRPGRules.mount(dependencies.api, lookup);
+        else lookup.append(element('p', '母舰规则台暂时无法加载，请刷新页面。'));
       } else {
         const search = input('', 300);
         search.type = 'search';
@@ -185,7 +247,7 @@
           if (!response.results.length) results.append(element('p', '没有匹配的可检索规则。'));
         });
         searchForm.querySelector('button').textContent = '查找';
-        content.append(section('查规则', searchForm, results));
+        lookup.append(section('查规则', searchForm, results));
         const question = input('', 300);
         question.required = true;
         const answer = element('div', '', 'library-content');
@@ -199,12 +261,22 @@
             element('small', source.path + ' · 第 ' + source.line + ' 行')));
         });
         askForm.querySelector('button').textContent = '询问';
-        content.append(section('问规则', askForm, answer));
+        lookup.append(section('问规则', askForm, answer));
       }
-      content.append(section('准备工作', workflowButtons(id)));
+      const info = section('准备工作', workflowButtons(id),
+        toolbar(action('人物卡池', () => pool(id, rule.name), 'primary')));
+      if (covers[id]) {
+        const source = element('a', '封面来源 ↗', 'library-source');
+        source.href = covers[id][2];
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        info.append(source);
+      }
+      overview.append(bookCover(id, rule.name), info);
       const documents = rule.documents.map(file => row(file.path, file.readable ? '' : 'PDF · 本地资料',
         ...(file.readable ? [action('阅读', () => readDocument(rule, file.path))] : [])));
-      content.append(section('已装载资料', ...(documents.length ? documents : [element('p', '暂无可列出的规则资料。')])));
+      const references = section('已装载资料', ...(documents.length ? documents : [element('p', '暂无可列出的规则资料。')]));
+      tabs(content, '规则详情', [['概览', overview], ['查阅规则', lookup], ['本地资料', references]]);
     });
   }
 
@@ -212,7 +284,8 @@
     return load(rule.name, () => api(rulePath(rule.id) + '/document?path=' + pathPart(path)), document => {
       const body = element('article', '', 'library-document bubble');
       dependencies.renderMarkdown(body, document.content);
-      content.append(toolbar(action('← 规则详情', () => ruleDetails(rule.id), 'ghost')), section(path, body));
+      breadcrumb(rule.name, () => ruleDetails(rule.id));
+      content.append(section(path, body));
       if (document.truncated) content.append(element('p', '已显示前 200,000 个字符。'));
     });
   }
@@ -220,8 +293,8 @@
   function pool(systemId, name) {
     return load(name + ' · 人物卡池', () => api(rulePath(systemId) + '/cards'), ({cards}) => {
       const back = () => pool(systemId, name);
-      content.append(toolbar(action('← 规则详情', () => ruleDetails(systemId), 'ghost'),
-        action('新建人物卡', () => editCard(systemId, back), 'primary')),
+      breadcrumb(name, () => ruleDetails(systemId));
+      content.append(toolbar(action('新建人物卡', () => editCard(systemId, back), 'primary')),
       workflowButtons(systemId, null, true));
       if (!cards.length) content.append(element('p', '此规则的人物卡池为空。'));
       for (const card of cards) {
@@ -230,8 +303,7 @@
           action('查看', () => viewCard(card, back)), action('编辑', () => editCard(systemId, back, card)),
           action('删除', async () => {
             if (!window.confirm('从人物卡池删除「' + card.name + '」？')) return;
-            await api(cardPath, 'DELETE');
-            await back();
+            await update(api(cardPath, 'DELETE'), back);
           }, 'danger')));
       }
     });
@@ -257,21 +329,66 @@
     const target = card ? cards + '/' + pathPart(card.id) : campaignId ? campaignPath(campaignId) + '/cards' : cards;
     content.append(toolbar(action('← 返回', back, 'ghost')), workflowButtons(systemId, campaignId, true),
       form([label('名称', name), label('类型', kind), label('人物资料（支持 Markdown）', profile)], async () => {
-        await api(target, card ? 'PUT' : 'POST', {name: name.value, kind: kind.value, profile: profile.value});
-        await back();
+        await update(api(target, card ? 'PUT' : 'POST', {name: name.value, kind: kind.value, profile: profile.value}), back);
       }));
   }
 
   function campaigns() {
     return load('战役管理', () => api('/campaigns'), ({campaigns: items}) => {
       content.append(toolbar(action('新建战役', () => editCampaign(), 'primary'),
-        action('战役档案库', dependencies.openArchives)));
+        action('战役档案库', archives)));
       if (!items.length) content.append(element('p', '暂无战役。'));
+      const grid = element('div', '', 'library-campaign-grid');
       for (const item of items) {
-        const state = {draft: '备团草稿', test: '测试战役'}[item.kind];
-        content.append(row(item.title, [item.system_name || item.system_id || '规则未声明', state].filter(Boolean).join(' · '),
-          action('打开', () => campaignDetails(item.id))));
+        const state = {draft: '备团草稿', test: '测试战役'}[item.kind] || '已装载战役';
+        const entry = action('', () => campaignDetails(item.id), 'library-campaign-card');
+        const title = element('strong', item.title);
+        entry.append(element('small', state), title, element('span', item.system_name || item.system_id || '规则未声明'));
+        grid.append(entry);
       }
+      content.append(grid);
+    });
+  }
+
+  function archives() {
+    return load('战役档案库', () => dependencies.api('/api/gm/campaign-management'), ({archived}) => {
+      breadcrumb('战役管理', campaigns);
+      if (!archived.length) content.append(element('p', '暂无已结束的战役。'));
+      for (const item of archived) {
+        const details = [item.system_name, new Date(item.ended_at).toLocaleDateString()].filter(Boolean).join(' · ');
+        content.append(row(item.title, details, action('查看档案', () => archiveDetails(item))));
+      }
+    });
+  }
+
+  function archiveDetails(item) {
+    const path = '/api/gm/campaigns/' + pathPart(item.id) + '/archive';
+    return load(item.title, () => dependencies.api(path), ({files, conversations}) => {
+      breadcrumb('战役档案库', archives);
+      content.append(toolbar(action('恢复战役', async () => {
+        await update(dependencies.api(path, {method:'PATCH', body:JSON.stringify({ended:false})}), campaigns);
+      }), action('重命名', () => {
+        openPage('重命名战役');
+        breadcrumb('战役档案', () => archiveDetails(item));
+        const name = input(item.title);
+        name.required = true;
+        content.append(form([label('战役名称', name)], async () => {
+          await update(dependencies.api('/api/gm/campaigns/' + pathPart(item.id) + '/title',
+            {method:'PATCH', body:JSON.stringify({title:name.value})}), result =>
+            archiveDetails({...item, title:result.title}));
+        }));
+      })));
+      const docs = files.map(file => row(file, '', action('阅读', () =>
+        load(file, () => dependencies.api(path + '?path=' + pathPart(file)), result => {
+          breadcrumb('战役档案', () => archiveDetails(item));
+          const body = element('article', '', 'library-document bubble');
+          dependencies.renderMarkdown(body, result.content);
+          content.append(body);
+          if (result.truncated) content.append(element('p', '已显示前 200,000 个字符。'));
+        }))));
+      const chats = conversations.map(chat => row(chat.title, '', action('打开', () => dependencies.openConversation(chat.id))));
+      content.append(section('战役资料', ...(docs.length ? docs : [element('p', '暂无战役资料。')])),
+        section('战役对话', ...(chats.length ? chats : [element('p', '暂无战役对话。')])));
     });
   }
 
@@ -292,39 +409,39 @@
       const back = campaign ? () => campaignDetails(campaign.id) : campaigns;
       content.append(toolbar(action('← 返回', back, 'ghost')),
         form([label('战役名称', name), label('规则系统', system), label('简介与备团记录', summary)], async () => {
-          const saved = await api(campaign ? campaignPath(campaign.id) : '/campaigns', campaign ? 'PUT' : 'POST',
-            {title: name.value, system_id: system.value, summary: summary.value});
-          await campaignDetails(saved.id);
+          await update(api(campaign ? campaignPath(campaign.id) : '/campaigns', campaign ? 'PUT' : 'POST',
+            {title: name.value, system_id: system.value, summary: summary.value}), saved => campaignDetails(saved.id));
         }));
     });
   }
 
-  function campaignDetails(id) {
+  function campaignDetails(id, tab = '概览') {
     return load('战役管理', () => api(campaignPath(id)), campaign => {
       heading.textContent = campaign.title;
-      const back = () => campaignDetails(id);
+      const back = () => campaignDetails(id, '人物');
       const draft = campaign.kind === 'draft';
-      const actions = [action('← 战役管理', campaigns, 'ghost'), action('编辑战役', () => editCampaign(campaign))];
+      breadcrumb('战役管理', campaigns);
+      const actions = [action('编辑战役', () => editCampaign(campaign))];
       actions.push(draft ? action('删除战役', async () => {
         if (!window.confirm('删除「' + campaign.title + '」的备团草稿？人物卡仍可在规则的人物卡池使用。')) return;
-        await api(campaignPath(id), 'DELETE');
-        await campaigns();
+        await update(api(campaignPath(id), 'DELETE'), campaigns);
       }, 'danger') : action('标记结束', async () => {
         if (!window.confirm('将「' + campaign.title + '」移入战役档案库？')) return;
-        await dependencies.api('/api/gm/campaigns/' + pathPart(id) + '/archive',
-          {method:'PATCH', body:JSON.stringify({ended:true})});
-        await campaigns();
+        await update(dependencies.api('/api/gm/campaigns/' + pathPart(id) + '/archive',
+          {method:'PATCH', body:JSON.stringify({ended:true})}), campaigns);
       }));
       content.append(toolbar(...actions), element('p',
         [campaign.system_name || campaign.system_id || '规则未声明', draft ? '备团草稿' : '已装载战役'].join(' · '),
         'library-meta'));
+      const overview = element('div', '', 'library-content');
+      const materials = element('div', '', 'library-content');
       if (campaign.summary) {
         const summary = element('div', '', 'library-document bubble');
         dependencies.renderMarkdown(summary, campaign.summary);
-        content.append(summary);
+        overview.append(section('简介与备团记录', summary));
       }
-      if (campaign.system_id) content.append(section('准备工作', workflowButtons(campaign.system_id, id)));
-      if (draft) content.append(element('p', '完成战役资料交接后，可通过已装载战役的预检流程开团。', 'library-meta'));
+      if (campaign.system_id) overview.append(section('准备工作', workflowButtons(campaign.system_id, id)));
+      if (draft) overview.append(element('p', '完成战役资料交接后，可通过已装载战役的预检流程开团。', 'library-meta'));
 
       const cards = section('战役人物卡');
       if (campaign.system_id) cards.append(toolbar(
@@ -338,51 +455,50 @@
           action('编辑', () => editCard(campaign.system_id, back, card))];
         if (card.kind === 'npc') {
           controls.push(card.l3 ? action('卸载 L3', async () => {
-            await api(localCard + '/l3', 'PUT', {loaded:false});
-            await back();
+            await update(api(localCard + '/l3', 'PUT', {loaded:false}), back);
           }) : action('装载 L3', () => chooseL3(campaign, card)));
         }
         controls.push(action('移出战役', async () => {
           if (!window.confirm('将「' + card.name + '」移出此战役？')) return;
-          await api(localCard, 'DELETE');
-          await back();
+          await update(api(localCard, 'DELETE'), back);
         }, 'danger'));
         cards.append(row(card.name, card.l3 ? (cast ? 'L3 · ' + cast.name : 'L3 · 待接入现场')
           : card.kind === 'npc' ? 'NPC' : '玩家角色', ...controls));
       }
       if (!campaign.cards.length) cards.append(element('p', '此战役还没有加入人物卡。'));
-      content.append(cards);
+      const people = element('div', '', 'library-content');
+      people.append(cards);
       if (campaign.cast.length) {
         const cast = campaign.cast.map(actor => row(actor.name, actor.builtin_l3 ? '清单已登记 L3' : '清单人物'));
-        content.append(section('已登记的现场人物', ...cast));
+        people.append(section('已登记的现场人物', ...cast));
       }
       if (campaign.conversations.length) {
-        const conversations = campaign.conversations.map(chat => row(chat.title, '', action('打开', async () => {
-          dialog.close();
-          await dependencies.openConversation(chat.id);
-        })));
-        content.append(section('战役对话', ...conversations));
+        const conversations = campaign.conversations.map(chat => row(chat.title, '', action('打开', () =>
+          dependencies.openConversation(chat.id))));
+        materials.append(section('战役对话', ...conversations));
       }
       if (campaign.files?.length) {
         const files = element('details', '', 'library-files');
         files.append(element('summary', '战役资料（' + campaign.file_count + '）'));
         for (const file of campaign.files) files.append(element('p', file));
-        content.append(files);
+        materials.append(files);
       }
+      if (!overview.children.length) overview.append(element('p', '暂无战役简介。'));
+      if (!materials.children.length) materials.append(element('p', '暂无战役资料或对话。'));
+      tabs(content, '战役详情', [['概览', overview], ['人物', people], ['资料与对话', materials]], tab);
     });
   }
 
   function chooseCard(campaign) {
     return load('从人物卡池添加', () => api(rulePath(campaign.system_id) + '/cards'), ({cards}) => {
-      const back = () => campaignDetails(campaign.id);
+      const back = () => campaignDetails(campaign.id, '人物');
       content.append(action('← 返回战役', back, 'ghost'));
       const inCampaign = new Set(campaign.cards.map(card => card.id));
       const candidates = cards.filter(card => !inCampaign.has(card.id));
       if (!candidates.length) content.append(element('p', '没有可添加的人物卡。'));
       for (const card of candidates) {
         content.append(row(card.name, card.kind === 'pc' ? '玩家角色' : 'NPC', action('添加', async () => {
-          await api(campaignPath(campaign.id) + '/cards/' + pathPart(card.id), 'PUT');
-          await back();
+          await update(api(campaignPath(campaign.id) + '/cards/' + pathPart(card.id), 'PUT'), back);
         })));
       }
     });
@@ -390,7 +506,7 @@
 
   function chooseL3(campaign, card) {
     openPage('装载 L3 · ' + card.name);
-    const back = () => campaignDetails(campaign.id);
+    const back = () => campaignDetails(campaign.id, '人物');
     const used = new Set(campaign.cards.filter(item => item.id !== card.id).map(item => item.cast_id));
     const options = campaign.cast.filter(actor => !used.has(actor.id)).map(actor => [actor.id, actor.name]);
     const actor = select([['', '待接入现场'], ...options], card.cast_id);
@@ -398,13 +514,15 @@
       element('p', '选择已登记人物后，人物卡可用于其在场时的 L3 演绎流程。', 'library-meta'));
     if (!campaign.l3_available) content.append(element('p', '现场调用需要可用的 L3 模型配置。', 'library-meta'));
     content.append(form([label('现场人物', actor)], async () => {
-      await api(campaignPath(campaign.id) + '/cards/' + pathPart(card.id) + '/l3', 'PUT',
-        {loaded:true, cast_id:actor.value || null});
-      await back();
+      await update(api(campaignPath(campaign.id) + '/cards/' + pathPart(card.id) + '/l3', 'PUT',
+        {loaded:true, cast_id:actor.value || null}), back);
     }));
   }
 
   window.TRPGWorkbench = {
+    leave() {
+      generation++;
+    },
     open(view, callbacks) {
       dependencies = callbacks;
       return (view === 'rules' ? rules : campaigns)();
