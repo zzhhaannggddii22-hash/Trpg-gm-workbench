@@ -30,7 +30,7 @@ load_dotenv(APP_ROOT / ".env")
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
     l3_combat, l3_npc, limited_resources, npc_memory, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
-    scene_continuity, session_cards, workbench_library, workspace_views, world_simulation,
+    scene_continuity, session_cards, triangle_playwall, workbench_library, workspace_views, world_simulation,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -7307,9 +7307,7 @@ def _workbench_registered_sheets(conn, campaign):
     ).fetchone()
     if saved:
         session = dict(saved)
-    data = workspace_views.read_character_sheets(
-        session, get_session_state if saved else lambda _: {}, _campaign_root(), _safe_campaign_source,
-    )
+    data = _character_sheet_data(session, get_session_state if saved else lambda _: {}, conn)
     return [sheet for sheet in data["sheets"] if sheet["role"] == "pc" or sheet.get("is_l3")]
 
 
@@ -7317,6 +7315,7 @@ app.include_router(workbench_library.create_router(
     check_local_auth, lambda: db_connect(), _workbench_rule_roots, lambda: _discover_campaigns(),
     _workbench_cast, lambda: GM_L3_NPC_ENABLED and l3_npc.configured_provider() is not None,
     extract_response_text, AUTHORING_WORKFLOWS, now_iso, _workbench_registered_sheets, _campaign_root,
+    _safe_campaign_source,
 ))
 
 
@@ -7914,13 +7913,37 @@ def mutate_limited_resources(conversation_id: str, body: limited_resources.Chang
     return {"updated": True}
 
 
+def _character_sheet_data(session, read_state, conn):
+    data = workspace_views.read_character_sheets(session, read_state, _campaign_root(), _safe_campaign_source)
+    binding = json.loads(session["binding_json"] or "{}")
+    campaign_id = binding.get("campaign_id")
+    if session["mode"] != "campaign" or not isinstance(campaign_id, str):
+        return data
+    root = _campaign_root().resolve()
+    folder = (root / campaign_id).resolve()
+    if folder.parent != root:
+        return data
+    if data["system_id"] == "triangle_agency":
+        entries = triangle_playwall.player_sheet_entries(conn, {"id": campaign_id, "root": folder})
+        for sheet in data["sheets"]:
+            if sheet["role"] == "pc":
+                sheet["playwall"] = entries
+                sheet["campaign_id"] = campaign_id
+    if data["system_id"] == "blades_in_the_dark":
+        crew = workspace_views.read_crew_sheet(root, campaign_id, _safe_campaign_source)
+        if crew:
+            for sheet in data["sheets"]:
+                if sheet["name"] in crew["effects"]:
+                    sheet["crew_benefit"] = crew["effects"][sheet["name"]]
+    return data
+
+
 @app.get("/api/gm/workspace/{conversation_id}/character-sheets")
 async def read_workspace_character_sheets(conversation_id: str, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     session = ensure_gm_session(conversation_id)
-    return workspace_views.read_character_sheets(
-        session, get_session_state, _campaign_root(), _safe_campaign_source,
-    )
+    with db_connect() as conn:
+        return _character_sheet_data(session, get_session_state, conn)
 
 
 @app.get("/api/gm/workspace/{conversation_id}/character-sheet-preview")

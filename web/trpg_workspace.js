@@ -96,7 +96,8 @@
     try {
       const data = await fetchWorkspace(conversationId, request.signal);
       if (state.request !== request) return null;
-      if (state.view === "sheets" || state.view === "sheetPreview") {
+      if (["sheets", "sheetPreview"].includes(state.view) ||
+          (state.view === "resources" && data.system?.id === "triangle_agency")) {
         const endpoint = state.view === "sheetPreview" ? "/character-sheet-preview" : "/character-sheets";
         const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + endpoint, {
           headers: authHeaders(), signal: request.signal, cache: "no-store"
@@ -193,6 +194,14 @@
     if (state.view === "resources") {
       renderGmResources(content);
       renderCharacters(content);
+      if (state.sheets?.system_id === "triangle_agency") {
+        for (const sheet of state.sheets.sheets) {
+          const block = node("section", "workspace-card");
+          block.append(node("h3", "", sheet.name));
+          renderTriangleOverview(block, sheet.groups?.["概览"] || [], renderMarkdown, true);
+          if (block.childElementCount > 1) content.append(block);
+        }
+      }
       renderLimitedResources(content);
     }
     else if (state.view === "sheets" || state.view === "sheetPreview") renderSheets(content);
@@ -537,9 +546,13 @@
     const identity = sheet.identity || {};
     const identityTags = node("div", "sheet-rule-tags");
     const isDaggerheart = systemId === "daggerheart";
+    const isTriangle = systemId === "triangle_agency";
+    const isCairn = systemId === "cairn";
+    if (isTriangle) card.classList.add("triangle-sheet");
+    if (isCairn) card.classList.add("cairn-sheet");
     const classLevel = node("div", "sheet-class-level");
     for (const field of ["职业", "等级", "子职业", "种族", "社群", "Playbook", "职类", "背景", "ARC", "初始职级", "血统", "起源", "职能"]) {
-      if (!identity[field]) continue;
+      if (!identity[field] || (isTriangle && field === "ARC")) continue;
       const value = identity[field];
       if (isDaggerheart && (field === "职业" || field === "等级")) {
         classLevel.append(node(field === "职业" ? "strong" : "span", "", field === "等级" && /^\d+$/.test(value) ? value + " 级" : value));
@@ -551,8 +564,9 @@
     header.append(identityBlock);
     if (classLevel.childElementCount) header.append(classLevel);
     card.append(header);
-    const groups = ["概览", "能力", "领域卡", "装备", "背景"].filter(group =>
-      sheet.groups?.[group]?.length || (group === "概览" && sheet.stats?.length) || (group === "背景" && publicInfo));
+    const groups = ["概览", "能力", "领域卡", "装备", "Playwall", "背景"].filter(group =>
+      sheet.groups?.[group]?.length || (group === "概览" && (sheet.stats?.length || sheet.crew_benefit)) ||
+      (group === "背景" && publicInfo) || (isTriangle && ["装备", "Playwall"].includes(group)));
     if (groups.length === 0) {
       empty(card, "暂无已登记的机制");
       container.append(card);
@@ -561,7 +575,7 @@
     if (!groups.includes(selectedGroup)) selectedGroup = groups[0];
     if (groups.length > 1) {
       const names = isDaggerheart ? { "概览": "属性经历", "能力": "职业能力", "装备": "装备物品" }
-        : { "装备": systemId === "cairn" ? "库存" : "装备物品",
+        : { "装备": isCairn ? "物品栏" : isTriangle ? "装备" : "装备物品",
             "能力": systemId === "triangle_agency" ? "ARC 能力" : systemId === "mothership" ? "技能" : "能力" };
       card.append(renderChoiceBar("人物卡内容", groups.map(group => names[group] ?? group), groups.indexOf(selectedGroup), index => {
         if (onSelect) onSelect(groups[index]);
@@ -590,15 +604,28 @@
       for (const stat of sheet.stats) tiles.append(sheetStat(stat.label, stat.value));
       body.append(tiles);
     }
-    for (const section of sheet.groups?.[selectedGroup] || []) {
+    if (selectedGroup === "概览" && sheet.crew_benefit) {
+      const benefit = sheet.crew_benefit;
+      const block = node("section", "workspace-sheet-section");
+      block.append(node("h3", "", "团队加值 · " + benefit.ability),
+        node("p", "workspace-record-copy", benefit.action + "  " + benefit.base + " → " + benefit.effective));
+      body.append(block);
+    }
+
+    const sections = sheet.groups?.[selectedGroup] || [];
+    if (isTriangle && selectedGroup === "概览") renderTriangleOverview(body, sections, markdown);
+    if (isTriangle && selectedGroup === "Playwall") renderSheetPlaywall(body, sheet, markdown);
+    if (isTriangle && selectedGroup === "装备") renderTriangleEquipment(body, sheet, markdown);
+    if (isTriangle && selectedGroup === "能力") renderTriangleArc(body, sections, markdown);
+    const trianglePanel = isTriangle && ["概览", "能力", "装备", "Playwall"].includes(selectedGroup);
+    for (const section of trianglePanel ? [] : sections) {
       const block = node("section", "workspace-sheet-section");
       block.dataset.group = selectedGroup;
       if (section.title) block.append(node("h3", "", section.title));
       const copy = node("div", "workspace-sheet-copy");
       copy.innerHTML = markdown(section.body);
-      if (selectedGroup === "能力" || selectedGroup === "领域卡" || selectedGroup === "装备") {
-        formatSheetEntries(copy, selectedGroup);
-      }
+      if (selectedGroup === "装备" && isCairn) renderCairnInventory(copy);
+      else if (["能力", "领域卡", "装备"].includes(selectedGroup)) formatSheetEntries(copy, selectedGroup);
       if (/属性|战斗数值|建卡数值|行动点|豁免|素质保证/.test(section.title)) {
         for (const table of copy.querySelectorAll("table")) {
           const tiles = node("dl", "sheet-stat-grid");
@@ -630,6 +657,271 @@
     }
     card.append(body);
     container.append(card);
+  }
+
+  function sheetBlock(title, content) {
+    const block = node("section", "workspace-sheet-section");
+    if (title) block.append(node("h3", "", title));
+    block.append(content);
+    return block;
+  }
+
+  function sheetCopy(markdown, text) {
+    const copy = node("div", "workspace-sheet-copy");
+    copy.innerHTML = markdown(text);
+    return copy;
+  }
+
+  function foldSheetContent(title, content) {
+    const fold = node("details", "sheet-disclosure");
+    fold.append(node("summary", "", title), content);
+    return fold;
+  }
+
+  function triangleResourceValues(copy) {
+    const values = new Map();
+    for (const row of copy.querySelectorAll("tr")) {
+      const [label, value] = [...row.querySelectorAll("td")].map(cell => cell.textContent.trim());
+      if (label && value) values.set(label, value);
+    }
+    for (const item of copy.querySelectorAll("li")) {
+      const parts = item.textContent.trim().match(/^([^：:]+)[：:]\s*(.+)$/s);
+      if (parts) values.set(parts[1], parts[2].replace(/。$/, ""));
+    }
+    return values;
+  }
+
+  function renderTriangleOverview(container, sections, markdown, resourcesOnly = false) {
+    const identity = [];
+    const resources = new Map();
+    let qaBlock;
+    for (const section of sections) {
+      const copy = sheetCopy(markdown, section.body);
+      if (/素质保证|当前机械状态/.test(section.title)) {
+        const qa = [...copy.querySelectorAll("table")].find(table => {
+          const labels = [...table.querySelectorAll("th")].map(cell => cell.textContent);
+          return labels.some(label => /素质|Quality/i.test(label)) && labels.some(label => /QA|数值/.test(label));
+        });
+        if (qa) {
+          const labels = [...qa.querySelectorAll("th")].map(cell => cell.textContent);
+          const currentIndex = labels.findIndex(label => /当前.*QA|QA.*当前/.test(label));
+          const maxIndex = labels.findIndex(label => /上限/.test(label));
+          const grid = node("dl", "triangle-qa-grid");
+          let total;
+          for (const row of qa.querySelectorAll("tbody tr")) {
+            const label = row.cells[0]?.textContent.trim();
+            const value = row.cells[Math.max(1, currentIndex)]?.textContent.trim();
+            if (!label || !value) continue;
+            const max = row.cells[maxIndex]?.textContent.trim();
+            if (/^(总计|合计)$/.test(label)) {
+              total = node("span", "triangle-qa-total", "合计 " + value + (max ? " / " + max : ""));
+              continue;
+            }
+            const parts = label.match(/^(.+?)[（(]([^）)]+)[）)]$/);
+            const title = node("dt", "", parts?.[1].trim() || label);
+            if (parts) title.title = parts[2];
+            const metric = node("dd");
+            metric.append(node("strong", "", value));
+            if (max) metric.append(node("small", "", "/ " + max));
+            const tile = node("div", "triangle-qa-tile");
+            tile.dataset.available = String(Number(value) > 0);
+            tile.append(title, metric);
+            grid.append(tile);
+          }
+          const display = node("div", "triangle-qa");
+          if (total) display.append(total);
+          display.append(grid);
+
+          // Keep the original questionnaire and corrections together behind one disclosure.
+          const history = node("div", "workspace-sheet-copy");
+          for (const item of [...copy.children]) {
+            if (item === qa) break;
+            if (!/^初始 QA$/.test(item.textContent.trim())) history.append(item);
+          }
+          qa.remove();
+          for (const [key, value] of triangleResourceValues(copy)) resources.set(key, value);
+          qaBlock = sheetBlock("素质保证（QA）", display);
+          if (!resourcesOnly) {
+            if (history.childElementCount) display.append(foldSheetContent("自我评估与校正记录", history));
+            if (copy.textContent.trim()) display.append(foldSheetContent("QA 说明与建卡记录", copy));
+          }
+          continue;
+        }
+      }
+      if (/资源/.test(section.title)) {
+        for (const [key, value] of triangleResourceValues(copy)) resources.set(key, value);
+      } else {
+        identity.push(foldSheetContent(section.title || "身份资料", copy));
+      }
+    }
+    if (qaBlock) container.append(qaBlock);
+
+    const resourceGrid = node("dl", "triangle-resource-grid");
+    const tracks = node("div", "triangle-tracks");
+    for (const [label, value] of resources) {
+      if (/初始补给|Playwall|^职级$/.test(label)) continue;
+      if (/(Competency|Reality|Anomaly).*轨迹/i.test(label)) {
+        const track = node("div", "triangle-track");
+        track.append(node("span", "", label.replace(/轨迹$/, "").trim()), node("strong", "", value));
+        const progress = value.match(/^(\d+)\s*\/\s*(\d+)$/);
+        if (progress && Number(progress[2]) > 0) {
+          const cells = node("div", "triangle-track-cells");
+          cells.setAttribute("aria-hidden", "true");
+          for (let index = 0; index < Math.min(30, Number(progress[2])); index++) {
+            const cell = node("span");
+            if (index < Number(progress[1])) cell.classList.add("marked");
+            cells.append(cell);
+          }
+          track.append(cells);
+        }
+        tracks.append(track);
+      } else {
+        resourceGrid.append(sheetStat(label, value));
+      }
+    }
+    if (resourceGrid.childElementCount) container.append(sheetBlock("资源快照", resourceGrid));
+    if (tracks.childElementCount) container.append(sheetBlock("工作／生活平衡", tracks));
+    if (!resourcesOnly) container.append(...identity);
+  }
+
+  function renderTriangleArc(container, sections, markdown) {
+    const index = node("div", "triangle-arc-index");
+    for (const section of sections) {
+      const copy = sheetCopy(markdown, section.body);
+      const label = section.title.replace(/^ARC[｜|]\s*/, "");
+      const category = label.split(/[：:]/, 1)[0];
+      const body = node("div", "triangle-arc-body");
+      let part = body;
+      for (const child of [...copy.children]) {
+        if (/^初始补给/.test(child.textContent.trim()) && child.matches("h3,h4")) {
+          part = document.createDocumentFragment();
+          continue;
+        }
+        if (child.matches("h3,h4")) {
+          if (/入职|部门工作意向/.test(child.textContent)) {
+            part = node("div", "workspace-sheet-copy");
+            body.append(foldSheetContent(child.textContent, part));
+          } else {
+            part = node("article", "sheet-entry triangle-arc-entry");
+            part.append(node("h4", "", child.textContent));
+            body.append(part);
+          }
+        } else part.append(child);
+      }
+      const block = sheetBlock(label, body);
+      block.classList.add("triangle-arc-section");
+      const jump = node("button", "ghost", category);
+      jump.type = "button";
+      jump.onclick = () => {
+        block.tabIndex = -1;
+        block.focus({preventScroll: true});
+        block.scrollIntoView({block: "start"});
+      };
+      index.append(jump);
+      container.append(block);
+    }
+    if (index.childElementCount > 1) container.prepend(index);
+  }
+
+  function renderTriangleEquipment(container, sheet, markdown) {
+    for (const section of sheet.groups?.["装备"] || []) {
+      container.append(sheetBlock(section.title, sheetCopy(markdown, section.body)));
+    }
+    const supplies = new Set();
+    for (const section of sheet.groups?.["概览"] || []) {
+      const amount = triangleResourceValues(sheetCopy(markdown, section.body)).get("初始补给");
+      if (amount) for (const item of amount.split(/[；;]/)) if (item.trim()) supplies.add(item.trim());
+    }
+    if (supplies.size) {
+      const list = node("ul", "triangle-equipment-list");
+      for (const item of supplies) list.append(node("li", "", item));
+      container.append(sheetBlock("初始补给", list));
+    }
+    for (const section of sheet.groups?.["能力"] || []) {
+      const copy = sheetCopy(markdown, section.body);
+      for (const title of copy.querySelectorAll("h3,h4")) {
+        if (!title.textContent.startsWith("初始补给")) continue;
+        const details = node("div", "workspace-sheet-copy");
+        let sibling = title.nextElementSibling;
+        while (sibling && !sibling.matches("h3,h4")) {
+          const next = sibling.nextElementSibling;
+          details.append(sibling);
+          sibling = next;
+        }
+        if (details.childElementCount) container.append(sheetBlock(title.textContent, details));
+      }
+    }
+    if (!container.childElementCount) empty(container, "暂无已登记的装备或补给");
+  }
+
+  function renderSheetPlaywall(container, sheet, markdown) {
+    if (!sheet.playwall?.length) {
+      empty(container, sheet.role === "npc" ? "暂无此角色的已登记解锁项" : "暂无已解锁的 Playwall");
+      return;
+    }
+    for (const entry of sheet.playwall) {
+      const facts = node("div", "triangle-playwall-entry");
+      if (entry.summary) facts.append(node("p", "workspace-record-copy", entry.summary));
+      const source = node("details", "sheet-disclosure");
+      const document = node("div", "workspace-sheet-copy");
+      source.append(node("summary", "", entry.reference), document);
+      source.addEventListener("toggle", async () => {
+        if (!source.open || document.dataset.loaded) return;
+        document.dataset.loaded = "pending";
+        document.textContent = "正在读取规则原文…";
+        try {
+          const url = "/api/workbench/rules/triangle_agency/playwall/document/" + encodeURIComponent(entry.code)
+            + "?scope=" + encodeURIComponent(sheet.campaign_id);
+          const response = await fetch(url, {headers: authHeaders(), cache: "no-store"});
+          const data = await response.json();
+          if (!response.ok) throw Error(data.detail || "规则原文暂不可用");
+          document.innerHTML = markdown(data.content);
+        } catch (error) {
+          delete document.dataset.loaded;
+          document.textContent = error.message;
+        }
+      });
+      facts.append(source);
+      container.append(sheetBlock(entry.code + " · " + entry.title, facts));
+    }
+  }
+
+  function renderCairnInventory(copy) {
+    const capacity = node("div", "workspace-resource-list cairn-capacity");
+    for (const line of copy.querySelectorAll("li")) {
+      const filled = line.textContent.match(/^(总库存占用|背包内部占用)[：:]\s*(\d+)\s*\/\s*(\d+)/);
+      if (!filled) continue;
+      resource(capacity, filled[1], Number(filled[2]), Number(filled[3]));
+      line.remove();
+    }
+    for (const list of copy.querySelectorAll("ul")) {
+      if (!list.children.length) list.remove();
+    }
+    if (capacity.childElementCount) copy.prepend(capacity);
+    for (const table of copy.querySelectorAll("table")) {
+      const headers = [...table.querySelectorAll("th")].map(cell => cell.textContent.trim());
+      const nameIndex = headers.findIndex(value => /物品/.test(value));
+      if (nameIndex < 0) continue;
+      const slotsIndex = headers.findIndex(value => /占格|^格$/.test(value));
+      const list = node("ul", "cairn-inventory-list");
+      for (const row of table.querySelectorAll("tbody tr")) {
+        const name = row.cells[nameIndex]?.textContent.trim();
+        if (!name) continue;
+        const item = node("li", "cairn-inventory-item");
+        if (name === "小计" || name === "空余") item.classList.add("inventory-summary");
+        const details = [...row.cells].map(cell => cell.textContent.trim())
+          .filter((_, index) => index !== nameIndex && index !== slotsIndex).filter(Boolean);
+        const description = node("div");
+        description.append(node("strong", "", name));
+        if (details.length) description.append(node("small", "", details.join(" · ")));
+        item.append(description);
+        const slots = row.cells[slotsIndex]?.textContent.trim();
+        if (slots) item.append(node("span", "sheet-rule-tag", headers[slotsIndex] === "格" ? "格 " + slots
+          : /格$/.test(slots) ? slots : slots + " 格"));
+        list.append(item);
+      }
+      if (list.childElementCount) table.replaceWith(list);
+    }
   }
 
   function formatSheetEntries(copy, group) {

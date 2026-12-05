@@ -138,6 +138,27 @@ def entry_body(code, sections):
     return "\n\n".join(sections[section] for section in BY_CODE[code]["sections"] if section in sections)
 
 
+def player_sheet_entries(conn, campaign):
+    _, earned = access(conn, campaign)
+    if not earned:
+        return []
+    try:
+        sections = source_sections()
+    except (OSError, ValueError, HTTPException):
+        sections = {}
+    entries = []
+    for code in sorted(earned, key=lambda code: (code[0], int(code[1:]))):
+        body = CHAPTER.sub("", entry_body(code, sections))
+        paragraphs = [paragraph.strip() for paragraph in re.split(r"\n\s*\n", body)
+                      if paragraph.strip() and not paragraph.lstrip().startswith(("#", "<!--", "|"))]
+        effect = next((paragraph for paragraph in paragraphs
+                       if re.match(r"^(?:[-*] )?(?:\*\*)?(?:效果|用途|使用|Effect)[：:]", paragraph)), "")
+        entries.append({"code": code, "title": BY_CODE[code]["title"],
+                        "summary": (effect or next(iter(paragraphs), ""))[:240].strip(),
+                        "reference": f"中文 v22 · Playwall · {code}"})
+    return entries
+
+
 def match(query, sections, unlocked, limit=5):
     phrase = query.strip().casefold()
     if not phrase:

@@ -544,9 +544,39 @@
         materials.append(section('战役资料', element('p', '暂无战役资料。')));
       }
       if (!overview.children.length) overview.append(element('p', '暂无战役简介。'));
-      tabs(content, '战役详情', [
-        ['概览', overview], ['人物', people], ['对话', conversationPanel], ['资料', materials, true],
-      ], tab);
+      const campaignTabs = [['概览', overview], ['人物', people]];
+      if (campaign.system_id === 'blades_in_the_dark') {
+        const crew = element('div', '', 'library-content');
+        if (campaign.crew) {
+          const article = element('article', '', 'workspace-sheet-copy library-crew-sheet');
+          dependencies.renderMarkdown(article, campaign.crew.markdown);
+          article.querySelector('h1')?.remove();
+          const stats = element('dl', '', 'sheet-stat-grid');
+          for (const table of article.querySelectorAll('table')) {
+            for (const row of table.querySelectorAll('tbody tr')) {
+              const [name, value] = row.cells;
+              if (!name || !value ||
+                  !/^(Tier|Hold|Rep|Heat|Wanted Level|Crew XP|Coin|Turf|Vault Capacity|Claims)$/.test(name.textContent.trim())) continue;
+              const tile = element('div', '', 'sheet-stat');
+              tile.append(element('dt', name.textContent), element('dd', value.textContent));
+              stats.append(tile);
+              row.remove();
+            }
+            if (!table.querySelector('tbody tr')) table.remove();
+          }
+          const heading = element('header', '', 'sheet-header');
+          heading.append(element('h2', campaign.crew.title));
+          const crewCard = section('团队卡', heading);
+          if (stats.childElementCount) crewCard.append(stats);
+          crewCard.append(article);
+          crew.append(crewCard);
+        } else {
+          crew.append(section('团队卡', element('p', '暂无已登记的团队卡。')));
+        }
+        campaignTabs.push(['团队', crew]);
+      }
+      campaignTabs.push(['对话', conversationPanel], ['资料', materials, true]);
+      tabs(content, '战役详情', campaignTabs, tab);
     });
   }
 

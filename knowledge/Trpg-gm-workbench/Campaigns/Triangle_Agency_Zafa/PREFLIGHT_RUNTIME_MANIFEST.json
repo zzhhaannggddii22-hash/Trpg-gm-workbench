@@ -173,6 +173,20 @@
     }
   ],
   "campaign_adapter": {
+    "companion_character_sheets": [
+      {
+        "name": "程乐言",
+        "path": "人物档案/程乐言_同行特工人物卡.md",
+        "sections": [
+          "## 1. 身份",
+          "## 3. 玩家可感知的人物印象",
+          "## 4. ARC｜异常：编目（Catalogue）",
+          "## 5. ARC｜现实：日程爆满者（Overbooked）",
+          "## 6. ARC｜职能：实习生（Intern）",
+          "## 7. 素质保证（QA）与初始资源"
+        ]
+      }
+    ],
     "player_character_sheet": {
       "path": "人物档案/扎法_正式人物卡.md",
       "name": "扎法",

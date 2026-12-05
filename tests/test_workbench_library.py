@@ -217,3 +217,27 @@ def test_registered_sheets_are_shared_between_campaign_and_rule_pool():
     cards = client.get(path + "/rules/daggerheart/cards", headers=AUTH).json()["registered_cards"]
     assert [card["sheet"] for card in cards if card["campaign_id"] == campaign_id] == sheets
 
+def test_triangle_companion_and_mounted_crew_use_registered_sources():
+    triangle = client.get(f"{BASE}/campaigns/Triangle_Agency_Zafa", headers=AUTH)
+    assert triangle.is_success, triangle.text
+    sheets = triangle.json()["registered_sheets"]
+    lauren = next(sheet for sheet in sheets if sheet["name"] == "程乐言")
+    assert lauren["role"] == "npc" and lauren["is_l3"]
+    assert any("編目" in item["title"] or "编目" in item["title"] for item in lauren["groups"]["能力"])
+    assert "Campaign 隔离与连续性" not in str(lauren)
+    crew_page = client.get(f"{BASE}/campaigns/Blades_Greybar_Company", headers=AUTH)
+    assert crew_page.is_success, crew_page.text
+    campaign = crew_page.json()
+    assert "灰栅事务所" in campaign["crew"]["title"]
+    benefit = next(sheet for sheet in campaign["registered_sheets"] if sheet["name"] == "藏法")["crew_benefit"]
+    assert (benefit["action"], benefit["base"], benefit["effective"]) == ("Attune", 2, 3)
+
+
+def test_cairn_sheet_preserves_backpack_and_petty_inventory():
+    response = client.get(f"{BASE}/campaigns/CA01_Zaf", headers=AUTH)
+    assert response.is_success, response.text
+    zaf = next(item for item in response.json()["registered_sheets"] if item["name"] == "Zaf")
+    inventory = next(item["body"] for item in zaf["groups"]["装备"] if "当前携带" in item["title"])
+    assert "8 / 10 格" in inventory and "3 / 6 格" in inventory
+    assert "Petty 随身物品" in inventory and "驱避剂" in inventory
+

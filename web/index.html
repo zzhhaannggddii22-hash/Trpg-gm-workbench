@@ -186,6 +186,49 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-sheet-copy ul,.workspace-sheet-copy ol{padding-inline-start:1.3em}
 .workspace-sheet-copy li+li{margin-top:6px}
 .sheet-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:6px 0}
+.triangle-sheet .workspace-sheet-section,.cairn-sheet .workspace-sheet-section{min-width:0}
+.triangle-sheet>.sheet-choices button{background:var(--panel);border:1px solid var(--line);border-bottom-width:2px}
+.triangle-sheet>.sheet-choices button[aria-pressed="true"]{background:var(--panel2);border-bottom-color:var(--accent)}
+.triangle-qa{position:relative;display:grid;gap:10px}
+.triangle-qa-total{justify-self:end;font-size:13px;font-weight:650;color:var(--accent2)}
+.triangle-qa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.triangle-qa-tile{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 11px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.triangle-qa-tile[data-available="true"]{background:color-mix(in srgb,var(--accent) 11%,var(--panel));border-color:color-mix(in srgb,var(--accent) 52%,var(--line))}
+.triangle-qa-tile dt{font-size:13px;overflow-wrap:anywhere}
+.triangle-qa-tile dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.triangle-qa-tile strong{font-size:19px}
+.triangle-qa-tile small{font-size:11px;color:var(--muted);margin-inline-start:4px}
+.triangle-resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px;margin:0}
+.triangle-resource-grid .sheet-stat dd{font-size:14px;overflow-wrap:anywhere}
+.triangle-tracks{display:grid;gap:10px}
+.triangle-track{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:13px}
+.triangle-track strong{color:var(--accent2);font-variant-numeric:tabular-nums}
+.triangle-track-cells{grid-column:1/-1;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px}
+.triangle-track-cells span{height:8px;border:1px solid var(--line);border-radius:2px;background:var(--bg)}
+.triangle-track-cells .marked{border-color:var(--accent);background:var(--accent)}
+.sheet-disclosure{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 11px;min-width:0}
+.sheet-disclosure summary{cursor:pointer;color:var(--muted);font-size:13px}
+.sheet-disclosure[open]>:not(summary){margin-top:9px}
+.triangle-arc-index{display:flex;flex-wrap:wrap;gap:6px}
+.triangle-arc-section{border-inline-start:2px solid var(--accent)}
+.triangle-arc-body{display:grid;gap:9px}
+.triangle-arc-body p,.triangle-playwall-entry p{margin:0}
+.triangle-arc-entry h4{font-size:15px;margin:0 0 6px}
+.triangle-arc-entry :is(p,ul,ol){font-size:13px;line-height:1.65}
+.triangle-equipment-list,.workspace-sheet-copy .cairn-inventory-list{display:grid;gap:6px;padding:0;margin:0;list-style:none}
+.triangle-equipment-list li,.cairn-inventory-item{min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.cairn-inventory-item{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.cairn-inventory-item small{display:block;color:var(--muted)}
+.cairn-inventory-item .sheet-rule-tag{flex:none}
+.cairn-inventory-item.inventory-summary{color:var(--accent2)}
+.cairn-capacity{padding:10px 12px;margin-bottom:12px;border:1px solid var(--line);border-radius:9px}
+.library-crew-sheet :is(h2,h3){font-size:16px;margin:18px 0 8px}
+.library-crew-sheet td,.library-crew-sheet th{padding:7px 9px}
+.triangle-playwall-entry{display:grid;gap:9px}
+.library-crew-sheet{overflow-wrap:anywhere}
+.library-crew-sheet table{width:100%}
+@media(max-width:520px){.triangle-qa-tile{grid-template-columns:1fr;padding:7px;gap:2px}
+ .triangle-qa-tile dt{font-size:12px}.triangle-qa-tile strong{font-size:17px}}
 .sheet-stat{display:grid;align-content:start;gap:4px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .sheet-stat dt,.sheet-stat small{color:var(--muted);font-size:11px;line-height:1.45}
 .sheet-stat dd{margin:0;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
@@ -2795,4 +2838,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=46"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=3"></script></body></html>
+</script><script src="/trpg-workspace.js?v=47"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>

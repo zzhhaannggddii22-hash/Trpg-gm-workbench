@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
-from server import rules_desk, triangle_playwall
+from server import rules_desk, triangle_playwall, workspace_views
 
 
 RULE_NAMES = {
@@ -155,7 +155,7 @@ class PlaywallUpdate(BaseModel):
 
 
 def create_router(check_auth, connect, roots, discover, cast_for, l3_available, extract_response, workflows, now,
-                  registered_sheets, campaign_root):
+                  registered_sheets, campaign_root, safe_campaign_source):
     def require_auth(authorization: str | None = Header(default=None)):
         check_auth(authorization)
 
@@ -457,13 +457,19 @@ def create_router(check_auth, connect, roots, discover, cast_for, l3_available, 
             campaign = require_campaign(conn, campaign_id)
             cards = attached_cards(conn, campaign_id)
             sheets = registered_sheets(conn, campaign) if campaign["kind"] != "draft" else []
+            crew = workspace_views.read_crew_sheet(campaign_root(), campaign_id, safe_campaign_source) if (
+                campaign["system_id"] == "blades_in_the_dark" and campaign["kind"] != "draft") else None
             conversations = [dict(row) for row in conn.execute(
                 "SELECT c.id,c.title,c.archived_at FROM conversations c JOIN gm_sessions s ON s.conversation_id=c.id "
                 "WHERE s.mode='campaign' AND json_extract(s.binding_json,'$.campaign_id')=? "
                 "ORDER BY c.updated_at DESC", (campaign_id,)
             )]
         cast = cast_for(campaign_id) if campaign["kind"] != "draft" else {}
-        return {**campaign, "cards": cards, "registered_sheets": sheets,
+        if crew:
+            for sheet in sheets:
+                if sheet["name"] in crew["effects"]:
+                    sheet["crew_benefit"] = crew["effects"][sheet["name"]]
+        return {**campaign, "cards": cards, "registered_sheets": sheets, "crew": crew,
                 "conversations": conversations, "l3_available": l3_available(),
                 "cast": [{"id": item["id"], "name": item["name"], "builtin_l3": "l3_agent" in item}
                          for item in cast.values()]}

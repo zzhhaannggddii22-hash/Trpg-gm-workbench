@@ -5,6 +5,7 @@
   "runtime_campaign_id": "bitd_doskvol_02_new_crew",
   "system_id": "blades_in_the_dark",
   "system_adapter": "Systems/Blades_in_the_Dark/Runtime/preflight_adapter.py",
+  "crew_sheet": "source/CREW_CARD.md",
   "canonical_campaign": {
     "directory": "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW",
     "files": [
@@ -13,6 +14,7 @@
       "CAMPAIGN_STATE.md",
       "CHARACTER_STATE.md",
       "CREW_STATE.md",
+      "CREW_CARD.md",
       "SESSION_LOGS/SESSION_001.md",
       "CHARACTERS/ZANGFA.md",
       "CHARACTERS/LYCAN_GIRL.md",

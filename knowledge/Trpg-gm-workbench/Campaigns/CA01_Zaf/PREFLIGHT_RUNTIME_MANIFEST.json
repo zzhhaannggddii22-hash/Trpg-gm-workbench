@@ -231,6 +231,18 @@
         ]
       }
     ],
+    "player_character_sheet": {
+      "path": "人物档案/Zaf_人物卡.md",
+      "name": "Zaf",
+      "sections": [
+        "## 1. 基本信息",
+        "## 2. 属性与 HP（已锁定）",
+        "## 3. 背景与经历",
+        "## 4. Bonds 与金币",
+        "## 6. 特殊物品：狼牙项链",
+        "## 8. 当前携带与库存"
+      ]
+    },
     "opening_pc_profile": {
       "path": "人物档案/Zaf_人物卡.md",
       "sections": [

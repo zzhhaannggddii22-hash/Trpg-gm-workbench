@@ -465,8 +465,7 @@ async def generate_recap(prior, rows, *, narration_only, extract_response_text, 
     return recap, through
 
 
-def _registered_player_sheet(folder, adapter, hidden, safe_campaign_source):
-    profile = adapter.get("player_character_sheet", adapter.get("opening_pc_profile"))
+def _registered_sheet(folder, profile, hidden, safe_campaign_source):
     if not isinstance(profile, dict):
         return None
     relative, sections = profile.get("path"), profile.get("sections")
@@ -547,9 +546,15 @@ def read_character_sheets(session, get_session_state, campaign_root, safe_campai
                            or str(item.get("display_name")) in names), {})
             sheets.append(character_sheet_view(player.get("display_name") or title[:160], content))
         if not approved:
-            registered = _registered_player_sheet(folder, adapter, hidden, safe_campaign_source)
+            profile = adapter.get("player_character_sheet", adapter.get("opening_pc_profile"))
+            registered = _registered_sheet(folder, profile, hidden, safe_campaign_source)
             if registered and not any(sheet["name"] == registered["name"] for sheet in sheets):
                 sheets.append(registered)
+        companions = adapter.get("companion_character_sheets")
+        for profile in companions if isinstance(companions, list) else ():
+            sheet = _registered_sheet(folder, profile, hidden, safe_campaign_source)
+            if sheet and not any(existing["name"] == sheet["name"] for existing in sheets):
+                sheets.append({**sheet, "role": "npc", "is_l3": True})
         # Daggerheart companion cards may mix roleplaying details and mechanics in one source.
         # Only the adapter's registered companion paths and the mechanical projection reach the client.
         companion_profiles = profiles.get("companion_characters") if isinstance(profiles, dict) else []
@@ -588,6 +593,39 @@ def read_character_sheets(session, get_session_state, campaign_root, safe_campai
             if stats:
                 sheets.append({"name": name, "role": "npc", "stats": stats, "groups": {}})
     return {"system_id": manifest.get("system_id") or binding.get("system_id"), "sheets": sheets}
+
+
+def read_crew_sheet(campaign_root, campaign_id, safe_campaign_source):
+    root = campaign_root.resolve()
+    folder = (root / campaign_id).resolve()
+    if folder.parent != root:
+        return None
+    try:
+        manifest = json.loads(safe_campaign_source(folder, "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
+        if manifest.get("campaign_id") != campaign_id or manifest.get("system_id") != "blades_in_the_dark":
+            return None
+        path = manifest.get("crew_sheet")
+        if not path:
+            return None
+        source = safe_campaign_source(folder, path)
+        with source.open(encoding="utf-8") as file:
+            content = file.read(60001)
+    except (AttributeError, OSError, ValueError):
+        return None
+    if not content or len(content) > 60000:
+        return None
+    title = next((line[2:] for line in content.splitlines() if line.startswith("# ")), "团队卡")
+    effects = {}
+    for match in _SHEET_SECTIONS.finditer(content):
+        if "Chosen" not in match[1]:
+            continue
+        for line in match[2].splitlines():
+            benefit = re.match(r"- ([^：:]+)[：:]\s*([A-Za-z]+)\s*\+(\d+)[，,]\s*(\d+)\s*→\s*(\d+)", line)
+            if benefit:
+                name, action, bonus, base, effective = benefit.groups()
+                effects[name] = {"ability": "天选（Chosen）", "action": action, "bonus": int(bonus),
+                                 "base": int(base), "effective": int(effective)}
+    return {"title": title, "markdown": content, "effects": effects}
 
 
 def campaign_title_parts(folder, fallback_title):

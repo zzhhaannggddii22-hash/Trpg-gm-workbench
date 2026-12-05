@@ -2,6 +2,11 @@
   "schema": "trpg-campaign-preflight-manifest-v2",
   "campaign_id": "Blades_Orlan_Ashes_and_Debts",
   "system_id": "blades_in_the_dark",
+  "crew_sheet": "source/CREW_STATE.md",
+  "canonical_campaign": {
+    "directory": "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_01_ASH_AND_DEBTS",
+    "files": ["CREW_STATE.md"]
+  },
   "lookup_sections": [
     {
       "id": "faction.response",
