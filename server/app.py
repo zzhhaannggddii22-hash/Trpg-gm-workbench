@@ -1158,8 +1158,11 @@ def _session_snapshot(session_id: str, query: str | None = None) -> dict[str, An
                            "provenance": event["provenance"], "payload": event_payload, "revision": event["state_revision"]})
     binding = json.loads(row["binding_json"] or "{}")
     binding.pop("sources", None)
+    state = json.loads(row["state_json"] or "{}")
+    if isinstance(state, dict):
+        state.pop("player_notes", None)
     return {"session_id": session_id, "mode": row["mode"], "binding": binding,
-            "scene_anchor": row["scene_anchor"], "state": json.loads(row["state_json"] or "{}"),
+            "scene_anchor": row["scene_anchor"], "state": state,
             "state_revision": row["state_revision"], "events": event_list}
 
 
