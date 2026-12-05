@@ -26,6 +26,8 @@ class Event(Record):
     description: Detail
     actors: list[RecordId] = Field(default_factory=list, max_length=30)
     causes: list[RecordId] = Field(default_factory=list, max_length=30)
+    thread: RecordId | None = None
+    observation: Detail | None = None
 
 
 class Consequence(Record):
@@ -51,7 +53,7 @@ def apply_update(current, change):
     for key, item in change.events.items():
         if key in events or not set(item.causes) <= events.keys():
             raise ValueError(f"事件 {key} 需使用新 ID，且只能引用此前已确认的事件。")
-        events[key] = item.model_dump()
+        events[key] = item.model_dump(exclude_none=True)
     for key, item in change.consequences.items():
         if key in consequences and consequences[key]["trigger"] != item.trigger:
             raise ValueError(f"后果 {key} 的起因已确立。")

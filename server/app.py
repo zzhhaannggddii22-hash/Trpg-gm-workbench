@@ -30,7 +30,7 @@ load_dotenv(APP_ROOT / ".env")
 from server import (
     background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
     l3_combat, l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, rules_desk,
-    scene_continuity, session_cards, workbench_library, workspace_views,
+    scene_continuity, session_cards, workbench_library, workspace_views, world_simulation,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -102,14 +102,17 @@ async def lifespan(application: FastAPI):
             application.state.gm_diagnostics = cleanup.enter_context(diagnostics.server_logging(APP_ROOT / "logs"))
         except (OSError, RuntimeError) as exc:
             log.warning("gm_diagnostics_unavailable error_type=%s", type(exc).__name__)
-        worker = (asyncio.create_task(background_work.run_worker(db_connect, _execute_background_work))
-                  if workspace_views.recap_configured() else None)
+        workers = []
+        if workspace_views.recap_configured():
+            workers.append(asyncio.create_task(background_work.run_worker(db_connect, _execute_background_work)))
+        if world_simulation.configured():
+            workers.append(asyncio.create_task(world_simulation.worker(db_connect, _load_world_simulation_job)))
         try:
             yield
         finally:
-            if worker:
+            for worker in workers:
                 worker.cancel()
-                await asyncio.gather(worker, return_exceptions=True)
+            await asyncio.gather(*workers, return_exceptions=True)
 
 
 app = FastAPI(title=APP_NAME, version="0.8.24-dev", lifespan=lifespan)
@@ -149,6 +152,7 @@ def init_db():
     with db_connect() as conn:
         retrieval_assist.init_alias_index(conn)
         background_work.init_db(conn)
+        world_simulation.init_db(conn)
         workbench_library.init_db(conn)
         conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
             campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
@@ -2194,6 +2198,7 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                       terms: list[str] | None = None, before_message_id: int | None = None,
                       history_through_message_id: int | None = None,
                       fact_query: str | None = None, fact_key: str | None = None,
+                      fact_keys: list[str] | None = None,
                       fact_offset: int = 0, include_events: bool = True,
                       journal_query: str | None = None) -> dict[str, Any]:
     if query is not None:
@@ -2231,11 +2236,23 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
             return {"source": "campaign_journal", "entries": campaign_journal.matching_entries(
                 journal, journal_query, limit=6),
             }
-        if fact_query is not None or fact_key is not None or fact_offset:
+        if fact_query is not None or fact_key is not None or fact_keys is not None or fact_offset:
             if query is not None or terms is not None or message_id is not None or before_message_id is not None:
                 raise ValueError("世界事实查询需与对话检索分开。")
             if type(fact_offset) is not int or fact_offset < 0:
                 raise ValueError("fact_offset 必须为非负整数。")
+            if fact_keys is not None:
+                if (fact_query is not None or fact_key is not None or fact_offset or not isinstance(fact_keys, list)
+                        or not 1 <= len(fact_keys) <= 4 or any(not isinstance(key, str) or not 1 <= len(key) <= 150
+                                                               for key in fact_keys)):
+                    raise ValueError("fact_keys 需要 1–4 个有效事实 ID，单独使用。")
+                items = _world_fact_items(_runtime_fact_records(get_session_state(dict(row))))
+                successors = _world_fact_successors(items)
+                values = {key: value for key, value, _ in items}
+                return {"world_facts": [_world_fact_reference(key, values[key], successors)
+                                        for key in dict.fromkeys(fact_keys) if key in values],
+                        "missing": [key for key in dict.fromkeys(fact_keys) if key not in values],
+                        "state_revision": row["state_revision"]}
             if fact_query is not None:
                 if fact_key is not None or not isinstance(fact_query, str) or not 2 <= len(fact_query.strip()) <= 120:
                     raise ValueError("fact_query 须为 2–120 字符，且不能同时传 fact_key。")
@@ -2717,6 +2734,92 @@ async def _execute_background_work(row):
         for reference, source in zip(request.sources, sources)
     ])
     return result
+
+
+def _world_simulation_snapshots(binding, state):
+    if not world_simulation.configured() or binding.get("status") != "active" or not state.get("campaign_play"):
+        return {}, False
+    campaign_id = binding.get("campaign_id")
+    if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+", campaign_id):
+        return {}, False
+    try:
+        root = _campaign_root().resolve()
+        folder = (root / campaign_id).resolve()
+        if folder == root or not folder.is_relative_to(root):
+            return {}, False
+        manifest = json.loads(_safe_campaign_source(folder, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes())
+        settings = world_simulation.Settings.model_validate(manifest.get("world_simulation", {}))
+        if settings.mode == "off" or manifest.get("campaign_id") != campaign_id:
+            return {}, False
+        entries = _live_campaign_entries(manifest)
+        facts = {key: value for key, value, _ in _world_fact_items(_runtime_fact_records(state))}
+        superseded = _world_fact_successors(_world_fact_items(facts))
+        facts = {key: value for key, value in facts.items() if key not in superseded}
+        snapshots = {}
+        for identifier, thread in settings.threads.items():
+            sources = {}
+            for source_id in thread.sources:
+                entry = entries[source_id]
+                if entry["kind"] == "rule":
+                    raise ValueError("幕后推演登记仅支持绑定战役资料")
+                path = (campaign_sources.mounted_source(folder, entry["path"], manifest)
+                        if entry["path"].startswith("source/") else _safe_campaign_source(folder, entry["path"]))
+                excerpt = _extract_markdown_sections(path.read_text(encoding="utf-8-sig"),
+                                                     tuple(entry["sections"]), exact=True)
+                if not excerpt:
+                    raise ValueError("幕后推演登记的章节不存在")
+                sources[source_id] = excerpt
+            references = world_simulation.relevant_records(identifier, thread, facts)
+            snapshots[identifier] = {
+                "thread": thread, "sources": sources, "records": references,
+                "basis": world_simulation.basis(thread, sources, references),
+            }
+        return snapshots, settings.mode == "automatic"
+    except (OSError, KeyError, ValueError):
+        log.warning("world_simulation_invalid_campaign_config")
+        return {}, False
+
+
+def _load_world_simulation_job(job):
+    with db_connect() as conn:
+        row = conn.execute("SELECT binding_json,state_json FROM gm_sessions WHERE id=? AND mode='campaign'",
+                           (job["session_id"],)).fetchone()
+        prior = conn.execute(
+            "SELECT result_json,reason FROM gm_world_inferences WHERE session_id=? AND thread_id=? "
+            "AND status='rejected' ORDER BY created_at DESC LIMIT 2", (job["session_id"], job["thread_id"]),
+        ).fetchall()
+    if row:
+        snapshots, _ = _world_simulation_snapshots(json.loads(row["binding_json"]), get_session_state(dict(row)))
+        snapshot = snapshots.get(job["thread_id"])
+        if snapshot and snapshot["basis"] == job["basis"]:
+            snapshot["rejected"] = [
+                {"direction": json.loads(item["result_json"])["event"], "reason": item["reason"]}
+                for item in prior if item["result_json"]
+            ]
+            return snapshot
+    return None
+
+
+def _world_simulation_turn_prompt(offered, snapshots, handoff):
+    cards = []
+    for identifier, item in offered.items():
+        candidate = item["candidate"]
+        cards.append({"id": identifier, "事项": snapshots[item["thread"]]["thread"].name,
+                      "可采纳": item["can_adopt"], "拟发生": candidate["event"],
+                      "依据": candidate["reason"], "来源": candidate["evidence_ids"],
+                      "可观察": candidate["observable"], "可介入": candidate["opportunity"]})
+    note = ("以下资料仅供 GM。推论是有条件的未来发展。实际已到时点且符合本轮行动、正史和人物知情时，"
+            "可在本次提交的 world_simulation.review 采纳、否决或暂缓。采纳可立即用在本轮叙事。"
+            "未采纳的推论不能当作已发生事实。本轮已改变成立条件就暂缓或否决。"
+            "实际告知玩家时填本轮逐字 evidence，GM-only 事实省略 evidence。"
+            "玩家若仍可阻止关键结果，仅在已成立的征兆范围内采用。")
+    if not handoff:
+        note += ("确认经过的游戏内时间可填 elapsed_minutes。影响后台事务的已发生变化应登记 world_change。"
+                 "确有需要时用 request 发起一次后续后台推演，本轮不等待。可请求的事务 ID："
+                 + "、".join(snapshots))
+    if cards:
+        note += "\n未来推论：" + json.dumps(cards, ensure_ascii=False)
+    return note
 
 
 def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = None,
@@ -4579,7 +4682,7 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
         raise ValueError("tool arguments must be an object")
     if name == "inspect_session":
         if set(arguments) - {"query", "message_id", "offset", "terms", "before_message_id",
-                             "fact_query", "fact_key", "fact_offset", "include_events", "journal_query"}:
+                             "fact_query", "fact_key", "fact_keys", "fact_offset", "include_events", "journal_query"}:
             raise ValueError("inspect_session received unknown arguments")
         if "journal_query" in arguments:
             query = arguments["journal_query"]
@@ -4596,6 +4699,7 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
                                  terms=arguments.get("terms"), before_message_id=arguments.get("before_message_id"),
                                  history_through_message_id=history_through_message_id,
                                  fact_query=arguments.get("fact_query"), fact_key=arguments.get("fact_key"),
+                                 fact_keys=arguments.get("fact_keys"),
                                  fact_offset=arguments.get("fact_offset", 0), include_events=include_events)
     if name == "initialize_campaign_quick_state":
         if arguments:
@@ -5130,10 +5234,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     and (tool["name"] != "propose_state_change" or session_row["mode"] == "sandbox")]
     if (context_inspector or {}).get("world_facts_available"):
         tool_schemas = [
-            {**tool, "description": tool["description"] + " 用 fact_query 查世界事实（可用别名）；fact_key 读原记录。superseded_by 表示该条已被替代。",
+            {**tool, "description": tool["description"] + " 用 fact_query 查世界事实（可用别名），fact_keys 批量读短记录，fact_key 读单条原记录。superseded_by 表示该条已被替代。",
              "parameters": {**tool["parameters"], "properties": {**tool["parameters"]["properties"],
                  "fact_query": {"type": "string", "minLength": 2, "maxLength": 120},
                  "fact_key": {"type": "string"},
+                 "fact_keys": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4},
                  "fact_offset": {"type": "integer", "minimum": 0, "description": "续查传 next_fact_offset。"},
              }}} if tool["name"] == "inspect_session" else tool for tool in tool_schemas
         ]
@@ -5174,6 +5279,28 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if preflight_request or save_request:
         terminal_tool = "complete_gm_preflight" if preflight_request else "stage_session_handoff"
         tool_schemas = [tool for tool in tool_schemas if tool["name"] in followup_lookup_tools | {terminal_tool}]
+    simulation_snapshots, offered_inferences = {}, {}
+    simulation_change = {}
+    if campaign_mode and request_key and (structured or save_request) and not preflight_mode:
+        simulation_state = get_session_state(dict(session_row))
+        simulation_snapshots, _ = await asyncio.to_thread(
+            _world_simulation_snapshots, session_binding, simulation_state,
+        )
+        if simulation_snapshots:
+            scene = simulation_state.get("campaign_play") or {}
+            anchor = request_text + " " + world_simulation.encode(scene)
+            if live_scene:
+                anchor += " " + world_simulation.encode(live_scene.get("candidates", []))
+            with db_connect() as conn:
+                offered_inferences = world_simulation.available(
+                    conn, session_id, simulation_state, simulation_snapshots, anchor, handoff=save_request,
+                )
+            if not save_request or offered_inferences:
+                history.append({"role": "system", "content": _world_simulation_turn_prompt(
+                    offered_inferences, simulation_snapshots, save_request)})
+            if save_request and offered_inferences:
+                tool_schemas = [world_simulation.with_turn_input(tool) if tool["name"] == "stage_session_handoff"
+                                else tool for tool in tool_schemas]
     l3_actor_ids = (live_scene.get("l3_actor_ids", [])
                     if live_campaign_turn and live_scene and not context_route.get("casual_dialogue") else [])
     direct_dialogue = (
@@ -5354,11 +5481,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    and not plan.wait and not remaining_actors)]
                 if plan is None:
                     plan_tool = gm_turn.SCENE_PLAN_TOOL if allow_scene_change else gm_turn.PLAN_TOOL
+                    if simulation_snapshots:
+                        plan_tool = world_simulation.with_turn_input(plan_tool, nested=True)
                     round_tools.append(campaign_journal.with_known_entries(
                         gm_turn.with_combat_followup(plan_tool, combat_followup, battlefield=battlefield_available), tracked))
                     terminal_tool = gm_turn.PLAN
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
                     finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
+                    if simulation_snapshots:
+                        finish_tool = world_simulation.with_turn_input(finish_tool)
                     round_tools.append(campaign_journal.with_known_entries(
                         gm_turn.with_combat_followup(
                             finish_tool, combat_followup, battlefield=battlefield_available or bool(staged_combat),
@@ -5576,17 +5707,26 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     try:
                         stable_tool_key = f"{request_key}:tool:{round_no}:{call_index}:{call.get('name')}:{hashlib.sha256(json.dumps(call.get('arguments') or {}, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:12]}" if request_key else ""
                         if call.get("name") in {gm_turn.PLAN, gm_turn.FINISH}:
+                            arguments = call.get("arguments")
+                            world_input = None
+                            if isinstance(arguments, dict):
+                                arguments = dict(arguments)
+                                if call["name"] == gm_turn.PLAN and isinstance(arguments.get("outcome"), dict):
+                                    arguments["outcome"] = dict(arguments["outcome"])
+                                    world_input = arguments["outcome"].pop("world_simulation", None)
+                                elif call["name"] == gm_turn.FINISH:
+                                    world_input = arguments.pop("world_simulation", None)
                             if call.get("name") == gm_turn.PLAN:
                                 if batch_names.count(gm_turn.PLAN) != 1:
                                     raise ValueError("每轮只提交一份计划。")
-                                proposed = gm_turn.TurnSubmission.model_validate(call.get("arguments"))
+                                proposed = gm_turn.TurnSubmission.model_validate(arguments)
                                 proposed.check(request_text, pending, l3_actor_ids)
                                 outcome = proposed.outcome
                                 if outcome is not None and proposed.npc_ids:
                                     raise ValueError("请在人物工具返回结果后提交涉及该人物的裁定。")
                             else:
                                 proposed = plan
-                                outcome = gm_turn.Finish.model_validate(call.get("arguments"))
+                                outcome = gm_turn.Finish.model_validate(arguments)
                             if outcome is not None:
                                 submission = call["name"]
                                 if batch_names.count(submission) != 1 or any(
@@ -5594,6 +5734,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 ):
                                     raise ValueError("请先取得依赖的工具结果。后台派单可与裁定一起提交。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
+                                if world_input is not None:
+                                    if not simulation_snapshots:
+                                        raise ValueError("本战役未启用后台世界推演")
+                                    simulation_change = world_simulation.validate_turn(
+                                        world_input, offered_inferences, simulation_snapshots, answer)
+                                else:
+                                    simulation_change = {}
                                 destination = scene_update["after"]["scene_id"] if scene_update else None
                                 settled = {action.action for action in outcome.actions}
                                 if outcome.roll_request:
@@ -5701,6 +5848,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     await asyncio.to_thread(_verify_background_excerpts, session_id, job)
                         elif call.get("name") == "stage_session_handoff":
                             args = call.get("arguments")
+                            if isinstance(args, dict) and offered_inferences:
+                                args = dict(args)
+                                simulation_change = world_simulation.validate_turn(
+                                    args.pop("world_simulation", {}), offered_inferences,
+                                    simulation_snapshots, "", handoff=True)
                             expected = {"confirmed_progress", "pending_actions", "possible_directions", "retrieval_queries"}
                             if (not isinstance(args, dict) or set(args) != expected
                                     or any(not isinstance(items, list) or any(
@@ -5987,6 +6139,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 decision["outcome"].pop("journal", None)
                 decision_trace = completed_turn_trace(round_no, request_chars, request_bytes)
                 decision_trace["_gm_decision"] = decision
+                if simulation_snapshots:
+                    decision_trace["_world_simulation"] = simulation_change
                 if queued_work:
                     decision_trace["_background_work"] = queued_work
                 if scene_update:
@@ -6000,6 +6154,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     **session_handoff, "campaign_id": session_binding["campaign_id"],
                     "state_revision": (context_inspector or {}).get("state_revision"),
                 }
+                if simulation_change:
+                    completed_trace["_world_simulation"] = simulation_change
                 return "本场已保存。下次发送「初始化会话」，核对目前的进展再继续。", completed_trace
             if gm_preflight_receipt is not None:
                 answer = _format_gm_preflight_receipt(gm_preflight_receipt, session_binding.get("status") == "active")
@@ -6086,8 +6242,6 @@ def chat_response(text: str, model: str, request_id: str):
             "finish_reason": "stop",
         }],
     }
-
-
 def sse_chunk(text: str, model: str, request_id: str, finish_reason=None, role=False):
     delta = {}
     if role:
@@ -6345,6 +6499,7 @@ async def continue_campaign_session(conversation_id: str, request: Request,
             (new_session, new_conversation, json.dumps({**binding, "session_number": number}, ensure_ascii=False),
              source["scene_anchor"], source["state_json"], source["state_revision"], stamp, stamp),
         )
+        world_simulation.transfer(conn, source["id"], new_session)
         conn.execute(
             "INSERT INTO gm_system_states(session_id,system_id,ruleset_version,runtime_session_id,state_json,"
             "runtime_snapshot_json,runtime_source_revision,state_revision,created_at,updated_at) "
@@ -8032,6 +8187,13 @@ async def rollback_campaign_state(session_id: str, request: Request, authorizati
                 else:
                     state[key] = previous
         if event["event_type"] == "campaign_world_changed":
+            if "world_time_before" in payload:
+                minute = payload["world_time_before"]
+                if minute is None:
+                    state.pop(world_simulation.TIME_KEY, None)
+                else:
+                    state[world_simulation.TIME_KEY] = minute
+            world_simulation.invalidate_undone(conn, session_id, payload["previous_records"].get("events", {}))
             if payload["initialized"]:
                 state.pop(campaign_world.STATE_KEY, None)
             else:
@@ -8510,9 +8672,10 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
     session_handoff = trace.pop("_session_handoff", None)
     journal_entries = trace.pop("_journal_entries", None)
     queued_work = trace.pop("_background_work", None)
+    simulation_change = trace.pop("_world_simulation", None)
     response["trpg_runtime"] = trace
     with db_connect() as conn:
-        if scene_update or decision or session_handoff is not None or journal_entries:
+        if scene_update or decision or session_handoff is not None or journal_entries or simulation_change:
             conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM gm_turns WHERE id=?", (turn_id,)).fetchone()
         if not row:
@@ -8527,6 +8690,31 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
         revision_row = conn.execute("SELECT state_revision,state_json,binding_json FROM gm_sessions WHERE id=?",
                                     (session_id,)).fetchone()
         current_revision = int(revision_row["state_revision"]) if revision_row else 0
+        state = get_session_state(dict(revision_row)) if revision_row else {}
+        binding = json.loads(revision_row["binding_json"]) if revision_row else {}
+        changes = {}
+        simulation_reviews = (simulation_change or {}).get("review", [])
+        elapsed_minutes = (simulation_change or {}).get("elapsed_minutes", 0)
+        if simulation_reviews:
+            snapshots, _ = _world_simulation_snapshots(binding, state)
+            offered = world_simulation.available(conn, session_id, state, snapshots, handoff=True)
+            try:
+                world_simulation.validate_turn(simulation_change, offered, snapshots, answer,
+                                               handoff=session_handoff is not None)
+                world_simulation.finish_review(conn, session_id, offered, simulation_reviews)
+            except ValueError as exc:
+                raise HTTPException(409, "未来推论的依据或处理状态已变，请重新提交本轮。") from exc
+            for review in simulation_reviews:
+                if review["decision"] == "adopt":
+                    item = offered[review["id"]]
+                    candidate = item["candidate"]
+                    causes = [key.removeprefix("campaign_world.events.") for key in candidate["evidence_ids"]
+                              if key.startswith("campaign_world.events.")]
+                    changes["inference." + review["id"]] = {
+                        "kind": "npc_action" if candidate["actors"] else "world_event",
+                        "description": candidate["event"], "actors": candidate["actors"], "causes": causes,
+                        "thread": item["thread"], "observation": review.get("evidence"),
+                    }
         if decision:
             previous = _latest_gm_decision(conn, session_id)
             if (current_revision != decision["expected_revision"]
@@ -8534,21 +8722,9 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                     or (previous["id"] if previous else None) != decision["prior_decision_id"]):
                 raise HTTPException(status_code=409, detail="本轮所依据的战役状态或上一轮决定已变化，请重试。")
         if session_handoff is not None:
-            binding = json.loads(revision_row["binding_json"])
-            state = json.loads(revision_row["state_json"] or "{}")
             if (binding.get("status") != "active" or binding.get("campaign_id") != session_handoff["campaign_id"]
                     or current_revision != session_handoff["state_revision"]):
                 raise HTTPException(status_code=409, detail="战役绑定已变化，请重新保存本场。")
-            conn.execute(
-                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
-                "VALUES(?,?,?,?,?,?,?,?)",
-                (session_id, "campaign_session_saved", "gm", "confirmed_turn",
-                 json.dumps({**session_handoff, "campaign_id": binding["campaign_id"],
-                             "scene": state.get("campaign_play"), "turn_id": turn_id,
-                             "message_id": assistant_message_id}, ensure_ascii=False),
-                 current_revision, f"{request_key}:session_saved", stamp),
-            )
-            trace["session_saved"] = True
         if scene_update:
             state = json.loads(revision_row["state_json"] or "{}")
             if (current_revision != scene_update["revision"] or revision_row["binding_json"] != scene_update["binding"]
@@ -8609,35 +8785,39 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                          json.dumps(session_cards.resource_event(assistant_message_id, resource_changes), ensure_ascii=False),
                          current_revision, f"{request_key}:l3_resources", stamp),
                     )
-            actions = decision["outcome"]["actions"]
-            changes = {
-                f"turn.{turn_id}.{item['action']}": {"kind": "player_action", "description": item["world_change"]}
-                for item in actions if item["world_change"]
-            }
+        actions = decision["outcome"]["actions"] if decision else []
+        player_changes = {
+            f"turn.{turn_id}.{item['action']}": {"kind": "player_action", "description": item["world_change"]}
+            for item in actions if item["world_change"]
+        }
+        changes.update(player_changes)
+        if changes or elapsed_minutes:
+            if current_revision == revision_row["state_revision"]:
+                current_revision += 1
+            before = state.get(campaign_world.STATE_KEY)
+            reason = "本轮已确认的世界变化"
             if changes:
-                changed_scene = trace.get("campaign_scene_changed", False)
-                if not changed_scene and not decision.get("npc_combat"):
-                    state = json.loads(revision_row["state_json"] or "{}")
-                    current_revision += 1
-                before = state.get(campaign_world.STATE_KEY)
-                update = campaign_world.WorldUpdate.model_validate({"reason": "本轮已确认的行动后果", "events": changes})
+                update = campaign_world.WorldUpdate.model_validate({"reason": reason, "events": changes})
                 state[campaign_world.STATE_KEY] = campaign_world.apply_update(before, update)
-                conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
-                             (json.dumps(state, ensure_ascii=False), current_revision, stamp, session_id))
-                world_receipt = {
-                    "reason": update.reason, "initialized": before is None,
-                    "previous_records": {"events": dict.fromkeys(changes)},
-                }
-                if changed_scene:
-                    world_receipt["scene_before"] = {"campaign_play": scene_update["before"],
-                                                      scene_continuity.STATE_KEY: scene_update["locations_before"]}
-                conn.execute(
-                    "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
-                    "VALUES(?,?,?,?,?,?,?,?)",
-                    (session_id, "campaign_world_changed", "gm", "confirmed_turn",
-                     json.dumps(world_receipt, ensure_ascii=False), current_revision, f"{request_key}:world", stamp),
-                )
-                trace["campaign_world_updated"] = True
+            world_receipt = {"reason": reason, "initialized": before is None,
+                             "previous_records": {"events": dict.fromkeys(changes)}}
+            if elapsed_minutes:
+                clock = world_simulation.TIME_KEY
+                world_receipt["world_time_before"] = state.get(clock)
+                state[clock] = state.get(clock, 0) + elapsed_minutes
+            if trace.get("campaign_scene_changed"):
+                world_receipt["scene_before"] = {"campaign_play": scene_update["before"],
+                                                  scene_continuity.STATE_KEY: scene_update["locations_before"]}
+            conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                         (json.dumps(state, ensure_ascii=False), current_revision, stamp, session_id))
+            conn.execute(
+                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (session_id, "campaign_world_changed", "gm", "confirmed_turn",
+                 json.dumps(world_receipt, ensure_ascii=False), current_revision, f"{request_key}:world", stamp),
+            )
+            trace["campaign_world_updated"] = True
+        if decision:
             for item in actions:
                 if item["check"] and not (decision.get("confirmed_check") and item["action"] == 1):
                     check = gm_turn.Check.model_validate(item["check"])
@@ -8657,6 +8837,28 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                  current_revision, f"{request_key}:decision", stamp),
             )
             trace["gm_turn_status"] = decision["outcome"]["wait"] or "resolved"
+        if session_handoff is not None:
+            conn.execute(
+                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (session_id, "campaign_session_saved", "gm", "confirmed_turn",
+                 json.dumps({**session_handoff, "state_revision": current_revision,
+                             "scene": state.get("campaign_play"), "turn_id": turn_id,
+                             "message_id": assistant_message_id}, ensure_ascii=False),
+                 current_revision, f"{request_key}:session_saved", stamp),
+            )
+            trace["session_saved"] = True
+        if simulation_change is not None and decision and (player_changes or elapsed_minutes or simulation_change.get("request")):
+            snapshots, automatic = _world_simulation_snapshots(binding, state)
+            manual = simulation_change.get("request")
+            minute = state.get(world_simulation.TIME_KEY, 0)
+            trigger = " ".join(item["description"] for item in player_changes.values())
+            for identifier, item in snapshots.items():
+                thread = item["thread"]
+                if identifier == manual or (automatic and thread.automatic and (
+                        elapsed_minutes or world_simulation.matches(thread, trigger))):
+                    world_simulation.enqueue(conn, session_id, identifier, item["basis"], minute,
+                                             manual=identifier == manual)
         if journal_entries and revision_row:
             binding = json.loads(revision_row["binding_json"])
             if binding.get("status") == "active" and binding.get("campaign_id"):
