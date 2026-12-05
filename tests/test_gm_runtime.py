@@ -1714,55 +1714,65 @@ def test_trpg_workspace_player_notes_are_versioned_and_separate_from_campaign_ca
              json.dumps({'player_visible': {'world': {'location': '旧车站'}}}, ensure_ascii=False), sid))
 
     npc = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
-        'note_type': 'npc', 'action': 'save', 'expected_revision': 2,
+        'note_type': 'npc', 'action': 'save', 'expected_revision': 0,
         'fields': {'name': '伊芙', 'role': '站务员', 'status': '警惕',
                    'location': '旧车站', 'description': '反复确认乘客名单'}
     })
     assert npc.status_code == 200, npc.text
     npc_note = npc.json()['note']
     assert npc_note['name'] == '伊芙'
-    assert npc.json()['state_revision'] == 3
+    assert npc.json()['workspace_revision'] == 1
+    assert npc.json()['session_state_revision'] == 2
 
     stale = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
-        'note_type': 'world', 'action': 'save', 'expected_revision': 2,
+        'note_type': 'world', 'action': 'save', 'expected_revision': 0,
         'fields': {'title': '线索', 'body': '广播里出现了不属于本站的编号'}
     })
     assert stale.status_code == 409
 
     world = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
-        'note_type': 'world', 'action': 'save', 'expected_revision': 3,
+        'note_type': 'world', 'action': 'save', 'expected_revision': 1,
         'fields': {'title': '异常广播', 'category': '线索',
                    'body': '广播里出现了不属于本站的编号', 'tags': ['广播', '待核实']}
     })
     assert world.status_code == 200
-    assert world.json()['state_revision'] == 4
+    assert world.json()['workspace_revision'] == 2
+    assert world.json()['session_state_revision'] == 2
 
     workspace = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
     assert workspace.status_code == 200
     data = workspace.json()
     assert data['player_notes']['npcs'][0]['id'] == npc_note['id']
     assert data['player_notes']['world'][0]['title'] == '异常广播'
+    assert data['session']['workspace_revision'] == 2
+    assert data['session']['state_revision'] == 2
     assert data['world']['location'] == '旧车站'
     assert '伊芙' not in json.dumps(data['world'], ensure_ascii=False)
 
     deleted = client.post(f'/api/gm/workspace/{cid}/notes', headers=AUTH, json={
-        'note_type': 'npc', 'action': 'delete', 'expected_revision': 4,
+        'note_type': 'npc', 'action': 'delete', 'expected_revision': 2,
         'note_id': npc_note['id']
     })
     assert deleted.status_code == 200
-    assert deleted.json()['state_revision'] == 5
+    assert deleted.json()['workspace_revision'] == 3
+    assert deleted.json()['session_state_revision'] == 2
     after = client.get(f'/api/gm/workspace/{cid}', headers=AUTH).json()
     assert after['player_notes']['npcs'] == []
+    assert after['session']['workspace_revision'] == 3
+    assert after['session']['state_revision'] == 2
     with appmod.db_connect() as conn:
-        stored = conn.execute("SELECT state_json,state_revision FROM gm_sessions WHERE id=?", (sid,)).fetchone()
+        stored = conn.execute("SELECT state_json,state_revision,workspace_revision FROM gm_sessions WHERE id=?", (sid,)).fetchone()
+        note_row = conn.execute("SELECT note_json FROM gm_workspace_notes WHERE session_id=? AND note_type='world'", (sid,)).fetchone()
         events = conn.execute(
             "SELECT event_type,provenance FROM gm_events WHERE session_id=? AND event_type LIKE 'player_note_%' ORDER BY id",
             (sid,)
         ).fetchall()
     state = json.loads(stored['state_json'])
     assert state['player_visible']['world']['location'] == '旧车站'
-    assert state['player_notes']['world'][0]['title'] == '异常广播'
-    assert stored['state_revision'] == 5
+    assert 'player_notes' not in state
+    assert json.loads(note_row['note_json'])['title'] == '异常广播'
+    assert stored['state_revision'] == 2
+    assert stored['workspace_revision'] == 3
     assert [event['event_type'] for event in events] == ['player_note_saved', 'player_note_saved', 'player_note_deleted']
     assert all(event['provenance'] == 'user_authored_annotation' for event in events)
 
