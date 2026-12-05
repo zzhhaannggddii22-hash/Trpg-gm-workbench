@@ -23,7 +23,7 @@
 3. **选择读取深度：**
    - 新 Campaign/首次运行、系统或版本绑定变化、关键依赖缺失、当前状态冲突、重要规则争议或 T0：对受影响范围走完整路径。T0 处置进入 [Runtime §14.1](./07_RUNTIME_CONTROL_PROTOCOL.md#141-唯一事故处置路径)。
    - 同一 Campaign 健康续接，即使进入新对话/新 Session，也可走快路径；必须确认身份、授权、有效 checkpoint、最后实际呈现/回应和未决事项。
-4. **装配当前依赖：** 只加载本场需要的规则、场景/遭遇、NPC、PC 能力、资源与信息权限资料。复用当前上下文中已核验且仍有效的部分；新触发只定向补取。NPC 生成输入按 [Character Simulation §5.3.1](./CHARACTER_SIMULATION_SKILL.md) 和 [Runtime §14.20.7.1](./07_RUNTIME_CONTROL_PROTOCOL.md#14207-上下文语义分区) 构造，不以 GM 全局资料生成后过滤。
+4. **装配当前依赖：** 只加载本场需要的规则、场景/遭遇、NPC、PC 能力、资源与信息权限资料。复用当前上下文中已核验且仍有效的部分；新触发只定向补取。NPC 生成输入按 [Character Simulation §5.3.1](./CHARACTER_SIMULATION_SKILL.md) 和 [Runtime §14.20.7.1](./07_RUNTIME_CONTROL_PROTOCOL.md#142071-生成输入的单向投影p0) 构造，不以 GM 全局资料生成后过滤。
 
 ### 单人桌轻量 Preflight（默认优先）
 
