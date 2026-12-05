@@ -2156,3 +2156,133 @@ def test_gm_preflight_completion_requires_current_engineering_receipt(monkeypatc
     valid, reason = appmod._valid_gm_preflight_receipt(session["id"], changed_report)
     assert not valid
     assert "资料" in reason
+
+
+def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypatch, tmp_path):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    root = tmp_path / "workbench"
+
+    for relative in appmod.GM_FILES.values():
+        write_gm_fixture(root / relative, "# GM source\n\n## Core section\nProtected GM core index.")
+
+    system_root = root / "Systems" / "CustomRules"
+    adapter_path = system_root / "Runtime" / "preflight_adapter.py"
+    adapter_path.parent.mkdir(parents=True)
+    adapter_path.write_text(
+        'SYSTEM_ID = "custom-rules"\n'
+        'GM_PREFLIGHT_SOURCES = [{"path": "Systems/CustomRules/PREFLIGHT.md", '
+        '"purpose": "custom rules runtime", "sections": ["## Runtime"], "required": True}]\n'
+        'def validate_preflight(campaign_root, manifest, checkpoint, system_binding):\n'
+        '    return []\n',
+        encoding="utf-8",
+    )
+    (system_root / "PREFLIGHT.md").write_text(
+        "## Runtime\nCUSTOM_SYSTEM_RULE_FACT\n", encoding="utf-8"
+    )
+
+    campaign_id = "CustomCampaign"
+    campaign = root / "Campaigns" / campaign_id
+    (campaign / "Sessions").mkdir(parents=True)
+    (campaign / "Runtime" / "state").mkdir(parents=True)
+    (campaign / "README.md").write_text("# Custom Campaign\nCampaign premise.\n", encoding="utf-8")
+    (campaign / "CAMPAIGN_STATE.md").write_text(
+        "# Campaign State\nCUSTOM_CAMPAIGN_CANON_FACT\n", encoding="utf-8"
+    )
+    (campaign / "PREFLIGHT.md").write_text(
+        "# Preflight\nPREPARATION_READY\nNOT_STARTED\n", encoding="utf-8"
+    )
+    (campaign / "SESSION_STATE.md").write_text(
+        "# Session State\n- Status: NOT_STARTED\n- Scene: NOT_OPENED\n", encoding="utf-8"
+    )
+    (campaign / "SYSTEM_BINDING.md").write_text(
+        "- system_id: custom-rules\n- ruleset: custom-rules\n- ruleset_version: v1\n",
+        encoding="utf-8",
+    )
+    (campaign / "GM_PREP.md").write_text(
+        "# GM Prep\nCUSTOM_CAMPAIGN_PREP_FACT\n", encoding="utf-8"
+    )
+    (campaign / "OPENING.md").write_text(
+        "## Opening\nOpening source is ready.\n", encoding="utf-8"
+    )
+    checkpoint = {
+        "bound": True,
+        "revision": 0,
+        "binding": {
+            "campaign_id": "runtime-custom-campaign",
+            "ruleset": "custom-rules",
+            "ruleset_version": "v1",
+            "character_bindings": {},
+        },
+        "runtime_state": {"characters": {}, "damage_targets": {}},
+    }
+    (campaign / "Runtime" / "state" / "campaign.json").write_text(
+        json.dumps(checkpoint), encoding="utf-8"
+    )
+    manifest = {
+        "schema": "trpg-campaign-preflight-manifest-v2",
+        "campaign_id": campaign_id,
+        "runtime_campaign_id": "runtime-custom-campaign",
+        "campaign_name": "Custom Campaign",
+        "system_id": "custom-rules",
+        "system_adapter": "Systems/CustomRules/Runtime/preflight_adapter.py",
+        "runtime_character_bindings": {},
+        "preflight_read": [
+            {"path": "README.md", "purpose": "Campaign entry"},
+            {"path": "CAMPAIGN_STATE.md", "purpose": "Campaign state"},
+            {"path": "PREFLIGHT.md", "purpose": "Preflight gate"},
+            {"path": "SYSTEM_BINDING.md", "purpose": "System binding"},
+            {"path": "SESSION_STATE.md", "purpose": "Session state"},
+            {"path": "Runtime/state/campaign.json", "checkpoint": True},
+        ],
+        "read_on_start_only": [{"path": "OPENING.md", "purpose": "Opening source"}],
+        "campaign_adapter": {
+            "system_binding_path": "SYSTEM_BINDING.md",
+            "checkpoint_path": "Runtime/state/campaign.json",
+            "opening_source": {
+                "path": "OPENING.md",
+                "context_sections": ["## Opening"],
+            },
+            "gm_preflight_read": [
+                {"path": "README.md", "purpose": "Campaign premise", "required": True},
+                {"path": "CAMPAIGN_STATE.md", "purpose": "Campaign canon", "required": True},
+                {"path": "GM_PREP.md", "purpose": "GM preparation", "required": True},
+            ],
+        },
+    }
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(
+        json.dumps(manifest), encoding="utf-8"
+    )
+
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    monkeypatch.setattr(
+        appmod, "_resolve_workbench_path",
+        lambda: {"resolved": True, "path": str(root)},
+    )
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+            (json.dumps({"campaign_id": campaign_id, "status": "preparation"}), session["id"]),
+        )
+
+    engineering = appmod._inspect_campaign_preflight(session["id"])
+    assert appmod._campaign_preflight_blockers(engineering) == []
+
+    messages, inspector = appmod.build_gm_context(
+        cid, [{"role": "user", "content": "Preflight"}]
+    )
+    prompt = messages[0]["content"]
+    assert inspector["workflow_only_request"] is True
+    assert "CUSTOM_CAMPAIGN_CANON_FACT" in prompt
+    assert "CUSTOM_CAMPAIGN_PREP_FACT" in prompt
+    assert "CUSTOM_SYSTEM_RULE_FACT" in prompt
+    assert all(
+        source["loaded"] and not source["truncated"]
+        for source in inspector["sources"]
+        if source["path"] in appmod.GM_FILES.values()
+    )
+    assert any(source["path"] == "GM_PREP.md" and source["loaded"] for source in inspector["sources"])
+    assert any(
+        source["path"] == "Systems/CustomRules/PREFLIGHT.md" and source["loaded"]
+        for source in inspector["sources"]
+    )
