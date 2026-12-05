@@ -192,6 +192,7 @@ GM 能力由多个专业领域构成，但优秀的主持不是把这些领域�
 | 01_CORE_GM_PRINCIPLES.md | 跨系统主持底线 |
 | CHARACTER_SIMULATION_SKILL.md | 人物模型、动机、知识、关系、行为与自主性 |
 | 08_CLUE_AND_SOURCE_LEDGER.md | 重要命题、证据根、来源独立性、主体认知/陈述及信息投影的语义权威 |
+| 09_MODULE_FOLDER_STANDARD.md | Module 目录与文件职责、实体 Name Index、来源/权限分层及强制备团完成标准 |
 | NARRATIVE_PRESENTATION_SKILL.md | 空间、环境、信息、场景节奏、对白/动作呈现 |
 | 04_EVALUATION_FRAMEWORK.md | 综合验收、分项诊断、证据与硬门槛 |
 | NARRATIVE_TRAINING_PROGRAM.md | 训练周期、专项/综合练习、沉淀成熟度 |
