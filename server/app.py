@@ -118,7 +118,8 @@ def init_db():
             id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL UNIQUE,
             mode TEXT NOT NULL DEFAULT 'sandbox', binding_json TEXT NOT NULL DEFAULT '{}',
             scene_anchor TEXT NOT NULL DEFAULT '', state_json TEXT NOT NULL DEFAULT '{}',
-            state_revision INTEGER NOT NULL DEFAULT 0, summary_text TEXT NOT NULL DEFAULT '',
+            state_revision INTEGER NOT NULL DEFAULT 0, workspace_revision INTEGER NOT NULL DEFAULT 0,
+            summary_text TEXT NOT NULL DEFAULT '',
             summary_through_message_id INTEGER, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
             FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS gm_events (
@@ -168,6 +169,51 @@ def init_db():
             runtime_source_revision TEXT NOT NULL, state_revision INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
             FOREIGN KEY(session_id) REFERENCES gm_sessions(id) ON DELETE CASCADE)""")
+        workspace_columns = {row["name"] for row in conn.execute("PRAGMA table_info(gm_sessions)").fetchall()}
+        if "workspace_revision" not in workspace_columns:
+            conn.execute("ALTER TABLE gm_sessions ADD COLUMN workspace_revision INTEGER NOT NULL DEFAULT 0")
+        conn.execute("""CREATE TABLE IF NOT EXISTS gm_workspace_notes (
+            id TEXT PRIMARY KEY, session_id TEXT NOT NULL, note_type TEXT NOT NULL,
+            note_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            FOREIGN KEY(session_id) REFERENCES gm_sessions(id) ON DELETE CASCADE)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_gm_workspace_notes_session_type "
+                     "ON gm_workspace_notes(session_id,note_type,created_at)")
+        # Migrate notes written by the first workspace prototype out of authoritative Session state.
+        # This migration runs once per session because it removes the legacy state_json key.
+        legacy_note_sessions = conn.execute(
+            "SELECT id,state_json,workspace_revision FROM gm_sessions WHERE instr(state_json,'\"player_notes\"') > 0"
+        ).fetchall()
+        for legacy_session in legacy_note_sessions:
+            try:
+                legacy_state = json.loads(legacy_session["state_json"] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                continue
+            legacy_notes = legacy_state.pop("player_notes", None)
+            if not isinstance(legacy_notes, dict):
+                continue
+            migrated = 0
+            for bucket, note_type in (("npcs", "npc"), ("world", "world")):
+                items = legacy_notes.get(bucket, [])
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    note_id = str(item.get("id") or uuid.uuid4().hex)
+                    created = str(item.get("created_at") or now_iso())
+                    updated = str(item.get("updated_at") or created)
+                    note_data = {key: value for key, value in item.items()
+                                 if key not in {"id", "created_at", "updated_at"}}
+                    conn.execute(
+                        "INSERT OR IGNORE INTO gm_workspace_notes(id,session_id,note_type,note_json,created_at,updated_at) "
+                        "VALUES(?,?,?,?,?,?)",
+                        (note_id, legacy_session["id"], note_type,
+                         json.dumps(note_data, ensure_ascii=False), created, updated))
+                    migrated += 1
+            conn.execute("UPDATE gm_sessions SET state_json=?,workspace_revision=? WHERE id=?",
+                         (json.dumps(legacy_state, ensure_ascii=False),
+                          max(int(legacy_session["workspace_revision"] or 0), 1 if migrated else 0),
+                          legacy_session["id"]))
         receipt_columns = {row["name"] for row in conn.execute("PRAGMA table_info(gm_operation_receipts)").fetchall()}
         # A processing turn cannot survive a backend restart: its producer task lived in the old process.
         # Preserve the idempotency record and allow a deliberate retry with the same client key.
