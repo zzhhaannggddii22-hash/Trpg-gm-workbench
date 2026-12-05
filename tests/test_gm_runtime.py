@@ -458,6 +458,7 @@ def test_gm_source_threshold_warns_without_deferring_selected_sections(monkeypat
     evidence_text = "## 运行摘编\n" + "保密的证据正文。" * 150
     evidence.write_text(evidence_text, encoding="utf-8")
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    monkeypatch.setattr(appmod, "_resolve_workbench_path", lambda: {"resolved": True, "path": str(root)})
     monkeypatch.setattr(appmod, "GM_GM_SOURCE_MAX_CHARS", 100)
 
     bundle, sources = appmod._read_gm_sources(selected_labels={"证据与知情"})
@@ -1537,6 +1538,7 @@ def test_unpaged_source_read_returns_complete_large_document(monkeypatch, tmp_pa
     content = "# Rules\n" + "规则正文。" * 2500
     source.write_text(content, encoding="utf-8")
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", tmp_path)
+    monkeypatch.setattr(appmod, "_resolve_workbench_path", lambda: {"resolved": True, "path": str(tmp_path)})
     sid = appmod.ensure_gm_session(make_conversation())["id"]
 
     whole = appmod.execute_gm_tool("read_knowledge_source", {"path": relative}, sid)
