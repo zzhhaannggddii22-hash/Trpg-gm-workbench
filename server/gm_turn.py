@@ -3,7 +3,7 @@
 from copy import deepcopy
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from server.campaign_journal import Entry as JournalEntry
 
@@ -139,6 +139,20 @@ class NPCCombatFollowup(TurnModel):
     wake: list[WakeTarget] = Field(default_factory=list, max_length=8)
 
 
+class Pause(TurnModel):
+    reason: Wait
+    prompt: Prose = Field(description="玩家此刻需要回答的问题、提供的骰面或等待核对的事项。")
+
+
+class BattlefieldUpdate(TurnModel):
+    target_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None = None
+    actor_id: ShortText | None = None
+    reach: Literal["melee", "adjacent", "close", "far", "out_of_range"] | None = None
+    departed: bool = False
+    evidence: ShortText = Field(description="逐字摘录本轮叙事中目标的出现、位置变化或离场。")
+
+
 class Finish(TurnModel):
     actions: Annotated[list[ResolvedAction], Field(max_length=6)]
     scene_changed: bool | None = Field(default=None, description="已发生换景或人物登离场填 true，先登记移动。现场不变填 false。")
@@ -160,6 +174,24 @@ class Finish(TurnModel):
     npc_combat_followup: NPCCombatFollowup | None = Field(default=None, description=(
         "登记前几轮已暂算的睡眠解除或本轮确认完成休息后的同伴能力刷新。"
     ))
+    battlefield_updates: list[BattlefieldUpdate] = Field(default_factory=list, max_length=8, description=(
+        "更新当前地点已发生的敌人登离场或相对距离变化。距离用在场 NPC ID 和 reach。"
+        "优先沿用账本 ID，新敌人可给独立 ID 和名字。"
+    ))
+
+    @model_validator(mode="before")
+    @classmethod
+    def unpack_pause(cls, fields):
+        if not isinstance(fields, dict) or "pause" not in fields:
+            return fields
+        fields = dict(fields)
+        pause = fields.pop("pause")
+        if pause is None:
+            return fields
+        parsed = Pause.model_validate(pause)
+        if fields.get("wait") or fields.get("prompt"):
+            raise ValueError("在 pause 内填写暂停原因和给玩家的提示。")
+        return {**fields, "wait": parsed.reason, "prompt": parsed.prompt}
 
     def resolve(self, plan, prior=None):
         outcomes = {}
@@ -171,7 +203,10 @@ class Finish(TurnModel):
             raise ValueError("结果引用了计划以外的行动。")
         if plan.wait and (self.actions or self.wait != plan.wait):
             raise ValueError("请按已登记的暂停原因给出玩家需要的下一步。")
-        if bool(self.wait) != bool(self.prompt):
+        prompt = self.prompt
+        if self.wait == "choice" and not prompt:
+            prompt = "你接下来怎么做？"
+        if bool(self.wait) != bool(prompt):
             raise ValueError("暂停须提供玩家可见的下一步。")
         if (self.wait == "roll") != bool(self.roll_request):
             raise ValueError("等待骰面时须登记本次检定的名称、规则和理由。")
@@ -220,8 +255,8 @@ class Finish(TurnModel):
         parts = [result.narration for result in self.actions]
         if self.narration:
             parts.append(self.narration)
-        if self.prompt:
-            parts.append(self.prompt)
+        if prompt:
+            parts.append(prompt)
         if not parts:
             raise ValueError("回合须提供玩家可见的回应。")
         pending = None
@@ -235,7 +270,7 @@ class Finish(TurnModel):
                 if dependency and dependency.action in positions:
                     entry["when"] = {"action": positions[dependency.action], "outcome": dependency.outcome}
                 continuation.append(entry)
-            pending = {"wait": self.wait, "prompt": self.prompt, "actions": continuation}
+            pending = {"wait": self.wait, "prompt": prompt, "actions": continuation}
             if self.roll_request:
                 pending["roll_request"] = {**self.roll_request.model_dump(), "action": 1}
         if (prior and not plan.resume and not plan.abandon_pending
@@ -260,7 +295,8 @@ def tool(name, model, description):
 RESULT_INSTRUCTIONS = (
     "先依规则判断是否检定，每项记录裁定依据，已检定才填 check。"
     "检定结果和需要持续记录的世界变化用对应叙事片段的原文。"
-    "只提交实际触发的行动。会影响裁定的来源冲突仍未解决时填 rule_review，需玩家澄清时填 clarification。"
+    "只提交实际触发的行动。需要暂停时用 pause 同时给出 reason 和 prompt。"
+    "普通的交棒问句写在正文。会影响裁定的来源冲突仍未解决时用 rule_review，需玩家澄清时用 clarification。"
 )
 PLAN_TOOL = tool(PLAN, TurnSubmission,
     "默认一次提交意图和 outcome，包括可直接提出的澄清、玩家选择或骰面请求。"
@@ -276,20 +312,32 @@ PLAN_TOOL = tool(PLAN, TurnSubmission,
     + RESULT_INSTRUCTIONS)
 FINISH_TOOL = tool(FINISH, Finish, "提交玩家可见回合结果。" + RESULT_INSTRUCTIONS)
 
+for parameters, finish in ((PLAN_TOOL["parameters"], PLAN_TOOL["parameters"]["$defs"]["Finish"]),
+                           (FINISH_TOOL["parameters"], FINISH_TOOL["parameters"])):
+    properties = finish["properties"]
+    properties.pop("wait")
+    properties.pop("prompt")
+    parameters["$defs"]["Pause"] = Pause.model_json_schema()
+    properties["pause"] = {"$ref": "#/$defs/Pause"}
+
 SCENE_PLAN_TOOL = deepcopy(PLAN_TOOL)
 SCENE_FINISH_TOOL = deepcopy(FINISH_TOOL)
 for schema in (SCENE_PLAN_TOOL["parameters"]["$defs"]["Finish"], SCENE_FINISH_TOOL["parameters"]):
     schema["required"].append("scene_changed")
 
 
-def with_combat_followup(tool_schema, enabled):
-    if enabled:
+def with_combat_followup(tool_schema, enabled, *, battlefield=False):
+    if enabled and battlefield:
         return tool_schema
     schema = deepcopy(tool_schema)
     parameters = schema["parameters"]
     definitions = parameters["$defs"]
     finish = definitions["Finish"] if schema["name"] == PLAN else parameters
-    finish["properties"].pop("npc_combat_followup")
-    definitions.pop("NPCCombatFollowup")
-    definitions.pop("WakeTarget")
+    if not enabled:
+        finish["properties"].pop("npc_combat_followup")
+        definitions.pop("NPCCombatFollowup")
+        definitions.pop("WakeTarget")
+    if not battlefield:
+        finish["properties"].pop("battlefield_updates")
+        definitions.pop("BattlefieldUpdate")
     return schema

@@ -163,3 +163,70 @@ def test_tactical_turn_with_difficulty_remains_in_live_scene():
         [{"role": "user", "content": "灵巧机动的规则和难度是什么？"}], "campaign", binding,
     )
     assert question["profile"] == "rules"
+
+
+def test_pause_submits_reason_and_prompt_together_and_accepts_legacy_choice():
+    plan = gm_turn.Plan(intent="continue_scene", goal="等待", actions=[], npc_ids=[])
+    finish = gm_turn.Finish.model_validate({"actions": [], "pause": {"reason": "choice", "prompt": "你救人还是追击？"}})
+    assert finish.resolve(plan)[1]["prompt"] == "你救人还是追击？"
+    assert gm_turn.Finish(actions=[], wait="choice").resolve(plan)[0] == "你接下来怎么做？"
+    assert "wait" not in gm_turn.FINISH_TOOL["parameters"]["properties"]
+    assert set(gm_turn.FINISH_TOOL["parameters"]["$defs"]["Pause"]["required"]) == {"reason", "prompt"}
+
+
+def test_preflight_prunes_impossible_dependencies_but_keeps_roll_dependent_action():
+    entries = {
+        "a": {"l3_agent": {"resource_key": "a", "tactical_actions": {"deft_maneuvers": {}, "broadsword": {}}}},
+        "b": {"l3_agent": {"resource_key": "b", "tactical_actions": {"slumber": {}}}},
+    }
+    resources = {"characters": {
+        "a": {"role": "companion", "l3_deft_used": True, "stress": 0, "stress_max": 7},
+        "b": {"role": "companion"},
+    }}
+    actors = [
+        {"actor_id": "a", "combat": {"action": "deft_maneuvers", "target": "走廊", "reach": "far"}},
+        {"actor_id": "b", "combat": {"action": "slumber", "target": "兽", "reach": "adjacent", "difficulty": 12,
+                                     "after": "a", "when": "success"}},
+    ]
+    _, blocked = l3_combat.prepare_handoffs(resources, actors, entries, "room")
+    assert set(blocked) == {"a", "b"}
+    actors[0]["combat"] = {"action": "broadsword", "target": "兽", "reach": "melee", "difficulty": 12}
+    actors[1]["combat"]["when"] = "failure"
+    _, blocked = l3_combat.prepare_handoffs(resources, actors, entries, "room")
+    assert not blocked
+
+
+def test_battlefield_remembers_enemy_identity_distance_and_hp_across_turns():
+    resources = {
+        "characters": {"a": {"role": "companion", "hope": 1, "hope_max": 6, "stress": 4, "stress_max": 7}},
+        "gm": {"fear": 0},
+        "damage_targets": {"shell": {"kind": "adversary", "hp_marked": 0, "hp_max": 6,
+                                     "major_threshold": 7, "severe_threshold": 14}},
+    }
+    actions = {"slumber": {"trait_value": 2}, "broadsword": {"trait_value": 2}}
+    entries = {"a": {"l3_agent": {"resource_key": "a", "tactical_actions": actions}}}
+    spells = [{"actor_id": "a", "combat": {"action": "slumber", "target": "石壳兽", "target_id": "shell",
+                                         "reach": "melee", "difficulty": 0}}]
+    spells, blocked = l3_combat.prepare_handoffs(resources, spells, entries, "tower")
+    results, checkpoints = l3_combat.stage(resources, spells, [{"combat_action": "slumber"}], entries,
+                                           app._load_daggerheart_runtime_module, location="tower", blocked=blocked)
+    assert results[0]["result"] == "success"
+    first = checkpoints[-1]
+    assert l3_combat.sleeping_targets(first, "tower") == {"shell": "石壳兽"}
+    assert l3_combat.battlefield(first, "tower") == {"shell": {"name": "石壳兽", "reach": {"a": "melee"}}}
+
+    attacks = [{"actor_id": "a", "combat": {"action": "broadsword", "target": "石壳兽", "difficulty": 0}}]
+    prepared, blocked = l3_combat.prepare_handoffs(first, attacks, entries, "tower")
+    assert not blocked
+    assert prepared[0]["combat"]["target_id"] == "shell"
+    assert prepared[0]["combat"]["reach"] == "melee"
+    results, checkpoints = l3_combat.stage(first, prepared, [{"combat_action": "broadsword"}], entries,
+                                           app._load_daggerheart_runtime_module, location="tower", blocked=blocked)
+    assert results[0]["woke_target"]
+    assert not l3_combat.sleeping_targets(checkpoints[-1], "tower")
+    assert checkpoints[-1]["damage_targets"]["shell"]["hp_marked"] > 0
+    assert resources["damage_targets"]["shell"]["hp_marked"] == 0
+    assert l3_combat.known_targets(first, "other") == []
+    further = gm_turn.BattlefieldUpdate(target_id="shell", actor_id="a", reach="far", evidence="退到门外。")
+    moved = l3_combat.apply_battlefield_updates(first, "tower", [further], ["a"])
+    assert "超出能力范围" in l3_combat.prepare_handoffs(moved, attacks, entries, "tower")[1]["a"]

@@ -29,15 +29,16 @@ COMBAT_HANDOFF = {
         "action": {"type": "string", "enum": list(COMBAT_ACTIONS), "description": "可核验的备选能力，由角色选择接受或放弃。"},
         "target": {"type": "string", "minLength": 1, "maxLength": 80},
         "target_id": {"type": "string", "minLength": 1, "maxLength": 80,
-                      "description": "只有目标在本场已登记伤害数据时填写其原有 ID。"},
-        "reach": {"enum": ["melee", "adjacent", "close", "far", "out_of_range"]},
+                      "description": "目标已登记时沿用当前战场的 ID。"},
+        "reach": {"enum": ["melee", "adjacent", "close", "far", "out_of_range"],
+                  "description": "明确本拍距离。已登记目标的站位未变时可沿用战场记录。"},
         "difficulty": {"type": "integer", "minimum": 0, "maximum": 999},
         "after": {"type": "string", "maxLength": 80, "description": "等待同批已排在前面的 NPC。"},
         "after_action": {"enum": list(COMBAT_ACTIONS), "description": "只在 after 有值时使用。省略时等其首个动作。"},
         "when": {"enum": ["success", "failure"], "description": "只有该 NPC 达到此结果才执行。"},
         "portray_if_unavailable": {"type": "boolean", "description": "该动作不可用时，仍有重大自主反应才填 true。"},
     },
-    "required": ["action", "target", "reach"],
+    "required": ["action", "target"],
 }
 IMMEDIATE_ATTACK = {
     "type": "object", "additionalProperties": False,
@@ -230,7 +231,7 @@ def valid_target(action, fields, required):
         and isinstance(action["target"], str) and 1 <= len(action["target"].strip()) <= 80
         and ("target_id" not in action or (
             isinstance(action["target_id"], str) and len(action["target_id"]) <= 80))
-        and action["reach"] in fields["reach"]["enum"]
+        and ("reach" not in action or action["reach"] in fields["reach"]["enum"])
         and ("difficulty" not in action or (
             type(action["difficulty"]) is int and 0 <= action["difficulty"] <= 999))
     )
@@ -261,10 +262,11 @@ def validate_handoffs(arguments, registered_ids, present_ids, *, dialogue=False)
             fields = {**COMBAT_HANDOFF["properties"], "immediate_attack": IMMEDIATE_ATTACK}
             if (focus != "tactical" or not valid_target(combat, fields, COMBAT_HANDOFF["required"])
                     or combat["action"] not in COMBAT_ACTIONS
+                    or (combat["action"] == "deft_maneuvers" and "reach" not in combat)
                     or type(combat.get("portray_if_unavailable", False)) is not bool
                     or (combat.get("after") and "after_action" in combat and combat["after_action"] not in COMBAT_ACTIONS)
                     or (combat.get("after") and not combat.get("when"))):
-                raise ValueError(f"{actor_id} 的战斗交接须给出可核验的 action、target、reach 和配对的 after/when。")
+                raise ValueError(f"{actor_id} 的战斗交接须给出 action、target；灵巧机动须给出 reach，条件须配对 after 与 when。")
             if combat.get("after") and (not isinstance(combat["after"], str) or combat["after"] not in unique_ids
                                         or combat["when"] not in fields["when"]["enum"]):
                 raise ValueError(f"{actor_id} 的 after 必须是同批排在前面的 NPC 的完整 actor_id。")
@@ -380,7 +382,7 @@ async def simulate(client, provider, context, timeout, extract_responses_text, *
             "沿用 coordination 中共知的分工，写到准备或尝试。给前置行动失败或目标已受控留出收手的余地。"
         )
     if context.get("unavailable_action"):
-        instructions += "unavailable_action 中的行动条件已核对。依据余下的可行行动演绎。"
+        instructions += "unavailable_action 中的行动已经无法尝试。只写其余可行的动作和人物反应。"
     if combat_action:
         instructions += (
             "接受 combat.action 时将该 ID 原样填入 combat_action，放弃时填 null。"

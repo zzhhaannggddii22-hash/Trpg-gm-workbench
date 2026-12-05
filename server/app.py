@@ -1490,13 +1490,19 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             projected_resources = {
                 key: value for key, value in quick_state.items()
                 if key not in {"campaign_id", "source_checkpoint_revision", "source_checkpoint_sha256",
-                               "created_at", "opening_key", "combat_sleep", "damage_targets"}
+                               "created_at", "opening_key", "combat_sleep", "damage_targets", "combat_battlefields"}
             }
             location = scene_continuity.location(state.get("campaign_play") or {})
             if sleepers := l3_combat.sleeping_targets(quick_state, location):
                 projected_resources["sleeping_targets"] = sleepers
-            if targets := quick_state.get("damage_targets"):
-                projected_resources["registered_adversary_ids"] = list(targets)
+            if targets := l3_combat.known_targets(quick_state, location):
+                projected_resources["registered_adversary_ids"] = targets
+            if field := l3_combat.battlefield(quick_state, location):
+                cast_ids = set((state.get("campaign_play") or {}).get("cast_ids", ()))
+                projected_resources["battlefield"] = {
+                    key: {**target, "reach": {npc: value for npc, value in target["reach"].items() if npc in cast_ids}}
+                    for key, target in field.items()
+                }
             characters = quick_state.get("characters")
             if isinstance(characters, dict):
                 projected_resources["characters"] = {
@@ -4053,6 +4059,8 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         profiles = workbench_library.loaded_profiles(conn, campaign_id)
     quick_state = state.get("quick_resource_state") or {}
     resources = quick_state.get("characters") or {}
+    location = scene_continuity.location(scene)
+    actors, combat_blocks = l3_combat.prepare_handoffs(quick_state, actors, entries, location)
     simulation_skill = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
     skill_text, _ = _read_source_text(simulation_skill)
     skill_sections = ("### 9.3 相处气质的现场表达", "### 9.5 说话者声音与动作表演锚点（Runtime）")
@@ -4072,8 +4080,7 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         registration = entry.get("l3_agent", {})
         directive = actor.get("combat")
         resource_key = registration.get("resource_key")
-        capabilities = registration.get("tactical_actions") or {}
-        reason = l3_combat.unavailable_reason(quick_state, resource_key, directive, capabilities) if directive else ""
+        reason = combat_blocks.get(actor_id)
         if reason and not directive.get("portray_if_unavailable"):
             return ({"actor_id": actor_id, "status": "unavailable"},
                     {"actor_id": actor_id, "focus": actor["focus"], "status": "combat_precheck",
@@ -4128,12 +4135,6 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
         if reason:
             context.pop("combat")
             context["unavailable_action"] = {"action": directive["action"], "reason": reason}
-        elif directive and directive.get("immediate_attack"):
-            attack = {"action": "broadsword", **directive["immediate_attack"]}
-            attack_reason = l3_combat.unavailable_reason(quick_state, resource_key, attack, capabilities)
-            if attack_reason:
-                context["combat"] = {key: value for key, value in directive.items() if key != "immediate_attack"}
-                context["unavailable_action"] = {"action": "broadsword", "reason": attack_reason}
         if directive and not reason and directive["action"] == "deft_maneuvers":
             context["own_resources"]["l3_deft_used"] = bool(own_resources.get("l3_deft_used"))
         deadline = GM_L3_TACTICAL_TIMEOUT_SECONDS if directive else GM_L3_NPC_TIMEOUT_SECONDS
@@ -4177,7 +4178,7 @@ async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors
             raise ValueError("战役或资源已更新，本轮人物判断需要重做。")
         previews, checkpoints = l3_combat.stage(
             state["quick_resource_state"], actors, [result for result, _ in results], entries,
-            _load_daggerheart_runtime_module, location=scene_continuity.location(scene),
+            _load_daggerheart_runtime_module, location=location, blocked=combat_blocks,
         )
     performances = [result for result, _ in results]
     return {
@@ -5183,6 +5184,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     staged_combat = None
     quick_resources = json.loads(session_row["state_json"]).get("quick_resource_state") or {}
     combat_location = scene_continuity.location(live_scene["current"]) if live_scene else None
+    battlefield_available = bool(
+        structured and combat_location and session_binding.get("system_id") == "daggerheart"
+        and quick_resources.get("active")
+        and (l3_npc.COMBAT_TERMS.search(request_text) or l3_combat.battlefield(quick_resources, combat_location)
+             or l3_combat.known_targets(quick_resources, combat_location))
+    )
     combat_followup = (
         structured and session_binding.get("system_id") == "daggerheart" and quick_resources.get("active")
         and (l3_combat.sleeping_targets(quick_resources, combat_location) or any(
@@ -5204,7 +5211,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             "战斗用 focus=tactical。本场可自动暂算的能力登记为 " + json.dumps(tactical_actions, ensure_ascii=False)
             + "。deft_maneuvers 是远距内移动并标记1压力，slumber 是对邻近目标进行知识施法。"
             "broadsword 是以敏捷在近战范围内使用阔剑。检定型动作须给出难度。"
-            "范围、难度和目标由 GM 按现场给定。"
+            "难度和目标由 GM 按现场给定。已登记目标沿用其 ID，距离明确时传新值，站位未变时可沿用账本。"
             "将共知的安排填 coordination，待看前一位结果再动手的角色排在后面并填 after 与 when。"
             "灵巧机动后立即攻击用 immediate_attack。后一个人物如果依赖的是这次攻击，把 after_action 填 broadsword。"
             "角色自己的卡面与资源会自动装配。除非缺少会改变裁定的事实，直接交接，无须重复查角色卡。"
@@ -5334,7 +5341,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     scene_opening_available=(not structured or tactical_available) and not l3_audit["batch_count"]
                     and (round_no == 0 or tactical_available) and not test_start and not save_request,
                     combat_available=tactical_available and not l3_audit["batch_count"],
-                    combat_target_ids=quick_resources.get("damage_targets", ()),
+                    combat_target_ids=l3_combat.known_targets(quick_resources, combat_location),
                 ))
             terminal_tool = None
             if structured:
@@ -5345,12 +5352,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 if plan is None:
                     plan_tool = gm_turn.SCENE_PLAN_TOOL if allow_scene_change else gm_turn.PLAN_TOOL
                     round_tools.append(campaign_journal.with_known_entries(
-                        gm_turn.with_combat_followup(plan_tool, combat_followup), tracked))
+                        gm_turn.with_combat_followup(plan_tool, combat_followup, battlefield=battlefield_available), tracked))
                     terminal_tool = gm_turn.PLAN
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
                     finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
                     round_tools.append(campaign_journal.with_known_entries(
-                        gm_turn.with_combat_followup(finish_tool, combat_followup), tracked))
+                        gm_turn.with_combat_followup(
+                            finish_tool, combat_followup, battlefield=battlefield_available or bool(staged_combat),
+                        ), tracked))
                     terminal_tool = gm_turn.FINISH
                 # Protect the final decision slot from repeated optional lookups on source-critical turns.
                 if required_this_turn and terminal_tool and round_no == round_limit:
@@ -5643,6 +5652,25 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     )
                                     if updated != receipt["resources"]:
                                         combat_receipt = {**receipt, "resources": updated}
+                                if outcome.battlefield_updates:
+                                    if (not (battlefield_available or staged_combat)
+                                            or any(item.evidence not in answer for item in outcome.battlefield_updates)):
+                                        raise ValueError("战场更新须对应本轮已经发生的叙事。")
+                                moved = ()
+                                if changed_scene and l3_combat.battlefield(quick_resources, combat_location):
+                                    before_cast = set(scene_update["before"].get("cast_ids", ()))
+                                    moved = (before_cast if scene_continuity.location(scene_update["after"]) != combat_location
+                                             else before_cast - set(scene_update["after"].get("cast_ids", ())))
+                                if outcome.battlefield_updates or moved:
+                                    current_scene = scene_update["after"] if changed_scene else live_scene["current"]
+                                    receipt = combat_receipt or {"resources": quick_resources, "results": []}
+                                    updated = l3_combat.apply_battlefield_updates(
+                                        receipt["resources"], scene_continuity.location(current_scene) or combat_location,
+                                        outcome.battlefield_updates, current_scene.get("cast_ids", ()),
+                                        prior_location=combat_location, moved=moved,
+                                    )
+                                    if updated != receipt["resources"]:
+                                        combat_receipt = {**receipt, "resources": updated}
                                 decision = {
                                     "plan": proposed.model_dump(exclude={"outcome"}), "outcome": outcome.model_dump(),
                                     "pending": next_pending, "prior_decision_id": prior_decision_id,
@@ -5775,7 +5803,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     "撤销尚未发生的动作时截去其后的步骤和消耗。"
                                     "用可感知的地形、声音或光线把动作连起来，写清谁先动、另一人看到什么才跟上。"
                                     "保留 Agent 已成立且有个性的原话和贴着原话的小动作，不转述成战术汇报。"
-                                    "战斗自然交回玩家时，把开放式问句写在正文。需要玩家确认明确选项时同时填 wait=choice 和 prompt。"
+                                    "战斗自然交回玩家时，把开放式问句写在正文。需要玩家确认明确选项时用 pause 提交原因和问题。"
                                     "主持端会从已采纳回执在末尾生成战斗结算，正文省略骰式、难度表与资源账。"
                                 )
                             if valid_opening:

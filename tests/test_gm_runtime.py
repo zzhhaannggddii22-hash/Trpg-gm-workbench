@@ -4217,6 +4217,65 @@ def test_structured_turn_delegates_only_substantial_l3_work(monkeypatch, action,
     assert workers == ([actor] if focus else [])
 
 
+def test_prechecked_npc_dependency_does_not_call_either_worker(monkeypatch):
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "GM_L3_NPC_ENABLED", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    configure_test_l3_provider(monkeypatch)
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                json={"campaign_id": "Daggerheart_The_Unfinished_Journey"}).raise_for_status()
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET state_json=json_set(state_json, "
+                     "'$.quick_resource_state.characters.anya_lowen.l3_deft_used', json('true')) WHERE id=?", (sid,))
+
+    actor_ids = ["npc.anya_lowen", "npc.lisette_veylan"]
+    action = "我留在原地不出手。艾妮娅用灵巧机动护人，等她到位才让莉赛特用睡眠术。"
+    calls = []
+
+    async def upstream(_client, url, **kwargs):
+        assert url.startswith("https://relay.invalid/")
+        body = kwargs["json"]
+        calls.append(body)
+        if len(calls) == 1:
+            tools = {item["name"] for item in body["tools"]}
+            assert {appmod.gm_turn.PLAN, appmod.l3_npc.TOOL_NAME} <= tools
+            replies = [(appmod.gm_turn.PLAN, {
+                "intent": "continue_scene", "goal": "看两人是否能够接应", "npc_ids": actor_ids, "actions": [],
+            }), (appmod.l3_npc.TOOL_NAME, {"actors": [
+                {"actor_id": actor_ids[0], "focus": "tactical", "decision": "冲到伤员面前", "observation": "有干路",
+                 "combat": {"action": "deft_maneuvers", "target": "石阶", "reach": "far"}},
+                {"actor_id": actor_ids[1], "focus": "tactical", "decision": "到位后施法", "observation": "怪物在邻近",
+                 "combat": {"action": "slumber", "target": "石壳兽", "reach": "adjacent", "difficulty": 12,
+                            "after": actor_ids[0], "when": "success"}},
+            ]})]
+        else:
+            assert len(calls) == 2
+            replies = [(appmod.gm_turn.FINISH, {"actions": [], "scene_changed": False, "npc_combat_steps": 0,
+                        "narration": "艾妮娅收住脚步。", "pause": {"reason": "choice", "prompt": "你接下来怎么做？"}})]
+        return appmod.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": f"call-{len(calls)}-{index}", "name": name,
+             "arguments": json.dumps(args)} for index, (name, args) in enumerate(replies)
+        ]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                json={"role": "user", "content": action}).raise_for_status()
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": "prechecked-batch"},
+                           json={"conversation_id": cid, "messages": []})
+    assert response.is_success, response.text
+    trace = response.json()["trpg_runtime"]
+    assert len(calls) == trace["upstream_calls"] == 2
+    assert [(worker["status"], worker["model_called"]) for worker in trace["l3_npc_batch"]["workers"]] == [
+        ("combat_precheck", False), ("combat_precheck", False),
+    ]
+
+
 def test_campaign_npc_rest_and_wake_commit_and_roll_back_with_world_changes(monkeypatch):
     monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
     monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
