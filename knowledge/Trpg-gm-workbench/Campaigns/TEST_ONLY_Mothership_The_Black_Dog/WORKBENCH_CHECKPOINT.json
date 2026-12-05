@@ -1,0 +1,42 @@
+{
+  "revision": "black-dog-test-opening-v1",
+  "binding": {
+    "campaign_id": "TEST_ONLY_Mothership_The_Black_Dog",
+    "ruleset": "Mothership",
+    "ruleset_version": "Mothership 1E",
+    "test_only": true,
+    "character_bindings": {
+      "ilya": {
+        "sheet_path": "source/TEST_CHARACTER.md",
+        "sheet_blob": "21b2f3334e3c4afc437de348d58804254362a528"
+      }
+    }
+  },
+  "runtime_state": {
+    "module_id": "the_black_dog",
+    "characters": {
+      "ilya": {
+        "display_name": "伊利亚·沃罗宁",
+        "role": "player",
+        "attributes": {
+          "strength": 35,
+          "speed": 39,
+          "intellect": 38,
+          "combat": 35
+        },
+        "saves": {
+          "sanity": 30,
+          "fear": 31,
+          "body": 36
+        },
+        "skills": {
+          "临时拼凑": 10,
+          "机械修理": 15
+        },
+        "stress": 2,
+        "hp": 13,
+        "wounds": 0
+      }
+    }
+  }
+}

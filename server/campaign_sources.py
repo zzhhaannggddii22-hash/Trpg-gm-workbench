@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def mounted_source(root, relative, manifest):
-    """Resolve a declared source inside one same-system canonical campaign."""
+    """Resolve a declared source inside a bound system campaign or module."""
     mount = manifest.get("canonical_campaign")
     if not isinstance(mount, dict) or not relative.startswith("source/"):
         raise ValueError("战役没有登记该权威资料。")
@@ -16,9 +16,9 @@ def mounted_source(root, relative, manifest):
     path = Path(directory)
     system = re.sub(r"[^a-z0-9]", "", str(manifest.get("system_id", "")).casefold())
     parts = path.parts
-    if (path.is_absolute() or len(parts) != 4 or parts[0] != "Systems" or parts[2] != "Campaigns"
+    if (path.is_absolute() or len(parts) != 4 or parts[0] != "Systems" or parts[2] not in {"Campaigns", "Modules"}
             or re.sub(r"[^a-z0-9]", "", parts[1].casefold()) != system or ".." in parts):
-        raise ValueError("权威资料必须位于已绑定系统的一个战役目录。")
+        raise ValueError("权威资料必须位于已绑定系统的一个战役或模组目录。")
     workbench = root.resolve().parent.parent
     folder = workbench / path
     source = relative.removeprefix("source/")
