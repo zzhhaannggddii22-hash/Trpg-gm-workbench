@@ -296,7 +296,54 @@
           "role": "companion"
         }
       ]
-    }
+    },
+    "restricted_sources": [
+      {
+        "path": "PC_CANGFA.md",
+        "access": {
+          "gm_preflight": {
+            "allow_full": true
+          },
+          "opening": {
+            "sections": [
+              "## 身份"
+            ]
+          },
+          "live_context": {
+            "sections": [
+              "## 属性",
+              "## 经历"
+            ]
+          }
+        }
+      },
+      {
+        "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
+        "access": {
+          "gm_preflight": {
+            "allow_full": true
+          },
+          "opening": {
+            "sections": [
+              "## 开场表演片段"
+            ]
+          }
+        }
+      },
+      {
+        "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
+        "access": {
+          "gm_preflight": {
+            "allow_full": true
+          },
+          "opening": {
+            "sections": [
+              "## 开场表演片段"
+            ]
+          }
+        }
+      }
+    ]
   },
   "during_play": "Reuse the active Quick Resource State. Do not reread full character cards or campaign checkpoint each turn; read a source only when an action depends on details not present in active state.",
   "read_only_preflight": true,
