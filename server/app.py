@@ -1487,14 +1487,21 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 "npcs 是当前人物状态，events 是已发生历史，consequences 的 resolved_by 为空表示待结算。"
                 "检索到历史事件或备团内容时，以当前场景、在场名单、最近确认位置和更正记录为准。"
             )
-    if live_play:
-        quick_state = context_state_projection.get("quick_resource_state")
-        if isinstance(quick_state, dict):
-            projected_resources = {
-                key: value for key, value in quick_state.items()
-                if key not in {"campaign_id", "source_checkpoint_revision", "source_checkpoint_sha256",
-                               "created_at", "opening_key", "combat_sleep", "damage_targets", "combat_battlefields"}
-            }
+    # Project persisted state for the prompt without changing the records used by tools and archives.
+    receipt = context_state_projection.get("preflight_receipt")
+    if isinstance(receipt, dict):
+        context_state_projection["preflight_receipt"] = {
+            key: value for key, value in receipt.items()
+            if key not in {"checkpoint_revision", "manifest_sha256", "system_adapter_sha256", "initialized_at"}
+        }
+    quick_state = context_state_projection.get("quick_resource_state")
+    if isinstance(quick_state, dict):
+        metadata_keys = {"schema", "campaign_id", "runtime_campaign_id", "source_checkpoint_revision",
+                         "source_checkpoint_sha256", "created_at", "opening_key"}
+        if live_play:
+            metadata_keys.update({"combat_sleep", "damage_targets", "combat_battlefields"})
+        projected_resources = {key: value for key, value in quick_state.items() if key not in metadata_keys}
+        if live_play:
             location = scene_continuity.location(state.get("campaign_play") or {})
             if sleepers := l3_combat.sleeping_targets(quick_state, location):
                 projected_resources["sleeping_targets"] = sleepers
@@ -1506,25 +1513,25 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                     key: {**target, "reach": {npc: value for npc, value in target["reach"].items() if npc in cast_ids}}
                     for key, target in field.items()
                 }
-            characters = quick_state.get("characters")
-            if isinstance(characters, dict):
-                projected_resources["characters"] = {
-                    character_id: {key: value for key, value in character.items()
-                                   if key not in {"source_sheet_id", "source_revision"}}
-                    if isinstance(character, dict) else character
-                    for character_id, character in characters.items()
-                }
-            context_state_projection["quick_resource_state"] = projected_resources
+        characters = quick_state.get("characters")
+        if isinstance(characters, dict):
+            projected_resources["characters"] = {
+                character_id: {key: value for key, value in character.items()
+                               if key not in {"source_sheet_id", "source_revision", "source_path", "source_sha256"}}
+                if isinstance(character, dict) else character
+                for character_id, character in characters.items()
+            }
+        context_state_projection["quick_resource_state"] = projected_resources
     context_state = {
         "session_id": session["id"], "mode": session["mode"],
         "binding": {key: value for key, value in binding.items() if key != "sources"},
-        "campaign_status": binding.get("status") if session["mode"] == "campaign" else None,
-        "bound_system_id": bound_system_id,
-        "scene_anchor": session["scene_anchor"], "state": context_state_projection,
-        "system_state": system_state_projection,
-        "state_revision": session["state_revision"],
-        "summary_present": bool(session["summary_text"]),
     }
+    if binding_conflict or bound_system_id != binding.get("system_id"):
+        context_state["bound_system_id"] = bound_system_id
+    if session["mode"] == "daggerheart_test":
+        context_state["system_state"] = system_state_projection
+    if session["summary_text"]:
+        context_state["summary_present"] = True
     system_prefix = (
         "你是本桌 TRPG GM。按本请求的实际 Session、运行摘编与绑定来源主持。"
         "用所见、所闻、人物言行和实际后果交付现场，后台步骤留在运行层。"
@@ -1546,9 +1553,14 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         )
         context_state = {
             "campaign_id": binding["campaign_id"], "system_id": bound_system_id,
-            "scene_anchor": session["scene_anchor"], "state": context_state_projection,
-            "state_revision": session["state_revision"],
+            "campaign_status": campaign_status,
         }
+        if binding.get("campaign_title"):
+            context_state["campaign_title"] = binding["campaign_title"]
+    if session["scene_anchor"]:
+        context_state["scene_anchor"] = session["scene_anchor"]
+    context_state["state"] = context_state_projection
+    context_state["state_revision"] = session["state_revision"]
     if context_route["profile"] == "save_session":
         system_prefix = (
             "用户要保存本场。根据本桌已发生的事件、最近实际呈现和当前状态整理交接。"

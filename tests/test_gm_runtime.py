@@ -1818,6 +1818,45 @@ def test_explicit_campaign_lookup_reaches_provider_in_one_request(monkeypatch):
     assert trace["tool_calls"] == []
 
 
+@pytest.mark.parametrize(("request_text", "expected_profile"), [
+    ("我沿着台阶往上走。", "scene"),
+    ("保存本场", "save_session"),
+])
+def test_campaign_prompt_uses_compact_resource_state(request_text, expected_profile):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.is_success
+    assert appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    with appmod.db_connect() as conn:
+        before = conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()["state_json"]
+
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": request_text}])
+    assert inspector["context_route"]["profile"] == expected_profile
+    block = messages[0]["content"].split("===== 当前 GM Session 状态（以服务端绑定记录为准）=====\n", 1)[1]
+    snapshot = json.loads(block.splitlines()[0])
+    state = snapshot["state"]
+    saved_state = json.loads(before)
+    assert state["campaign_play"] == saved_state["campaign_play"]
+    assert state["preflight_receipt"]["status"] == "passed"
+    assert "manifest_sha256" not in state["preflight_receipt"]
+    assert "system_adapter_sha256" not in state["preflight_receipt"]
+    resources = state["quick_resource_state"]
+    assert "source_checkpoint_sha256" in saved_state["quick_resource_state"]
+    assert "source_checkpoint_sha256" not in resources
+    assert resources["gm"]["fear"] == 0
+    for actor_id, actor in resources["characters"].items():
+        saved_actor = saved_state["quick_resource_state"]["characters"][actor_id]
+        assert actor == {key: value for key, value in saved_actor.items()
+                         if key not in {"source_sheet_id", "source_path", "source_revision", "source_sha256"}}
+    assert resources["characters"]["cangfa"]["hp_marked"] == 0
+    assert resources["characters"]["cangfa"]["vulnerable"] is False
+    with appmod.db_connect() as conn:
+        after = conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()["state_json"]
+    assert after == before
+
+
 def test_explicit_campaign_lookup_keeps_ambiguous_and_restricted_sources_on_demand(monkeypatch, tmp_path):
     root = tmp_path / "workbench"
     campaign = root / "Campaigns" / "lookup-test"
