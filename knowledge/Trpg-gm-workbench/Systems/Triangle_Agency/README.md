@@ -30,6 +30,7 @@ status: active
 
 ## 目录
 
+- [GM Skill](./GM_SKILL.md)：当前系统的现场主持摘编，按需转到规则与专题原文。
 - [Rule_Reference/](./Rule_Reference/README.md)：规则检阅协议、基础规则与现场裁定、规则疑点及本桌裁定记录。
 - [Rule_Reference/02_DICE_RESOLUTION_PROTOCOL.md](./Rule_Reference/02_DICE_RESOLUTION_PROTOCOL.md)：Triangle Agency 中文 v22 专属掷骰执行说明（DESIGN / 未启用）。
 - [Dice_UI/](./Dice_UI/README.md)：玩家骰子视图规范与只读 Schema（DESIGN / 未部署）。

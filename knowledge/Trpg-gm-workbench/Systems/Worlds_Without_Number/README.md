@@ -13,6 +13,7 @@ WWN 不只是角色与战斗规则，也提供世界构建、地点 Tags、冒�
 
 ## 本地规则资料
 
+- [GM Skill](./GM_SKILL.md)：候选接入与测试使用的主持摘编。
 - [规则索引](./Rule_Reference/README.md)
 - [核心规则运行手册](./Rule_Reference/CORE_RUNTIME_GUIDE.md)
 - [世界构建运行手册](./Rule_Reference/WORLD_BUILDING_RUNTIME.md)

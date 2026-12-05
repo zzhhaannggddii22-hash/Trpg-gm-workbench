@@ -5,6 +5,10 @@
 > 状态：RESEARCHED / DESK-READY DRAFT；10 项 GM 专项桌面模拟已完成，仍待完整 Core Rulebook 对照与实际短场景验证  
 > 本文性质：原创运行研究与流程整理，不替代规则正文。
 
+## 运行摘编
+
+按触发查 Action Roll 结果、GM Move、Fear 收支或 Adversary Spotlight。主持先确认本轮因果与风险，再选择能改变局势的后果。本文使用 SRD 2.0 做专题研究，实际触发、数值和权限以当前 Campaign 绑定规则与 [Spotlight 运行规范](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md) 为准。
+
 ## 1. 目的与核心判断
 
 **版本边界：** 本文是 SRD 2.0 研究整理，不自动成为中文版 1.3 的裁定依据。实际运行以根目录 VERSION_BINDING.md 为准；尤其 Spotlight 成本、额外敌人聚焦、Relentless 与 Spotlighting Feature 的费用边界，须先核对中文版 1.3。GM 实际主持时使用 [GM_SPOTLIGHT_ADVERSARY_RUNTIME.md](./GM_SPOTLIGHT_ADVERSARY_RUNTIME.md) 的触发路由。

@@ -1746,8 +1746,11 @@ def test_bound_daggerheart_first_packet_loads_only_relevant_short_rule_sections(
     assert binding.status_code == 200
     messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "反应掷骰会增加 Hope 或 Fear 吗？"}])
     chosen = [s for s in inspector["sources"] if s.get("loaded") and s["path"].startswith("Systems/")]
-    assert len(chosen) == 2 and 100 < sum(s["chars"] for s in chosen) < 1000
-    assert all(s["sections"] == ["### 常规裁定"] for s in chosen)
+    [skill] = [s for s in chosen if s["path"] == "Systems/Daggerheart/GM_SKILL.md"]
+    assert skill["sections"] == [appmod.RUNTIME_BRIEF_HEADING]
+    rule_sections = [s for s in chosen if s is not skill]
+    assert len(rule_sections) == 2 and 100 < sum(s["chars"] for s in rule_sections) < 1000
+    assert all(s["sections"] == ["### 常规裁定"] for s in rule_sections)
     assert "不能用 Help" in messages[0]["content"]
     assert "## 6. UI 交互契约" not in messages[0]["content"]
 
@@ -2769,6 +2772,7 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
     ("请备团", "prep", "SESSION_PREP_SKILL.md"),
     ("开始备团", "prep", "SESSION_PREP_SKILL.md"),
     ("准备本场", "prep", "SESSION_PREP_SKILL.md"),
+    ("复核备团", "prep", "12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md"),
 ])
 def test_authoring_loads_its_entry_and_keeps_runtime_skills_out(request_text, profile, entry):
     cid = make_conversation()
@@ -2824,3 +2828,35 @@ def test_blades_design_and_live_context_load_different_system_skills():
     assert runtime not in loaded_at("设计一场 Score")
     assert runtime in loaded_at("我走到窗边看看")
     assert design not in loaded_at("我走到窗边看看")
+
+
+@pytest.mark.parametrize("system_id, folder", appmod.SYSTEM_FOLDERS.items())
+def test_live_routes_load_bound_system_gm_brief_once(system_id, folder):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?", (json.dumps({"system_id": system_id}), sid))
+
+    skill_path = f"Systems/{folder}/GM_SKILL.md"
+    for action, profile in (("我走到窗边看看", "scene"), ("怎么判定？", "rules"), ("开始", "opening")):
+        _, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": action}])
+        assert inspector["context_route"]["profile"] == profile
+        briefs = [source for source in inspector["sources"] if source["loaded"] and source["path"].startswith("Systems/")
+                  and source["path"].endswith("/GM_SKILL.md")]
+        assert [source["path"] for source in briefs] == [skill_path]
+        assert briefs[0]["sections"] == [appmod.RUNTIME_BRIEF_HEADING]
+
+
+def test_daggerheart_preflight_keeps_the_brief_and_start_gate():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    binding = {"campaign_id": "Daggerheart_The_Unfinished_Journey", "status": "preparation"}
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?", (json.dumps(binding), sid))
+
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "Preflight"}])
+    [skill] = [source for source in inspector["sources"] if source["loaded"]
+               and source["path"] == "Systems/Daggerheart/GM_SKILL.md"]
+    assert skill["sections"] == ["## 运行摘编", "## 0. Campaign Start Gate（强制）"]
+    assert "## 4. 正式角色卡与本地 Runtime 初始状态" in messages[0]["content"]
+    assert "## 12. 叙事质量检查与 GM 快速索引" not in messages[0]["content"]

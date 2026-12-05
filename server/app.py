@@ -1018,10 +1018,15 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             "Systems/Blades_in_the_Dark/SCORE_DESIGN_SKILL.md", "Blades Score 设计")
         system_rules_bundle += system_design
         sources += records
-    if not workflow_only and system_folder and "主 GM Skill（现场运行）" in context_route["selected_sources"]:
-        system_gm, system_gm_sources = _local_system_brief(f"Systems/{system_folder}/GM_SKILL.md", "当前系统 GM Skill")
-        system_rules_bundle += system_gm
-        sources += system_gm_sources
+    needs_system_gm = preflight_only or (not workflow_only and (
+        "主 GM Skill（现场运行）" in context_route["selected_sources"] or context_route["needs_system_rules"]
+    ))
+    if system_folder and needs_system_gm:
+        skill_path = f"Systems/{system_folder}/GM_SKILL.md"
+        if not any(source["path"] == skill_path and source["loaded"] for source in sources):
+            system_gm, system_gm_sources = _local_system_brief(skill_path, "当前系统 GM Skill")
+            system_rules_bundle += system_gm
+            sources += system_gm_sources
     if context_route["needs_system_rules"] and not workflow_only:
         if system_folder == "Daggerheart":
             system_bundle, system_sources = _read_daggerheart_context_sources(
@@ -2473,8 +2478,12 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     if re.match(r"(?i)(?:模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)(?:一个新的|一个|一份|一场|本次|这次|本桌|这个|一段|新)?\s*(?:模组|遭遇|score))", authoring_task):
         return {"profile": "design", "selected_sources": ["模组设计"],
                 "reason": "桌外模组或遭遇创作。", "needs_system_rules": False, "system_rules_kind": None}
-    if re.match(r"(?:(?:开始)?备团|模组备团|准备(?:本场|(?:新)?模组)|新模组|验收准备|(?:检查|审核|复审)备团)", authoring_task):
-        return {"profile": "prep", "selected_sources": ["备团", "模组资料", "交接"],
+    prep_review = re.match(r"(?:备团(?:复核|复审|审核|QA)|(?:检查|复核|审核|复审)备团)", authoring_task, re.I)
+    if prep_review or re.match(r"(?:(?:开始)?备团|模组备团|准备(?:本场|(?:新)?模组)|新模组|验收准备)", authoring_task):
+        selected = ["备团", "模组资料", "交接"]
+        if prep_review:
+            selected.append("备团复核")
+        return {"profile": "prep", "selected_sources": selected,
                 "reason": "准备可调用的战役和 Session 资料。", "needs_system_rules": False, "system_rules_kind": None}
     procedure_routes = (
         ("resume", r"续团|跨会话|恢复(?:会话|战役|进度)|(?:生成|查看|核对)?交接(?:包|记录|说明)?", ["会话恢复", "运行与纠错"]),
