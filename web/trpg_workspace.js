@@ -164,7 +164,8 @@
     const dialog = $("workspaceDialog");
     dialog.dataset.view = state.view;
     dialog.querySelector(".workspace-tabs").hidden = state.view !== "workspace";
-    dialog.querySelector(".workspace-meta").hidden = state.view === "notebook" && Boolean(state.data) && !state.request;
+    const quietHeader = state.view === "notebook" || (state.view === "workspace" && ["npcs", "map"].includes(state.tab));
+    dialog.querySelector(".workspace-meta").hidden = quietHeader && Boolean(state.data) && !state.request;
     $("workspaceRefresh").disabled = !state.conversationId || Boolean(state.request);
     const content = $("workspaceContent");
     const isWorkspace = state.view === "workspace";
@@ -666,6 +667,37 @@
     syncControls();
   }
 
+  function npcIdentity(npc, includeLocation = false) {
+    const name = node("span", "workspace-record-name", npc.name || "未命名人物");
+    const identity = node("span", "workspace-record-identity");
+    identity.append(name);
+    if (npc.status) identity.append(node("span", "workspace-record-status", npc.status));
+    const title = node("span", "workspace-record-title");
+    title.append(identity);
+    const context = [npc.title || npc.role, includeLocation && npc.location].filter(Boolean).join(" · ");
+    if (context) title.append(node("span", "workspace-record-meta", context));
+    return title;
+  }
+
+  function renderPublicNpc(npc) {
+    const facts = [["势力", npc.faction], ["与队伍的关系", npc.relationship],
+      ["最近出现", npc.last_seen], ["备注", npc.notes]].filter(([, value]) => value);
+    const hasDetails = Boolean(npc.description || facts.length);
+    const card = node(hasDetails ? "details" : "article", "workspace-record workspace-npc-record");
+    const identity = node(hasDetails ? "summary" : "div", "workspace-record-summary");
+    identity.append(npcIdentity(npc));
+    if (npc.description) identity.append(node("span", "workspace-record-copy workspace-record-preview", npc.description));
+    card.append(identity);
+    if (facts.length) {
+      const list = node("dl", "workspace-record-facts");
+      for (const [label, value] of facts) {
+        list.append(node("dt", "", label), node("dd", "", value));
+      }
+      card.append(list);
+    }
+    return card;
+  }
+
   function renderNpcs(container) {
     const npcs = state.data.npcs || [];
     const notes = state.data.player_notes?.npcs || [];
@@ -674,10 +706,48 @@
     search.setAttribute("aria-label", "搜索 NPC");
     search.placeholder = "搜索姓名、身份、地点或状态";
     search.value = state.npcSearch;
-    container.append(search);
 
+    const catalog = node("div", "workspace-records");
+    const publicSection = node("section", "workspace-record-section");
+    const publicHeader = node("div", "workspace-record-section-head");
+    publicHeader.append(node("h3", "", "公开 NPC"), search);
     const results = node("div", "workspace-npc-results");
-    container.append(results);
+    publicSection.append(publicHeader, results);
+
+    const notesSection = node("section", "workspace-record-section");
+    const header = node("div", "workspace-record-section-head");
+    header.append(node("h3", "", "我的 NPC 记录"));
+    const add = node("button", "ghost workspace-record-add", "＋ 记录 NPC");
+    add.type = "button";
+    add.addEventListener("click", () => openNoteEditor("npc"));
+    header.append(add);
+    const list = node("div", "workspace-note-list");
+    const noteCards = notes.map((note) => {
+      const card = node("article", "workspace-note-card workspace-record workspace-npc-note");
+      const content = node("div", "workspace-record-summary");
+      content.append(npcIdentity(note, true));
+      if (note.description) content.append(node("p", "workspace-record-copy", note.description));
+      if (note.relationship) content.append(node("p", "workspace-note", "关系：" + note.relationship));
+      if (note.notes) content.append(node("p", "workspace-note", note.notes));
+
+      const actions = node("div", "workspace-note-actions");
+      const edit = node("button", "ghost", "编辑");
+      edit.type = "button";
+      edit.setAttribute("aria-label", "编辑 " + (note.name || "未命名人物"));
+      edit.addEventListener("click", () => openNoteEditor("npc", note));
+      const remove = node("button", "ghost workspace-record-delete", "删除");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "删除 " + (note.name || "未命名人物"));
+      remove.addEventListener("click", () => deleteNote("npc", note));
+      actions.append(edit, remove);
+      card.append(content, actions);
+      list.append(card);
+      return card;
+    });
+    const notesEmpty = node("p", "workspace-record-empty");
+    notesSection.append(header, list, notesEmpty);
+    catalog.append(publicSection, notesSection);
+    container.append(catalog);
 
     function showMatches() {
       const query = search.value.trim().toLocaleLowerCase();
@@ -694,57 +764,18 @@
         groups.get(location).push(npc);
       });
       for (const [location, entries] of groups) {
-        const group = node("details", "workspace-card workspace-npc-group");
-        group.open = groups.size === 1 || Boolean(query);
-        group.append(node("summary", "", location + " · " + entries.length + " 人"));
-        for (const npc of entries) {
-          const card = node("details", "workspace-npc-entry");
-          card.append(node("summary", "", [npc.name, npc.title || npc.role, npc.status].filter(Boolean).join(" · ")));
-          for (const value of [npc.faction, npc.description,
-            npc.relationship && "关系：" + npc.relationship,
-            npc.last_seen && "最近出现：" + npc.last_seen, npc.notes]) {
-            if (value) card.append(node("p", "workspace-card-copy", value));
-          }
-          group.append(card);
-        }
+        const group = node("section", "workspace-npc-location");
+        group.append(node("h4", "", location), ...entries.map(renderPublicNpc));
         results.append(group);
       }
-      const noteCards = notesSection.querySelectorAll(".workspace-note-card");
-      notes.forEach((note, index) => { noteCards[index].hidden = Boolean(query) && !matches(note); });
-      if (!groups.size) results.append(node("div", "workspace-muted", query ? "没有匹配的公开 NPC" : "暂无公开 NPC"));
+      if (!groups.size) {
+        results.append(node("p", "workspace-record-empty", query ? "没有匹配的公开 NPC" : "暂无公开 NPC"));
+      }
+      notes.forEach((note, index) => { noteCards[index].hidden = !matches(note); });
+      notesEmpty.hidden = noteCards.some(card => !card.hidden);
+      notesEmpty.textContent = notes.length ? "没有匹配的个人记录" : "记录遇见的人物、关系和你的观察。";
     }
     search.addEventListener("input", showMatches);
-
-    const notesSection = node("section");
-    const head = node("div", "workspace-note-head");
-    head.append(node("div", "workspace-section-title", "我的 NPC 记录 · 非战役 CANON"));
-    const add = node("button", "workspace-add-note", "＋ 记录 NPC");
-    add.type = "button"; add.addEventListener("click", () => openNoteEditor("npc"));
-    head.append(add); notesSection.append(head);
-    if (!notes.length) {
-      notesSection.append(node("div", "workspace-muted", "这里可以记录已经遇见的人物、关系和观察。记录只属于玩家备忘，不会被当作 GM 核验过的事实。"));
-    } else {
-      const list = node("div", "workspace-note-list");
-      notes.forEach((note) => {
-        const card = node("article", "workspace-note-card");
-        const title = node("div", "workspace-note-head");
-        title.append(node("strong", "", note.name || "未命名人物"), node("span", "workspace-note-tag", "个人记录"));
-        card.append(title);
-        const meta = [note.role, note.status, note.location].filter(Boolean).join(" · ");
-        if (meta) card.append(node("div", "workspace-muted", meta));
-        if (note.description) card.append(node("p", "workspace-card-copy", note.description));
-        if (note.relationship) card.append(node("div", "workspace-note", "关系：" + note.relationship));
-        if (note.notes) card.append(node("p", "workspace-note", note.notes));
-        const actions = node("div", "workspace-note-actions");
-        const edit = node("button", "ghost", "编辑");
-        edit.type = "button"; edit.addEventListener("click", () => openNoteEditor("npc", note));
-        const remove = node("button", "ghost", "删除");
-        remove.type = "button"; remove.addEventListener("click", () => deleteNote("npc", note));
-        actions.append(edit, remove); card.append(actions); list.append(card);
-      });
-      notesSection.append(list);
-    }
-    container.append(notesSection);
     showMatches();
   }
 
@@ -876,54 +907,69 @@
         "开团时，需要把玩家可见的地图发布到当前会话。发布后，这里会显示已公开的地点标记。");
       return;
     }
-    const card = node("section", "workspace-card");
-    card.append(node("h3", "", map.title || "当前地图"));
-    if (map.description) card.append(node("p", "workspace-muted", map.description));
-    const markers = Array.isArray(map.markers) ? map.markers : [];
-    if (markers.length) {
-      const surface = node("div", "workspace-map-surface");
-      surface.setAttribute("role", "group");
-      surface.setAttribute("aria-label", map.title || "当前地图");
-      const selectedDetails = node("div", "workspace-note-card");
-      selectedDetails.id = "workspaceMapSelection";
-      selectedDetails.setAttribute("aria-live", "polite");
-      selectedDetails.append(node("div", "workspace-muted", "选择地图标记查看公开说明。"));
-      markers.forEach((marker, index) => {
-        const button = node("button", "workspace-map-marker", marker.label || marker.name || String(index + 1));
-        button.type = "button";
-        button.setAttribute("aria-label", marker.label || marker.name || "地图标记 " + (index + 1));
-        button.style.left = marker.x + "%";
-        button.style.top = marker.y + "%";
-        button.title = [marker.name, marker.category, marker.status].filter(Boolean).join(" · ");
-        button.addEventListener("click", () => {
-          selectedDetails.replaceChildren();
-          selectedDetails.append(node("strong", "", marker.name || marker.label || "地图标记"));
-          const meta = [marker.category, marker.status].filter(Boolean).join(" · ");
-          if (meta) selectedDetails.append(node("div", "workspace-muted", meta));
-          if (marker.notes) selectedDetails.append(node("p", "workspace-card-copy", marker.notes));
-        });
-        surface.append(button);
-      });
-      card.append(surface, selectedDetails);
-    } else {
-      card.append(node("div", "workspace-empty", "地图图层已建立，但当前没有带坐标的公开标记。"));
-    }
-    container.append(card);
+    const layout = node("div", "workspace-map-layout");
+    const mapCard = node("section", "workspace-map-card");
+    const heading = node("div", "workspace-map-heading");
+    heading.append(node("h3", "", map.title || "当前地图"));
+    if (map.description) heading.append(node("p", "workspace-record-copy", map.description));
+    mapCard.append(heading);
+    layout.append(mapCard);
+    container.append(layout);
 
-    if (markers.length) {
-      const list = node("section", "workspace-card");
-      list.append(node("h3", "", "地图标记"));
-      markers.forEach((marker) => {
-        const line = node("div", "workspace-world-subrow");
-        const label = marker.name || marker.label || "未命名地点";
-        line.append(node("strong", "", label),
-          node("span", "workspace-muted", [marker.category, marker.status].filter(Boolean).join(" · ") || (marker.x + ", " + marker.y)));
-        list.append(line);
-      });
-      container.append(list);
+    const markers = Array.isArray(map.markers) ? map.markers : [];
+    if (!markers.length) {
+      mapCard.append(node("div", "workspace-empty", "地图已发布，暂无带坐标的公开地点。"));
+      return;
     }
-    container.append(node("div", "workspace-footnote",
-      "地图坐标来自明确公开的地图投影；玩家个人地点笔记不会自动变成地图上的正式标记。"));
+
+    const surface = node("div", "workspace-map-surface");
+    surface.setAttribute("role", "group");
+    surface.setAttribute("aria-label", map.title || "当前地图");
+    mapCard.append(surface);
+    const locations = node("section", "workspace-location-list");
+    locations.append(node("h3", "", "公开地点"));
+    const rows = node("ul", "workspace-location-rows");
+    locations.append(rows);
+    layout.append(locations);
+
+    const entries = markers.map((marker, index) => {
+      const name = marker.name || marker.label || "地点 " + (index + 1);
+      const pin = node("button", "workspace-map-marker", marker.label || name);
+      pin.type = "button";
+      pin.setAttribute("aria-label", name);
+      pin.style.left = marker.x + "%";
+      pin.style.top = marker.y + "%";
+      surface.append(pin);
+
+      const row = node("li", "workspace-record workspace-location-row");
+      const select = node("button", "workspace-location-select");
+      select.type = "button";
+      const identity = node("span", "workspace-record-identity");
+      identity.append(node("span", "workspace-record-name", name));
+      if (marker.status) identity.append(node("span", "workspace-record-status", marker.status));
+      select.append(identity);
+      if (marker.category) select.append(node("span", "workspace-record-meta", marker.category));
+      row.append(select);
+      const notes = marker.notes ? node("p", "workspace-record-copy workspace-location-notes", marker.notes) : null;
+      if (notes) row.append(notes);
+      rows.append(row);
+      pin.addEventListener("click", () => selectLocation(index, true));
+      select.addEventListener("click", () => selectLocation(index));
+      return { pin, row, select, notes };
+    });
+
+    function selectLocation(index, fromMap = false) {
+      entries.forEach(({ pin, row, select, notes }, entryIndex) => {
+        const active = index === entryIndex;
+        row.classList.toggle("active", active);
+        pin.setAttribute("aria-pressed", String(active));
+        select.setAttribute("aria-pressed", String(active));
+        if (notes) notes.hidden = !active;
+      });
+      if (fromMap) entries[index].row.scrollIntoView({ block: "nearest" });
+    }
+
+    selectLocation(0);
   }
 
   function renderRolls(container) {
