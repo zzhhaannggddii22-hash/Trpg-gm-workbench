@@ -1144,6 +1144,14 @@ def test_formal_test_opening_sends_both_skills_and_only_selected_card_sections(m
     bound = client.post(f"/api/gm/sessions/{session['id']}/campaign-bind", headers=AUTH,
                         json={"campaign_id": campaign_id})
     assert bound.status_code == 200
+    engineering = appmod._inspect_campaign_preflight(session["id"])
+    assert not appmod._campaign_preflight_blockers(engineering)
+    fingerprint = appmod._gm_preflight_fingerprint(engineering)
+    appmod.append_gm_event(session["id"], "gm_preflight_started", "runtime",
+                           "test_engineering_preflight", fingerprint, 0)
+    appmod.append_gm_event(session["id"], "gm_preflight_completed", "gm",
+                           "test_gm_preflight", {**fingerprint, "status": "READY",
+                           "summary": "测试夹具已完成 GM 准备。", "known_limits": []}, 0)
     for role, content in (("assistant", "旧开场已退回"), ("user", "测试")):
         appended = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
                                json={"role": role, "content": content})
@@ -1996,4 +2004,139 @@ def test_gm_preflight_receipt_is_bound_to_current_source_fingerprints(monkeypatc
     changed = {**report, "gm_preflight_source_hashes": {"Campaign/GM_PREP.md": "source-b"}}
     valid, reason = appmod._valid_gm_preflight_receipt(session["id"], changed)
     assert valid is False
+    assert "资料" in reason
+
+
+def test_system_preflight_adapter_resolves_its_own_system_directory(monkeypatch, tmp_path):
+    root = tmp_path / "workbench"
+    adapter_path = root / "Systems" / "CustomRules" / "Runtime" / "preflight_adapter.py"
+    adapter_path.parent.mkdir(parents=True)
+    adapter_path.write_text('SYSTEM_ID = "custom-rules"\n', encoding="utf-8")
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+
+    module, resolved = appmod._load_system_preflight_adapter(
+        "custom-rules", "Systems/CustomRules/Runtime/preflight_adapter.py"
+    )
+
+    assert resolved == adapter_path
+    assert module.SYSTEM_ID == "custom-rules"
+    assert Path(module.__dict__["_TRPG_SYSTEM_ROOT"]) == root / "Systems" / "CustomRules"
+
+
+def test_campaign_adapter_validation_uses_manifest_ids_not_campaign_constants(tmp_path):
+    root = tmp_path / "campaign"
+    root.mkdir()
+    (root / "SYSTEM_BINDING.md").write_text("- system_id: custom-rules\n", encoding="utf-8")
+    manifest = {
+        "runtime_character_bindings": {
+            "npc_delta": {"runtime_character_id": "runtime-delta", "sheet_id": "sheet-delta"}
+        },
+        "campaign_adapter": {
+            "checkpoint_requirements": {
+                "character_bindings": ["pc_sigma"],
+                "characters": ["pc_sigma"],
+                "damage_targets": ["pc_sigma"],
+            },
+            "required_runtime_character_bindings": ["npc_delta"],
+            "file_assertions": [
+                {"path": "SYSTEM_BINDING.md", "contains_all": ["system_id: custom-rules"]}
+            ],
+        },
+    }
+    checkpoint = {
+        "binding": {"character_bindings": {"pc_sigma": {"sheet_id": "sheet-sigma"}}},
+        "runtime_state": {
+            "characters": {"pc_sigma": {"hope": 1}},
+            "damage_targets": {"pc_sigma": {"hp_marked": 0}},
+        },
+    }
+
+    assert appmod._campaign_adapter_validation_errors(root, manifest, checkpoint, {}) == []
+
+
+def test_campaign_restricted_sources_use_manifest_access_modes(monkeypatch, tmp_path):
+    campaign_root = tmp_path / "Campaigns"
+    campaign = campaign_root / "CustomCampaign"
+    campaign.mkdir(parents=True)
+    (campaign / "NPC_CARD.md").write_text(
+        "## Opening\nPublic-to-GM opening excerpt.\n\n## Secret\nPrivate full-profile detail.\n",
+        encoding="utf-8",
+    )
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(json.dumps({
+        "campaign_adapter": {
+            "restricted_sources": [{
+                "path": "NPC_CARD.md",
+                "access": {
+                    "gm_preflight": {"allow_full": True},
+                    "opening": {"sections": ["## Opening"]},
+                },
+            }]
+        }
+    }), encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: campaign_root)
+
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+            (json.dumps({"campaign_id": "CustomCampaign", "status": "preparation"}), session["id"]),
+        )
+
+    with pytest.raises(ValueError, match="Manifest 限制来源"):
+        appmod._read_bound_campaign_source(session["id"], "NPC_CARD.md")
+    opening = appmod._read_bound_campaign_source(
+        session["id"], "NPC_CARD.md", sections=("## Opening",), access_mode="opening"
+    )
+    assert "Public-to-GM opening excerpt" in opening["excerpt"]
+    assert "Private full-profile detail" not in opening["excerpt"]
+    full = appmod._read_bound_campaign_source(
+        session["id"], "NPC_CARD.md", access_mode="gm_preflight"
+    )
+    assert "Private full-profile detail" in full["excerpt"]
+    with pytest.raises(ValueError, match="不允许读取"):
+        appmod._read_bound_campaign_source(
+            session["id"], "NPC_CARD.md", sections=("## Secret",), access_mode="opening"
+        )
+
+
+def test_gm_preflight_completion_requires_current_engineering_receipt(monkeypatch):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+            (json.dumps({"campaign_id": "CustomCampaign", "status": "preparation"}), session["id"]),
+        )
+    report = {
+        "campaign_id": "CustomCampaign",
+        "manifest_sha256": "manifest-a",
+        "checkpoint_sha256": "checkpoint-a",
+        "system_adapter_sha256": "adapter-a",
+        "gm_core_source_hashes": {"GM_RUNTIME_CONTEXT.md": "core-a"},
+        "session_state_revision": 0,
+        "gm_preflight_source_hashes": {"Campaign/README.md": "campaign-a"},
+    }
+    monkeypatch.setattr(appmod, "_inspect_campaign_preflight", lambda _sid: report)
+    monkeypatch.setattr(appmod, "_campaign_preflight_blockers", lambda _report: [])
+
+    with pytest.raises(ValueError, match="Engineering Preflight start event"):
+        appmod._record_gm_preflight_result(
+            session["id"], {"status": "READY", "summary": "Prepared.", "known_limits": []}
+        )
+
+    fingerprint = appmod._gm_preflight_fingerprint(report)
+    appmod.append_gm_event(
+        session["id"], "gm_preflight_started", "runtime", "engineering_preflight_passed",
+        fingerprint, 0,
+    )
+    result = appmod._record_gm_preflight_result(
+        session["id"], {"status": "READY", "summary": "Prepared.", "known_limits": []}
+    )
+    assert result["recorded"] and result["status"] == "READY"
+    assert appmod._valid_gm_preflight_receipt(session["id"], report) == (True, None)
+
+    changed_report = {**report, "gm_core_source_hashes": {"GM_RUNTIME_CONTEXT.md": "core-b"}}
+    valid, reason = appmod._valid_gm_preflight_receipt(session["id"], changed_report)
+    assert not valid
     assert "资料" in reason
