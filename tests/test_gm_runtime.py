@@ -4337,32 +4337,57 @@ def test_background_dispatch_commits_with_single_model_call_and_reads_later(monk
         }), session["id"]))
 
     packets = []
+    scenario = "ordinary"
+    job_id = None
     job_topic = "替同伴承伤"
     outcome = {"intent": "question", "goal": "回答当前可见内容", "actions": [], "npc_ids": [],
                "outcome": {"actions": [], "scene_changed": False, "narration": "此刻石门还开着。"}}
 
     async def gm_provider(_client, _url, **kwargs):
         tools = {tool["name"] for tool in kwargs["json"]["tools"]}
-        assert work.DISPATCH in tools and work.READ in tools
         packets.append(kwargs["json"])
-        calls = [(work.DISPATCH, {"kind": "retrieval_aliases", "topic": job_topic}), (appmod.gm_turn.PLAN, outcome)]
+        tool_results = [json.loads(item["output"]) for item in kwargs["json"]["input"]
+                        if item.get("type") == "function_call_output"]
+        calls = [(appmod.gm_turn.PLAN, outcome)]
+        if scenario == "wrap":
+            assert work.DISPATCH in tools and work.READ not in tools
+            calls.insert(0, (work.DISPATCH, {"kind": "retrieval_aliases", "topic": job_topic}))
+        elif scenario == "read":
+            assert work.READ in tools and work.DISPATCH not in tools
+            if not tool_results:
+                calls = [(work.READ, {})]
+            else:
+                assert tool_results[-1]["jobs"][0]["job_id"] == job_id
+                assert tool_results[-1]["jobs"][0]["result"]["aliases"] == 3
+        else:
+            assert work.DISPATCH not in tools and work.READ not in tools
         return appmod.httpx.Response(200, json={"output": [
             {"type": "function_call", "call_id": f"work-{index}", "name": name, "arguments": json.dumps(args)}
             for index, (name, args) in enumerate(calls)
         ]})
 
     monkeypatch.setattr(appmod.httpx.AsyncClient, "post", gm_provider)
-    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
-                json={"role": "user", "content": "门还开着吗？"}).raise_for_status()
-    headers = {**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": "background-dispatch"}
-    response = client.post("/v1/chat/completions", headers=headers, json={"conversation_id": cid, "messages": []})
-    assert response.is_success, response.text
-    assert response.json()["choices"][0]["message"]["content"] == "此刻石门还开着。"
-    job_id = response.json()["trpg_runtime"]["background_job_id"]
-    assert len(packets) == 1
-    assert client.post("/v1/chat/completions", headers=headers,
-                       json={"conversation_id": cid, "messages": []}).json() == response.json()
-    assert len(packets) == 1
+    headers = {**AUTH, "X-TRPG-GM-Mode": "true"}
+
+    def play(text=None, key="background-dispatch"):
+        if text:
+            client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                        json={"role": "user", "content": text}).raise_for_status()
+        response = client.post("/v1/chat/completions", headers={**headers, "X-Client-Turn-Key": key},
+                               json={"conversation_id": cid, "messages": []})
+        assert response.is_success, response.text
+        return response.json()
+
+    normal = play("门还开着吗？", "normal")
+    assert normal["trpg_runtime"]["upstream_calls"] == 1
+    assert "background_job_id" not in normal["trpg_runtime"]
+    scenario = "wrap"
+    response = play("这段就到这里。")
+    assert response["choices"][0]["message"]["content"] == "此刻石门还开着。"
+    job_id = response["trpg_runtime"]["background_job_id"]
+    assert response["trpg_runtime"]["upstream_calls"] == 1
+    assert play() == response
+    assert len(packets) == 2
 
     called = []
 
@@ -4378,11 +4403,36 @@ def test_background_dispatch_commits_with_single_model_call_and_reads_later(monk
         assert work.read(conn, session["id"], job["binding_json"], {})["jobs"][0]["status"] == "running"
         assert "error" in work.read(conn, "other-session", job["binding_json"], {"job_id": job_id})
     assert called == []
+    scenario = "ordinary"
+    assert play("查看后台结果", "still-running")["trpg_runtime"]["upstream_calls"] == 1
     result = asyncio.run(appmod._execute_background_work(job))
     work.finish(appmod.db_connect, job_id, result=result)
     with appmod.db_connect() as conn:
         [saved] = work.read(conn, session["id"], job["binding_json"], {"job_id": job_id})["jobs"]
         assert saved["status"] == "completed" and saved["result"]["aliases"] == 3
+    assert play("门外有什么？", "unrelated-completed")["trpg_runtime"]["upstream_calls"] == 1
+    scenario = "read"
+    assert play("查看后台结果", "completed")["trpg_runtime"]["upstream_calls"] == 2
+
+
+def test_background_window_uses_the_latest_committed_boundary():
+    work = appmod.background_work
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    assert work.requested_dispatch("这个场景先结束。")
+    assert work.requested_dispatch("请把承伤规则交给后台摘录。")
+    assert not work.requested_dispatch("我问她为什么说这个场景结束。")
+    assert not work.requested_dispatch("继续前进")
+    for kind, trace, expected in [
+        ("assistant_narration", {"campaign_scene_changed": True}, False),
+        ("assistant_narration", {"campaign_location_changed": True}, True),
+        ("assistant_narration", {"campaign_location_changed": True, "background_job_id": "sent"}, False),
+        ("assistant_narration", {}, False),
+        ("assistant_narration", {"session_saved": True}, True),
+        ("campaign_state_rolled_back", {}, False),
+    ]:
+        appmod.append_gm_event(sid, kind, "gm", "test", {"orchestration": trace})
+        with appmod.db_connect() as conn:
+            assert work.after_committed_boundary(conn, sid) is expected
 
 
 def test_background_rules_worker_accepts_only_exact_quotes():

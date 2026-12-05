@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import time
 from typing import Annotated, Literal
 
@@ -57,9 +58,57 @@ DISPATCH_TOOL = tool(
 )
 READ_TOOL = tool(
     READ, Read,
-    "需要使用之前的委派结果时读取。省略 job_id 可看本会话最近任务。此工具立即返回状态，不等待。"
-    "若还在排队或运行，继续主持。摘录是候选证据，关键裁定用绑定原文核实。",
+    "读取本轮相关的已完成委派。指定任务号可取详情；省略时读取唯一匹配项或列出候选。"
+    "资料摘录是候选证据，关键裁定用绑定原文核实。",
 )
+
+
+def requested_dispatch(text):
+    return bool(re.match(
+        r"^(?:请|麻烦|先|现在|那就|我们|GM[：:\s]*)*"
+        r"(?:(?:这段|这一段|本段|此段|这个场景|本场景|这一幕)(?:就)?(?:到这里|告一段落|先结束|结束|收尾)"
+        r"|(?:结束|收尾)(?:这段|这一段|本段|这个场景|本场景|这一幕)"
+        r"|(?:派发|安排|委派|交给|让)(?:给)?后台(?:任务|工作|处理|整理|摘录|做|补)"
+        r"|后台(?:整理|摘录|补)(?:规则|资料|检索词)"
+        r"|(?:把|将).{1,70}(?:交给|委派给)后台(?:处理|整理|摘录|补)?)",
+        text.strip(), re.I,
+    ))
+
+
+def after_committed_boundary(conn, session_id):
+    row = conn.execute(
+        "SELECT event_type, json_extract(payload_json, '$.orchestration.campaign_location_changed') AS changed, "
+        "json_extract(payload_json, '$.orchestration.session_saved') AS saved, "
+        "json_extract(payload_json, '$.orchestration.background_job_id') AS job_id "
+        "FROM gm_events WHERE session_id=? "
+        "AND event_type IN ('assistant_narration','campaign_bound','campaign_state_rolled_back') "
+        "ORDER BY id DESC LIMIT 1", (session_id,),
+    ).fetchone()
+    return bool(row and row["event_type"] == "assistant_narration" and not row["job_id"]
+                and (row["changed"] or row["saved"]))
+
+
+def ready_job_ids(conn, session_id, binding_json, text):
+    normalized = "".join(text.casefold().split())
+    explicit = re.match(r"^(?:请|帮我)?(?:查看|读取|调出|看一下)后台(?:任务|结果)", text.strip())
+    rows = conn.execute(
+        "SELECT id, json_extract(request_json, '$.kind') AS kind, "
+        "json_extract(request_json, '$.topic') AS topic FROM gm_background_jobs "
+        "WHERE session_id=? AND binding_json=? AND status='completed' ORDER BY submitted_at DESC LIMIT 16",
+        (session_id, binding_json),
+    )
+    return tuple(
+        row["id"] for row in rows
+        if explicit or row["id"] in normalized or (
+            row["kind"] == "rule_excerpts" and "".join(row["topic"].casefold().split()) in normalized
+        )
+    )[:4]
+
+
+def ready_tool(job_ids):
+    params = READ_TOOL["parameters"]
+    properties = {**params["properties"], "job_id": {"type": "string", "enum": list(job_ids)}}
+    return {**READ_TOOL, "parameters": {**params, "properties": properties}}
 
 
 def init_db(conn):
@@ -104,11 +153,18 @@ def enqueue(conn, session_id, binding_json, job):
     )
 
 
-def read(conn, session_id, binding_json, args):
+def read(conn, session_id, binding_json, args, *, available_ids=None):
     job_id = Read.model_validate(args).job_id
+    restricted = ""
+    if available_ids is not None:
+        if job_id is None and len(available_ids) == 1:
+            job_id = available_ids[0]
+        slots = ",".join("?" for _ in available_ids)
+        restricted = f" AND status='completed' AND id IN ({slots})"
+    params = (session_id, binding_json, job_id, job_id, *(available_ids or ()))
     rows = conn.execute(
         "SELECT * FROM gm_background_jobs WHERE session_id=? AND binding_json=? AND (? IS NULL OR id=?) "
-        "ORDER BY submitted_at DESC LIMIT 6", (session_id, binding_json, job_id, job_id),
+        + restricted + " ORDER BY submitted_at DESC LIMIT 6", params,
     ).fetchall()
     if job_id and not rows:
         return {"error": "当前会话找不到该后台任务。"}

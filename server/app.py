@@ -4588,6 +4588,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     deferred_sources = {}
     pending = None
     prior_decision_id = None
+    background_boundary = False
+    ready_background_ids = ()
     if structured:
         round_limit += 2
         if session_binding.get("system_id") == "daggerheart" and not confirmed_check:
@@ -4604,6 +4606,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             )}]
         with db_connect() as conn:
             previous = _latest_gm_decision(conn, session_id)
+            if live_campaign_turn and session_binding.get("status") == "active":
+                binding_json = session_row["binding_json"]
+                background_boundary = workspace_views.recap_configured() and (
+                    background_work.requested_dispatch(request_text)
+                    or background_work.after_committed_boundary(conn, session_id)
+                )
+                ready_background_ids = background_work.ready_job_ids(conn, session_id, binding_json, request_text)
         if previous:
             prior_decision_id = previous["id"]
             pending = json.loads(previous["payload_json"]).get("pending")
@@ -4682,7 +4691,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     session_handoff = None
     journal_entries = []
     queued_work = None
-    allow_background_work = structured and workspace_views.recap_configured()
+    background_configured = live_campaign_turn and workspace_views.recap_configured()
     gm_preflight_receipt = None
     ready_to_narrate = False
     repeated_lookups = set()
@@ -4816,11 +4825,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 # Protect the final decision slot from repeated optional lookups on source-critical turns.
                 if required_this_turn and terminal_tool and round_no == round_limit:
                     round_tools = [tool for tool in round_tools if tool["name"] == terminal_tool]
-                if terminal_tool:
-                    if allow_background_work:
+                if terminal_tool and not (required_this_turn and round_no == round_limit):
+                    location_changed = scene_update and (
+                        scene_continuity.location(scene_update["before"]) != scene_continuity.location(scene_update["after"])
+                    )
+                    if background_configured and (background_boundary or location_changed):
                         round_tools.append(background_work.DISPATCH_TOOL)
-                    if round_no < round_limit:
-                        round_tools.append(background_work.READ_TOOL)
+                    if ready_background_ids and round_no < round_limit:
+                        round_tools.append(background_work.ready_tool(ready_background_ids))
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -5100,7 +5112,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         elif call.get("name") == background_work.READ:
                             with db_connect() as conn:
                                 result = background_work.read(
-                                    conn, session_id, session_row["binding_json"], call.get("arguments"))
+                                    conn, session_id, session_row["binding_json"], call.get("arguments"),
+                                    available_ids=ready_background_ids)
                             for job in result.get("jobs", ()):
                                 if "excerpts" in job.get("result", {}):
                                     await asyncio.to_thread(_verify_background_excerpts, session_id, job)
@@ -7516,6 +7529,8 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                                          "evidence": scene_update["evidence"], "turn_id": turn_id}, ensure_ascii=False),
                              current_revision, f"{request_key}:scene", stamp))
                 trace["campaign_scene_changed"] = True
+                if scene_continuity.location(scene_update["before"]) != scene_continuity.location(scene_update["after"]):
+                    trace["campaign_location_changed"] = True
         if decision:
             actions = decision["outcome"]["actions"]
             changes = {
