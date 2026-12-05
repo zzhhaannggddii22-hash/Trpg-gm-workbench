@@ -4201,6 +4201,42 @@ def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch,
     assert not appmod._search_knowledge("坐吊篮", session_id=sid)["results"]
     with capsys.disabled():
         print("BENCH alias_before=miss")
+    monkeypatch.setattr(appmod, "_read_gm_sources", lambda **kwargs: ("", []))
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", True)
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    sent = []
+
+    async def use_reference_if_loaded(_client, _url, **kwargs):
+        body = kwargs["json"]
+        sent.append(body)
+        if "先拉两下铃绳" in body["input"][0]["content"] or any(
+            "先拉两下铃绳" in item.get("output", "") for item in body["input"]
+        ):
+            name = appmod.gm_turn.PLAN
+            args = {"intent": "question", "goal": "确认操作", "actions": [], "npc_ids": [],
+                    "outcome": {"actions": [], "scene_changed": False, "narration": "先拉两下铃绳。"}}
+        else:
+            name, args = "search_knowledge", {"query": "索道"}
+        return appmod.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": f"comparison-{len(sent)}", "name": name,
+            "arguments": json.dumps(args, ensure_ascii=False),
+        }]})
+
+    def play(question, key):
+        client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                    json={"role": "user", "content": question}).raise_for_status()
+        response = client.post("/v1/chat/completions",
+                               headers={**AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": key},
+                               json={"conversation_id": cid, "messages": []})
+        assert response.is_success, response.text
+        return response.json()["trpg_runtime"]["upstream_calls"]
+
+    baseline_call_count = None
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", use_reference_if_loaded)
+    baseline_call_count = play("坐吊篮之前需要做什么？", "without-alias")
+    assert baseline_call_count == 2
     batch_path = f"/api/gm/workspace/{cid}/retrieval-aliases"
     result = client.post(batch_path, headers=AUTH, json={"topic": "索道"})
     assert result.status_code == 200, result.text
@@ -4220,6 +4256,11 @@ def test_retrieval_assist_keeps_local_prep_and_saves_manual_aliases(monkeypatch,
     assert "先拉两下铃绳" in alias_results[0]["excerpt"]
     with capsys.disabled():
         print(f"BENCH alias_after=hit prepared_source_bytes={len(item.excerpt.encode())}")
+    with_alias = play("坐吊篮之前需要做什么？", "with-alias")
+    assert "先拉两下铃绳" in sent[-1]["input"][0]["content"]
+    assert with_alias == 1
+    with capsys.disabled():
+        print(f"BENCH alias_gm_calls_before={baseline_call_count} alias_gm_calls_after={with_alias}")
 
     source_path.write_text("## 索道\n已封闭。", encoding="utf-8")
     assert appmod._retrieval_hits(new_session, "坐吊篮") == []
@@ -4404,7 +4445,7 @@ def test_background_dispatch_commits_with_single_model_call_and_reads_later(monk
         assert sid == session["id"] and topic == job_topic and require_active
         called.append(topic)
         started.set()
-        await asyncio.sleep(30)
+        await asyncio.sleep(0.5)
         return {"processed": 1, "aliases": 3, "remaining": 0}
 
     monkeypatch.setattr(appmod, "_run_alias_batch", run_aliases)
