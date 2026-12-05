@@ -6,4 +6,6 @@ __pycache__/
 *.py[cod]
 data/*.db
 logs/*.log
+logs/*.log.*
+logs/gm-diagnostics*
 *副本.env
