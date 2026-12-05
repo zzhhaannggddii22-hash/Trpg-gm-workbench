@@ -377,6 +377,35 @@ def test_gm_source_hard_budget_defers_optional_sections_with_warning(monkeypatch
                for source in sources for warning in source.get('budget_warnings', []))
 
 
+
+def test_gm_source_soft_target_defers_optional_sections_with_warning(monkeypatch, tmp_path):
+    root = tmp_path / 'workbench'
+    runtime = root / appmod.GM_FILES['GM Runtime Context']
+    runtime.parent.mkdir(parents=True, exist_ok=True)
+    runtime.write_text('# Runtime\\n' + ('r' * 100), encoding='utf-8')
+    fairness = root / appmod.GM_FILES['公正裁决']
+    fairness.parent.mkdir(parents=True, exist_ok=True)
+    fairness.write_text('# Fairness\\n\\n## 运行摘编\\n公平约束。', encoding='utf-8')
+    evidence = root / appmod.GM_ROUTED_FILES['证据与知情']
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    evidence.write_text('## 运行摘编\\n' + ('证据账本规则。' * 150), encoding='utf-8')
+
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
+    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 500)
+    appmod.GM_SOURCE_CACHE.clear()
+    bundle, sources = appmod._read_gm_sources(
+        max_chars=10000,
+        selected_labels={'GM Runtime Context', '公正裁决', '证据与知情'},
+    )
+    by_path = {item['path']: item for item in sources}
+    assert '公平约束' in bundle
+    assert by_path[appmod.GM_FILES['公正裁决']]['loaded']
+    assert not by_path[appmod.GM_ROUTED_FILES['证据与知情']]['loaded']
+    assert any('规范资料包超过 500 字符目标预算' in warning
+               for source in sources for warning in source.get('budget_warnings', []))
+
+
 def test_preflight_always_loads_fairness_runtime_brief(monkeypatch, tmp_path):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
