@@ -1897,6 +1897,7 @@ GM_TOOL_SCHEMAS = [
          "before_message_id": {"type": "integer", "minimum": 1, "description": "续查传 next_before_message_id。"},
          "message_id": {"type": "integer", "minimum": 1},
          "offset": {"type": "integer", "minimum": 0, "description": "续读原话传 next_offset。"},
+         "include_events": {"type": "boolean", "description": "需要近期事件时填 true。"},
      }, "additionalProperties": False}},
     {"type": "function", "name": "inspect_campaign_preflight", "description": "只读查看当前战役的工程检查报告。显式 Preflight 已随上下文提供工程检查摘要。", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"type": "function", "name": "complete_gm_preflight", "description": "核对当前战役、角色、场景、系统及信息边界后，提交 READY / READY_WITH_LIMITS / BLOCKED。summary 和 known_limits 是直接显示给玩家的简报与限制，须省略秘密和未公开候选。", "parameters": {"type": "object", "properties": {"status": {"type": "string", "enum": ["READY", "READY_WITH_LIMITS", "BLOCKED"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "known_limits": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 20}}, "required": ["status", "summary", "known_limits"], "additionalProperties": False}},
@@ -1982,7 +1983,8 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                       terms: list[str] | None = None, before_message_id: int | None = None,
                       history_through_message_id: int | None = None,
                       fact_query: str | None = None, fact_key: str | None = None,
-                      fact_offset: int = 0) -> dict[str, Any]:
+                      fact_offset: int = 0, include_events: bool = True,
+                      journal_query: str | None = None) -> dict[str, Any]:
     if query is not None:
         if not isinstance(query, str) or not 2 <= len(query.strip()) <= 80:
             raise ValueError("query must be 2-80 characters")
@@ -2010,6 +2012,14 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
         row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise ValueError("session not found")
+        if journal_query is not None:
+            binding = json.loads(row["binding_json"] or "{}")
+            if row["mode"] != "campaign" or binding.get("status") != "active":
+                raise ValueError("战役记录查询仅用于已开始的战役。")
+            journal = campaign_journal.read(conn, session_id, binding.get("campaign_id"))
+            return {"source": "campaign_journal", "entries": campaign_journal.matching_entries(
+                journal, journal_query, limit=6),
+            }
         if fact_query is not None or fact_key is not None or fact_offset:
             if query is not None or terms is not None or message_id is not None or before_message_id is not None:
                 raise ValueError("世界事实查询需与对话检索分开。")
@@ -2084,10 +2094,12 @@ def _session_snapshot(session_id: str, query: str | None = None, *,
                                   " AND event_type IN ('player_input','assistant_narration') "
                                   "AND instr(json_extract(payload_json,'$.content'),?) > 0 ORDER BY id DESC LIMIT 5",
                                   (session_id, query)).fetchall()
-        else:
+        elif include_events:
             events = conn.execute(event_columns +
                                   " AND event_type NOT IN ('tool_observation','player_note_saved','player_note_deleted') "
                                   "ORDER BY id DESC LIMIT 12", (session_id,)).fetchall()
+        else:
+            events = []
     event_list = []
     for event in events:
         event_payload = json.loads(event["payload_json"])
@@ -4211,8 +4223,16 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
         raise ValueError("tool arguments must be an object")
     if name == "inspect_session":
         if set(arguments) - {"query", "message_id", "offset", "terms", "before_message_id",
-                             "fact_query", "fact_key", "fact_offset"}:
+                             "fact_query", "fact_key", "fact_offset", "include_events", "journal_query"}:
             raise ValueError("inspect_session received unknown arguments")
+        if "journal_query" in arguments:
+            query = arguments["journal_query"]
+            if len(arguments) != 1 or not isinstance(query, str) or not 2 <= len(query.strip()) <= 120:
+                raise ValueError("journal_query 须独立传入 2–120 个字符。")
+            return _session_snapshot(session_id, journal_query=query)
+        include_events = arguments.get("include_events", False)
+        if type(include_events) is not bool:
+            raise ValueError("include_events must be a boolean")
         if "offset" in arguments and arguments.get("message_id") is None:
             raise ValueError("offset requires message_id")
         return _session_snapshot(session_id, arguments.get("query"),
@@ -4220,7 +4240,7 @@ def execute_gm_tool(name: str, arguments: dict[str, Any], session_id: str, reque
                                  terms=arguments.get("terms"), before_message_id=arguments.get("before_message_id"),
                                  history_through_message_id=history_through_message_id,
                                  fact_query=arguments.get("fact_query"), fact_key=arguments.get("fact_key"),
-                                 fact_offset=arguments.get("fact_offset", 0))
+                                 fact_offset=arguments.get("fact_offset", 0), include_events=include_events)
     if name == "initialize_campaign_quick_state":
         if arguments:
             raise ValueError("initialize_campaign_quick_state takes no arguments")
@@ -4750,8 +4770,18 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if live_campaign_turn and session_binding.get("status") == "active" and session_binding.get("campaign_id") and request_key:
         with db_connect() as conn:
             journal = campaign_journal.read(conn, session_id, session_binding["campaign_id"])
-        tracked = [{key: item[key] for key in ("kind", "title", "status")}
-                   for item in journal[:16]]
+        if journal:
+            location = ((live_scene or {}).get("current") or {}).get("location_name") or next(
+                (source["name"] for source in (context_inspector or {}).get("sources", ())
+                 if source.get("load_reason") == "manifest_live_location_section"), "")
+            tracked = [{key: item[key] for key in ("kind", "title", "status")}
+                       for item in campaign_journal.matching_entries(journal, request_text, location)]
+            tool_schemas = [
+                {**tool, "parameters": {**tool["parameters"], "properties": {**tool["parameters"]["properties"],
+                    "journal_query": {"type": "string", "minLength": 2, "maxLength": 120,
+                                      "description": "单独查询已登记任务或线索。传标题关键词、未完成任务或线索。"},
+                }}} if tool["name"] == "inspect_session" else tool for tool in tool_schemas
+            ]
         if not structured:
             tool_schemas.append(campaign_journal.with_known_entries(campaign_journal.TOOL, tracked))
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
@@ -5411,7 +5441,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 trace.append(tool_trace)
                 append_gm_event(session_id, "tool_observation", "runtime", "tool_result",
                                 tool_trace,
-                                _session_snapshot(session_id)["state_revision"],
+                                _session_snapshot(session_id, include_events=False)["state_revision"],
                                 idempotency_key=f"{request_key}:tool:{round_no}:{call_index}" if request_key else None)
                 if UPSTREAM_API_MODE == "responses":
                     source_call = next((item for item in (payload.get("output", []) or [])

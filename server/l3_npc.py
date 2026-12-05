@@ -67,9 +67,9 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
         "focus": {"type": "string", "enum": [focus for focus in FOCUSES if focus != "offstage"]},
         **{name: {"type": "string", "maxLength": limit} for name, limit in HANDOFF_FIELDS.items()},
     }
-    fields["decision"]["description"] = "本拍的对话、行动或取舍。reentry 仅用于已经登场的人物"
-    fields["observation"]["description"] = "从此人物站位描述可看见、听见、够到的相关人和物；交代影响行动的距离与遮挡"
-    fields["known_history"]["description"] = "该人物已知、会影响判断的往事"
+    fields["decision"]["description"] = "本拍待决定的言行；reentry 仅限已登场人物。"
+    fields["observation"]["description"] = "从角色站位列可感知和触及的人事物，含关键距离与遮挡。"
+    fields["known_history"]["description"] = "角色已知且影响判断的往事。"
     if dialogue_available:
         fields["speaker_label"] = {"type": "string", "maxLength": 40,
                                    "description": "仅纯对话需要，使用玩家已知的名字或可辨认的称呼"}
@@ -80,42 +80,38 @@ def tool_schema(actor_ids, reacting_to_ids=(), max_actors=MAX_ACTORS, dialogue_a
     }}
     properties["ready_to_narrate"] = {
         "type": "boolean",
-        "description": "能用已交接的言行直接叙事时留空或填 true；确定还需一轮工具查证或登记场景时填 false",
+        "description": "还需查证或登记场景时填 false，否则省略。",
     }
     if scene_opening_available:
         properties["scene_opening"] = {
             "type": "string", "maxLength": MAX_SCENE_OPENING_CHARS,
             "description": (
-                "与交接一起写可立即给玩家看的一小段现场正文，承接玩家正在做的事或已经能感知的环境。"
-                "只写当下从其站位便可确认的事实；待查证内容、移动、裁定结果和 NPC 言行留给后文。"
-                "纯对话或此刻没有可确认的新正文时省略。"
+                "可先发一小段现场正文，只写玩家已能感知的事实。查证、移动、裁定和 NPC 言行留待后文。"
+                "纯对话或无新正文时省略。"
             ),
         }
     if dialogue_available:
         properties["dialogue_order"] = {
             "type": "string", "enum": ["independent", "in_order"],
             "description": (
-                "仅限最多两位在场 L3 的一问一答，回应本身即可交付。需要场景动作、描写或后果时用常规交接。"
-                "日常 portrayal，原话及小动作直接显示。并列回应填 independent；仅当后者确实能听见和看见前者的回应时才可用 in_order。"
-                "只交接可公开事实。observation 最多 500 字，known_history 最多 300 字。"
+                "至多两位在场 L3 直接回答，原话和小动作公开。需场景推进时走常规交接。"
+                "并列用 independent；后者能感知前者回应时可用 in_order。"
+                "仅传公开事实，observation ≤500 字，known_history ≤300 字。"
             ),
         }
     if reacting_to_ids:
         properties["reacting_to"] = {"type": "string", "enum": list(reacting_to_ids),
-                                     "description": "该人物回应所依赖的先前 L3 言行；在 observation 写入已裁定且可感知的部分"}
+                                     "description": "回应所依赖的先前 L3 言行；在 observation 写其已裁定且可感知的部分。"}
     if followup_actor_ids:
         properties["followup_actor_id"] = {
             "type": "string", "enum": list(followup_actor_ids),
-            "description": "通常省略。只有下一位必须等本批产生新的可观察言行才能决定，才填该在场人物 ID；该 ID 不放入本批",
+            "description": "下一位必须等本批产生可感知的言行时填其在场 ID，并留到下一批。",
         }
     return {
         "type": "function", "name": TOOL_NAME,
         "description": (
-            "日常互动由 GM 按在场人物的性格、关系和现场条件演绎。"
-            "复杂战斗、重大自主行动、以及需要依据人物经历或关系铺陈的长段发言，可委派相关人物。"
-            "只交接本场已在场的人物。邻近但隔开的角色只收到其站位能感知的内容。"
-            "交接本拍参与者，互不依赖的人物同批提交。可同时提交 GM 私下需要的独立查证。"
-            "查证结果改变角色的判断时，先查证再交接。默认一批收束，由 GM 将原有言行编入完整场景。"
+            "委派在场 L3 的复杂战斗、重大行动或依赖人物背景的长段发言。GM 演绎日常互动并整合结果。"
+            "独立人物同批，可同时查独立资料；影响人物判断的事实须先核验。"
         ),
         "parameters": {
             "type": "object", "required": ["actors", *(("reacting_to",) if reacting_to_ids else ())],
