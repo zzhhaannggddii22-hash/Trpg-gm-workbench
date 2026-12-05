@@ -9,11 +9,11 @@
   let dependencies, generation = 0;
   const covers = {
     blades_in_the_dark: ['blades_in_the_dark.webp', 'Blades in the Dark', 'https://evilhat.com/product/blades-in-the-dark/'],
-    cairn: ['cairn.webp', 'Second Edition', 'https://www.exaltedfuneral.com/products/cairn-2e-boxed-set'],
+    cairn: ['cairn.webp', 'Second Edition', 'https://store.cairnrpg.com/products/box-set'],
     daggerheart: ['daggerheart.webp', 'Daggerheart', 'https://www.daggerheart.com/'],
     mothership: ['mothership.webp', 'Player’s Survival Guide', 'https://www.tuesdayknightgames.com/products/mothership-players-survival-guide'],
     triangle_agency: ['triangle_agency.webp', 'Triangle Agency', 'https://shop.hauntedtable.games/products/triangle-agency-core-rulebook'],
-    wildsea: ['wildsea.webp', 'The Wildsea', 'https://www.myth.works/products/the-wildsea'],
+    wildsea: ['wildsea.webp', 'The Wildsea', 'https://bgetabletop.com/products/the-wildsea-rpg'],
   };
   const page = document.getElementById('workbenchLibrary');
   page.innerHTML = '<div class="library-inner"><div class="library-breadcrumbs"></div><header class="sheet-header library-heading"><h1 id="libraryTitle"></h1></header><p class="library-status" role="status"></p><div class="library-content"></div></div>';
