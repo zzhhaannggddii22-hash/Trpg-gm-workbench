@@ -1011,6 +1011,7 @@ $('dismissTestModeBanner').onclick=()=>{
 
 function showTurnTools(data={}){
  turnTools=data;
+ $('moreRuleLookup').setAttribute('aria-haspopup',currentId&&currentRuleSystem?'false':'dialog');
  $('gmMode').disabled=Boolean(data.campaign_gm||data.authoring_workflow);
  $('gmMode').checked=Boolean(data.campaign_gm||data.authoring_workflow)||localStorage.getItem('trpg-agent-gm-mode')!=='false';
  $('gmMode').title=data.authoring_workflow?'此对话使用指定的桌外工作流':data.campaign_gm?'进行中的战役使用 GM 主持模式':'GM 主持模式';
@@ -2485,6 +2486,10 @@ function readWorkbenchLocation(){
 $('closeRuleLookup').onclick=()=>$('ruleLookupDialog').close();
 $('moreRuleLookup').onclick=async()=>{
  $('actionsDialog').close();
+ if(currentId&&currentRuleSystem){
+  navigateWorkbench('rules',currentRuleSystem,'lookup');
+  return
+ }
  const dialog=$('ruleLookupDialog');
  const options=$('ruleLookupOptions');
  const status=$('ruleLookupStatus');
@@ -2495,12 +2500,10 @@ $('moreRuleLookup').onclick=async()=>{
   const {rules}=await api('/api/workbench/rules');
   if(!dialog.open)return;
   status.textContent=rules.length?'选择规则系统':'暂无已装载的规则。';
-  const sorted=[...rules].sort((a,b)=>Number(b.id===currentRuleSystem)-Number(a.id===currentRuleSystem));
-  for(const rule of sorted){
+  for(const rule of rules){
    const button=document.createElement('button');
    button.type='button';
    button.textContent=rule.name;
-   if(rule.id===currentRuleSystem)button.className='primary';
    button.onclick=()=>{
     dialog.close();
     navigateWorkbench('rules',rule.id,'lookup');
