@@ -663,7 +663,6 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
       <button id="moreSaveSession" type="button">保存<span>保存当前战役进度</span></button>
       <button id="moreLoadSession" type="button">读取<span>续读会话或导入归档</span></button>
       <button id="moreNewCampaign" type="button">新团<span>新开战役或模组</span></button>
-      <button id="showSessionList" type="button">会话列表</button>
     </div></section>
     <section class="action-group"><h3>会话信息</h3><div class="action-grid">
       <button id="moreRuleLookup" type="button" aria-haspopup="dialog">查阅规则<span>打开规则页签</span></button>
@@ -2400,13 +2399,6 @@ async function deleteConversation(chat){
  }catch(e){err(e.message)}
 }
 
-$('showSessionList').onclick=()=>{
- $('actionsDialog').close();
- navigateWorkbench('chat');
- $('conversationFolder').open=true;
- setSidebarOpen(true);
- $('sessionSearch').focus();
-};
 sidebarToggle.onclick=()=>setSidebarOpen(sidebarToggle.getAttribute('aria-expanded')!=='true');
 $('overlay').onclick=()=>closeMobileSidebar(true);
 
