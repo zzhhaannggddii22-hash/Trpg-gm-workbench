@@ -226,6 +226,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cairn-inventory-item .sheet-rule-tag{flex:none}
 .cairn-inventory-item.inventory-summary{color:var(--accent2)}
 .cairn-capacity{padding:10px 12px;margin-bottom:12px;border:1px solid var(--line);border-radius:9px}
+.sheet-track{display:grid;gap:5px;min-width:0}
+.sheet-track-title{display:flex;justify-content:space-between;gap:6px;font-size:13px}
+.sheet-track-title strong{font-variant-numeric:tabular-nums}
+.sheet-track-cells{display:flex;flex-wrap:wrap;gap:4px}
+.sheet-track-cells span{width:15px;height:11px;border:1px solid var(--muted);border-radius:3px;background:var(--bg)}
+.sheet-track-cells .is-filled{border-color:var(--accent);background:var(--accent)}
+.blades-action-groups,.sheet-progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.blades-action-group{display:grid;gap:10px;align-content:start}
+.blades-action-group h4{margin:0}
+.blades-action-group .sheet-track-cells span{width:12px;height:12px;border-radius:50%}
+.sheet-progress-grid .sheet-track{padding:10px;border:1px solid var(--line);border-radius:8px}
+.workspace-sheet-copy .cairn-inventory-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));margin-block:8px}
+.cairn-inventory-list .cairn-inventory-item{margin-top:0}
 .library-crew-sheet :is(h2,h3){font-size:16px;margin:18px 0 8px}
 .library-crew-sheet td,.library-crew-sheet th{padding:7px 9px}
 .triangle-playwall-entry{display:grid;gap:9px}
@@ -2857,4 +2870,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=49"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>
+</script><script src="/trpg-workspace.js?v=50"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>

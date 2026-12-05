@@ -720,7 +720,10 @@
       copy.innerHTML = markdown(section.body);
       if (selectedGroup === "装备" && isCairn) renderCairnInventory(copy);
       else if (["能力", "领域卡", "装备"].includes(selectedGroup)) formatSheetEntries(copy, selectedGroup);
-      if (/属性|战斗数值|建卡数值|行动点|豁免|素质保证/.test(section.title)) {
+      const hasBladesActions = systemId === "blades_in_the_dark" && /^行动(?:点|值)?$/.test(section.title)
+        && renderBladesActions(copy);
+      if (systemId === "blades_in_the_dark" && selectedGroup === "概览") renderSheetProgress(copy);
+      if (!hasBladesActions && /属性|战斗数值|建卡数值|行动点|豁免|素质保证/.test(section.title)) {
         for (const table of copy.querySelectorAll("table")) {
           const tiles = node("dl", "sheet-stat-grid");
           const calculations = node("ul");
@@ -981,25 +984,132 @@
     }
   }
 
+  function sheetTrack(container, label, current, maximum) {
+    const track = node("div", "sheet-track");
+    const title = node("div", "sheet-track-title");
+    title.append(node("span", "", label), node("strong", "", current + " / " + maximum));
+    const cells = node("div", "sheet-track-cells");
+    cells.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < maximum; index++) {
+      cells.append(node("span", index < current ? "is-filled" : ""));
+    }
+    track.append(title, cells);
+    container.append(track);
+  }
+
+  const bladesAttributes = [
+    ["洞察", "Insight", [["狩猎", "Hunt"], ["研究", "Study"], ["审视", "Survey"], ["修补", "Tinker", "修理", "操作"]]],
+    ["身手", "Prowess", [["灵巧", "Finesse", "巧手"], ["潜行", "Prowl"], ["斗殴", "Skirmish", "苦斗"], ["破坏", "Wreck"]]],
+    ["决心", "Resolve", [["同调", "Attune", "调谐"], ["命令", "Command", "号令"], ["交结", "Consort", "交往"], ["动摇", "Sway", "说服"]]],
+  ];
+
+  function renderBladesActions(copy) {
+    const table = [...copy.querySelectorAll("table")].find(item =>
+      [...item.querySelectorAll("th")].some(cell => /^点数$/.test(cell.textContent.trim())));
+    if (!table) return false;
+    const headers = [...table.querySelectorAll("th")].map(cell => cell.textContent.trim());
+    const actionIndex = headers.indexOf("行动");
+    const scoreIndex = headers.indexOf("点数");
+    if (actionIndex < 0 || scoreIndex < 0) return false;
+
+    const scores = new Map();
+    for (const row of table.tBodies[0]?.rows || []) {
+      const names = row.cells[actionIndex]?.textContent.trim().split(/[、，,]/);
+      const values = row.cells[scoreIndex]?.textContent.trim().split("/");
+      if (!names || !values || names.length !== values.length || values.some(value => !/^[0-4]$/.test(value.trim()))) {
+        return false;
+      }
+      for (const [index, name] of names.entries()) scores.set(name.trim(), Number(values[index]));
+    }
+    if (!scores.size) return false;
+
+    const grid = node("div", "blades-action-groups");
+    const used = new Set();
+    for (const [attribute, english, actions] of bladesAttributes) {
+      const ratings = actions.map(aliases => {
+        const name = aliases.find(alias => scores.has(alias));
+        if (name) used.add(name);
+        return [name || aliases[0], scores.get(name)];
+      });
+      const complete = ratings.every(([, value]) => value !== undefined);
+      const panel = node("section", "sheet-entry blades-action-group");
+      const head = node("header", "sheet-entry-head");
+      head.append(node("h4", "", attribute + " " + english));
+      if (complete) head.append(node("span", "sheet-rule-tag",
+        "抗性 " + ratings.filter(([, value]) => value > 0).length + "d"));
+      panel.append(head);
+      for (const [name, value] of ratings) {
+        if (value !== undefined) sheetTrack(panel, name, value, 4);
+      }
+      if (panel.childElementCount > 1) grid.append(panel);
+    }
+    if (used.size !== scores.size) return false;
+    const source = table.closest(".message-table") || table;
+    if (headers.some(value => !["属性", "行动", "点数"].includes(value))) {
+      source.replaceWith(grid, foldSheetContent("行动点来源", source.cloneNode(true)));
+    } else source.replaceWith(grid);
+    return true;
+  }
+
+  function renderSheetProgress(copy) {
+    for (const table of copy.querySelectorAll("table")) {
+      const headers = [...table.querySelectorAll("th")].map(cell => cell.textContent.trim());
+      const labelIndex = headers.indexOf("轨道");
+      const currentIndex = headers.findIndex(header => /^(当前|当前 XP)$/.test(header));
+      const maxIndex = headers.findIndex(header => /^(上限|满轨阈值)$/.test(header));
+      if ([labelIndex, currentIndex, maxIndex].includes(-1)) continue;
+      const tracks = node("div", "sheet-progress-grid");
+      const rows = [...(table.tBodies[0]?.rows || [])];
+      const ratings = rows.map(row => [labelIndex, currentIndex, maxIndex].map(index => row.cells[index]?.textContent.trim()));
+      if (!ratings.length || !ratings.every(([label, current, max]) =>
+        label && /^\d+$/.test(current) && /^\d+$/.test(max) && Number(max) > 0 && Number(max) <= 24
+        && Number(current) <= Number(max))) continue;
+      for (const [label, current, max] of ratings) sheetTrack(tracks, label, Number(current), Number(max));
+      const source = table.closest(".message-table") || table;
+      if (headers.length > 3) source.replaceWith(tracks, foldSheetContent("查看原始记录", source.cloneNode(true)));
+      else source.replaceWith(tracks);
+    }
+  }
+
   function renderCairnInventory(copy) {
     const capacity = node("div", "workspace-resource-list cairn-capacity");
     for (const line of copy.querySelectorAll("li")) {
       const filled = line.textContent.match(/^(总库存占用|背包内部占用)[：:]\s*(\d+)\s*\/\s*(\d+)/);
       if (!filled) continue;
-      resource(capacity, filled[1], Number(filled[2]), Number(filled[3]));
+      const occupied = Number(filled[2]), maximum = Number(filled[3]);
+      if (maximum < 1 || maximum > 10 || occupied > maximum) continue;
+      sheetTrack(capacity, filled[1], occupied, maximum);
       line.remove();
     }
     for (const list of copy.querySelectorAll("ul")) {
       if (!list.children.length) list.remove();
     }
-    if (capacity.childElementCount) copy.prepend(capacity);
     for (const table of copy.querySelectorAll("table")) {
       const headers = [...table.querySelectorAll("th")].map(cell => cell.textContent.trim());
-      const nameIndex = headers.findIndex(value => /物品/.test(value));
-      if (nameIndex < 0) continue;
+      const nameIndex = headers.findIndex(value => /物品|^装备$/.test(value));
       const slotsIndex = headers.findIndex(value => /占格|^格$/.test(value));
+      if (nameIndex < 0 || slotsIndex < 0) continue;
       const list = node("ul", "cairn-inventory-list");
-      for (const row of table.querySelectorAll("tbody tr")) {
+      const numberedSlots = headers[slotsIndex] === "格";
+      const numbered = new Map();
+      const rows = [...table.querySelectorAll("tbody tr")];
+      if (numberedSlots) {
+        for (const row of rows) {
+          const range = row.cells[slotsIndex]?.textContent.trim().match(/^(10|[1-9])(?:\s*[-–—~至]\s*(10|[1-9]))?$/);
+          if (!range) continue;
+          const first = Number(range[1]), last = Number(range[2] || range[1]);
+          if (last < first) continue;
+          const name = row.cells[nameIndex]?.textContent.trim();
+          if (!name) continue;
+          for (let slot = first; slot <= last; slot++) {
+            numbered.set(slot, /^(空余|空位|空)$/.test(name) ? "" : name);
+          }
+        }
+        if (!capacity.childElementCount && numbered.size === 10) {
+          sheetTrack(capacity, "总库存占用", [...numbered.values()].filter(Boolean).length, 10);
+        }
+      }
+      for (const row of rows) {
         const name = row.cells[nameIndex]?.textContent.trim();
         if (!name) continue;
         const item = node("li", "cairn-inventory-item");
@@ -1017,6 +1127,7 @@
       }
       if (list.childElementCount) (table.closest(".message-table") || table).replaceWith(list);
     }
+    if (capacity.childElementCount) copy.prepend(capacity);
   }
 
   function formatSheetEntries(copy, group) {
