@@ -146,6 +146,8 @@ def init_db():
         background_work.init_db(conn)
         conn.execute("""CREATE TABLE IF NOT EXISTS campaign_archives (
             campaign_id TEXT PRIMARY KEY, ended_at TEXT NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS campaign_titles (
+            campaign_id TEXT PRIMARY KEY, title TEXT NOT NULL)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS conversations (
             id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL)""")
@@ -6454,13 +6456,20 @@ async def append_message(conversation_id: str, request: Request, authorization: 
     return {"saved": True, "message_id": message_id}
 
 
+def _campaign_titles(conn: sqlite3.Connection) -> dict[str, str]:
+    return {row["campaign_id"]: row["title"] for row in conn.execute("SELECT campaign_id, title FROM campaign_titles")}
+
+
 @app.get("/api/gm/campaigns")
 async def gm_campaigns(authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     local_ok = _campaign_root().is_dir()
     with db_connect() as conn:
         archived_ids = {row["campaign_id"] for row in conn.execute("SELECT campaign_id FROM campaign_archives")}
+        titles = _campaign_titles(conn)
     available = [campaign for campaign in _discover_campaigns() if campaign["id"] not in archived_ids]
+    for campaign in available:
+        campaign["title"] = titles.get(campaign["id"], campaign["title"])
     warning = None if local_ok else f"本地 Campaign 目录不存在：{_campaign_root()}；正式战役列表暂不可用。"
     return {"campaigns": [campaign for campaign in available if campaign["kind"] == "campaign"],
             "test_campaigns": [campaign for campaign in available if campaign["kind"] == "test"],
@@ -6473,18 +6482,48 @@ async def gm_campaign_management(authorization: str | None = Header(default=None
     with db_connect() as conn:
         ended = {row["campaign_id"]: row["ended_at"] for row in
                  conn.execute("SELECT campaign_id, ended_at FROM campaign_archives")}
+        titles = _campaign_titles(conn)
     active, archived = [], []
     for campaign in _discover_campaigns():
         item = {key: campaign[key] for key in ("id", "title", "system_name", "kind")}
+        item["title"] = titles.get(campaign["id"], campaign["title"])
         ended_at = ended.pop(campaign["id"], None)
         if ended_at:
             archived.append({**item, "ended_at": ended_at})
         else:
             active.append(item)
-    archived.extend({"id": campaign_id, "title": campaign_id, "ended_at": ended_at}
+    archived.extend({"id": campaign_id, "title": titles.get(campaign_id, campaign_id), "ended_at": ended_at}
                     for campaign_id, ended_at in ended.items())
     archived.sort(key=lambda campaign: campaign["ended_at"], reverse=True)
     return {"active": active, "archived": archived}
+
+
+@app.patch("/api/gm/campaigns/{campaign_id}/title")
+async def rename_campaign(campaign_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    title = body.get("title") if isinstance(body, dict) else None
+    title = title.strip() if isinstance(title, str) else ""
+    if not title or len(title) > 160:
+        raise HTTPException(status_code=400, detail="战役名称须为 1 至 160 个字符。")
+
+    discovered = any(campaign["id"] == campaign_id for campaign in _discover_campaigns())
+    with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if not discovered and not conn.execute(
+            "SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)
+        ).fetchone():
+            raise HTTPException(status_code=404, detail="找不到此战役。")
+        conn.execute("INSERT INTO campaign_titles (campaign_id, title) VALUES (?, ?) "
+                     "ON CONFLICT(campaign_id) DO UPDATE SET title=excluded.title", (campaign_id, title))
+        conn.execute(
+            "UPDATE gm_sessions SET binding_json=json_set(binding_json,'$.campaign_title',?) "
+            "WHERE mode='campaign' AND json_extract(binding_json,'$.campaign_id')=?", (title, campaign_id)
+        )
+    return {"title": title}
 
 
 @app.patch("/api/gm/campaigns/{campaign_id}/archive")
@@ -6557,6 +6596,9 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
     _, sources = _load_campaign_bundle(campaign_id)
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        custom_title = conn.execute("SELECT title FROM campaign_titles WHERE campaign_id=?", (campaign_id,)).fetchone()
+        if custom_title:
+            campaign["title"] = custom_title["title"]
         row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="GM session not found")
