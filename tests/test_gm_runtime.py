@@ -333,20 +333,75 @@ def test_plain_chat_remains_direct_passthrough(monkeypatch):
     assert 'tools' not in captured[0][1]
 
 
-def test_context_budget_fails_loudly_instead_of_silently_dropping_sources(monkeypatch, tmp_path):
+def test_gm_source_soft_budget_warns_without_truncating(monkeypatch, tmp_path):
+    root = tmp_path / 'workbench'
+    runtime = root / appmod.GM_FILES['GM Runtime Context']
+    runtime.parent.mkdir(parents=True, exist_ok=True)
+    runtime.write_text('# Runtime\\n' + ('x' * 100), encoding='utf-8')
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
+    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 50)
+    appmod.GM_SOURCE_CACHE.clear()
+
+    bundle, sources = appmod._read_gm_sources(selected_labels={'GM Runtime Context'})
+    assert ('x' * 100) in bundle
+    assert sources[0]['budget_warnings']
+    assert '超过 50 字符预警线' in sources[0]['budget_warnings'][0]
+
+
+def test_gm_source_hard_budget_defers_optional_sections_with_warning(monkeypatch, tmp_path):
+    root = tmp_path / 'workbench'
+    runtime = root / appmod.GM_FILES['GM Runtime Context']
+    runtime.parent.mkdir(parents=True, exist_ok=True)
+    runtime.write_text('# Runtime\\n' + ('r' * 100), encoding='utf-8')
+    fairness = root / appmod.GM_FILES['公正裁决']
+    fairness.parent.mkdir(parents=True, exist_ok=True)
+    fairness.write_text('# Fairness\\n\\n## 运行摘编\\n公平约束。', encoding='utf-8')
+    evidence = root / appmod.GM_ROUTED_FILES['证据与知情']
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    evidence.write_text('## 运行摘编\\n' + ('证据账本规则。' * 150), encoding='utf-8')
+
+    monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
+    monkeypatch.setattr(appmod, 'GM_CONTEXT_MAX_CHARS', 10000)
+    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 10000)
+    appmod.GM_SOURCE_CACHE.clear()
+    bundle, sources = appmod._read_gm_sources(
+        max_chars=1000,
+        selected_labels={'GM Runtime Context', '公正裁决', '证据与知情'},
+    )
+    by_path = {item['path']: item for item in sources}
+    assert '公平约束' in bundle
+    assert by_path[appmod.GM_FILES['公正裁决']]['loaded']
+    assert not by_path[appmod.GM_ROUTED_FILES['证据与知情']]['loaded']
+    assert any('已延后可选专项摘编' in warning
+               for source in sources for warning in source.get('budget_warnings', []))
+
+
+def test_preflight_always_loads_fairness_runtime_brief(monkeypatch, tmp_path):
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
     root = tmp_path / 'workbench'
     for relative in appmod.GM_FILES.values():
         p = root / relative
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text('# Source\n' + ('x' * 100), encoding='utf-8')
+        if relative.endswith('06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md'):
+            p.write_text('# Fairness\\n\\n## 运行摘编\\nPreflight 公平裁定基线。', encoding='utf-8')
+        else:
+            write_gm_fixture(p, '# GM source\\n\\n## Core section\\n测试内容。')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
-    monkeypatch.setattr(appmod, 'GM_GM_SOURCE_MAX_CHARS', 50)
-    appmod.GM_CACHE_SIGNATURE = None
-    try:
-        appmod._read_gm_sources()
-        assert False, 'context overflow must be explicit'
-    except Exception as exc:
-        assert 'GM 核心规范装配超出内部预算' in str(exc)
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+                     (json.dumps({'campaign_id': 'test_campaign', 'campaign_title': 'Test', 'status': 'preparation'}),
+                      session['id']))
+
+    messages, inspector = appmod.build_gm_context(cid, [{'role': 'user', 'content': 'Preflight'}])
+    fairness = next(item for item in inspector['sources']
+                    if item['path'].endswith('06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md'))
+    assert inspector['workflow_only_request']
+    assert fairness['loaded'] and fairness['sections'] == ['## 运行摘编']
+    assert 'Preflight 公平裁定基线' in messages[0]['content']
+    assert not next(item for item in inspector['sources']
+                    if item['path'].endswith('/SKILL.md'))['loaded']
 
 
 def test_context_inspector_includes_source_revisions_and_sections(monkeypatch, tmp_path):
