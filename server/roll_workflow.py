@@ -144,7 +144,8 @@ def _project_direct_check(data, system):
     if tone:
         view["verdict"] = {"tone": tone, "label": outcome, "qualifier": qualifier}
     if system == "cairn" and "减伤后" in values:
-        stages = [("伤害骰", dice[0]["raw"]), ("护甲", values["护甲"]), ("有效伤害", values["减伤后"])]
+        damage_die = next((die for die in dice if die.get("used")), dice[0])
+        stages = [("伤害骰", damage_die["raw"]), ("护甲", values["护甲"]), ("有效伤害", values["减伤后"])]
         stages += [(label, values[label]) for label in ("当前 HP", "伤疤查表") if label in values]
         view["damage_steps"] = _fields(stages)
     return view
@@ -266,8 +267,18 @@ def project_player_card(card):
                      details=((item["label"], item["value"]) for item in data["details"]),
                      dice=data["dice"])
         view["system_id"] = "blades_in_the_dark"
-        if data.get("result") not in ("成功", "大成功"):
-            view["rule_outcome"] = data.get("result")
+        outcome = view["outcome"]
+        label, tone = {
+            "大成功": ("大成功", "critical"), "成功": ("成功", "success"),
+            "成功但有后果": ("部分成功", "success"),
+            "玩家选择退让或承受轻微后果后行动": ("部分成功", "success"),
+            "1–3 · GM 裁定后果": ("失败", "failure"),
+            "威胁已避免": ("威胁已避免", "success"),
+            "有待处理的威胁后果": ("威胁后果待处理", "neutral"),
+        }.get(outcome, (outcome, "neutral"))
+        if label:
+            view["verdict"] = {"label": label, "tone": tone,
+                               "qualifier": outcome if label != outcome and tone != "neutral" else None}
         return {**view, "view_id": data["view_id"], "revision": data["revision"]}
     if card.get("component") == "DaggerheartAdversaryAttackCard":
         return _daggerheart_attack_view(data)
@@ -356,6 +367,16 @@ def project_triangle_player_view(data):
             view["verdict"] = {"tone": "failure", "label": "失败"}
     return {**view, "view_id": data["view_id"], "revision": data["revision"],
             "system_id": "triangle_agency"}
+
+
+def compatible_daggerheart_checkpoint(module, revision):
+    # The assist correction leaves the persisted Runtime format unchanged.
+    return revision == module._workbench_source_revision or revision in {
+        "6bee6b4e6bf8d0c5ae7cbde1e009ba0ca22d9eb48243483a22093625aa4fb816",
+        "4883d7889c6af655bf67be55e4afe12b21479d34a484cbc58a0cc26a601a02e8",
+        "7b967597ade32ec712705b90c8d784b9d357a1816885e0933b059366a5faaa98",
+        "da9d1a9c85b88a517ca45cd474fe34150c9723de45917135dd6b2f7ef2c50d19",
+    }
 
 
 def add_daggerheart_damage_comparison(result, module, operation, inputs):

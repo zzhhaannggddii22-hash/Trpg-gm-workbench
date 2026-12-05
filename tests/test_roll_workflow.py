@@ -67,6 +67,78 @@ def test_practice_rolls_use_system_adapters_without_recording_messages(table, mo
     assert client.get(f"/api/conversations/{conversation}", headers=AUTH).json()["messages"] == []
 
 
+@pytest.mark.parametrize(("result", "face", "label", "tone"), [
+    ("成功", 6, "成功", "success"),
+    ("大成功", 6, "大成功", "critical"),
+    ("成功但有后果", 5, "部分成功", "success"),
+    ("有待处理的威胁后果", 6, "威胁后果待处理", "neutral"),
+])
+def test_blades_card_uses_the_adjudicated_result(result, face, label, tone):
+    view = roll_workflow.project_player_card({"component": "BladesCheckCard", "data": {
+        "title": "潜行", "result": result, "revision": 1, "view_id": "test",
+        "details": [], "dice": [{"raw": face, "sides": 6, "used": True}],
+    }})
+    assert (view["verdict"]["label"], view["verdict"]["tone"]) == (label, tone)
+
+
+def test_mothership_applies_save_skill_and_selects_the_panic_die(monkeypatch):
+    module, _ = server._load_system_preflight_adapter(
+        "mothership", "Systems/Mothership/Runtime/preflight_adapter.py",
+    )
+    resources = {"schema": module.SCHEMA, "ruleset_version": module.VERSION,
+                 "test_only": True, "module_id": module.MODULE,
+                 "characters": {"pc": {"display_name": "船员", "stress": 8,
+                                       "saves": {"body": 30}, "skills": {"急救": 10}}}}
+    faces = iter([36, 8, 15, 15, 8])
+    monkeypatch.setattr(module, "_die", lambda sides: next(faces))
+    save = module.MothershipCheck.prepare({"mechanic": "save", "trait": "body", "skill": "急救"}, resources, {})
+    assert save.player_options()["threshold"] == 40
+    assert save.resolve(resources, {}, "", "身体豁免", "save", None)[2]["success"]
+    for edge, succeeds, chosen in (("advantage", True, 1), ("disadvantage", False, 1)):
+        check = module.MothershipCheck.prepare({"mechanic": "panic", "edge": edge}, resources, {})
+        _, card, evidence = check.resolve(resources, {}, "", "惊恐", "panic", None)
+        assert evidence["success"] is succeeds
+        assert evidence["chosen_index"] == chosen
+        assert card["data"]["dice"][chosen]["used"]
+        assert evidence["panic_table_roll"] == (None if succeeds else 8)
+
+
+def test_blades_zero_rating_has_one_usable_die_per_threat(monkeypatch):
+    module, _ = server._load_system_preflight_adapter(
+        "blades_in_the_dark", "Systems/Blades_in_the_Dark/Runtime/preflight_adapter.py",
+    )
+    actor = {"display_name": "测试潜行者", "role": "player", "ratings": {}, "stress": 0, "blades": 0, "xp": {}}
+    resources = {"schema": module.SCHEMA, "ruleset_version": module.VERSION, "mode": "deep_cuts_v1",
+                 "characters": {"pc": actor}}
+    request = {"mechanic": "threat_roll", "action": "Prowl", "intended_effect": "潜行",
+               "threats": [{"name": "被看见", "full": "惊动守卫", "reduced": "留下踪迹"},
+                           {"name": "跌落", "full": "坠落", "reduced": "弄出声响"}]}
+    faces = iter([6, 2, 5])
+    monkeypatch.setattr(module, "_die", lambda: next(faces))
+    check = module.BladesCheck.prepare(request, resources, {"scene_id": "scene.test"})
+    roll = check.cast()
+    assert roll["faces"] == [6, 2, 5] and roll["slots"] == [2, 3]
+    _, _, result, _ = check.settle(resources, roll, {"slots": [3, 2]}, "潜行", "test", 1)
+    assert [item["status"] for item in result["threat_outcomes"]] == ["减轻", "承受"]
+
+
+def test_cairn_multi_damage_uses_highest_die_and_only_applicable_armor(monkeypatch):
+    module, _ = server._load_system_preflight_adapter("cairn", "Systems/Cairn/Runtime/preflight_adapter.py")
+    actor = {"display_name": "旅人", "role": "player", "str": 12, "dex": 10, "wil": 10,
+             "hp": 5, "max_hp": 5, "armor": 2, "slots": 3}
+    resources = {"schema": module.SCHEMA, "ruleset_version": module.VERSION, "characters": {"pc": actor}}
+    request = {"mechanic": "damage", "actor_id": "pc", "damage_dice": [4, 8], "applicable_armor": 0}
+    result = iter([2, 5])
+    monkeypatch.setattr(module, "_die", lambda sides: next(result))
+    check = module.CairnCheck.prepare(request, resources, {})
+    updated, card, evidence = check.resolve(resources, {}, "", "受到伤害", "damage", None)
+    view = roll_workflow.project_player_card(card)
+    assert evidence["scar_due"] == 5
+    assert updated["characters"]["pc"]["armor"] == 2
+    assert [die["used"] for die in view["dice"]] == [False, True]
+    assert view["damage_steps"][0] == {"label": "伤害骰", "value": 5}
+
+
 def test_free_roll_records_faces_without_changing_campaign_resources(table, monkeypatch):
     client, conversation, _ = table
     path = f"/api/conversations/{conversation}"
@@ -181,6 +253,8 @@ def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatc
     assert pending["character"] == "藏法" and pending["modifier"] == 0 and pending["difficulty"] == 12
     body = {"decision_id": pending["decision_id"], "state_revision": pending["state_revision"]}
     endpoint = path + "/checks/confirm"
+    response = client.post(endpoint, headers=AUTH, json={**body, "input": {"modifier": 9}, "note": "额外加值"})
+    assert response.status_code == 422 and "GM 确认" in response.json()["detail"]
     invalid = {"experiences": [item["name"] for item in pending["experiences"]]}
     response = client.post(endpoint, headers=AUTH, json={**body, "input": invalid})
     assert response.status_code == 422 and "希望不足" in response.json()["detail"]

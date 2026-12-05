@@ -109,6 +109,8 @@ class Request(StrictModel):
     actor_id: LABEL
     trait: Literal["str", "dex", "wil"] | None = None
     sides: Literal[4, 6, 8, 10, 12] | None = None
+    damage_dice: list[Literal[4, 6, 8, 10, 12]] = Field(default_factory=list, max_length=12)
+    applicable_armor: int | None = Field(default=None, ge=0, le=3)
     update: ResourceUpdate | None = None
 
 
@@ -121,13 +123,18 @@ def _passes(face, threshold):
 
 
 class CairnCheck:
+    compatible_checkpoint_revisions = frozenset({
+        "8110070a5d8b94c76aecd386a13e56dd1d66e6d63fe8871be152a7e26a06985c",
+        "c7d0bac3736b47d896823a0197e4c21f99b1b9a525b8d6e05e1b656ba134b099",
+    })
     RESOURCE_FIELDS = {"hp": "HP", "str": "STR", "dex": "DEX", "wil": "WIL"}
 
     GM_OFFER = (
         "从当前 quick_resource_state.characters 取 actor_id。仅有风险且结果未定时登记 wait=roll "
         "和 system_input={mechanic:'save',actor_id,trait:'str'|'dex'|'wil'}。"
-        "针对账本角色的单骰攻击直接登记 mechanic=damage、受伤方 actor_id、已按位置裁定的 sides=4/6/8/10/12，"
-        "先说清伤害来源和确实生效的护甲，勿加命中骰。GM 依据已知情境确认单目标、单骰、常规伤害。"
+        "针对账本角色的常规攻击直接登记 mechanic=damage、受伤方 actor_id、已按位置裁定的 sides=4/6/8/10/12。"
+        "双持或多人同一目标取高时，用 damage_dice 列出每枚骰的面数，省略 sides。"
+        "先说清伤害来源和确实生效的护甲，护甲只有部分或完全不适用时，填写 applicable_armor。勿加命中骰。"
         "服务器应用护甲、扣 HP、溢出扣 STR 并立即处理重伤豁免。"
         "救助需在角色重伤的一小时内且确有成功的援助，用 mechanic=aid 登记受助者。"
         "满足安全休息、饮水和当前场景时长等条件后，用 mechanic=rest 恢复 HP。aid/rest 只填 actor_id，无骰。"
@@ -136,13 +143,14 @@ class CairnCheck:
         "用 mechanic=update、actor_id 与 update={reason,只包含变化字段} 交玩家确认。"
         "可登记 str、dex、wil、hp、max_hp、armor、slots、deprived，伤疤当下效果裁定完成时用 clear_scar=true。"
         "伤疤或装备的长期效果、计时和具体库存另在战役中记录。重伤耗尽一小时的死亡记为 str=0。"
-        "多骰、爆炸、怪物例外、库存及法术用已绑定资料现场裁定。模块和本桌例外优先。"
+        "爆炸、多目标及怪物例外、库存及法术用已绑定资料现场裁定。模块和本桌例外优先。"
     )
 
     def __init__(self, request, actor, revised_actor=None):
         self.request = request
         self.actor = actor
         self.revised_actor = revised_actor
+        self.applicable_armor = actor.armor if request.applicable_armor is None else request.applicable_armor
 
     @classmethod
     def prepare(cls, parameters, resources, scene):
@@ -154,10 +162,13 @@ class CairnCheck:
         except ValidationError as exc:
             raise ValueError("请核对 Cairn 检定参数及当前战役的角色。") from exc
         mechanic = request.mechanic
-        if (request.trait is not None) != (mechanic == "save") or (request.sides is not None) != (mechanic == "damage"):
-            raise ValueError("仅属性豁免指定 trait，只有伤害指定 sides。")
+        damage_fields = (request.sides is not None) + bool(request.damage_dice)
+        if (request.trait is not None) != (mechanic == "save") or damage_fields != int(mechanic == "damage"):
+            raise ValueError("属性豁免指定 trait；伤害指定 sides 或 damage_dice 其中一项。")
         if actor.condition == "dead":
             raise ValueError("角色已经死亡。")
+        if request.applicable_armor is not None and (mechanic != "damage" or request.applicable_armor > actor.armor):
+            raise ValueError("适用护甲只能用于伤害，且不能超过角色的护甲。")
         if (request.update is not None) != (mechanic == "update"):
             raise ValueError("资源登记需要给出原因和具体变更。")
         if mechanic == "update":
@@ -190,7 +201,7 @@ class CairnCheck:
         if request.mechanic == "save":
             options.update(trait=ATTRIBUTES[request.trait], threshold=getattr(self.actor, request.trait), sides=20)
         if request.mechanic == "damage":
-            options.update(sides=request.sides, armor=self.actor.armor)
+            options.update(sides=request.sides, damage_dice=request.damage_dice, armor=self.applicable_armor)
         if request.mechanic == "update":
             changes = self._resource_update_details()
             options["summary"] = " · ".join(f"{key} {value}" for key, value in changes)
@@ -215,14 +226,18 @@ class CairnCheck:
         return details
 
     def _damage(self, actor, dice, details, evidence):
-        sides = self.request.sides
-        face = _die(sides)
-        dice.append({"label": "伤害", "raw": face, "sides": sides})
-        damage = max(0, face - actor.armor)
+        sides = self.request.damage_dice or [self.request.sides]
+        faces = [_die(size) for size in sides]
+        face = max(faces)
+        chosen = faces.index(face)
+        for index, (size, value) in enumerate(zip(sides, faces)):
+            dice.append({"label": "伤害", "raw": value, "sides": size,
+                         **({"used": index == chosen} if len(faces) > 1 else {})})
+        damage = max(0, face - self.applicable_armor)
         remaining_hp = actor.hp - damage
         overflow = max(0, -remaining_hp)
-        evidence.update(armor=actor.armor, damage=damage, hp_before=actor.hp, str_before=actor.str, overflow=overflow)
-        details.extend([("护甲", actor.armor), ("减伤后", damage)])
+        evidence.update(armor=self.applicable_armor, damage=damage, hp_before=actor.hp, str_before=actor.str, overflow=overflow)
+        details.extend([("护甲", self.applicable_armor), ("减伤后", damage)])
         if not damage:
             return "护甲吸收全部伤害"
         actor.hp = max(0, remaining_hp)

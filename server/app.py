@@ -8472,7 +8472,7 @@ async def bind_daggerheart_test_session(session_id: str, authorization: str | No
         if existing:
             if existing["system_id"] != "daggerheart":
                 raise HTTPException(status_code=409, detail="Session is already bound to another system")
-            if existing["runtime_source_revision"] != module._workbench_source_revision:
+            if not roll_workflow.compatible_daggerheart_checkpoint(module, existing["runtime_source_revision"]):
                 raise HTTPException(status_code=409, detail="Daggerheart Runtime source changed; explicit checkpoint migration is required")
             return {"bound": True, "system_id": "daggerheart", "ruleset_version": "Chinese 1.3",
                     "runtime_source_revision": module._workbench_source_revision, "already_bound": True}
@@ -8553,7 +8553,7 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
             raise HTTPException(status_code=409, detail="Operation ID was already used by a failed operation")
         if int(state_row["state_revision"]) != expected_revision:
             raise HTTPException(status_code=409, detail="stale Daggerheart state revision")
-        if state_row["runtime_source_revision"] != module._workbench_source_revision:
+        if not roll_workflow.compatible_daggerheart_checkpoint(module, state_row["runtime_source_revision"]):
             raise HTTPException(status_code=409, detail="Daggerheart Runtime source revision mismatch; do not load this checkpoint with a different adapter/core pair")
         if conn.execute("SELECT 1 FROM gm_operation_receipts WHERE session_id=? AND status='executing' "
                         "AND turn_id IS NULL LIMIT 1", (session_id,)).fetchone():
@@ -8648,7 +8648,8 @@ def _campaign_check_adapter(binding, state):
     rules = _campaign_rule_binding(root, manifest)
     quick = state.get("quick_resource_state") or {}
     revision = (state.get("preflight_receipt") or {}).get("system_adapter_sha256")
-    if (not revision or hashlib.sha256(path.read_bytes()).hexdigest() != revision
+    compatible_revisions = getattr(adapter, "compatible_checkpoint_revisions", ())
+    if (not revision or (hashlib.sha256(path.read_bytes()).hexdigest() != revision and revision not in compatible_revisions)
             or quick.get("campaign_id") != campaign_id
             or quick.get("ruleset_version") != (rules.get("ruleset_version") or rules.get("edition"))):
         raise ValueError("规则版本或适配器已变化，请核对当前战役的资源检查点。")

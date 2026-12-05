@@ -276,7 +276,7 @@ class DaggerheartRollRuntime:
 
     @staticmethod
     def _draft_card(draft: RollDraft) -> dict:
-        net = len(draft.advantage_sources) + len(draft.help_character_ids) - len(draft.disadvantage_sources)
+        net = len(draft.advantage_sources) - len(draft.disadvantage_sources)
         return {
             "card_type": "roll_draft",
             "roll_id": draft.roll_id,
@@ -327,34 +327,27 @@ class DaggerheartRollRuntime:
         fear_die = int(dice["fear"] if "fear" in dice else _die(12))
         if not 1 <= hope_die <= 12 or not 1 <= fear_die <= 12:
             raise ValueError("Hope and Fear dice must each be d12")
-        help_dice = list(dice.get("help", []))
+        help_dice = list(dice["help"]) if "help" in dice else [_die(6) for _ in draft.help_character_ids]
         if len(help_dice) != len(draft.help_character_ids):
             raise ValueError("One d6 result is required for each helper")
         if any(not isinstance(value, int) or not 1 <= value <= 6 for value in help_dice):
             raise ValueError("Help dice must be d6")
-        net_advantage = (
-            len(draft.advantage_sources) + len(draft.help_character_ids)
-            - len(draft.disadvantage_sources)
-        )
+        net_advantage = len(draft.advantage_sources) - len(draft.disadvantage_sources)
         situational_die = dice.get("advantage")
         if net_advantage == 0:
             situational_die = None
         elif net_advantage < 0:
             if situational_die is None:
                 situational_die = _die(6)
-        elif draft.advantage_sources and situational_die is None:
+        elif situational_die is None:
             situational_die = _die(6)
-        elif not draft.advantage_sources:
-            situational_die = None
         if situational_die is not None and (
             not isinstance(situational_die, int) or not 1 <= situational_die <= 6
         ):
             raise ValueError("Situational d6 must be between 1 and 6")
-        # Help contributes Advantage sources and participates in one-for-one
-        # Advantage / Disadvantage cancellation. If net Advantage remains,
-        # only the highest applicable advantage die is added.
-        advantage_candidates = list(help_dice) if net_advantage > 0 else []
-        if net_advantage > 0 and draft.advantage_sources and situational_die is not None:
+        # Allies roll their own dice outside the actor's situational cancellation.
+        advantage_candidates = list(help_dice)
+        if net_advantage > 0:
             advantage_candidates.append(situational_die)
         selected_bonus_die = max(advantage_candidates) if advantage_candidates else None
         selected_bonus_source = None
