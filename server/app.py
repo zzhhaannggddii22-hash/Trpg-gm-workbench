@@ -3579,12 +3579,16 @@ async def read_trpg_workspace(conversation_id: str,
             "state_revision": system_revision,
             "runtime_source_revision": runtime_source_revision,
             "gm": {
-                **{key: value for key, value in (system_state.get("gm") or {}).items()
-                   if key in {"fear", "hope", "chaos"}}
-                    if isinstance(system_state.get("gm"), dict) else {},
-                **{key: value for key, value in (resource_state.get("gm") or {}).items()
-                   if key in {"fear", "hope", "chaos"}}
-                    if isinstance(resource_state.get("gm"), dict) else {},
+                **(
+                    {key: value for key, value in system_state["gm"].items()
+                     if key in {"fear", "hope", "chaos"}}
+                    if isinstance(system_state.get("gm"), dict) else {}
+                ),
+                **(
+                    {key: value for key, value in resource_state["gm"].items()
+                     if key in {"fear", "hope", "chaos"}}
+                    if isinstance(resource_state.get("gm"), dict) else {}
+                ),
             },
         },
         "characters": character_rows,
