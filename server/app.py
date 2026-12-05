@@ -4,6 +4,7 @@ import base64
 import logging
 import hashlib
 import importlib
+import importlib.util
 import os
 import re
 import sqlite3
@@ -365,11 +366,6 @@ def _read_daggerheart_context_sources(route_kind: str = "roll") -> tuple[str, li
 
 
 CAMPAIGN_DOC_SUFFIXES = {".md", ".txt", ".yaml", ".yml", ".json"}
-OPENING_CHARACTER_CARDS = {
-    "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
-    "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
-}
-OPENING_CHARACTER_FILENAMES = {name.casefold() for name in OPENING_CHARACTER_CARDS}
 TEST_DIAGNOSTIC_SEPARATOR = "\n\n---\n\n### 测试诊断"
 
 
@@ -401,6 +397,246 @@ def _campaign_root() -> Path:
                 pass
     return GM_WORKBENCH_PATH / "Campaigns"
 
+
+def _safe_campaign_source(root: Path, relative: str) -> Path:
+    if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
+        raise ValueError("Campaign source path must be a non-empty relative path")
+    candidate = (root / relative.strip().replace("\\", "/")).resolve()
+    root = root.resolve()
+    if not candidate.is_relative_to(root) or not candidate.is_file():
+        raise ValueError("Campaign source is missing or outside the bound Campaign: " + relative)
+    return candidate
+
+
+def _load_system_preflight_adapter(system_id: str, relative: str):
+    if not isinstance(system_id, str) or not system_id.strip():
+        raise ValueError("Campaign Manifest must declare system_id")
+    folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", system_id.casefold()))
+    if not folder:
+        raise ValueError("No system directory is registered for system_id=" + system_id)
+    if not isinstance(relative, str) or not relative.strip():
+        raise ValueError("Campaign Manifest must declare system_adapter")
+    root = GM_WORKBENCH_PATH.resolve()
+    system_root = (root / "Systems" / folder).resolve()
+    candidate = (root / relative).resolve()
+    if not candidate.is_relative_to(system_root) or candidate.suffix.lower() != ".py" or not candidate.is_file():
+        raise ValueError("Declared system adapter must be a Python file inside the bound Systems directory")
+    key = hashlib.sha256(
+        (str(candidate) + ":" + str(candidate.stat().st_mtime_ns) + ":" + str(candidate.stat().st_size)).encode()
+    ).hexdigest()[:16]
+    module_name = "_trpg_preflight_adapter_" + key
+    module = sys.modules.get(module_name)
+    if module is None:
+        spec = importlib.util.spec_from_file_location(module_name, candidate)
+        if spec is None or spec.loader is None:
+            raise ValueError("Cannot load system preflight adapter: " + relative)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        try:
+            spec.loader.exec_module(module)
+        except Exception:
+            sys.modules.pop(module_name, None)
+            raise
+    if getattr(module, "SYSTEM_ID", None) != system_id:
+        raise ValueError(
+            "System adapter identity mismatch: manifest=" + system_id +
+            ", adapter=" + str(getattr(module, "SYSTEM_ID", None))
+        )
+    return module, candidate
+
+
+def _parse_system_binding(text: str) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for line in str(text).splitlines():
+        match = re.match(r"^\s*-\s*([A-Za-z0-9_]+)\s*:\s*(.*?)\s*$", line)
+        if match:
+            result[match.group(1)] = match.group(2).strip().strip(chr(96) + "\"'")
+    return result
+
+
+def _campaign_adapter_validation_errors(root: Path, manifest: dict[str, Any],
+                                        checkpoint: dict[str, Any] | None,
+                                        file_contents: dict[str, str]) -> list[str]:
+    adapter = manifest.get("campaign_adapter") or {}
+    errors: list[str] = []
+    if not isinstance(adapter, dict):
+        return ["campaign_adapter must be a JSON object"]
+    requirements = adapter.get("checkpoint_requirements") or {}
+    if requirements and checkpoint is None:
+        errors.append("Campaign checkpoint requirements cannot be checked because the checkpoint is unavailable")
+    if checkpoint is not None:
+        checkpoint_binding = checkpoint.get("binding") or {}
+        runtime = checkpoint.get("runtime_state") or {}
+        checks = (
+            ("character_bindings", set((checkpoint_binding.get("character_bindings") or {}).keys()), "Runtime character bindings"),
+            ("characters", set((runtime.get("characters") or {}).keys()), "Runtime character resources"),
+            ("damage_targets", set((runtime.get("damage_targets") or {}).keys()), "Runtime damage targets"),
+        )
+        for key, actual, label in checks:
+            missing = sorted(set(requirements.get(key, []) or []) - actual)
+            if missing:
+                errors.append(label + " missing Campaign-declared IDs: " + ", ".join(missing))
+    runtime_bindings = manifest.get("runtime_character_bindings") or {}
+    for character_id in adapter.get("required_runtime_character_bindings", []) or []:
+        entry = runtime_bindings.get(character_id) or {}
+        if not entry.get("runtime_character_id") or not entry.get("sheet_id"):
+            errors.append("Campaign Runtime character binding is incomplete: " + str(character_id))
+    for assertion in adapter.get("file_assertions", []) or []:
+        if not isinstance(assertion, dict):
+            errors.append("Campaign file_assertions entries must be objects")
+            continue
+        relative = str(assertion.get("path") or "")
+        try:
+            content = file_contents.get(relative)
+            if content is None:
+                content = _safe_campaign_source(root, relative).read_text(encoding="utf-8")
+                file_contents[relative] = content
+        except Exception as exc:
+            errors.append("Campaign assertion source unavailable (" + relative + "): " + str(exc))
+            continue
+        for marker in assertion.get("contains_all", []) or []:
+            if str(marker) not in content:
+                errors.append("Campaign assertion failed: " + relative + " is missing marker " + repr(marker))
+        for pattern in assertion.get("regex_all", []) or []:
+            try:
+                matched = re.search(str(pattern), content, flags=re.MULTILINE | re.IGNORECASE)
+            except re.error as exc:
+                errors.append("Campaign assertion has invalid regex for " + relative + ": " + str(exc))
+                continue
+            if not matched:
+                errors.append("Campaign assertion failed: " + relative + " does not match " + repr(pattern))
+    return errors
+
+
+def _load_system_gm_preflight_sources(adapter_module) -> tuple[str, list[dict[str, Any]]]:
+    blocks, sources = [], []
+    for entry in getattr(adapter_module, "GM_PREFLIGHT_SOURCES", []) or []:
+        relative = str(entry.get("path") or "")
+        folder = SYSTEM_FOLDERS.get(re.sub(r"[^a-z0-9]", "", str(adapter_module.SYSTEM_ID).casefold()))
+        system_root = (GM_WORKBENCH_PATH / "Systems" / folder).resolve()
+        candidate = (GM_WORKBENCH_PATH / relative).resolve()
+        if not candidate.is_relative_to(system_root) or not candidate.is_file():
+            if entry.get("required", True):
+                raise ValueError("Required system GM Preflight source unavailable: " + relative)
+            sources.append({"path": relative, "name": entry.get("purpose", relative), "loaded": False,
+                            "truncated": False, "reason": "optional system GM Preflight source unavailable"})
+            continue
+        raw = candidate.read_text(encoding="utf-8")
+        sections = entry.get("sections") or []
+        chosen = _extract_markdown_sections(raw, tuple(sections), exact=True) if sections else raw
+        if not chosen.strip():
+            raise ValueError("System GM Preflight source is empty: " + relative)
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        blocks.append("\n\n===== SYSTEM GM PREFLIGHT SOURCE: " + relative + " =====\n" + chosen)
+        sources.append({"path": relative, "name": entry.get("purpose", relative), "chars": len(chosen),
+                        "revision": digest, "loaded": True, "truncated": False,
+                        "sections": [line.rstrip() for line in chosen.splitlines() if line.startswith("#")]})
+    return "".join(blocks), sources
+
+
+def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict[str, Any]]]:
+    with db_connect() as conn:
+        row = conn.execute("SELECT binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+    if not row:
+        raise ValueError("GM Session disappeared during GM Preflight context assembly")
+    binding = json.loads(row["binding_json"] or "{}")
+    campaign_id = str(binding.get("campaign_id") or "")
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / campaign_id).resolve()
+    if not root.is_relative_to(campaign_root) or root == campaign_root:
+        raise ValueError("Bound Campaign directory is invalid")
+    manifest = json.loads(_safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
+    adapter = manifest.get("campaign_adapter") or {}
+    blocks, sources = [], []
+    for entry in adapter.get("gm_preflight_read", []) or []:
+        if not isinstance(entry, dict):
+            raise ValueError("campaign_adapter.gm_preflight_read entries must be objects")
+        relative = str(entry.get("path") or "")
+        try:
+            result = _read_bound_campaign_source(
+                session_id, relative, entry.get("max_chars"),
+                section=entry.get("section"), sections=tuple(entry.get("sections") or ())
+            )
+        except Exception as exc:
+            if entry.get("required", True):
+                raise ValueError("Required Campaign GM Preflight source unavailable (" + relative + "): " + str(exc)) from exc
+            sources.append({"path": relative, "name": entry.get("purpose", relative), "loaded": False,
+                            "truncated": False, "reason": str(exc)})
+            continue
+        if entry.get("required", True) and result.get("truncated"):
+            raise ValueError("Required Campaign GM Preflight source was truncated: " + relative)
+        visibility = str(entry.get("visibility") or "GM_ONLY")
+        header = "\n\n===== CAMPAIGN GM PREFLIGHT SOURCE [" + visibility + "]: " + result["path"] + " =====\n"
+        header += "用途：" + str(entry.get("purpose") or "当前战役准备资料") + "\n"
+        blocks.append(header + result["excerpt"])
+        sources.append({"path": result["path"], "name": entry.get("purpose", relative),
+                        "chars": len(result["excerpt"]), "revision": result["sha256"],
+                        "loaded": True, "truncated": result["truncated"],
+                        "sections": [line.rstrip() for line in result["excerpt"].splitlines() if line.startswith("#")]})
+    return "".join(blocks), sources
+
+
+def _gm_preflight_fingerprint(report: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "campaign_id": report.get("campaign_id"),
+        "manifest_sha256": report.get("manifest_sha256"),
+        "checkpoint_sha256": report.get("checkpoint_sha256"),
+        "system_adapter_sha256": report.get("system_adapter_sha256"),
+        "session_state_revision": report.get("session_state_revision"),
+        "gm_preflight_source_hashes": report.get("gm_preflight_source_hashes") or {},
+    }
+
+
+def _record_gm_preflight_result(session_id: str, arguments: dict[str, Any], request_key: str = "") -> dict[str, Any]:
+    allowed = {"status", "summary", "known_limits"}
+    if set(arguments) - allowed:
+        raise ValueError("complete_gm_preflight received unknown arguments")
+    status = str(arguments.get("status") or "").upper()
+    if status not in {"READY", "READY_WITH_LIMITS", "BLOCKED"}:
+        raise ValueError("GM Preflight status must be READY, READY_WITH_LIMITS or BLOCKED")
+    summary = str(arguments.get("summary") or "").strip()
+    if not summary or len(summary) > 2000:
+        raise ValueError("GM Preflight summary must contain 1-2000 characters")
+    limits = arguments.get("known_limits") or []
+    if not isinstance(limits, list) or len(limits) > 20 or any(not isinstance(x, str) or len(x) > 300 for x in limits):
+        raise ValueError("known_limits must be an array of up to 20 short strings")
+    report = _inspect_campaign_preflight(session_id)
+    blockers = _campaign_preflight_blockers(report)
+    if blockers and status != "BLOCKED":
+        raise ValueError("Engineering Preflight is no longer clear; GM cannot record readiness: " + "; ".join(blockers))
+    event_type = "gm_preflight_completed" if status in {"READY", "READY_WITH_LIMITS"} else "gm_preflight_blocked"
+    payload = {
+        **_gm_preflight_fingerprint(report), "status": status, "summary": summary,
+        "known_limits": limits, "engineering_preflight_status": "passed" if not blockers else "blocked",
+    }
+    event_id = append_gm_event(
+        session_id, event_type, "gm", "ai_gm_preflight", payload,
+        int(report.get("session_state_revision") or 0),
+        idempotency_key=(request_key + ":gm_preflight_result") if request_key else None,
+    )
+    return {"recorded": True, "status": status, "event_id": event_id,
+            "notice": "GM Preflight 结果已记录；尚未初始化活动资源，也未进入场景。"}
+
+
+def _valid_gm_preflight_receipt(session_id: str, report: dict[str, Any]) -> tuple[bool, str | None]:
+    with db_connect() as conn:
+        row = conn.execute(
+            "SELECT event_type,payload_json FROM gm_events WHERE session_id=? "
+            "AND event_type IN ('gm_preflight_started','gm_preflight_completed','gm_preflight_blocked') "
+            "ORDER BY id DESC LIMIT 1", (session_id,)
+        ).fetchone()
+    if not row or row["event_type"] != "gm_preflight_completed":
+        return False, "尚无有效的 GM Preflight 完成回执；请先执行 Preflight。"
+    try:
+        payload = json.loads(row["payload_json"] or "{}")
+    except json.JSONDecodeError:
+        return False, "GM Preflight 回执无法解析；请重新执行 Preflight。"
+    expected = _gm_preflight_fingerprint(report)
+    if any(payload.get(key) != value for key, value in expected.items()):
+        return False, "GM Preflight 所依据的战役资料、检查点或 Session 状态已变化；请重新执行 Preflight。"
+    if payload.get("status") not in {"READY", "READY_WITH_LIMITS"}:
+        return False, "GM Preflight 未达到可开场状态。"
+    return True, None
 
 def _discover_campaigns() -> list[dict[str, Any]]:
     root = _campaign_root()
