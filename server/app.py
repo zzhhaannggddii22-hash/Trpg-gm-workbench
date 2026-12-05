@@ -1073,6 +1073,13 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
                 "sections": [], "loaded": False, "truncated": False,
                 "reason": f"本轮任务路由（{route_reason}）延后该资料；需要时可读取。"
             })
+    if warnings:
+        log.warning(
+            "gm_source_budget_warning requested_chars=%s loaded_chars=%s soft_limit=%s "
+            "hard_available=%s deferred=%s details=%s",
+            requested_chars, len(bundle), source_warning_limit, hard_budget,
+            deferred_for_budget, "；".join(warnings),
+        )
     if warnings and sources:
         sources[0]["budget_warnings"] = warnings
     return bundle, sources
