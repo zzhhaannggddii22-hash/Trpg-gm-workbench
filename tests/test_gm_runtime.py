@@ -1905,10 +1905,12 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert "旧钟塔地形摘编" in prompt and "scene.clock_tower_landing" in prompt
     assert "### 艾妮娅现场演绎摘编" in prompt and "### 莉赛特现场演绎摘编" in prompt
     assert "边动手边修正指令" in prompt and "一次给一个具体指引" in prompt
+    assert "写出接话的时机" in prompt
+    assert "再补她漏说的半句" in prompt and "常挑他刚用了哪个字" in prompt
     assert "### 表达方式与现场演绎" not in prompt and "### 现场表达与互动" not in prompt
     sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
     cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
-    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 800
+    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 950
     scenario["target"] = {**after, "movement": {
         "party": {"from_location": before["scene_id"], "excerpt": "你沿石阶走到入口平台。"},
     }}
@@ -2180,7 +2182,7 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     assert all("## 6. 领域卡" not in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert any("### 现场表达与互动" in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert sum(source["chars"] for source in trace["provider_requests"][0]["sources"]
-               if source.get("load_reason") == "manifest_live_cast_section") < 800
+               if source.get("load_reason") == "manifest_live_cast_section") < 950
     for request in gm_requests:
         assert all("狼人身份与私人矛盾" not in item.get("content", "") for item in request if item.get("content"))
     assert "昨夜她亲手" not in json.dumps(gm_requests[-1], ensure_ascii=False)
@@ -2653,7 +2655,8 @@ def test_path_only_skill_read_uses_brief_but_full_and_section_are_available():
     whole = read(view="full")
     section = read(section="说话者声音与动作表演锚点")
     assert auto["view"] == "brief" and auto["section"] == "## 人物模拟运行摘编"
-    assert not auto["truncated"] and len(auto["excerpt"]) < 1000
+    assert "写出接话的时机" in auto["excerpt"]
+    assert not auto["truncated"] and len(auto["excerpt"]) < 1200
     original = (appmod.GM_WORKBENCH_PATH / path).read_text(encoding="utf-8")
     assert whole["view"] == "full" and not whole["truncated"]
     assert whole["chars"] == len(original)
