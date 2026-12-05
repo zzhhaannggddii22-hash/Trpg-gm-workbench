@@ -166,85 +166,99 @@
         "path": "README.md",
         "purpose": "Campaign identity, premise, canon entry and operating contract",
         "visibility": "GM_CONTEXT",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "CAMPAIGN_STATE.md",
         "purpose": "current Campaign facts, reset boundary, unresolved and not-yet-occurred events",
         "visibility": "GM_CONTEXT",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "WORLD_CANON.md",
         "purpose": "world foundation and starting region",
         "visibility": "GM_CONTEXT",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "WORLD_ATLAS.md",
         "purpose": "places, spatial relations and local life",
         "visibility": "GM_CONTEXT",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "FACTIONS_AND_POWER.md",
         "purpose": "local organizations and interests",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "WORLD_EVENTS_AND_RUMORS.md",
         "purpose": "independent world events, rumors and Session 01 not-yet-triggered event",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "MAIN_STORY_ARC_GM_ONLY.md",
         "purpose": "long-term arc truth, reveal boundaries and alternative paths",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "PC_CANGFA.md",
         "purpose": "PC identity, abilities, equipment and mechanical boundaries",
         "visibility": "PLAYER_CHARACTER",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
         "purpose": "Anya's stable personality, knowledge, motivations and autonomous behavior",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
         "purpose": "Anya's mechanical profile and resource baseline",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
         "purpose": "Lisette's stable personality, knowledge, motivations and autonomous behavior",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
         "purpose": "Lisette's mechanical profile and resource baseline",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "Sessions/SESSION_01_STATE.md",
         "purpose": "Session 01 start status and actual reset boundary",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "Sessions/SESSION_01_PREP_GM_ONLY.md",
         "purpose": "Session goals, opening preparation and rhythm",
         "visibility": "GM_ONLY",
-        "required": true
+        "required": true,
+        "max_chars": 50000
       },
       {
         "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
@@ -264,19 +278,22 @@
       "player_characters": [
         {
           "id": "cangfa",
-          "display_name": "藏法"
+          "display_name": "藏法",
+          "role": "player"
         }
       ],
       "companion_characters": [
         {
           "id": "anya_lowen",
           "display_name": "艾妮娅·洛温",
-          "source_path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md"
+          "source_path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
+          "role": "companion"
         },
         {
           "id": "lisette_veylan",
           "display_name": "莉赛特·维兰",
-          "source_path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md"
+          "source_path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
+          "role": "companion"
         }
       ]
     }
