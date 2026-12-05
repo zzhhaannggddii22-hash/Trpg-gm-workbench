@@ -2899,6 +2899,7 @@ def _archive_remap_value(value: Any, mappings: dict[str, dict[str, str]], key: s
             "message_id": "messages", "through_message_id": "messages",
             "summary_through_message_id": "messages", "turn_id": "turns",
             "proposal_id": "proposals", "operation_id": "operations",
+            "note_id": "workspace_notes", "workspace_note_id": "workspace_notes",
             "session_id": "sessions", "conversation_id": "conversations",
         }.get(key)
         if mapping_name:
@@ -2999,7 +3000,7 @@ async def import_conversation_archive(request: Request,
     title = str(source_conversation.get("title") or "导入的对话").strip()[:100] or "导入的对话"
     rows_by_table = {}
     for table in ("gm_events", "gm_summaries", "gm_proposals", "gm_turns",
-                  "gm_operation_receipts", "gm_deliveries", "gm_system_states"):
+                  "gm_operation_receipts", "gm_deliveries", "gm_system_states", "gm_workspace_notes"):
         rows = archive.get(table, [])
         if not isinstance(rows, list):
             raise HTTPException(status_code=400, detail=f"Archive field {table} must be an array")
@@ -3038,6 +3039,7 @@ async def import_conversation_archive(request: Request,
         "turns": {},
         "proposals": {},
         "operations": {},
+        "workspace_notes": {},
     }
 
     # New primary keys make imports non-destructive and safe beside a live campaign.
@@ -3056,6 +3058,10 @@ async def import_conversation_archive(request: Request,
         old_id = str(item.get("operation_id") or "")
         if old_id:
             mappings["operations"][old_id] = f"archive:{import_id}:{uuid.uuid4().hex}"
+    for item in rows_by_table["gm_workspace_notes"]:
+        old_id = str(item.get("id") or "")
+        if old_id:
+            mappings["workspace_notes"][old_id] = uuid.uuid4().hex
 
     try:
         with db_connect() as conn:
@@ -3079,12 +3085,13 @@ async def import_conversation_archive(request: Request,
                 remapped_summary = mappings["messages"].get(str(summary_through)) if summary_through is not None else None
                 conn.execute(
                     """INSERT INTO gm_sessions
-                    (id,conversation_id,mode,binding_json,scene_anchor,state_json,state_revision,summary_text,
+                    (id,conversation_id,mode,binding_json,scene_anchor,state_json,state_revision,workspace_revision,summary_text,
                      summary_through_message_id,created_at,updated_at)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (new_session_id, new_conversation_id, str(source_session.get("mode") or "sandbox"),
                      binding_json, str(source_session.get("scene_anchor") or ""), state_json,
-                     int(source_session.get("state_revision") or 0), str(source_session.get("summary_text") or ""),
+                     int(source_session.get("state_revision") or 0), int(source_session.get("workspace_revision") or 0),
+                     str(source_session.get("summary_text") or ""),
                      int(remapped_summary) if remapped_summary else None,
                      str(source_session.get("created_at") or stamp), stamp))
 
@@ -3198,6 +3205,25 @@ async def import_conversation_archive(request: Request,
                         (new_session_id,str(item.get("system_id") or ""),str(item.get("ruleset_version") or ""),
                          runtime_session_id,state_value,snapshot_value,str(item.get("runtime_source_revision") or ""),
                          int(item.get("state_revision") or 0),str(item.get("created_at") or stamp),stamp))
+
+                for item in rows_by_table["gm_workspace_notes"]:
+                    note_type = str(item.get("note_type") or "")
+                    if note_type not in {"npc", "world"}:
+                        raise HTTPException(status_code=400, detail="Archive workspace note has an invalid note_type")
+                    try:
+                        note_data = json.loads(item.get("note_json") or "{}")
+                    except (TypeError, json.JSONDecodeError):
+                        raise HTTPException(status_code=400, detail="Archive workspace note_json must be valid JSON")
+                    if not isinstance(note_data, dict):
+                        raise HTTPException(status_code=400, detail="Archive workspace note_json must contain an object")
+                    old_note_id = str(item.get("id") or "")
+                    new_note_id = mappings["workspace_notes"].get(old_note_id, uuid.uuid4().hex)
+                    conn.execute(
+                        "INSERT INTO gm_workspace_notes(id,session_id,note_type,note_json,created_at,updated_at) "
+                        "VALUES(?,?,?,?,?,?)",
+                        (new_note_id,new_session_id,note_type,
+                         json.dumps(note_data,ensure_ascii=False),
+                         str(item.get("created_at") or stamp),str(item.get("updated_at") or stamp)))
 
                 for item in rows_by_table["gm_operation_receipts"]:
                     result_json = item.get("result_json")
