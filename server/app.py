@@ -555,7 +555,8 @@ def _load_campaign_gm_preflight_sources(session_id: str) -> tuple[str, list[dict
         try:
             result = _read_bound_campaign_source(
                 session_id, relative, entry.get("max_chars"),
-                section=entry.get("section"), sections=tuple(entry.get("sections") or ())
+                section=entry.get("section"), sections=tuple(entry.get("sections") or ()),
+                access_mode="gm_preflight",
             )
         except Exception as exc:
             if entry.get("required", True):
@@ -600,7 +601,31 @@ def _record_gm_preflight_result(session_id: str, arguments: dict[str, Any], requ
     limits = arguments.get("known_limits") or []
     if not isinstance(limits, list) or len(limits) > 20 or any(not isinstance(x, str) or len(x) > 300 for x in limits):
         raise ValueError("known_limits must be an array of up to 20 short strings")
+    with db_connect() as conn:
+        session_row = conn.execute(
+            "SELECT mode,binding_json,scene_anchor FROM gm_sessions WHERE id=?", (session_id,)
+        ).fetchone()
+        latest = conn.execute(
+            "SELECT event_type,payload_json FROM gm_events WHERE session_id=? "
+            "AND event_type IN ('gm_preflight_started','gm_preflight_completed','gm_preflight_blocked') "
+            "ORDER BY id DESC LIMIT 1", (session_id,)
+        ).fetchone()
+    if not session_row or session_row["mode"] != "campaign":
+        raise ValueError("GM Preflight can only be completed for a bound Campaign Session")
+    binding = json.loads(session_row["binding_json"] or "{}")
+    if str(binding.get("status", "preparation")).lower() == "active" or session_row["scene_anchor"]:
+        raise ValueError("GM Preflight cannot be completed after the Campaign has entered active play")
+    if not latest or latest["event_type"] != "gm_preflight_started":
+        raise ValueError("No current Engineering Preflight start event; run Preflight before completing GM preparation")
+    try:
+        started_fingerprint = json.loads(latest["payload_json"] or "{}")
+    except json.JSONDecodeError as exc:
+        raise ValueError("Engineering Preflight start receipt is invalid") from exc
+
     report = _inspect_campaign_preflight(session_id)
+    fingerprint = _gm_preflight_fingerprint(report)
+    if any(started_fingerprint.get(key) != value for key, value in fingerprint.items()):
+        raise ValueError("Campaign sources or Session state changed during GM Preflight; run Preflight again")
     blockers = _campaign_preflight_blockers(report)
     if blockers and status != "BLOCKED":
         raise ValueError("Engineering Preflight is no longer clear; GM cannot record readiness: " + "; ".join(blockers))
@@ -777,6 +802,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                     session["id"], str(pc_profile.get("path") or ""),
                     section=pc_profile.get("section"),
                     sections=tuple(pc_profile.get("sections") or ()),
+                    access_mode="opening",
                 )
                 if not pc_card["excerpt"]:
                     raise HTTPException(status_code=503, detail="Campaign PC opening profile is empty; no upstream request was sent.")
@@ -794,7 +820,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
                 card_path = str(card_entry.get("path") or "")
                 card_sections = tuple(card_entry.get("context_sections") or ("## 开场表演片段",))
                 card = _read_bound_campaign_source(
-                    session["id"], card_path, opening_character=True, sections=card_sections
+                    session["id"], card_path, opening_character=True, sections=card_sections,
+                    access_mode="opening",
                 )
                 if not card["excerpt"]:
                     raise HTTPException(status_code=503, detail="Campaign opening character excerpt is empty: " + card_path)
@@ -2001,7 +2028,8 @@ def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
 
 def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                                 *, opening_character: bool = False, section: str | None = None,
-                                sections: tuple[str, ...] = ()) -> dict[str, Any]:
+                                sections: tuple[str, ...] = (),
+                                access_mode: str = "interactive") -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     with db_connect() as conn:
@@ -2022,10 +2050,30 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
     candidate = _safe_campaign_source(root, relative)
     if candidate.suffix.lower() not in CAMPAIGN_DOC_SUFFIXES:
         raise ValueError("资料类型不允许作为 Campaign 文本来源读取")
+    manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
+    if manifest_path.is_relative_to(root) and manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        normalized_source = candidate.relative_to(root).as_posix()
+        restriction = next(
+            (item for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
+             if str(item.get("path") or "").replace("\\", "/") == normalized_source),
+            None,
+        )
+        if restriction:
+            access = (restriction.get("access") or {}).get(access_mode)
+            if not isinstance(access, dict):
+                raise ValueError("该人物资料是 Manifest 限制来源；当前读取方式不在允许范围内。请使用明确授权的 GM Preflight、开场或现场摘编。")
+            requested_sections = tuple(sections) if sections else ((section,) if section else ())
+            allowed_sections = access.get("sections")
+            if requested_sections:
+                if allowed_sections is not None and "*" not in allowed_sections:
+                    unknown = set(requested_sections) - set(allowed_sections)
+                    if unknown:
+                        raise ValueError("该来源不允许读取所请求的完整章节：" + "、".join(sorted(unknown)))
+            elif not access.get("allow_full", False):
+                raise ValueError("该来源只允许读取 Manifest 指定的章节摘编，不允许读取全文。")
     raw = candidate.read_text(encoding="utf-8")
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-    if opening_character and not sections and section is None:
-        raise HTTPException(status_code=503, detail="Opening character source must declare exact sections in the Campaign Manifest.")
     if sections:
         raw = "\n\n".join(_named_markdown_section(raw, heading) for heading in sections)
     elif section is not None:
@@ -2189,8 +2237,10 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
             continue
         blocks.append(f"\n\n===== Campaign {title} =====")
         for entry in entries:
-            excerpt = _read_bound_campaign_source(session_id, entry["path"], section=entry.get("section"),
-                                                  sections=tuple(entry.get("sections", ())))
+            excerpt = _read_bound_campaign_source(
+                session_id, entry["path"], section=entry.get("section"),
+                sections=tuple(entry.get("sections", ())), access_mode="live_context"
+            )
             text = excerpt["excerpt"]
             blocks.append(f"\n\n{entry['name']} | {excerpt['path']}\n{text}")
             sources.append({"name": entry["name"], "path": excerpt["path"], "chars": len(text),
