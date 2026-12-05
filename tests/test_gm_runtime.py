@@ -1596,3 +1596,110 @@ def test_init_db_marks_orphaned_processing_turn_retryable_after_restart():
     assert row['status'] == 'failed_retryable'
     assert 'Backend restarted' in row['error_text']
 
+def test_trpg_workspace_returns_player_safe_character_npc_world_and_event_projection():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    sid = session['id']
+    stamp = appmod.now_iso()
+    session_state = {
+        'quick_resource_state': {
+            'characters': {
+                'cangfa': {
+                    'character_id': 'cangfa', 'display_name': '藏法',
+                    'hp_marked': 1, 'hp_max': 6, 'hope': 3, 'hope_max': 6,
+                    'stress': 2, 'stress_max': 6, 'armor_slots': 2,
+                    'armor_slots_marked': 1, 'major_threshold': 7, 'severe_threshold': 12,
+                }
+            }
+        },
+        'player_visible': {
+            'world': {
+                'location': '北岸旧车站', 'time': '深夜', 'known_facts': ['站台广播停止了'],
+                'gm_secret': '不允许出现在面板'
+            },
+            'npcs': [
+                {'id': 'npc-1', 'name': '伊芙', 'role': '站务员', 'status': '警惕',
+                 'description': '反复确认乘客名单', 'gm_secret': 'hidden motivation'}
+            ],
+            'quests': [{'title': '检查失灵的广播'}],
+        },
+        'gm_secret': {'villain_plan': 'hidden'},
+    }
+    binding = {
+        'campaign_id': 'test_campaign', 'campaign_title': '测试战役',
+        'status': 'active', 'sources': [{'path': 'GM_ONLY.md', 'content': 'secret'}],
+    }
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=?,scene_anchor=?,state_revision=4 WHERE id=?",
+                     (json.dumps(binding, ensure_ascii=False), json.dumps(session_state, ensure_ascii=False),
+                      '北岸旧车站', sid))
+        conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) VALUES(?,?,?,?,?,?,?)",
+            (sid, 'assistant_narration', 'gm', 'model_output',
+             json.dumps({'content': '站台灯光闪烁。'}, ensure_ascii=False), 4, stamp))
+        conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) VALUES(?,?,?,?,?,?,?)",
+            (sid, 'tool_observation', 'runtime', 'tool_result',
+             json.dumps({'secret_tool_payload': 'hidden'}, ensure_ascii=False), 4, stamp))
+        conn.execute(
+            "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) VALUES(?,?,?,?,?,?,?)",
+            (sid, 'system_operation', 'gm_runtime', 'daggerheart_runtime',
+             json.dumps({'operation': 'quick_roll', 'player_card': {'result': '成功'},
+                         'host_events': [{'secret': 'host-only'}]}, ensure_ascii=False), 4, stamp))
+
+    response = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data['conversation']['id'] == cid
+    assert data['session']['binding']['campaign_title'] == '测试战役'
+    assert 'sources' not in data['session']['binding']
+    assert data['characters'][0]['name'] == '藏法'
+    assert data['characters'][0]['hp_marked'] == 1
+    assert data['npcs'][0]['name'] == '伊芙'
+    assert 'gm_secret' not in data['npcs'][0]
+    assert data['world']['location'] == '北岸旧车站'
+    assert 'gm_secret' not in data['world']
+    assert 'gm_secret' not in data
+    assert 'tool_observation' not in {event['type'] for event in data['events']}
+    operation = next(event for event in data['events'] if event['type'] == 'system_operation')
+    assert operation['payload']['player_card']['result'] == '成功'
+    assert 'host_events' not in operation['payload']
+    assert data['visibility']['gm_only_campaign_sources'] == 'never_exposed'
+
+
+def test_trpg_workspace_daggerheart_system_state_merges_player_resources_only():
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    stamp = appmod.now_iso()
+    with appmod.db_connect() as conn:
+        conn.execute(
+            "UPDATE gm_sessions SET mode='daggerheart_test',binding_json=? WHERE id=?",
+            (json.dumps({'system_id': 'daggerheart', 'ruleset_version': 'Chinese 1.3',
+                         'scope': 'synthetic_test_fixture_only'}), session['id']))
+        conn.execute(
+            "INSERT INTO gm_system_states(session_id,system_id,ruleset_version,runtime_session_id,state_json,"
+            "runtime_snapshot_json,runtime_source_revision,state_revision,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (session['id'], 'daggerheart', 'Chinese 1.3', 'test-runtime',
+             json.dumps({'characters': {'test_pc': {'hope': 2, 'hope_max': 6, 'stress': 1, 'stress_max': 6,
+                                                   'death_status': 'alive', 'gm_secret': 'never expose'}},
+                         'damage_targets': {'test_pc': {'hp_marked': 0, 'hp_max': 6, 'armor_slots': 1,
+                                                        'armor_slots_marked': 0}},
+                         'gm': {'fear': 2, 'host_notes': 'hidden'}}),
+             json.dumps({'checkpoint_secret': 'hidden'}), 'runtime-source', 3, stamp, stamp))
+
+    response = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
+    assert response.status_code == 200
+    data = response.json()
+    assert data['system']['id'] == 'daggerheart'
+    assert data['system']['ruleset_version'] == 'Chinese 1.3'
+    assert data['system']['state_revision'] == 3
+    character = data['characters'][0]
+    assert character['id'] == 'test_pc'
+    assert character['hope'] == 2
+    assert character['hp_max'] == 6
+    assert 'gm_secret' not in character
+    assert data['system']['gm']['fear'] == 2
+    assert 'host_notes' not in data['system']['gm']
+    assert 'runtime_snapshot' not in data
+
