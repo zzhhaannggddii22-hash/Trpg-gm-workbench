@@ -172,7 +172,8 @@ def init_db():
         # A processing turn cannot survive a backend restart: its producer task lived in the old process.
         # Preserve the idempotency record and allow a deliberate retry with the same client key.
         conn.execute("UPDATE gm_turns SET status='failed_retryable',error_text=COALESCE(error_text,?),updated_at=? WHERE status='processing'",
-                     ("Backend restarted while this GM turn was processing; inspect the conversation and retry the same saved user message.", now_iso()))
+                     ("Backend restarted while this GM turn was processing; inspect the conversation and retry the same saved user message.",
+                      time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime())))
         if not {"session_id", "request_hash"}.issubset(receipt_columns):
             # Early development builds used a draft receipt schema. Preserve those
             # rows as indeterminate legacy records rather than making them replayable.
@@ -2983,9 +2984,6 @@ async def import_conversation_archive(request: Request,
     for item in message_records:
         if item.get("id") is not None:
             mappings["messages"][str(item["id"])] = ""
-    for item in rows_by_table["gm_events"]:
-        if item.get("id") is not None:
-            mappings["events"][str(item["id"])] = str(uuid.uuid4().int % 9000000000000000000)
     for item in rows_by_table["gm_turns"]:
         old_id = str(item.get("id") or "")
         if old_id:
@@ -3072,7 +3070,12 @@ async def import_conversation_archive(request: Request,
                          status,json.dumps(request_json,ensure_ascii=False,separators=(",",":")),
                          response_json,error_text,str(item.get("created_at") or stamp),stamp))
 
-                for item in rows_by_table["gm_events"]:
+                event_base_id = int(conn.execute("SELECT COALESCE(MAX(id),0) FROM gm_events").fetchone()[0])
+                for event_index, item in enumerate(rows_by_table["gm_events"]):
+                    old_event_id = str(item.get("id") or "")
+                    new_event_id = event_base_id + event_index + 1
+                    if old_event_id:
+                        mappings["events"][old_event_id] = str(new_event_id)
                     try:
                         payload = json.loads(item.get("payload_json") or "{}")
                     except (TypeError, json.JSONDecodeError):
@@ -3080,8 +3083,6 @@ async def import_conversation_archive(request: Request,
                     payload = _archive_remap_value(payload, mappings)
                     old_key = item.get("idempotency_key")
                     new_key = f"archive:{import_id}:{old_key}" if old_key else None
-                    old_event_id = str(item.get("id") or "")
-                    new_event_id = int(mappings["events"].get(old_event_id) or 0) or None
                     conn.execute(
                         """INSERT INTO gm_events
                         (id,session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at)
