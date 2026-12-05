@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
-from server import workspace_views
+from server import l3_npc, workspace_views
 
 APP_NAME = "TRPG Agent P0"
 HOST_MODEL = os.getenv("LOCAL_MODEL", "trpg-gpt6")
@@ -58,6 +58,8 @@ GM_REASONING_EFFORT = os.getenv("GM_REASONING_EFFORT", "").strip().lower()
 if GM_REASONING_EFFORT not in {"", "low", "medium", "high", "xhigh", "max"}:
     raise ValueError("GM_REASONING_EFFORT must be blank, low, medium, high, xhigh or max")
 GM_TOOL_MAX_ROUNDS = max(1, min(8, int(os.getenv("GM_TOOL_MAX_ROUNDS", "6"))))
+GM_L3_NPC_ENABLED = os.getenv("GM_L3_NPC_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+GM_L3_NPC_TIMEOUT_SECONDS = max(1.0, min(120.0, float(os.getenv("GM_L3_NPC_TIMEOUT_SECONDS", "25"))))
 GM_PREFLIGHT_TOOL_MAX_ROUNDS = max(1, min(20, int(os.getenv("GM_PREFLIGHT_TOOL_MAX_ROUNDS", "16"))))
 GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS = max(1, int(os.getenv("GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS", "32000")))
 GM_PREFLIGHT_MAX_TOOL_CALLS = max(12, min(80, int(os.getenv("GM_PREFLIGHT_MAX_TOOL_CALLS", "40"))))
@@ -2020,6 +2022,9 @@ def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]
         if manifest["opening_scene_id"] is None:
             raise ValueError("开场必须指定已登记的场景 ID")
         _campaign_scene_state(manifest["opening_scene_id"], manifest.get("opening_cast_ids", []), entries)
+    for entry in entries.values():
+        if "l3_agent" in entry:
+            l3_npc.validate_registration(entry)
     return entries
 
 
@@ -2307,6 +2312,12 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
                     result = _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
                                                          access_mode="live_context", exact_heading=True)
                     live_report["live_source_hashes"][result["path"]] = result["sha256"]
+                    for source in entry.get("l3_agent", {}).get("sources", []):
+                        result = _read_bound_campaign_source(
+                            session_id, source["path"], sections=tuple(source["sections"]),
+                            access_mode="l3_agent", exact_heading=True,
+                        )
+                        live_report["live_source_hashes"][result["path"]] = result["sha256"]
                 except (ValueError, OSError) as exc:
                     validation_errors.append(f"现场资料 {entry['id']}（{entry['path']}）：{exc}")
         except (ValueError, OSError, UnicodeError) as exc:
@@ -2670,6 +2681,11 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
             locations = [entries[active["scene_id"]]] if active["scene_id"] is not None else []
             matching_ids = {entry["id"] for entry in matches}
             cast = [entries[entry_id] for entry_id in sorted(active["cast_ids"], key=lambda eid: eid not in matching_ids)]
+            if GM_L3_NPC_ENABLED:
+                live_scene["l3_actor_ids"] = [
+                    entry_id for entry_id, entry in entries.items()
+                    if "l3_agent" in entry and l3_npc.configured_provider(entry["l3_agent"].get("provider"))
+                ]
         else:
             # Existing active archives gain a scene only when the GM confirms one.
             locations = [entry for entry in locations if entry["id"] == data["opening_scene_id"]]
@@ -2707,6 +2723,113 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
     bundle = "".join(blocks)
     _warn_gm_context_size("campaign_live_sources", len(bundle), GM_CAMPAIGN_CONTEXT_MAX_CHARS, session_id=session_id)
     return bundle, sources, live_scene
+
+
+async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors, *,
+                        dialogue_order=None, on_quote=None):
+    scene = live_scene["current"]
+    started = time.perf_counter()
+    with db_connect() as conn:
+        row = conn.execute("SELECT state_json,binding_json FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+    state = json.loads(row["state_json"] or "{}") if row else {}
+    if not row or row["binding_json"] != expected_binding or state.get("campaign_play") != scene:
+        raise ValueError("战役绑定或场景已更新，本轮人物建议不可用")
+    campaign_id = json.loads(expected_binding)["campaign_id"]
+    campaign_root = _campaign_root().resolve()
+    root = (campaign_root / campaign_id).resolve()
+    if root == campaign_root or not root.is_relative_to(campaign_root):
+        raise ValueError("战役目录无效")
+    raw_manifest = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes()
+    if hashlib.sha256(raw_manifest).hexdigest() != live_scene["manifest_sha256"]:
+        raise ValueError("战役清单已更新，本轮人物建议不可用")
+    entries = _live_campaign_entries(json.loads(raw_manifest))
+    resources = (state.get("quick_resource_state") or {}).get("characters") or {}
+    simulation_skill = "GM_Training/CHARACTER_SIMULATION_SKILL.md"
+    simulation_brief = ""
+    if not dialogue_order:
+        skill_text, _ = _read_source_text(simulation_skill)
+        simulation_brief = _extract_markdown_sections(
+            skill_text, GM_SKILL_SECTIONS[Path(simulation_skill).name], exact=True,
+        )
+        if not simulation_brief:
+            raise ValueError("人物模拟 Skill 缺少运行摘编")
+
+    async def run_actor(actor, previous_speech=""):
+        actor_id = actor["actor_id"]
+        entry = entries[actor_id]
+        registration = entry["l3_agent"]
+        provider = l3_npc.configured_provider(registration.get("provider"))
+        if provider is None:
+            return ({"actor_id": actor_id, "status": "unavailable"},
+                    {"actor_id": actor_id, "focus": actor["focus"], "status": "provider_unavailable",
+                     "model_called": False, "elapsed_ms": 0})
+        sources = []
+        try:
+            selected_sources = [entry] if dialogue_order else registration["sources"]
+            for source in selected_sources:
+                if "focuses" in source and actor["focus"] not in source["focuses"]:
+                    continue
+                item = _read_bound_campaign_source(
+                    session_id, source["path"], sections=tuple(source["sections"]),
+                    access_mode="live_context" if dialogue_order else "l3_agent", exact_heading=True,
+                )
+                sources.append({key: item[key] for key in ("path", "excerpt", "sha256")})
+        except (ValueError, OSError, UnicodeError):
+            return ({"actor_id": actor_id, "status": "unavailable"},
+                    {"actor_id": actor_id, "focus": actor["focus"], "status": "source_unavailable",
+                     "model_called": False, "elapsed_ms": 0})
+        own_resources = resources.get(registration.get("resource_key"), {})
+        resource_fields = ("hope", "hope_max", "stress", "stress_max", "hp_marked", "hp_max",
+                           "armor_slots_marked", "armor_slots_total", "armor_slots_remaining",
+                           "evasion", "vulnerable")
+        context = {
+            **actor, "name": entry["name"], "simulation_brief": simulation_brief, "sources": sources,
+            "own_resources": {key: own_resources[key] for key in resource_fields
+                              if type(own_resources.get(key)) in (int, bool)},
+        }
+        if dialogue_order:
+            context = {"actor_id": actor_id, "focus": actor["focus"], "name": entry["name"],
+                       "decision": actor["decision"], "observation": actor["observation"],
+                       "known_history": actor.get("known_history", ""), "sources": sources,
+                       "previous_speech": previous_speech}
+        return await l3_npc.simulate(
+            client, provider, context, min(REQUEST_TIMEOUT, GM_L3_NPC_TIMEOUT_SECONDS),
+            extract_response_text, dialogue=bool(dialogue_order),
+        )
+
+    quotes = []
+
+    async def publish(actor, result):
+        if result["status"] == "ok":
+            quote = l3_npc.dialogue_quote(actor["speaker_label"], result)
+            if on_quote:
+                await on_quote(("\n\n" if quotes else "") + quote)
+            quotes.append(quote)
+
+    if dialogue_order == "in_order":
+        results = []
+        previous_speech = ""
+        for actor in actors:
+            result, audit = await run_actor(actor, previous_speech)
+            results.append((result, audit))
+            if result["status"] != "ok":
+                break
+            await publish(actor, result)
+            previous_speech = f"{actor['speaker_label']}说：{result['speech']}"
+    else:
+        results = await asyncio.gather(*(run_actor(actor) for actor in actors))
+        if dialogue_order:
+            for actor, (result, _) in zip(actors, results):
+                await publish(actor, result)
+    return {
+        "decisions": [result for result, _ in results],
+        **({"quotes": quotes, "dialogue_complete": len(quotes) == len(actors)} if dialogue_order else {}),
+        "gm_note": ("先裁定前提、共享资源和实际结果，再把可见的行动与台词写进同一段现场。保留表现人物的关键动作和说法。"
+                    "人物建议缺失时用现场摘编续演。把下一步关键选择留给玩家。"),
+    }, {
+        "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
+        "workers": [audit for _, audit in results],
+    }
 
 
 def _load_campaign_opening_brief(campaign_id: str) -> tuple[str, str, str, list[str]]:
@@ -3407,8 +3530,13 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if not allow_scene_change:
         tool_schemas = [tool for tool in tool_schemas if tool["name"] != "stage_campaign_scene"]
     followup_lookup_tools = {"inspect_session", "search_knowledge", "read_knowledge_source", "read_campaign_source"}
+    l3_actor_ids = live_scene.get("l3_actor_ids", []) if live_campaign_turn and live_scene else []
+    l3_audit = {"batch_count": 0, "elapsed_ms": 0.0, "workers": []}
     scene_update = None
     session_handoff = None
+    ready_to_narrate = False
+    dialogue_prefix = ""
+    dialogue_attempted = False
 
     def record_request(body: dict[str, Any]) -> tuple[int, int]:
         wire_body = {**body, "stream": True} if stream_callback else body
@@ -3444,13 +3572,32 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         # A round that ends in calls may contain a preamble. Only publish the final narrative.
         pass
 
+    async def stream_final(url, body, callback):
+        sent = []
+
+        async def forward(delta):
+            sent.append(delta)
+            await stream_callback(delta)
+
+        payload = await _stream_upstream_json(client, url, headers, body, forward if callback else discard_delta)
+        return payload, "".join(sent)
+
     async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
         for round_no in range(round_limit + 1):
-            finish_live_turn = live_campaign_turn and round_no == round_limit
+            finish_live_turn = live_campaign_turn and (round_no == round_limit or ready_to_narrate)
             round_tools = [] if finish_live_turn else [
                 tool for tool in tool_schemas
                 if not (live_campaign_turn and round_no == 2) or tool["name"] in followup_lookup_tools
             ]
+            already_consulted = {worker["actor_id"] for worker in l3_audit["workers"]}
+            remaining_actors = [actor_id for actor_id in l3_actor_ids if actor_id not in already_consulted]
+            remaining_slots = min(len(remaining_actors), l3_npc.MAX_ACTORS - len(already_consulted))
+            reacting_to = [worker["actor_id"] for worker in l3_audit["workers"] if worker["status"] == "ok"]
+            dialogue_available = (round_no == 0 and not context_route.get("needs_system_rules")
+                                  and bool(live_scene and live_scene["current"].get("cast_ids")))
+            if (not finish_live_turn and not dialogue_attempted and round_no < 2 and not scene_update and remaining_slots > 0
+                    and (l3_audit["batch_count"] == 0 or (l3_audit["batch_count"] == 1 and reacting_to))):
+                round_tools.append(l3_npc.tool_schema(remaining_actors, reacting_to, remaining_slots, dialogue_available))
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -3468,10 +3615,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             log.info("gm_upstream_request preflight=%s round=%s/%s mode=%s chars=%s bytes=%s history_messages=%s tool_output_chars=%s",
                      preflight_mode, round_no + 1, round_limit + 1, UPSTREAM_API_MODE, request_chars, request_bytes, len(history), tool_output_chars)
             call_started = time.perf_counter()
+            streamed_text = ""
             if stream_callback:
-                response_payload = await _stream_upstream_json(client, url, headers, body, discard_delta)
+                payload, streamed_text = await stream_final(
+                    url, body, finish_live_turn and not (test_start or save_request or dialogue_prefix))
                 call_latencies_ms.append(round((time.perf_counter() - call_started) * 1000, 2))
-                payload = response_payload
             else:
                 response = await client.post(url, headers=headers, json=body)
                 call_latencies_ms.append(round((time.perf_counter() - call_started) * 1000, 2))
@@ -3493,8 +3641,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     if session_handoff is None:
                         raise RuntimeError("本次没有收到有效的 Session 交接，请重试保存。")
                     text_out = "本场已保存。下次发送「初始化会话」，核对目前的进展再继续。"
+                if streamed_text:
+                    text_out = text_out if text_out.startswith(streamed_text) else streamed_text
                 if stream_callback and text_out and not save_request:
-                    await stream_callback(text_out)
+                    remainder = text_out[len(streamed_text):]
+                    if remainder:
+                        await stream_callback(("\n\n" if dialogue_prefix else "") + remainder)
+                if dialogue_prefix:
+                    text_out = dialogue_prefix + ("\n\n" + text_out if text_out else "")
                 completed_trace = {"rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
                                    "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
                                    "provider_usage": usage_records, "provider_models": provider_models, "tool_output_chars": tool_output_chars,
@@ -3509,11 +3663,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         **session_handoff, "campaign_id": session_binding["campaign_id"],
                         "state_revision": (context_inspector or {}).get("state_revision"),
                     }
+                if l3_audit["batch_count"]:
+                    completed_trace["l3_npc_batch"] = l3_audit
                 text_out, completed_trace, diagnostic_panel = _attach_test_start_diagnostics(text_out, context_inspector, completed_trace)
                 if stream_callback and diagnostic_panel:
                     await stream_callback(diagnostic_panel)
                 return text_out, completed_trace
-            if round_no >= round_limit or total_tool_calls + len(calls) > call_limit:
+            if streamed_text:
+                raise RuntimeError("上游在纯叙事轮返回了工具调用")
+            if finish_live_turn or round_no >= round_limit or total_tool_calls + len(calls) > call_limit:
                 if save_request:
                     raise RuntimeError("本次 Session 交接未完成，请重试保存。")
                 trace.append({"status": "iteration_limit", "count": len(calls)})
@@ -3546,7 +3704,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 record_provider(final_payload)
                 final_text = extract_response_text(final_payload) if UPSTREAM_API_MODE == "responses" else str((final_payload.get("choices") or [{}])[0].get("message", {}).get("content") or "")
                 if stream_callback and final_text:
-                    await stream_callback(final_text)
+                    await stream_callback(("\n\n" if dialogue_prefix else "") + final_text)
+                if dialogue_prefix:
+                    final_text = dialogue_prefix + ("\n\n" + final_text if final_text else "")
                 limited_trace = {"rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
                                  "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
                                  "provider_usage": usage_records, "provider_models": provider_models, "tool_output_chars": tool_output_chars,
@@ -3555,6 +3715,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                  "workflow_gate": workflow_gate, "test_start": test_start}
                 if scene_update and final_text.strip():
                     limited_trace["_scene_update"] = scene_update
+                if l3_audit["batch_count"]:
+                    limited_trace["l3_npc_batch"] = l3_audit
                 final_text, limited_trace, diagnostic_panel = _attach_test_start_diagnostics(final_text, context_inspector, limited_trace)
                 if stream_callback and diagnostic_panel:
                     await stream_callback(diagnostic_panel)
@@ -3567,6 +3729,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 key = (call.get("name"), json.dumps(call.get("arguments"), sort_keys=True, ensure_ascii=False))
                 reading_document = call.get("name") in document_tools
                 staged_scene = None
+                compact_l3_arguments = None
                 if call.get("name") not in round_tool_names:
                     result = {"error": "tool unavailable in the current session"}
                     status = "rejected"
@@ -3587,6 +3750,53 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 raise ValueError("请分别提交已确认进展、未决行动、潜在方向和检索词。")
                             session_handoff = {key: [item.strip() for item in items] for key, items in args.items()}
                             result = {"staged": True}
+                        elif call.get("name") == l3_npc.TOOL_NAME:
+                            if sum(other.get("name") == l3_npc.TOOL_NAME for other in calls) > 1:
+                                raise ValueError("同一拍只提交一批。独立人物放进同一个 actors 列表")
+                            if any(
+                                   other.get("name") not in followup_lookup_tools | {l3_npc.TOOL_NAME}
+                                   for other in calls):
+                                raise ValueError("先确认本批裁定或场景变化，再决定是否仍需独立人物判断")
+                            args = call.get("arguments")
+                            required = {"actors", "reacting_to"} if reacting_to else {"actors"}
+                            if (not isinstance(args, dict)
+                                    or not required <= args.keys() <= required | {"ready_to_narrate", "dialogue_order"}
+                                    or (reacting_to and args["reacting_to"] not in reacting_to)
+                                    or type(args.get("ready_to_narrate", False)) is not bool):
+                                raise ValueError("后续人物批次需要引用其实际回应的先前 L3 行动")
+                            dialogue_order = args.get("dialogue_order")
+                            if "dialogue_order" in args and (not dialogue_available or len(calls) != 1
+                                    or dialogue_order not in ("independent", "in_order")):
+                                raise ValueError("本轮需由 GM 裁定，请使用完整 L3 流程")
+                            actors = l3_npc.validate_handoffs(
+                                {"actors": args["actors"]}, remaining_actors, live_scene["current"]["cast_ids"],
+                                dialogue=bool(dialogue_order),
+                            )
+                            if len(actors) > remaining_slots or (dialogue_order and len(actors) > 2):
+                                raise ValueError("已达到本轮 L3 人物数量上限")
+                            result, batch = await _run_l3_batch(
+                                client, session_id, session_row["binding_json"], live_scene,
+                                actors, dialogue_order=dialogue_order, on_quote=stream_callback,
+                            )
+                            l3_audit["batch_count"] += 1
+                            l3_audit["elapsed_ms"] = round(l3_audit["elapsed_ms"] + batch["elapsed_ms"], 2)
+                            for worker in batch["workers"]:
+                                l3_audit["workers"].append({**worker, "batch": l3_audit["batch_count"]})
+                            ready_to_narrate = (
+                                args.get("ready_to_narrate", False)
+                                and not context_route.get("needs_system_rules")
+                                and all(actor["focus"] in {"portrayal", "choice"} for actor in actors)
+                            )
+                            compact_l3_arguments = l3_npc.compact_handoffs(args)
+                            if dialogue_order:
+                                dialogue_prefix = "\n\n".join(result.pop("quotes"))
+                                dialogue_attempted = True
+                                l3_audit["dialogue"] = {"order": dialogue_order, "completed": result["dialogue_complete"]}
+                                if not result["dialogue_complete"]:
+                                    result["gm_note"] = (
+                                        "以已显示的角色发言为已发生事实。接续尚未回答的部分，"
+                                        "避免复述已显示台词。按需裁定后果并继续场景。"
+                                    )
                         elif call.get("name") == "stage_campaign_scene":
                             args = call.get("arguments")
                             if not isinstance(args, dict) or set(args) != {"scene_id", "cast_ids"}:
@@ -3660,15 +3870,28 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                         if item.get("type") == "function_call" and
                                         (item.get("call_id") or item.get("id")) == call.get("id")), None)
                     if source_call:
+                        if compact_l3_arguments is not None:
+                            source_call = {**source_call, "arguments": json.dumps(compact_l3_arguments, ensure_ascii=False)}
                         history.append(source_call)
                     history.append({"type": "function_call_output", "call_id": call.get("id"), "output": result_json})
                 else:
                     chat_tool_calls.append({"id": call.get("id"), "type": "function", "function": {
-                        "name": call.get("name"), "arguments": json.dumps(call.get("arguments") or {}, ensure_ascii=False)}})
+                        "name": call.get("name"), "arguments": json.dumps(
+                            compact_l3_arguments or call.get("arguments") or {}, ensure_ascii=False)}})
                     chat_tool_results.append({"role": "tool", "tool_call_id": call.get("id"), "content": result_json})
             if UPSTREAM_API_MODE == "chat_completions":
                 history.append({"role": "assistant", "content": None, "tool_calls": chat_tool_calls})
                 history.extend(chat_tool_results)
+            if l3_audit.get("dialogue", {}).get("completed"):
+                return dialogue_prefix, {
+                    "rounds": round_no + 1, "tool_calls": trace, "tool_limit": round_limit,
+                    "upstream_calls": len(call_latencies_ms), "upstream_call_ms": call_latencies_ms,
+                    "provider_usage": usage_records, "provider_models": provider_models,
+                    "tool_output_chars": tool_output_chars, "provider_requests": provider_requests,
+                    "last_request_chars": request_chars, "last_request_bytes": request_bytes,
+                    "assembled_input_chars": effective_input_chars, "context_refresh_ms": context_refresh_ms,
+                    "workflow_gate": workflow_gate, "test_start": test_start, "l3_npc_batch": l3_audit,
+                }
     raise RuntimeError("GM tool loop ended without a final response")
 
 
@@ -5252,6 +5475,10 @@ async def inspect_gm_context(conversation_id: str, include_prompt: bool = False,
             inspector["last_turn_provider_models"] = turn_trace.get("provider_models", [])
             inspector["last_turn_provider_requests"] = turn_trace.get("provider_requests", [])
             inspector["last_turn_tools"] = turn_trace.get("tool_calls", [])
+            if "first_text_ms" in turn_trace:
+                inspector["last_turn_first_text_ms"] = turn_trace["first_text_ms"]
+            if "l3_npc_batch" in turn_trace:
+                inspector["last_turn_l3_npc_batch"] = turn_trace["l3_npc_batch"]
     inspector["event_count"] = 0
     with db_connect() as conn:
         inspector["event_count"] = conn.execute("SELECT COUNT(*) FROM gm_events WHERE session_id=?",
@@ -5487,7 +5714,12 @@ async def chat_completions(request: Request, authorization: str | None = Header(
             })
 
         event_queue: asyncio.Queue = asyncio.Queue()
+        first_text_ms = None
+
         async def enqueue_delta(delta: str):
+            nonlocal first_text_ms
+            if first_text_ms is None and delta.strip():
+                first_text_ms = round((time.perf_counter() - request_started) * 1000, 2)
             await event_queue.put(("delta", delta))
 
         async def gm_stream():
@@ -5506,7 +5738,8 @@ async def chat_completions(request: Request, authorization: str | None = Header(
                              "input_message_count": len(server_history),
                              "assembled_input_chars": trace.get("assembled_input_chars", sum(len(str(m.get("content", ""))) for m in messages)),
                              "context_refresh_ms": trace.get("context_refresh_ms", 0),
-                             "delivery_mode": "stream_after_final_round"}
+                             "first_text_ms": first_text_ms,
+                             "delivery_mode": "stream_during_final_round"}
                     result = _complete_gm_turn(turn["id"], conversation_id, session_id, answer, trace, request_key)
                     if result["trpg_runtime"].get("session_saved"):
                         await enqueue_delta(answer)

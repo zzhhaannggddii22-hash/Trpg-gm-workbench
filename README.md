@@ -179,12 +179,13 @@ GM_SUMMARY_KEEP=16
 - Daggerheart 接入目前只支持合成测试夹具；不导入正式 Campaign、角色卡或规则以外的战役事实。
 - Daggerheart Runtime 操作 API 是显式测试/例外入口；普通 Action Roll、攻击与资源增量仍遵循 Workbench 的快速路径，不默认调用 Python。
 - 若 Runtime 操作已登记为 `executing` 而进程崩溃，系统将其视为结果未知并阻止自动重试；需要人工核验，避免重复掷骰。当前不保证从该极窄故障窗口恢复原始随机结果。
-- GM 模式工具调用轮次仍需完成后才能进入下一轮；最终叙述会逐块从上游透传。尚未实现断线续传 chunk cursor。
+- GM 在仍可能调用工具的轮次缓冲草稿。进入纯叙事轮后，正文随着上游增量发往网页。服务端记录首次正文耗时。
 - 尚未完成真实中转站工具调用/流式验收、30 回合叙事盲评、真实 Token/费用基准及完整冷启动故障注入。
 - Sandbox 尚未绑定正式 Campaign、系统或模组，不会声称完成正式 Preflight。
 - 当前工具均为只读；没有模型自主写入状态、文件或 Campaign 的权限。
 - 记忆折叠目前采用确定性摘录，不使用未经核验的模型摘要。
-- 语义向量检索、NPC 独立 Agent、多 NPC 并发、正式 Campaign 导入/写回和完整战役 Preflight 尚未开放。
+- 已登记的 L3 NPC 默认生成自己的实质对话、日常行动和人物表现。《未竟之旅》已接入艾妮娅与莉赛特。GM 处理简单过场、裁定后果并整合叙事。NPC 使用独立的 `L3_NPC_BASE_URL`、`L3_NPC_API_MODE`、`L3_NPC_MODEL` 和 `L3_NPC_API_KEY`。按角色选用不同上游的方法见[编排与性能](knowledge/Trpg-gm-workbench/Experiments/GM_NPC_Agent/ORCHESTRATION_AND_PERFORMANCE.md)。纯聊天入口见[人物模拟运行摘编](knowledge/Trpg-gm-workbench/GM_Training/CHARACTER_SIMULATION_SKILL.md#人物模拟运行摘编)。
+- 语义向量检索和正式 Campaign 写回仍未开放。
 - 工具调用是否被上游中转站完整支持，需由统一验收中的真实网关测试确认；不支持时应明确报错，不静默假装执行。
 
 ## 安全
