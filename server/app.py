@@ -7559,6 +7559,16 @@ async def read_workspace_character_sheets(conversation_id: str, authorization: s
     )
 
 
+@app.get("/api/gm/workspace/{conversation_id}/character-sheet-preview")
+def read_character_sheet_preview(conversation_id: str, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    if (session["mode"] not in ("sandbox", "daggerheart_test")
+            or json.loads(session["binding_json"] or "{}").get("test_mode") is not True):
+        raise HTTPException(409, "请先在独立会话中开启测试模式。")
+    return {"systems": workspace_views.character_sheet_previews()}
+
+
 def _player_recap_row(conn, session_id: str):
     return conn.execute(
         "SELECT id,through_message_id,summary_text,created_at FROM gm_summaries "

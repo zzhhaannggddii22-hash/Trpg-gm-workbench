@@ -131,6 +131,18 @@
     }
   ],
   "campaign_adapter": {
+    "player_character_sheet": {
+      "path": "source/TEST_CHARACTER.md",
+      "name": "伊利亚·沃罗宁",
+      "sections": [
+        "## 角色",
+        "## 属性",
+        "## 豁免",
+        "## 其他数值",
+        "## 技能",
+        "## 行装"
+      ]
+    },
     "system_binding_path": "SYSTEM_BINDING.md",
     "checkpoint_path": "WORKBENCH_CHECKPOINT.json",
     "checkpoint_requirements": {

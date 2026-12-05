@@ -3030,6 +3030,24 @@ def test_workspace_npc_sheet_exposes_only_mechanics():
     assert "当前 HP" not in result.text and "幕后信息" not in result.text
 
 
+def test_character_sheet_test_desk_is_isolated_and_uses_shared_projection():
+    cid = make_conversation()
+    path = f"/api/gm/workspace/{cid}/character-sheet-preview"
+    assert client.get(path, headers=AUTH).status_code == 409
+    assert client.patch(f"/api/conversations/{cid}/test-mode", headers=AUTH, json={"enabled": True}).is_success
+    result = client.get(path, headers=AUTH)
+    assert result.is_success, result.text
+    systems = {item["system_id"]: item["sheets"] for item in result.json()["systems"]}
+    assert set(systems) == {"daggerheart", "cairn", "mothership", "blades_in_the_dark", "triangle_agency", "wildsea"}
+    pc, npc = systems["daggerheart"]
+    assert pc["role"] == "pc" and pc["identity"]["职业"] == "术士 Sorcerer"
+    assert npc["role"] == "npc" and npc["is_l3"] and npc["identity"]["等级"] == "1 级"
+    assert {"概览", "能力", "领域卡", "装备"} <= npc["groups"].keys()
+    assert client.get(f"/api/gm/workspace/{cid}/character-sheets", headers=AUTH).json()["sheets"] == []
+    assert client.patch(f"/api/conversations/{cid}/test-mode", headers=AUTH, json={"enabled": False}).is_success
+    assert client.get(path, headers=AUTH).status_code == 409
+
+
 def test_workspace_recap_uses_visible_messages_and_saves_incrementally(monkeypatch):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)

@@ -24,24 +24,43 @@ _NPC_MECHANICAL_HEADINGS = {
     "武器", "武器与护甲", "护甲", "装备与物品", "机制", "规则机制",
 }
 _SHEET_ABILITIES = ("能力", "领域卡", "种族与社群", "职业", "传承", "机制")
-_SHEET_EQUIPMENT = ("武器", "护甲", "装备", "物品")
+_SHEET_EQUIPMENT = ("武器", "护甲", "装备", "物品", "行装", "库存", "携带", "载荷", "持有")
+_SHEET_IDENTITY = ("种族", "社群", "职业", "子职业", "等级", "等级 / 位阶",
+                   "Playbook", "职类", "背景", "ARC", "初始职级", "血统", "起源", "职能")
+_SHEET_SECTIONS = re.compile(r"^##[^\S\n]+([^\n]+)\n(.*?)(?=^##[^\S\n]|\Z)", re.M | re.S)
+
+
+def _sheet_identity(body):
+    values = {}
+    for line in body.splitlines():
+        clean = line.strip().replace("**", "").lstrip("-* ").strip()
+        if clean.startswith("|"):
+            parts = [part.strip() for part in clean.strip("|").split("|")]
+        else:
+            parts = re.split(r"[：:]", clean, maxsplit=1)
+        if len(parts) != 2 or parts[0] not in _SHEET_IDENTITY or not parts[1].strip():
+            continue
+        key, value = parts[0], parts[1].strip()
+        if key in ("等级", "等级 / 位阶"):
+            key = "等级"
+            value = re.split(r"[;；/｜|]", value, maxsplit=1)[0].strip()
+        values[key] = value[:160]
+    return values
 
 
 def character_sheet_view(name: str, content: str, *, npc: bool = False) -> dict[str, Any]:
     """Project only named mechanical sections from a mixed NPC source."""
     groups: dict[str, list[dict[str, str]]] = {}
-    for match in re.finditer(r"^##\s+([^\n]+)\n(.*?)(?=^##\s|\Z)", content, re.M | re.S):
+    identity: dict[str, str] = {}
+    for match in _SHEET_SECTIONS.finditer(content):
         heading = re.sub(r"^\d+[.、]\s*", "", match[1].strip())
         body = match[2].strip()
-        if npc and heading == "身份":
-            identity_fields = ("种族", "社群", "职业", "子职业", "等级", "等级 / 位阶")
-            identity = []
-            for line in body.splitlines():
-                columns = [column.strip() for column in line.strip("|").split("|")]
-                if len(columns) == 2 and columns[0] in identity_fields and columns[1]:
-                    identity.append(f"- **{columns[0]}**：{columns[1]}")
-            if identity:
-                groups["背景"] = [{"title": "基础身份", "body": "\n".join(identity)}]
+        if heading in {"身份", "身份与当前处境", "基本信息", "角色"}:
+            if npc and heading != "身份":
+                continue
+            identity.update(_sheet_identity(body))
+            if npc:
+                continue
         if npc and heading not in _NPC_MECHANICAL_HEADINGS:
             continue
         if re.search(r"GM[\s_-]*ONLY|数据权威|关联文件|状态记录|当前资源", heading, re.I):
@@ -56,7 +75,7 @@ def character_sheet_view(name: str, content: str, *, npc: bool = False) -> dict[
             group = "装备"
         elif heading.startswith("领域卡"):
             group = "领域卡"
-        elif heading.startswith(("职业", "种族与社群", "传承", "领域卡", "机制", "规则机制")) or any(label in heading for label in _SHEET_ABILITIES):
+        elif heading.startswith(("ARC", "技能")) or any(label in heading for label in _SHEET_ABILITIES):
             group = "能力"
         elif any(label in heading for label in ("背景", "关系", "灵魂", "外貌", "创建待处理")):
             group = "背景"
@@ -67,7 +86,169 @@ def character_sheet_view(name: str, content: str, *, npc: bool = False) -> dict[
         body = re.sub(r"^#\s+[^\n]+\n", "", content, count=1).strip()
         if body:
             groups["概览"] = [{"title": "", "body": body}]
-    return {"name": name, "role": "npc" if npc else "pc", "groups": groups}
+    return {"name": name, "role": "npc" if npc else "pc", "identity": identity, "groups": groups}
+
+
+# Static examples use the same projection as real sheets.
+_SHEET_PREVIEWS = (
+    ("daggerheart", "匕首心", (
+        ("伊岚", False, """\
+## 身份
+- 职业：术士 Sorcerer
+- 子职业：原初起源 Primal Origin
+- 种族：人类
+- 社群：高城之民
+- 等级：1
+## 属性
+| 属性 | 数值 |
+|---|---:|
+| 本能 | +2 |
+| 灵巧 | +1 |
+| 知识 | 0 |
+## 传承能力
+- **精力充沛：** 增加 1 个压力槽。
+## 装备
+### 主武器：长杖
+- 攻击属性：本能
+- 基础伤害：d6+3 魔法
+"""),
+        ("岚汐", True, """\
+## 1. 身份
+| 字段 | 内容 |
+|---|---|
+| 职业 | 游侠 Ranger |
+| 子职业 | 寻路斥候 Wayfinder |
+| 种族 | 人类 |
+| 社群 | 滨海之民 |
+| 等级 / 位阶 | 1 级 / Tier 1 |
+## 2. 核心战斗数值
+| 数值 | 最终值 |
+|---|---:|
+| 闪避 | 13 |
+| 生命上限 | 6 |
+| 压力上限 | 7 |
+## 3. 职业与子职业
+### 游侠 Ranger
+
+**游侠专注｜职业特性**
+
+- 花费 1 希望点并对一个目标进行攻击。
+## 4. 领域卡
+### 灵巧机动
+- 标记 1 压力点以冲刺。
+## 5. 武器
+### 主武器：阔剑
+- 攻击属性：敏捷
+- 伤害：1d8 物理
+"""),
+    )),
+    ("cairn", "石冢 2e", (
+        ("砾", False, """\
+## 属性与 HP
+| 属性 | 数值 |
+|---|---:|
+| STR | 12 |
+| DEX | 10 |
+| WIL | 9 |
+| HP | 4 |
+## 库存
+- 已用库存格：4 / 10
+- 软甲：护甲 1
+- 木槌：d6
+- 口粮、水
+"""),
+    )),
+    ("mothership", "母舰 1E", (
+        ("伊利亚", False, """\
+## 角色
+- 职类：技工 Teamster
+## 属性
+| 属性 | 最终值 |
+|---|---:|
+| 力量 | 35 |
+| 速度 | 39 |
+| 智力 | 38 |
+| 战斗 | 35 |
+## 豁免
+| 豁免 | 最终值 |
+|---|---:|
+| 理智 | 30 |
+| 恐惧 | 31 |
+| 身体 | 36 |
+## 其他数值
+- HP：13
+- 压力：2
+- 损伤：0
+## 技能
+- 工业装备、零重力、临时拼凑、机械修理
+## 行装
+- 标准乘组制服（AP 1）、信号枪、个人定位器
+"""),
+    )),
+    ("blades_in_the_dark", "暗影之刃", (
+        ("伊桑", False, """\
+## 基本信息
+- Playbook：低语者 Whisper
+## 行动点
+| 行动 | 点数 |
+|---|---:|
+| 调谐 | 2 |
+| 研究 | 1 |
+| 审视 | 1 |
+| 潜行 | 1 |
+| 巧手 | 1 |
+| 狩猎 | 1 |
+## 特殊能力
+- **灵体心智：** 感知附近的超自然存在。
+## 欲望
+- 享乐
+"""),
+    )),
+    ("triangle_agency", "三角机构", (
+        ("唐予安", False, """\
+## 身份
+- ARC：梦境／日程爆满者／公关
+## 素质保证（QA）
+| 素质保证 | 当前值 | 上限 |
+|---|---:|---:|
+| 气质 | 3 | 3 |
+| 欺瞒 | 3 | 3 |
+| 低调 | 3 | 3 |
+| 缜密 | 0 | 0 |
+## ARC
+- **异常 · 梦境：** 噩梦、午睡时间、实地考察。
+- **现实 · 日程爆满者：** 现实职业为记者。
+- **职能 · 公关：** 初始补给为新闻稿印刷机。
+"""),
+    )),
+    ("wildsea", "树海（研究样卡）", (
+        ("阿榆", False, """\
+## 身份
+- 血统：在本样卡中待选
+- 起源：在本样卡中待选
+- 职能：在本样卡中待选
+## 构建
+- 角色特征（Aspects）
+- 技能（Skills）
+- 语言（Languages）
+## 背景
+在树海中寻找失落航线的测绘员。
+"""),
+    )),
+)
+
+
+def character_sheet_previews():
+    systems = []
+    for system_id, name, examples in _SHEET_PREVIEWS:
+        sheets = []
+        for character_name, npc, markdown in examples:
+            sheet = character_sheet_view(character_name, markdown, npc=npc)
+            if npc:
+                sheet["is_l3"] = True
+            sheets.append(sheet)
+        systems.append({"system_id": system_id, "name": name, "sheets": sheets})
+    return systems
 
 
 async def generate_recap(prior, rows, *, narration_only, extract_response_text, request_timeout):
@@ -114,6 +295,34 @@ async def generate_recap(prior, rows, *, narration_only, extract_response_text, 
     if not recap or len(recap) > 2200:
         raise HTTPException(status_code=502, detail="总结长度不合适，请重试。")
     return recap, through
+
+
+def _registered_player_sheet(folder, adapter, hidden, safe_campaign_source):
+    profile = adapter.get("player_character_sheet", adapter.get("opening_pc_profile"))
+    if not isinstance(profile, dict):
+        return None
+    relative, sections = profile.get("path"), profile.get("sections")
+    if (not isinstance(relative, str) or not relative.lower().endswith(".md")
+            or relative in hidden or re.search(r"gm[-_ ]*only", relative, re.I)
+            or not isinstance(sections, list) or not all(isinstance(section, str) for section in sections)):
+        return None
+    try:
+        filename = safe_campaign_source(folder, relative)
+        with filename.open(encoding="utf-8") as file:
+            content = file.read(60001)
+    except (OSError, ValueError):
+        return None
+    if len(content) > 60000 or re.search(r"^# [^\n]*GM[-_ ]*ONLY", content, re.M | re.I):
+        return None
+    approved = set(sections)
+    selected = [match[0] for match in _SHEET_SECTIONS.finditer(content)
+                if "## " + match[1].strip() in approved
+                and not re.search(r"GM[-_ ]*ONLY", match[1], re.I)]
+    if not selected:
+        return None
+    title = next((line[2:].strip() for line in content.splitlines() if line.startswith("# ")), filename.stem)
+    name = profile.get("name") or re.split(r"[｜|]", title, maxsplit=1)[0].strip()
+    return character_sheet_view(str(name)[:160], "\n\n".join(selected))
 
 
 def read_character_sheets(session, get_session_state, campaign_root, safe_campaign_source):
@@ -169,6 +378,10 @@ def read_character_sheets(session, get_session_state, campaign_root, safe_campai
             player = next((item for item in players if item.get("source_path") == relative
                            or str(item.get("display_name")) in names), {})
             sheets.append(character_sheet_view(player.get("display_name") or title[:160], content))
+        if not approved:
+            registered = _registered_player_sheet(folder, adapter, hidden, safe_campaign_source)
+            if registered and not any(sheet["name"] == registered["name"] for sheet in sheets):
+                sheets.append(registered)
         # Daggerheart companion cards may mix roleplaying details and mechanics in one source.
         # Only the adapter's registered companion paths and the mechanical projection reach the client.
         companion_profiles = profiles.get("companion_characters") if isinstance(profiles, dict) else []
@@ -186,7 +399,10 @@ def read_character_sheets(session, get_session_state, campaign_root, safe_campai
                 except (OSError, ValueError):
                     continue
                 if len(content) <= 60000:
-                    sheets.append(character_sheet_view(item["display_name"], content, npc=True))
+                    sheet = character_sheet_view(item["display_name"], content, npc=True)
+                    sheet["is_l3"] = True
+                    if not any(existing["name"] == sheet["name"] for existing in sheets):
+                        sheets.append(sheet)
     quick_state = state.get("quick_resource_state")
     characters = quick_state.get("characters") if isinstance(quick_state, dict) else None
     if isinstance(characters, dict):

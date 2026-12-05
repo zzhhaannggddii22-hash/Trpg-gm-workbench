@@ -173,6 +173,18 @@
     }
   ],
   "campaign_adapter": {
+    "player_character_sheet": {
+      "path": "人物档案/扎法_正式人物卡.md",
+      "name": "扎法",
+      "sections": [
+        "## 1. 身份",
+        "## 4. ARC｜异常：梦境（Dream）",
+        "## 5. ARC｜现实：新生者（Newborn）",
+        "## 6. ARC｜职能：研发（R&D）",
+        "## 7. 素质保证（QA）",
+        "## 9. 初始机构资源"
+      ]
+    },
     "system_binding_path": "SYSTEM_BINDING.md",
     "checkpoint_path": "Modules/Springs_Eternal/WORKBENCH_OPENING.json",
     "gm_preflight_read": [

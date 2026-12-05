@@ -1,5 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  const viewTitles = { resources: "资源", sheets: "人物卡", sheetPreview: "人物卡测试桌", notebook: "笔记", workspace: "其他信息" };
+  let previewSystem = "daggerheart";
   const state = { conversationId: null, data: null, tab: "npcs", view: "workspace", sheets: null, selectedSheet: 0, sheetGroup: "概览", request: null, error: null, editor: null, npcSearch: "", recapRequest: null };
 
   function node(tag, className, text) {
@@ -94,12 +96,13 @@
     try {
       const data = await fetchWorkspace(conversationId, request.signal);
       if (state.request !== request) return null;
-      if (state.view === "sheets") {
-        const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + "/character-sheets", {
+      if (state.view === "sheets" || state.view === "sheetPreview") {
+        const endpoint = state.view === "sheetPreview" ? "/character-sheet-preview" : "/character-sheets";
+        const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId) + endpoint, {
           headers: authHeaders(), signal: request.signal, cache: "no-store"
         });
-        if (!response.ok) throw new Error("人物卡加载失败。请确认服务已更新。");
         const sheets = await response.json();
+        if (!response.ok) throw new Error(sheets.detail || "人物卡加载失败。");
         if (state.request !== request) return null;
         state.sheets = sheets;
       }
@@ -139,9 +142,7 @@
     const status = binding.status === "active" ? "进行中"
       : binding.status === "preparation" ? "准备阶段"
       : binding.status || "未开始";
-    $("workspaceTitle").textContent = ({
-      resources: "资源", sheets: "人物卡", notebook: "笔记", workspace: "其他信息"
-    })[state.view];
+    $("workspaceTitle").textContent = viewTitles[state.view];
     $("workspaceSubtitle").textContent = [mode, campaign, status].filter(Boolean).join(" · ");
     $("workspaceRevision").textContent = "Session Revision " + (session.state_revision ?? 0)
       + (data.system?.state_revision !== null && data.system?.state_revision !== undefined
@@ -173,7 +174,7 @@
     content.setAttribute("aria-labelledby", isWorkspace ? "workspaceTab-" + state.tab : "workspaceTitle");
     content.replaceChildren();
     if (!state.data) {
-      $("workspaceTitle").textContent = ({ resources: "资源", sheets: "人物卡", notebook: "笔记" })[state.view] || "其他信息";
+      $("workspaceTitle").textContent = viewTitles[state.view];
       $("workspaceSubtitle").textContent = "";
       $("workspaceRevision").textContent = "";
       if (state.error) {
@@ -193,7 +194,7 @@
       renderGmResources(content);
       renderCharacters(content);
     }
-    else if (state.view === "sheets") renderSheets(content);
+    else if (state.view === "sheets" || state.view === "sheetPreview") renderSheets(content);
     else if (state.view === "notebook") {
       if (notebook && !state.request) renderNotebook(content);
     }
@@ -348,7 +349,28 @@
   }
 
   function renderSheets(container) {
-    const sheets = state.sheets?.sheets || [];
+    const systems = state.sheets?.systems;
+    let sheetData = state.sheets;
+    if (state.view === "sheetPreview" && systems?.length) {
+      sheetData = systems.find(system => system.system_id === previewSystem) || systems[0];
+      const field = node("div", "field sheet-preview-system");
+      const label = node("label", "", "规则系统");
+      label.htmlFor = "sheetPreviewSystem";
+      const select = node("select");
+      select.id = label.htmlFor;
+      for (const system of systems) select.append(new Option(system.name, system.system_id));
+      select.value = sheetData.system_id;
+      select.addEventListener("change", () => {
+        previewSystem = select.value;
+        state.selectedSheet = 0;
+        state.sheetGroup = "概览";
+        render();
+        $("sheetPreviewSystem").focus();
+      });
+      field.append(label, select, node("span", "workspace-muted", "测试样卡"));
+      container.append(field);
+    }
+    const sheets = sheetData?.sheets || [];
     if (!sheets.length) {
       empty(container, "暂无可展示的人物卡", "绑定战役后可读取已登记的 PC 或 NPC 机制。");
       return;
@@ -364,20 +386,19 @@
     const card = node("article", "workspace-sheet");
     const header = node("header", "sheet-header");
     const identityBlock = node("div", "sheet-identity");
-    identityBlock.append(node("div", "workspace-muted", sheet.role === "npc" ? "NPC · 规则机制" : "玩家角色"),
-      node("h2", "", sheet.name));
-    const identity = sheet.groups?.["概览"]?.find(section => section.title === "身份");
+    const label = sheet.is_l3 ? "L3 NPC" : sheet.role === "npc" ? "NPC" : "玩家角色";
+    identityBlock.append(node("div", "workspace-muted", label), node("h2", "", sheet.name));
+    const identity = sheet.identity || {};
     const identityTags = node("div", "sheet-rule-tags");
-    const isDaggerheart = state.sheets?.system_id === "daggerheart" && sheet.role !== "npc";
+    const isDaggerheart = sheetData.system_id === "daggerheart";
     const classLevel = node("div", "sheet-class-level");
-    for (const field of ["职业", "子职业", "种族", "社群", "等级"]) {
-      const value = identity?.body.match(new RegExp("^[-*]\\s+" + field + "[：:]\\s*([^；;\\r\\n]+)", "m"))?.[1].trim();
-      if (!value) continue;
-      const label = field === "等级" ? value.replace(/\s*级$/, "") + " 级" : value;
+    for (const field of ["职业", "等级", "子职业", "种族", "社群", "Playbook", "职类", "背景", "ARC", "初始职级", "血统", "起源", "职能"]) {
+      if (!identity[field]) continue;
+      const value = identity[field];
       if (isDaggerheart && (field === "职业" || field === "等级")) {
-        classLevel.append(node(field === "职业" ? "strong" : "span", "", label));
+        classLevel.append(node(field === "职业" ? "strong" : "span", "", field === "等级" && /^\d+$/.test(value) ? value + " 级" : value));
       } else {
-        identityTags.append(node("span", "sheet-rule-tag", label));
+        identityTags.append(node("span", "sheet-rule-tag", value));
       }
     }
     if (identityTags.childElementCount) identityBlock.append(identityTags);
@@ -393,7 +414,9 @@
     }
     if (!groups.includes(state.sheetGroup)) state.sheetGroup = groups[0];
     if (groups.length > 1) {
-      const names = { "概览": "属性经历", "能力": "职业能力", "装备": "装备物品" };
+      const names = isDaggerheart ? { "概览": "属性经历", "能力": "职业能力", "装备": "装备物品" }
+        : { "装备": sheetData.system_id === "cairn" ? "库存" : "装备物品",
+            "能力": sheetData.system_id === "triangle_agency" ? "ARC 能力" : sheetData.system_id === "mothership" ? "技能" : "能力" };
       card.append(renderChoiceBar("人物卡内容", groups.map(group => names[group] ?? group), groups.indexOf(state.sheetGroup), index => {
         state.sheetGroup = groups[index];
         render();
@@ -402,7 +425,7 @@
     }
     const body = node("div", "workspace-sheet-body");
     if (state.sheetGroup === "背景" && sheet.role === "npc") {
-      const publicInfo = state.data.npcs?.find(npc => npc.name === sheet.name);
+      const publicInfo = state.view === "sheets" ? state.data.npcs?.find(npc => npc.name === sheet.name) : null;
       const fields = [["身份", publicInfo?.title || publicInfo?.role], ["地点", publicInfo?.location],
         ["关系", publicInfo?.relationship], ["简介", publicInfo?.description]].filter(([, value]) => value);
       if (fields.length) {
@@ -428,15 +451,19 @@
       if (state.sheetGroup === "能力" || state.sheetGroup === "领域卡" || state.sheetGroup === "装备") {
         formatSheetEntries(copy, state.sheetGroup);
       }
-      if (/属性|战斗数值|建卡数值/.test(section.title)) {
+      if (/属性|战斗数值|建卡数值|行动点|豁免|素质保证/.test(section.title)) {
         for (const table of copy.querySelectorAll("table")) {
           const tiles = node("dl", "sheet-stat-grid");
           const calculations = node("ul");
+          const columns = [...table.querySelectorAll("thead th")].map(cell => cell.textContent.trim());
+          const resultIndex = columns.indexOf("结果");
+          const valueIndex = resultIndex > 0 ? resultIndex : 1;
           for (const row of table.querySelectorAll("tbody tr")) {
-            const [label, value] = row.cells;
+            const label = row.cells[0], value = row.cells[valueIndex];
             if (label?.textContent && value?.textContent) {
               const tile = sheetStat(label.textContent, value.textContent, /属性/.test(section.title));
-              if (row.cells[2]?.textContent) calculations.append(node("li", "", label.textContent + " · " + row.cells[2].textContent));
+              const explanation = row.cells[valueIndex === 1 ? 2 : 1]?.textContent;
+              if (explanation) calculations.append(node("li", "", label.textContent + " · " + explanation));
               tiles.append(tile);
             }
           }
@@ -508,6 +535,19 @@
         if (!list.children.length) list.remove();
       }
       return;
+    }
+    for (const paragraph of copy.querySelectorAll("p")) {
+      const title = paragraph.firstElementChild;
+      const list = paragraph.nextElementSibling;
+      if (!title?.matches("strong") || title.textContent.trim() !== paragraph.textContent.trim() ||
+          !list?.matches("ul,ol")) continue;
+      const entry = node("article", "sheet-entry sheet-ability");
+      const head = node("header", "sheet-entry-head");
+      head.append(node("h5", "", title.textContent.trim()));
+      const description = node("div", "sheet-ability-copy");
+      paragraph.replaceWith(entry);
+      description.append(list);
+      entry.append(head, description);
     }
     for (const list of [...copy.querySelectorAll(":scope > :is(ul,ol), .sheet-entry-group > :is(ul,ol)")]) {
       const content = document.createDocumentFragment();

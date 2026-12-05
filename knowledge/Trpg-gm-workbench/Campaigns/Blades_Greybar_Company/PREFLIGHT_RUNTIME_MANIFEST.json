@@ -137,6 +137,16 @@
     }
   ],
   "campaign_adapter": {
+    "player_character_sheet": {
+      "path": "source/CHARACTERS/ZANGFA.md",
+      "name": "藏法",
+      "sections": [
+        "## 基本信息",
+        "## 行动点",
+        "## 特殊能力",
+        "## 欲望（Vice）"
+      ]
+    },
     "system_binding_path": "source/SYSTEM_BINDING.md",
     "checkpoint_path": "WORKBENCH_CHECKPOINT.json",
     "gm_preflight_read": [

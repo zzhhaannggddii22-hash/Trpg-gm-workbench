@@ -172,6 +172,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-class-level{display:grid;justify-items:end;align-content:center;gap:4px;max-width:34ch;padding-inline-start:clamp(10px,2vw,22px);border-inline-start:1px solid var(--line);text-align:end;overflow-wrap:anywhere}
 .sheet-class-level strong{font-size:clamp(14px,2.4vw,19px)}
 .sheet-class-level span{color:var(--accent2);font-size:12px;font-weight:650}
+.sheet-preview-system{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 4px}
+.sheet-preview-system select{min-height:38px}
+.sheet-preview-system .workspace-muted{margin-inline-start:auto}
 .sheet-header h2{font-size:clamp(24px,4vw,34px);letter-spacing:.02em}
 .workspace-sheet>.sheet-choices{gap:3px;padding:0 0 2px;border-bottom:1px solid var(--line)}
 .workspace-sheet>.sheet-choices button{padding:7px 11px;border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
@@ -335,7 +338,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-dialog[open],.message-search-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 .workspace-dialog>.dialog-body,.message-search-dialog>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
 #workspaceNoteDialog .workspace-note-form{min-height:max-content}
-#workspaceDialog[data-view="sheets"]>.dialog-body{grid-auto-rows:max-content}
+#workspaceDialog:is([data-view="sheets"],[data-view="sheetPreview"])>.dialog-body{grid-auto-rows:max-content}
 #workspaceDialog[data-view="notebook"]>.dialog-body{padding-block:10px 14px;gap:10px}
 .workspace-dialog>.dialog-head,.workspace-dialog>.dialog-foot,.workspace-meta,.workspace-tabs,.message-search-dialog>.dialog-head{flex:none}
 .workspace-dialog>.dialog-foot{padding-top:12px;border-top:1px solid var(--line)}
@@ -670,6 +673,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
       <button id="moreTheme" type="button">切换日光模式</button>
       <button id="testEntry" type="button" aria-haspopup="dialog">开启测试模式</button>
       <button id="rollPreviewEntry" type="button" aria-haspopup="dialog" hidden>骰子测试桌</button>
+      <button id="sheetPreviewEntry" type="button" aria-haspopup="dialog" hidden>人物卡测试桌</button>
       <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
       <button id="moreExport" type="button" aria-haspopup="dialog">导出</button>
     </div></section>
@@ -1003,6 +1007,7 @@ function showTurnTools(data={}){
  $('testModeBanner').hidden=!data.test_mode||dismissedTestModeBanners.has(currentId);
  $('testEntry').textContent=data.test_mode?'结束测试模式':'开启测试模式';
  $('rollPreviewEntry').hidden=!data.test_mode;
+ $('sheetPreviewEntry').hidden=!data.test_mode;
  if(!data.test_mode)$('rollPreviewDialog').close();
  if(!data.test_mode)$('testModeStatus').textContent='';
  else if(!$('testModeStatus').textContent)$('testModeStatus').textContent='测试回合会记录详细诊断。';
@@ -2049,6 +2054,10 @@ $('copyRecapSetup').onclick=()=>copyWithFeedback($('copyRecapSetup'),$('recapSet
 $('closeRecapSetup').onclick=()=>$('recapSetupDialog').close();
 $('resourcesBtn').onclick=()=>openWorkspaceView('resources');
 $('sheetsBtn').onclick=()=>openWorkspaceView('sheets');
+$('sheetPreviewEntry').onclick=()=>{
+ $('actionsDialog').close();
+ if(turnTools.test_mode)openWorkspaceView('sheetPreview');
+};
 $('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('closeContext').onclick=()=>$('contextDialog').close();
 $('copyContext').onclick=()=>copyWithFeedback($('copyContext'),contextCopyText,'复制上下文');$('send').onclick=()=>sendMessage();$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendMessage();return}
@@ -2606,4 +2615,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=38"></script><script type="module" src="/rules-desk.js"></script><script src="/workbench-library.js"></script></body></html>
+</script><script src="/trpg-workspace.js?v=39"></script><script type="module" src="/rules-desk.js"></script><script src="/workbench-library.js"></script></body></html>
