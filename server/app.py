@@ -1373,10 +1373,14 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         system_prefix = (
             "你是本桌 TRPG GM。沿当前场景、规则摘编和已确认状态主持，按玩家能感知的范围呈现。"
             "沿用已建立的位置、证据与后果，只补查会改变本轮判断的缺口。已知路径时读对应章节，"
-            "需定位时先检索。短暂露脸、问候和简单衔接用现场人物摘编一笔带过。"
+            "需定位时先检索。GM 根据在场人物摘编、关系、当前事务和各自所知演绎日常互动；过场人物轻带。"
+            "接住玩家本轮给出的现场观察。已经明确的日常互动直接写进本轮结果，开场章节留给开场或关键事实有缺口时查证。"
+            "人物第一次被看清时，让一两处辨认特征随动作显露。"
+            "从眼前人的半句话或动作接下去，按各自气质决定是先开口、改口、动手、等候还是追问。"
+            "写出话是说给谁的，把台词和当下的小动作连在一起，给对方留下自然回应的机会。"
             "根据确认的站位、通路和阻隔调度登离场、视线和听觉。人物抵达或离开后登记完整名单。"
             "即使同场，隔墙或隔远的人也只对其能感知的事件作反应。"
-            "人物的表达或自主选择撑起这一拍时，把相关 L3 交给独立模拟。"
+            "重大自主行动、复杂战斗，以及需要结合人物关系和亲历来铺陈的长段发言，可委派相关 L3。"
             "NPC 若能凭已知现场独立判断，把角色交接和 GM 自己需要的查证同时提交。"
             "查证结果会改变 NPC 所知或选项时，先拿证据。收到演出正文后保留角色的动作、口吻和有辨识度的原话，"
             "用玩家此刻能感知的环境、动作之间的衔接和实际后果写成完整一段现场。资料已足以叙事时直接推进。\n"
@@ -3176,7 +3180,7 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     rules_intent = roll_intent or resource_intent or re.search(r"规则|裁定|难度|阈值|不可逆|致命后果", text)
     character_intent = re.search(
         r"(?i)(?:\bnpc\b|同伴|伙伴|队友|人物卡|角色卡|人物动机|人物关系|角色性格|"
-        r"说话方式|说话声音|对话|交谈|对某人说|问问|询问.*(?:她|他|npc|伙伴)|角色扮演|"
+        r"说话方式|说话声音|对话|交谈|闲聊|随口问|长谈|对某人说|问问|询问.*(?:她|他|npc|伙伴)|角色扮演|"
         r"我.{0,5}(?:问|询问|交谈|说)|(?:她|他|npc|同伴|伙伴).{0,8}(?:说|问|回答|开口|回应))", text)
     recent_assistant_text = "\n".join(str(item.get("content", "")) for item in messages[-4:-1]
                                        if item.get("role") == "assistant")
@@ -3251,7 +3255,8 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
                     not (evidence_intent or transition_intent)
                     and re.search(r"闲聊|随口问|本来.{0,10}(?:想|做|打算)|平时.{0,6}(?:喜欢|爱|想)|喜欢.{0,8}(?:吃|喝|穿|什么)|最爱.{0,6}(?:吃|喝|什么)", text)
                     and not re.search(r"秘密|隐瞒|承诺|同意|拒绝|说服|威胁|交易|谈判|抉择|答应|调查|查证|传闻|动手|逃跑|"
-                                      r"搬动|开启|打开|进入|前往|跟上|撤离|离开|水位|伤口|追问真相|各自决定|独立模拟|NPC\s+Agent", text, re.I)
+                                      r"搬动|开启|打开|进入|前往|跟上|撤离|离开|水位|伤口|追问真相|各自决定|"
+                                      r"长谈|长篇|长段|长台词|详细讲|慢慢讲|完整讲|从头讲|坦白|独立模拟|NPC\s+Agent", text, re.I)
                 ),
                 "reason": ("本轮涉及 NPC、伙伴或人物对话；装入人物模拟和现场呈现章节。"
                            if character_intent else "本轮延续近期人物互动；装入人物模拟和现场呈现章节。"),
@@ -4323,7 +4328,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     if preflight_request or save_request:
         terminal_tool = "complete_gm_preflight" if preflight_request else "stage_session_handoff"
         tool_schemas = [tool for tool in tool_schemas if tool["name"] in followup_lookup_tools | {terminal_tool}]
-    l3_actor_ids = live_scene.get("l3_actor_ids", []) if live_campaign_turn and live_scene else []
+    l3_actor_ids = (live_scene.get("l3_actor_ids", [])
+                    if live_campaign_turn and live_scene and not context_route.get("casual_dialogue") else [])
     direct_dialogue = (
         live_campaign_turn and not structured and context_route.get("casual_dialogue")
         and bool(live_scene and live_scene["current"].get("cast_ids"))
