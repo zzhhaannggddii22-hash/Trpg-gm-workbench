@@ -45,6 +45,17 @@ class DaggerheartAbility(BaseModel):
     modifier: int = Field(ge=-20, le=20)
 
 
+class DaggerheartReroll(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    name: Label
+    trigger: Literal["any", "failure", "experience_failure", "success"]
+    scope: Literal["all", "duality", "one"]
+    targets: list[Literal["hope", "fear", "advantage"]] = Field(default_factory=list, max_length=3)
+    resource: Literal["hope", "stress"] | None = None
+    cost: int = Field(default=0, ge=0, le=12)
+
+
 class DaggerheartRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     trait: Label
@@ -55,6 +66,7 @@ class DaggerheartRequest(BaseModel):
     situation: Literal["normal", "advantage", "disadvantage"] = "normal"
     abilities: list[DaggerheartAbility] = Field(default_factory=list, max_length=6)
     experience_relevance: dict[Label, Literal["applicable", "inapplicable"]] = Field(default_factory=dict, max_length=24)
+    reroll_abilities: list[DaggerheartReroll] = Field(default_factory=list, max_length=6)
 
 
 class DaggerheartChoices(BaseModel):
@@ -80,7 +92,7 @@ class DaggerheartCheck:
     modifier: int
     experiences: dict
     abilities: dict
-    adaptability: bool
+    rerolls: dict[str, DaggerheartReroll]
 
     @staticmethod
     def player_sheets(resources, sheets):
@@ -126,9 +138,18 @@ class DaggerheartCheck:
         if (len({ability.name for ability in request.abilities}) != len(request.abilities)
                 or any(ability.name not in names for ability in request.abilities)):
             raise ValueError("GM 提供了重复、未解锁或角色卡上没有的能力。")
-        adaptability = any(item.get("english_name") == "Adaptability" or item.get("name") == "随机应变"
-                           for item in static.get("ancestry_features", []))
-        return cls(request, actor_id, actor, modifier, experiences, {item.name: item for item in request.abilities}, adaptability)
+        rerolls = {item.name: item for item in request.reroll_abilities}
+        if (len(rerolls) != len(request.reroll_abilities)
+                or any(item.name not in names or bool(item.cost) != bool(item.resource)
+                       or (item.targets and item.scope != "one") for item in rerolls.values())):
+            raise ValueError("GM 提供的重投能力未解锁、重复或费用不完整。")
+        for feature in static.get("ancestry_features", []):
+            if feature.get("unlocked") is False:
+                continue
+            if feature.get("english_name") == "Adaptability" or feature.get("name") == "随机应变":
+                name = feature["name"]
+                rerolls[name] = DaggerheartReroll(name=name, trigger="experience_failure", scope="all", resource="stress", cost=1)
+        return cls(request, actor_id, actor, modifier, experiences, {item.name: item for item in request.abilities}, rerolls)
 
     def player_options(self):
         request = self.request
@@ -143,7 +164,7 @@ class DaggerheartCheck:
             "abilities": [item.model_dump() for item in self.abilities.values()],
         }
 
-    def resolve(self, resources, raw_choices, note, name, roll_id, load_runtime, *, dice=None, reroll=False):
+    def resolve(self, resources, raw_choices, note, name, roll_id, load_runtime, *, dice=None, reroll=None):
         try:
             choices = DaggerheartChoices.model_validate(raw_choices)
         except ValidationError as exc:
@@ -158,14 +179,18 @@ class DaggerheartCheck:
         abilities = [self.abilities[item] for item in choices.abilities]
         hope_cost = sum(item.cost for item in abilities if item.resource == "hope")
         stress_cost = sum(item.cost for item in abilities if item.resource == "stress")
+        if reroll and reroll.resource == "hope":
+            hope_cost += reroll.cost
+        if reroll and reroll.resource == "stress":
+            stress_cost += reroll.cost
         if self.actor["hope"] < hope_cost + len(choices.experiences):
             raise ValueError("希望不足，无法使用所选经历或能力。")
-        if self.actor["stress"] + stress_cost + int(reroll) > self.actor["stress_max"]:
+        if self.actor["stress"] + stress_cost > self.actor["stress_max"]:
             raise ValueError("压力槽不足，无法使用所选能力。")
 
         actor = {key: self.actor[key] for key in ("hope", "hope_max", "stress", "stress_max")}
         actor["hope"] -= hope_cost
-        actor["stress"] += stress_cost + int(reroll)
+        actor["stress"] += stress_cost
         actor["vulnerable"] = actor["stress"] == actor["stress_max"]
         runtime = load_runtime()._load_runtime({"characters": {self.actor_id: actor}, "gm": {"fear": resources["gm"]["fear"]}})
         modifiers = [{"source": item.name, "value": item.modifier} for item in abilities if item.modifier]
@@ -195,19 +220,38 @@ class DaggerheartCheck:
             "experiences": choices.experiences, "abilities": choices.abilities, "modifier": choices.modifier, "note": note,
         }
         if reroll:
-            evidence["reroll"] = "随机应变"
-            card["data"]["choices"]["reroll"] = "随机应变 · 标记 1 压力"
+            evidence["reroll"] = reroll.name
+            card["data"]["choices"]["reroll"] = self.reroll_label(reroll)
         return updated, card, evidence
 
-    def can_reroll(self, choices, card):
-        if not self.adaptability or not choices.get("experiences"):
-            return False
-        result = card["data"]["result"]
-        if result not in ("希望失败", "恐惧失败", "反应失败"):
-            return False
+    @staticmethod
+    def reroll_label(ability):
+        cost = {"hope": f"花费 {ability.cost} 希望", "stress": f"标记 {ability.cost} 压力"}.get(ability.resource)
+        return ability.name + (f" · {cost}" if cost else "")
+
+    def reroll_options(self, choices, card):
+        failed = card["data"]["result"] in ("希望失败", "恐惧失败", "反应失败")
+        hope = len(choices.get("experiences", [])) + sum(
+            self.abilities[name].cost for name in choices.get("abilities", []) if self.abilities[name].resource == "hope")
         stress = sum(self.abilities[name].cost for name in choices.get("abilities", [])
                      if self.abilities[name].resource == "stress")
-        return self.actor["stress"] + stress < self.actor["stress_max"]
+        affordable = {"hope": self.actor["hope"] - hope,
+                      "stress": self.actor["stress_max"] - self.actor["stress"] - stress, None: 0}
+        triggers = {"any": True, "success": not failed, "failure": failed,
+                    "experience_failure": failed and bool(choices.get("experiences"))}
+        targets = {"hope": "希望骰", "fear": "恐惧骰"}
+        if card["data"]["dice"].get("situational_die") is not None:
+            targets["advantage"] = "情境骰"
+        options = []
+        for ability in self.rerolls.values():
+            if not triggers[ability.trigger] or affordable[ability.resource] < ability.cost:
+                continue
+            available = {key: label for key, label in targets.items() if not ability.targets or key in ability.targets}
+            if ability.scope == "one" and not available:
+                continue
+            options.append({"name": ability.name, "label": self.reroll_label(ability),
+                            "targets": available if ability.scope == "one" else {}})
+        return options
 
 
 def _check_event(conn, session_id, decision_id, event=EVENT):
@@ -260,7 +304,8 @@ def project(conn, session, binding, decision, load_sheets, load_adapter):
             elif isinstance(adapter, DaggerheartCheck):
                 rolled = _check_event(conn, session["id"], decision["id"], ROLLED)
                 if rolled:
-                    options.update(stage="settle", preview=roll_workflow.project_player_card(rolled["card"]))
+                    options.update(stage="settle", preview=roll_workflow.project_player_card(rolled["card"]),
+                                   rerolls=adapter.reroll_options(rolled["cast_input"], rolled["card"]))
             return {"decision_id": decision["id"], "state_revision": session["state_revision"],
                     **options}
     except (OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
@@ -334,12 +379,31 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_ada
                     if rolled:
                         if rolled.get("state_revision") != body.state_revision:
                             raise HTTPException(409, "投骰后资源已变化，请核对本场状态。")
-                        if body.stage != "settle" or body.input.keys() != {"reroll"} or type(body.input["reroll"]) is not bool:
+                        if body.stage != "settle" or "reroll" not in body.input or body.input.keys() - {"reroll", "target"}:
                             raise HTTPException(409, "骰面已保存，请选择重投或确认结算。")
-                        reroll = body.input["reroll"]
                         faces = rolled["card"]["data"]["dice"]
-                        dice = None if reroll else {"hope": faces["hope"], "fear": faces["fear"],
-                                                   "advantage": faces.get("situational_die")}
+                        dice = {"hope": faces["hope"], "fear": faces["fear"], "advantage": faces.get("situational_die")}
+                        choice = body.input["reroll"]
+                        # Support clients that opened the previous Adaptability-only panel.
+                        if choice is True:
+                            choice = "随机应变"
+                        reroll = None
+                        target = body.input.get("target")
+                        if choice is not None and choice is not False:
+                            allowed = {option["name"]: option for option in adapter.reroll_options(rolled["cast_input"], rolled["card"])}
+                            if not isinstance(choice, str) or choice not in allowed:
+                                raise ValueError("此重投能力目前不可用。")
+                            reroll = adapter.rerolls[choice]
+                            if reroll.scope == "one":
+                                if not isinstance(target, str) or target not in allowed[choice]["targets"]:
+                                    raise ValueError("请选择此能力允许重投的骰子。")
+                                dice.pop(target)
+                            else:
+                                if target is not None:
+                                    raise ValueError("此能力按指定范围重投。")
+                                dice = {} if reroll.scope == "all" else {"advantage": dice["advantage"]}
+                        elif target is not None:
+                            raise ValueError("请选择重投能力。")
                         after, card, evidence = adapter.resolve(before, rolled["cast_input"], rolled["note"],
                                                                 request["name"], str(decision["id"]), load_runtime,
                                                                 dice=dice, reroll=reroll)
@@ -350,7 +414,7 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_ada
                             raise HTTPException(409, "请先掷骰。")
                         after, card, evidence = adapter.resolve(before, body.input, body.note.strip(), request["name"],
                                                                 str(decision["id"]), load_runtime)
-                        if isinstance(adapter, DaggerheartCheck) and adapter.can_reroll(body.input, card):
+                        if isinstance(adapter, DaggerheartCheck) and adapter.reroll_options(body.input, card):
                             payload = {"decision_id": decision["id"], "card": card, "cast_input": body.input,
                                        "note": body.note.strip(), "state_revision": body.state_revision}
                             conn.execute(

@@ -576,18 +576,28 @@
         const actions = el("div", "chat-check-actions");
         const status = el("span", "chat-check-status");
         status.setAttribute("role", "alert");
-        const settle = async reroll => {
+        const settle = async (reroll, target) => {
           for (const control of controls) control.disabled = true;
           try {
             await confirmCheck({ decision_id: liveCheck.decision_id, state_revision: liveCheck.state_revision,
-              stage: "settle", input: { reroll } });
+              stage: "settle", input: { reroll, target } });
           } catch (error) {
             status.textContent = error.message;
             for (const control of controls) control.disabled = false;
           }
         };
-        const controls = [button("确认结算", () => settle(false), true),
-          button("随机应变 · 标记 1 压力重投", () => settle(true))];
+        const controls = [button("确认结算", () => settle(null), true)];
+        for (const option of liveCheck.rerolls || []) {
+          const targets = Object.entries(option.targets || {});
+          if (targets.length) {
+            const picker = el("select");
+            picker.setAttribute("aria-label", option.name + "重投骰子");
+            for (const [id, label] of targets) picker.append(new Option(label, id));
+            controls.push(picker, button(option.label + " · 重投", () => settle(option.name, picker.value)));
+          } else {
+            controls.push(button(option.label + " · 重投", () => settle(option.name)));
+          }
+        }
         actions.append(...controls, status);
         preview.append(actions);
         host.append(preview);

@@ -4805,6 +4805,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "玩家明确回报实体骰结果时按已提供结果裁定。"
                 "可随 system_input 填 experience_relevance，以角色卡上的经历原名为键，对明确吻合或不吻合本次行动的经历填 applicable 或 inapplicable。"
                 "依据是行动和叙事理由，信息不足时省略。"
+                "已核对的结算前重投能力可随 system_input 的 reroll_abilities 提交。填角色卡原名 name、"
+                "触发条件 trigger（any、failure、experience_failure、success）、重投范围 scope（all、duality、one），"
+                "有费用时填 resource（hope 或 stress）与 cost。若单骰重投只允许特定骰，填 targets（hope、fear、advantage）。"
+                "只登记适用当前骰池的能力。"
             )}]
         elif not confirmed_check and (context_inspector or {}).get("campaign_check_available"):
             try:

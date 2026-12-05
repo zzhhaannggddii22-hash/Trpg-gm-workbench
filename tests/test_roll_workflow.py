@@ -49,8 +49,10 @@ def test_free_roll_records_faces_without_changing_campaign_resources(table, monk
     assert len(data["messages"]) == 1 and data["resource_cards"] == []
 
 
-@pytest.mark.parametrize("reroll", [True, False])
-def test_daggerheart_adaptability_pauses_before_settlement(table, monkeypatch, reroll):
+@pytest.mark.parametrize(("reroll", "expected_faces"), [
+    ("随机应变", [12, 10]), (None, [2, 3]), ("演练重投", [2, 12]),
+])
+def test_daggerheart_reroll_pauses_before_settlement(table, monkeypatch, reroll, expected_faces):
     client, conversation, base = table
     session = base.rsplit("/", 1)[1]
     assert client.post(base + "/campaign-bind", headers=AUTH,
@@ -63,10 +65,20 @@ def test_daggerheart_adaptability_pauses_before_settlement(table, monkeypatch, r
         conn.execute("UPDATE gm_sessions SET state_json=?,binding_json=json_set(binding_json,'$.status','active') WHERE id=?",
                      (json.dumps({"quick_resource_state": state}), session))
         revision = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()[0]
+    adapter = server.campaign_checks.DaggerheartCheck
+    prepare = adapter.prepare
+
+    def prepare_with_test_ability(cls, parameters, resources, sheets):
+        sheets["cangfa"]["static_sheet"]["class_features"].append({"name": "演练重投"})
+        return prepare(parameters, resources, sheets)
+
+    monkeypatch.setattr(adapter, "prepare", classmethod(prepare_with_test_ability))
     server.append_gm_event(session, server.gm_turn.EVENT, "gm", "test", {"pending": {
         "wait": "roll", "prompt": "请跳过裂缝。", "actions": [],
         "roll_request": {"name": "跳过裂缝", "system_input": {"actor_id": "cangfa", "trait": "敏捷", "difficulty": 15,
-            "experience_relevance": {"高城社交礼仪": "inapplicable", "实战自保": "applicable"}}},
+            "experience_relevance": {"高城社交礼仪": "inapplicable", "实战自保": "applicable"},
+            "reroll_abilities": [{"name": "演练重投", "trigger": "any", "scope": "one", "targets": ["fear"],
+                                  "resource": "hope", "cost": 1}]}},
     }}, revision)
     path = f"/api/conversations/{conversation}"
     endpoint = path + "/checks/confirm"
@@ -75,27 +87,38 @@ def test_daggerheart_adaptability_pauses_before_settlement(table, monkeypatch, r
     assert pending["experiences"][0]["relevance"] == "inapplicable"
     body = {"decision_id": pending["decision_id"], "state_revision": revision}
     lib = server._load_daggerheart_runtime_module()
-    faces = iter([2, 3, 12, 10] if reroll else [2, 3])
+    faces = iter([2, 3, 12, 10] if reroll == "随机应变" else [2, 3, 12] if reroll else [2, 3])
     monkeypatch.setitem(lib.DaggerheartRollRuntime.roll.__globals__, "_die", lambda _: next(faces))
     assert client.post(endpoint, headers=AUTH, json={**body, "input": {"experiences": ["高城社交礼仪"]}}).status_code == 422
     first = client.post(endpoint, headers=AUTH, json={**body, "input": {"experiences": ["实战自保"]}, "note": "贴低身子。"})
     assert first.json() == {"stage": "settle"}
     preview = client.get(path, headers=AUTH).json()
     assert preview["turn_tools"]["check"]["preview"]["outcome"] == "恐惧失败"
+    options = {option["name"]: option for option in preview["turn_tools"]["check"]["rerolls"]}
+    assert options["演练重投"]["targets"] == {"fear": "恐惧骰"}
     assert preview["messages"] == [] and preview["resource_cards"] == []
-    confirm = {**body, "stage": "settle", "input": {"reroll": reroll}}
+    rejected = {**body, "stage": "settle", "input": {"reroll": "演练重投", "target": "hope"}}
+    assert client.post(endpoint, headers=AUTH, json=rejected).status_code == 422
+    choice = {"reroll": reroll}
+    if reroll == "演练重投":
+        choice["target"] = "fear"
+    confirm = {**body, "stage": "settle", "input": choice}
     confirmed = client.post(endpoint, headers=AUTH, json=confirm)
     assert confirmed.is_success, confirmed.text
     assert client.post(endpoint, headers=AUTH, json=confirm).json() == confirmed.json()
     resolved = client.get(path, headers=AUTH).json()
     assert "贴低身子" in resolved["messages"][-1]["content"]
     view = resolved["checks"]["cards"][0]["view"]
-    assert [die["raw"] for die in view["dice"]] == ([12, 10] if reroll else [2, 3])
+    assert [die["raw"] for die in view["dice"]] == expected_faces
     with server.db_connect() as conn:
         receipt = server.campaign_checks.continuation(conn, session, confirmed.json()["message_id"])
-        assert ("previous_dice" in receipt["result"]) == reroll
+        assert receipt["result"].get("reroll") == reroll
+        assert ("previous_dice" in receipt["result"]) == bool(reroll)
         updated = json.loads(conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (session,)).fetchone()[0])
-    assert updated["quick_resource_state"]["characters"]["cangfa"]["stress"] == state["characters"]["cangfa"]["stress"] + int(reroll)
+    actor = updated["quick_resource_state"]["characters"]["cangfa"]
+    original = state["characters"]["cangfa"]
+    assert actor["stress"] == original["stress"] + int(reroll == "随机应变")
+    assert actor["hope"] == original["hope"] - 1 - int(reroll == "演练重投") + int(reroll == "随机应变")
 
 
 def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatch):
