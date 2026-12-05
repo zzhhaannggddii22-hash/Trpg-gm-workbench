@@ -5,9 +5,7 @@ description: Create, rebuild or validate a player character sheet from the chose
 
 # TRPG 人物卡制作
 
-## 运行摘编
-
-确认系统、规则版本、启用扩展和适用桌规，从该系统的角色创建规则和正式卡片结构开始。玩家决定有实质影响的选项。核对资格、点数、派生数值、装备与资源初值，交付可读的卡片及待定项。正式入档时沿战役现有角色入口和资源归属写入。
+先按[系统专属工作流](../Systems/README.md#按任务调用系统专属工作流)定位当前系统和本任务的章节。
 
 ## 建卡与核验
 

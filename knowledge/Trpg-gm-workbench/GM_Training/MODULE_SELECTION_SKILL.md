@@ -5,9 +5,7 @@ description: Find, compare, recommend or select existing TRPG modules using spoi
 
 # TRPG 模组检索与选本
 
-## 运行摘编
-
-按指定系统版本、人数、时长、玩法与语言筛选现成模组。先查用户给定的目录和公开索引，按需核验作者、出版社或发行页面。提供无剧透简介、适配理由、转换成本与合法入口。用户选定后，把来源与采用条件交给备团。
+先按[系统专属工作流](../Systems/README.md#按任务调用系统专属工作流)定位当前系统和本任务的章节。
 
 ## 检索与比较
 
