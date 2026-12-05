@@ -2,6 +2,7 @@
   const { input, operationId, renderCard, request } = window.TrpgRolls;
   const reveals = new Set();
   const expanded = new Map();
+  const verdictIcons = { success: "✓", failure: "×", critical: "✦" };
 
   function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -42,32 +43,48 @@
     const card = el("section", "chat-check");
     card.classList.toggle("chat-check-reveal", reveal);
     const header = el("header", "chat-check-head");
-    const headline = el("div", "chat-check-headline");
-    headline.append(el("h3", "", view.action));
+    header.append(el("h3", "", view.action));
     const trait = view.details?.find(field => field.label === "属性")?.value;
-    if (trait) headline.append(el("p", "", trait + "检定"));
-    const number = view.metrics?.find(field => field.label === "总值" || field.label === "攻击总值");
-    if (number) {
-      const badge = el("div", "chat-check-total", number.value);
-      badge.setAttribute("aria-label", number.label + " " + number.value);
-      header.append(badge);
-    }
-    header.append(headline);
-    const outcome = view.outcome ?? (view.phase === "declared" ? "待投掷" : null);
-    if (outcome) {
-      const verdict = el("strong", "chat-check-verdict", outcome);
-      const text = String(outcome);
-      if (text.includes("成功") || text === "命中") verdict.dataset.result = "success";
-      if (text.includes("失败") || text === "未命中") verdict.dataset.result = "failure";
-      header.append(verdict);
-    }
+    if (trait) header.append(el("span", "chat-check-trait", trait + "检定"));
     card.append(header);
+
+    const metrics = view.metrics || [];
+    const tone = view.verdict?.tone;
+    const state = Object.hasOwn(verdictIcons, tone) ? tone : "neutral";
+    card.dataset.verdict = state;
+    const outcome = view.verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
+    const status = el("div", "chat-check-status-row");
+    if (outcome != null) {
+      const result = el("div", "chat-check-result");
+      if (state !== "neutral") {
+        const icon = el("span", "chat-check-icon", verdictIcons[state]);
+        icon.setAttribute("aria-hidden", "true");
+        result.append(icon);
+      }
+      const copy = el("div", "chat-check-result-copy");
+      copy.append(el("strong", "chat-check-verdict", outcome));
+      if (view.verdict?.qualifier) copy.append(el("span", "chat-check-qualifier", view.verdict.qualifier));
+      result.append(copy);
+      status.append(result);
+    }
+    const number = metrics.find(field => field.label === "总值" || field.label === "攻击总值");
+    const difficulty = metrics.find(field => field.label === "难度");
+    if (number) {
+      const score = el("div", "chat-check-score");
+      const label = view.kind === "damage" ? "伤害" : number.label;
+      score.append(el("span", "chat-check-metric-name", label), el("strong", "chat-check-total", number.value));
+      if (difficulty) score.append(el("span", "chat-check-difficulty", "难度 " + difficulty.value));
+      status.append(score);
+    } else if (difficulty) {
+      status.append(el("span", "chat-check-difficulty", "难度 " + difficulty.value));
+    }
+    if (status.childElementCount) card.append(status);
     if (view.dice?.length) card.append(tray(view.dice));
+
     const formula = view.details?.find(field => field.label === "公式")?.value;
-    const otherMetrics = (view.metrics || []).filter(field => field !== number);
     const summary = [
-      formula != null ? formula + (number ? " = " + number.value : "") : null,
-      ...otherMetrics.map(field => field.label + " " + field.value),
+      formula != null ? "公式 " + formula : null,
+      ...metrics.filter(field => field !== number && field !== difficulty).map(field => field.label + " " + field.value),
     ].filter(Boolean);
     if (summary.length) card.append(el("p", "chat-check-formula", summary.join(" ／ ")));
     if (view.resource_changes?.length) {

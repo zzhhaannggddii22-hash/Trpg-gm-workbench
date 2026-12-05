@@ -70,6 +70,30 @@ def _view(action, outcome, phase, metrics=(), details=(), dice=(), changes=(), n
     }
 
 
+# Match the already adjudicated player-facing labels, including saved rolls.
+_DAGGERHEART_VERDICTS = {
+    "希望成功": ("success", "成功", "带希望"),
+    "恐惧成功": ("success", "成功", "带恐惧"),
+    "希望失败": ("failure", "失败", "带希望"),
+    "恐惧失败": ("failure", "失败", "带恐惧"),
+    "暴击成功": ("critical", "暴击成功", None),
+    "反应成功": ("success", "反应成功", None),
+    "反应失败": ("failure", "反应失败", None),
+    "反应暴击": ("critical", "反应暴击", None),
+    "命中": ("success", "命中", None),
+    "未命中": ("failure", "未命中", None),
+}
+
+
+def _with_daggerheart_verdict(view):
+    outcome = view["outcome"]
+    verdict = _DAGGERHEART_VERDICTS.get(outcome) if isinstance(outcome, str) else None
+    if verdict:
+        tone, label, qualifier = verdict
+        view["verdict"] = {"tone": tone, "label": label, "qualifier": qualifier}
+    return view
+
+
 def _daggerheart_view(data):
     kind = data.get("kind")
     selection = _object(data.get("choices"))
@@ -118,9 +142,16 @@ def _daggerheart_view(data):
                                 modifier.get("value")))
     phase = {"roll_draft": "declared", "damage_draft": "declared", "roll_cancelled": "cancelled",
              "damage_result": "resolved" if "hp" in delta else "rolled"}.get(kind, "resolved")
-    return _view(data.get("headline"), "伤害已投掷" if damage and type(result) is int else result, phase,
+    if kind == "damage_result" and type(result) is int:
+        result_text = "伤害已结算" if phase == "resolved" else "待确认伤害"
+    else:
+        result_text = result
+    view = _view(data.get("headline"), result_text, phase,
                  (("总值", result if damage else selection.get("total")), ("难度", selection.get("difficulty"))),
                  details, dice, changes, data.get("pending_notice"))
+    if damage:
+        view["kind"] = "damage"
+    return _with_daggerheart_verdict(view)
 
 
 def _daggerheart_attack_view(data):
@@ -129,7 +160,7 @@ def _daggerheart_attack_view(data):
     faces = _items(dice.get("d20"))
     selected = dice.get("selected_d20")
     used = faces.index(selected) if selected in faces else -1
-    return _view(data.get("headline"), data.get("result"),
+    view = _view(data.get("headline"), data.get("result"),
                  "resolved" if dice else "declared",
                  (("攻击总值", choices.get("total")),),
                  (("采用的骰面", dice.get("selected_d20")), ("攻击修正", choices.get("attack_modifier"))),
@@ -137,6 +168,7 @@ def _daggerheart_attack_view(data):
                    "used": i == used if len(faces) > 1 else None}
                   for i, face in enumerate(faces) if type(face) is int],
                  notice=data.get("pending_notice"))
+    return _with_daggerheart_verdict(view)
 
 
 def project_player_card(card):

@@ -210,6 +210,31 @@ def test_final_choice_starts_one_tool_free_narration(table, monkeypatch):
     assert [item["content"] for item in saved["messages"]] == [text]
 
 
+@pytest.mark.parametrize(("faces", "difficulty", "expected"), [
+    ([6, 9], 12, {"tone": "success", "label": "成功", "qualifier": "带恐惧"}),
+    ([8, 3], 20, {"tone": "failure", "label": "失败", "qualifier": "带希望"}),
+    ([5, 5], 20, {"tone": "critical", "label": "暴击成功", "qualifier": None}),
+])
+def test_verdict_follows_runtime_even_with_hidden_difficulty(table, monkeypatch, faces, difficulty, expected):
+    client, conversation, base = table
+    bind(client, base)
+    runtime = server._load_daggerheart_runtime_module()
+    supplied_faces = iter(faces)
+    monkeypatch.setitem(runtime.DaggerheartRollRuntime.roll.__globals__, "_die", lambda _: next(supplied_faces))
+    endpoint = base + "/rolls/player"
+    offer = client.post(endpoint + "/offer", headers=AUTH, json={
+        **ROLL, "input": {**ROLL["input"], "difficulty": difficulty},
+    }).json()
+    assert "verdict" not in offer["view"]
+    confirmed = client.post(f"{endpoint}/{offer['id']}/choose", headers=AUTH, json={
+        "choice": "roll", "revision": offer["revision"],
+    }).json()
+    assert confirmed["view"]["verdict"] == expected
+    assert not any(metric["label"] == "难度" for metric in confirmed["view"]["metrics"])
+    cards = client.get(f"/api/conversations/{conversation}", headers=AUTH).json()["checks"]["cards"]
+    assert cards[0]["view"]["verdict"] == expected
+
+
 @pytest.mark.parametrize("choice,hp,armor", [("accept_damage", 3, 0), ("mark_armor", 2, 1)])
 def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, armor):
     client, conversation, base = table
