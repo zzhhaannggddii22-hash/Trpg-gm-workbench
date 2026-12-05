@@ -3542,6 +3542,20 @@ async def read_trpg_workspace(conversation_id: str,
         if len(visible_events) >= 40:
             break
 
+    raw_player_notes = state.get("player_notes") if isinstance(state.get("player_notes"), dict) else {}
+    def safe_note_list(bucket: str, allowed_fields: tuple[str, ...]) -> list[dict[str, Any]]:
+        items = raw_player_notes.get(bucket, [])
+        if not isinstance(items, list):
+            return []
+        return [{key: item[key] for key in ("id", *allowed_fields, "created_at", "updated_at")
+                 if key in item and isinstance(item[key], (str, int, float, bool, list, type(None)))}
+                for item in items[:200] if isinstance(item, dict)]
+
+    safe_player_notes = {
+        "npcs": safe_note_list("npcs", ("name", "role", "status", "location", "relationship",
+                                        "description", "last_seen", "notes")),
+        "world": safe_note_list("world", ("title", "category", "body", "tags")),
+    }
     return {
         "conversation": dict(conversation),
         "session": {
@@ -3565,12 +3579,7 @@ async def read_trpg_workspace(conversation_id: str,
         "npcs": npcs,
         "world": safe_world,
         "quests": quests,
-        "player_notes": {
-            "npcs": (state.get("player_notes") or {}).get("npcs", [])
-                    if isinstance(state.get("player_notes"), dict) else [],
-            "world": (state.get("player_notes") or {}).get("world", [])
-                     if isinstance(state.get("player_notes"), dict) else [],
-        },
+        "player_notes": safe_player_notes,
         "events": visible_events,
         "visibility": {
             "world_and_npcs": "player_visible_projection_only",
