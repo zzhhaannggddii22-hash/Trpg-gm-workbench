@@ -75,11 +75,17 @@
       "section": "### 艾妮娅现场演绎摘编",
       "l3_agent": {
         "resource_key": "anya_lowen",
+        "tactical_actions": {"deft_maneuvers": {}, "broadsword": {"trait_value": 2}},
         "dialogue_sections": ["## 原型与人格基线", "## 近期目标与个人生活"],
         "sources": [
           {
             "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
-            "sections": ["## 原型与人格基线", "## 家庭与关系网络", "## 近期目标与个人生活", "## 日常生活与独立事务（演绎参考，不是固定日程）", "### 艾妮娅现场演绎摘编", "### 自主行动的具体倾向"]
+            "sections": ["### 艾妮娅现场演绎摘编", "## 原型与人格基线", "## 家庭与关系网络", "## 近期目标与个人生活", "### 自主行动的具体倾向"]
+          },
+          {
+            "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
+            "sections": ["## 日常生活与独立事务（演绎参考，不是固定日程）"],
+            "focuses": ["portrayal", "choice", "offstage", "reentry"]
           },
           {
             "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
@@ -88,7 +94,7 @@
           {
             "path": "NPC_01_WOLF_GIRL_GM_ONLY.md",
             "sections": ["### 表达方式与现场演绎"],
-            "focuses": ["portrayal", "choice"]
+            "focuses": ["portrayal", "choice", "tactical"]
           },
           {
             "path": "NPC_01_WOLF_GIRL_CHARACTER_CARD.md",
@@ -106,11 +112,17 @@
       "section": "### 莉赛特现场演绎摘编",
       "l3_agent": {
         "resource_key": "lisette_veylan",
+        "tactical_actions": {"slumber": {"trait_value": 2}},
         "dialogue_sections": ["### 现场表达与互动"],
         "sources": [
           {
             "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
-            "sections": ["### 交流方式与运行边界", "## 6. 独立行动与决策逻辑", "## 日常生活与独立事务"]
+            "sections": ["### 莉赛特现场演绎摘编", "### 交流方式与运行边界", "## 6. 独立行动与决策逻辑"]
+          },
+          {
+            "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
+            "sections": ["## 日常生活与独立事务"],
+            "focuses": ["portrayal", "choice", "offstage", "reentry"]
           },
           {
             "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
@@ -119,7 +131,7 @@
           {
             "path": "NPC_02_LISETTE_VEYLAN_GM_ONLY.md",
             "sections": ["### 现场表达与互动"],
-            "focuses": ["portrayal", "choice"]
+            "focuses": ["tactical"]
           },
           {
             "path": "NPC_02_LISETTE_VEYLAN_CHARACTER_CARD.md",
