@@ -4,6 +4,7 @@
 campaign_id: triangle_agency_zafa
 system_id: triangle_agency
 system_entry: Systems/Triangle_Agency/README.md
+ruleset_version: "中文 v22"
 ruleset:
   name: "Triangle Agency / 三角机构"
   edition: "中文 v22"

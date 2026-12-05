@@ -9,6 +9,10 @@ CHARACTER_RESOURCES = {
     "armor_slots_marked": "已标记护甲",
 }
 GM_RESOURCES = {"fear": "恐惧", "chaos": "混乱"}
+TRIANGLE_PUBLIC_RESOURCES = {
+    "混沌", "嘉奖", "缜密 QA", "欺瞒 QA", "活力 QA", "共情 QA", "主动 QA",
+    "坚持 QA", "气质 QA", "专业 QA", "低调 QA",
+}
 MARKED_RESOURCES = {"stress", "hp_marked", "armor_slots_marked"}
 
 
@@ -117,10 +121,15 @@ def conversation_resource_changes(conn, conversation_id):
     cards = []
     for row in events:
         payload = json.loads(row["payload_json"])
+        allowed = {*CHARACTER_RESOURCES.values(), *GM_RESOURCES.values()}
+        if _object(payload.get("player_card")).get("component") == "TriangleAgencyDiceCard":
+            allowed.update(TRIANGLE_PUBLIC_RESOURCES)
+        if _object(payload.get("player_card")).get("component") == "BladesCheckCard":
+            allowed.update({"刀锋", "Insight XP", "Prowess XP", "Resolve XP"})
         changes = []
         for item in payload["resource_changes"]:
             item = _object(item)
-            if item.get("label") not in (*CHARACTER_RESOURCES.values(), *GM_RESOURCES.values()):
+            if item.get("label") not in allowed:
                 continue
             if not all(type(item.get(key)) is int for key in ("before", "after", "delta")):
                 continue

@@ -345,9 +345,175 @@
         host.append(button("继续 GM 裁定", () => confirmCheck(liveCheck), true));
         return;
       }
-      const adapter = { daggerheart: mountDaggerheartCheck }[liveCheck.system_id];
+      const adapter = { daggerheart: mountDaggerheartCheck, triangle_agency: mountTriangleCheck,
+        blades_in_the_dark: mountBladesCheck }[liveCheck.system_id];
       if (adapter) adapter(host);
       else host.append(el("p", "roll-hint", "当前界面尚未适配该系统的自动检定。"));
+    }
+
+    function mountTriangleCheck(host) {
+      const form = el("form", "roll-form live-roll-form staged-roll-form");
+      const options = el("div", "live-roll-options");
+      form.append(el("strong", "", liveCheck.character + " · " + liveCheck.quality),
+        el("div", "", liveCheck.effect), el("p", "roll-hint", liveCheck.causality_chain));
+      const adjustments = [];
+      const recovery = [];
+      let reward;
+      let additional;
+      if (liveCheck.stage === "settle") {
+        const dice = liveCheck.dice.map(die => ({
+          label: "骰位 " + die.slot, raw: die.raw_value, final: die.current_value, sides: 4,
+          removed: die.status === "REMOVED",
+        }));
+        form.append(tray(dice));
+        if (Object.keys(liveCheck.rewards).length) {
+          options.append(el("strong", "", "自然三重升华 · 请选择奖励"));
+          reward = el("select");
+          reward.setAttribute("aria-label", "三重升华奖励");
+          reward.append(new Option("请选择", ""));
+          for (const [key, label] of Object.entries(liveCheck.rewards)) reward.append(new Option(label, key));
+          reward.required = true;
+          options.append(reward);
+          additional = input("追加的 3", { type: "number", value: 0, min: 0, step: 1 });
+          options.append(additional.wrapper);
+          for (const item of liveCheck.recoverable) {
+            const field = input("恢复 " + item.label + " QA", { type: "number", value: 0, min: 0, max: item.max, step: 1 });
+            options.append(field.wrapper);
+            recovery.push([item.key, field]);
+          }
+          const update = () => {
+            additional.wrapper.hidden = additional.field.disabled = reward.value !== "all_hands";
+            for (const [, field] of recovery) field.wrapper.hidden = field.field.disabled = reward.value !== "circle_back";
+          };
+          reward.addEventListener("change", update);
+          update();
+        } else {
+          options.append(el("strong", "", liveCheck.quality + " QA · 可用 " + liveCheck.qa));
+          for (const die of liveCheck.dice) {
+            if (die.status === "REMOVED" || !liveCheck.qa) continue;
+            const select = el("select");
+            const label = el("label", "", "骰位 " + die.slot + " · " + die.current_value);
+            select.append(new Option("保留", ""));
+            const faces = die.current_value === 3 ? [1, 2, 4] : [3];
+            for (const face of faces) select.append(new Option("改为 " + face + " · 1 QA", face));
+            label.append(select);
+            options.append(label);
+            adjustments.push([die.slot, select]);
+          }
+        }
+      }
+      const submit = el("button", "primary", liveCheck.stage === "roll" ? "掷 6d4" : "确认结算");
+      submit.type = "submit";
+      const warning = el("p", "roll-hint live-roll-warning");
+      warning.setAttribute("role", "alert");
+      const actions = el("div", "roll-form-actions");
+      actions.append(warning, submit);
+      if (options.childElementCount) form.append(options);
+      form.append(actions);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isCurrent() || submit.disabled) return;
+        submit.disabled = true;
+        warning.textContent = "";
+        const choices = {};
+        if (reward) {
+          choices.reward = reward.value;
+          if (reward.value === "all_hands") choices.additional_threes = additional.field.valueAsNumber;
+          if (reward.value === "circle_back") choices.recover = Object.fromEntries(
+            recovery.filter(([, field]) => field.field.valueAsNumber > 0)
+              .map(([key, field]) => [key, field.field.valueAsNumber]));
+        } else if (adjustments.length) {
+          choices.adjustments = adjustments.filter(([, select]) => select.value)
+            .map(([slot, select]) => ({ slot, face: Number(select.value) }));
+        }
+        try {
+          await confirmCheck({ decision_id: liveCheck.decision_id, state_revision: liveCheck.state_revision,
+            stage: liveCheck.stage, input: choices });
+        } catch (error) {
+          warning.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      host.append(form);
+    }
+
+    function mountBladesCheck(host) {
+      const form = el("form", "roll-form live-roll-form staged-roll-form");
+      const rolling = liveCheck.stage === "roll";
+      const options = el("div", "live-roll-options");
+      form.append(el("strong", "", liveCheck.character + " · " + liveCheck.action_name),
+        el("div", "", liveCheck.intended_effect),
+        el("p", "roll-hint", [liveCheck.position, liveCheck.effect + "效果",
+          liveCheck.pool ? liveCheck.pool + "d6" : "0d · 两骰取低"].filter(Boolean).join(" · ")));
+      if (!rolling) {
+        form.append(tray(liveCheck.faces.map((face, index) => ({
+          label: "骰位 " + (index + 1), raw: face, sides: 6,
+          removed: !liveCheck.usable_slots.includes(index + 1),
+        }))));
+      }
+      const slots = liveCheck.threats.map((threat, index) => {
+        const label = threat.name + (threat.severe ? " · 严峻" : "");
+        options.append(el("strong", "", label), el("div", "", threat.full));
+        if (!threat.severe) options.append(el("p", "roll-hint", "减轻后果 · " + threat.reduced));
+        if (rolling) return null;
+        const select = el("select");
+        select.required = true;
+        select.setAttribute("aria-label", label + "骰位");
+        select.append(new Option("选择骰位", ""));
+        for (const slot of liveCheck.usable_slots) {
+          select.append(new Option("骰位 " + slot + " · " + liveCheck.faces[slot - 1], slot));
+        }
+        if (liveCheck.usable_slots.length === 1 && index === 0) select.value = String(liveCheck.usable_slots[0]);
+        options.append(select);
+        return select;
+      });
+      let blade;
+      let spend;
+      if (rolling && liveCheck.can_spend_blade) {
+        spend = input("花费一枚刀锋 · +1d", { type: "checkbox" });
+        options.append(spend.wrapper);
+      } else if (!rolling && liveCheck.earned_blade) {
+        blade = el("select");
+        blade.required = true;
+        blade.setAttribute("aria-label", "刀锋用途");
+        blade.append(new Option("选择刀锋用途", ""), new Option("保留刀锋", "bank"), new Option("立即提高效果", "effect"));
+        options.append(blade);
+      }
+      const submit = el("button", "primary", rolling ? "掷骰" : "确认结算");
+      submit.type = "submit";
+      const warning = el("p", "roll-hint live-roll-warning");
+      warning.setAttribute("role", "alert");
+      const actions = el("div", "roll-form-actions");
+      actions.append(warning, submit);
+      if (options.childElementCount) form.append(options);
+      form.append(actions);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isCurrent() || submit.disabled) return;
+        warning.textContent = "";
+        const choices = {};
+        if (rolling) {
+          if (spend?.field.checked) choices.spend_blade = true;
+        } else {
+          choices.slots = slots.map(select => Number(select.value));
+          if (new Set(choices.slots).size !== choices.slots.length) {
+            warning.textContent = "请为每项威胁选择一枚不同的骰。";
+            return;
+          }
+          if (blade) choices.blade = blade.value;
+        }
+        submit.disabled = true;
+        try {
+          await confirmCheck({ decision_id: liveCheck.decision_id, state_revision: liveCheck.state_revision,
+            stage: liveCheck.stage, input: choices });
+        } catch (error) {
+          warning.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      host.append(form);
     }
 
     function mountDaggerheartCheck(host) {

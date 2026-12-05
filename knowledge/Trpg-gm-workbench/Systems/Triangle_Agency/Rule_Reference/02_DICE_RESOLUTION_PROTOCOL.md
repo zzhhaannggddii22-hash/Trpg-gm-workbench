@@ -1,15 +1,15 @@
 # Triangle Agency｜掷骰与结果结算专属协议
 
 > system_id: triangle_agency；ruleset_version: 中文 v22
-> 本文只属于 Triangle Agency，不是通用掷骰规则。DESIGN / 未启用。
+> 适用范围：Triangle Agency 中文 v22。《泉源永恒》的标准「请求机构」已接入工作台。其余机制按当前战役的规则资料裁定。
 
 ## 运行摘编
 
-中文 v22，此协议为设计稿。困难常人行动依 Default Failure，玩家选择是否寻求机构、适用能力或其他合法路径。使用指定中文原文核对 6d4 分流、花费和结果所有者。Campaign 桌规须单独绑定，禁止跨桌推广。
+困难常人行动依 Default Failure，玩家选择是否寻求机构、适用能力或其他合法路径。常用 6d4 分流、费用和选择权按下方速查。遇到速查未覆盖的例外或争议时精确回查中文 v22 条文。Campaign 桌规按各自绑定生效。
 
 ## 权威入口
 
-沿用本目录的 `00_规则检阅协议.md`、`01_基础规则与现场裁定.md` 与 `../Research/triangle-agency-rules-index.md`。索引只定位，裁定必须回查中文 v22 完整原文。Campaign 桌规必须通过当前 `SYSTEM_BINDING.md` 的 `adjudications_entry` 核验作用域；Zarek Q04 不得推广到其他 Campaign。
+按 [常规规则调用路由](05_常规规则调用路由.md) 使用本协议和 `01_基础规则与现场裁定.md` 的对应段落。需要补读时，用 `../Research/triangle-agency-rules-index.md` 定位中文 v22 的相关条文。通过当前 `SYSTEM_BINDING.md` 的 `adjudications_entry` 核验桌规；Zarek Q04 仅适用于该 Campaign。
 
 ## 机制路由
 
@@ -23,6 +23,8 @@
 3. 一项相关 Quality。
 GM 可要求补充因果链，并对相关 Quality 有最终决定权。满足请求门槛后掷 6d4。
 请求只能调整尚未确立的事实，不能直接干涉人的自由意志。成功后效果及新事实成立，并承担后续涟漪；失败时现实反击。失败后，在当前任务剩余时间内，该特工在当前位置继续尝试现实改写会承受一层 Burnout。位置和任务剩余时间必须来自已核验状态。
+
+《泉源永恒》的自动结算适用于标准掷骰。若当前场景有额外混沌修正（如适用的扰乱型次级异常），先沿模组和混沌协议核对并手动处理整笔结算。
 
 ### Anomaly Ability
 每次必须读取具体能力完整条文，核对当前角色 ARC、解锁资格、Trigger/Cost、Quality、成功/失败、额外 3、范围、持续时间和例外。资料或资格未核验时标记 `UNSUPPORTED_PENDING_RULE_REVIEW`，不得套用 Ask 的因果链或失败后果。
@@ -47,7 +49,7 @@ GM 可要求补充因果链，并对相关 Quality 有最终决定权。满足�
 - 最终有效结果恰好三个 3 时触发 Stability：0 Chaos，即使通过 QA 调整形成或应用过 Burnout；这不触发自然 Triscendence。
 - 其他结果按 v22 掷骰速查表结算；逐骰保留原位、移除和修改轨迹。
 
-### Campaign 桌裁
+## Campaign 桌裁
 Zarek Q04 仅当当前绑定为 `triangle_agency` / `中文 v22` / `zarek` 且 Binding 指向对应桌裁清单时生效：先检查 Burnout，再检查 QA；同次 QA 消耗不即时产生 Burnout。其他 Campaign 不得继承 Q04，必须读取自己的批准桌规或核验原文。
 
 ## Runtime 与资源

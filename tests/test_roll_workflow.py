@@ -117,6 +117,300 @@ def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatc
     assert len(data["checks"]["cards"]) == 1
 
 
+def test_triangle_campaign_roll_survives_refresh_and_commits_once(table, monkeypatch):
+    client, conversation, base = table
+    session = base.rsplit("/", 1)[1]
+    campaign = "Triangle_Agency_Zafa"
+    assert client.post(base + "/campaign-bind", headers=AUTH, json={"campaign_id": campaign}).is_success
+    report = server._inspect_campaign_preflight(session)
+    assert server._campaign_preflight_blockers(report) == []
+    opening = server._initialize_campaign_quick_state(session, start_authorized=True)
+    assert opening["quick_resource_state"]["characters"]["zafa"]["qa"]["Empathy"]["current"] == 3
+    requests = [
+        ("我请求机构，让访客走错门。", "02_DICE_RESOLUTION_PROTOCOL.md", "### Ask the Agency"),
+        ("QA怎么用？", "01_基础规则与现场裁定.md", "## 1. QA 必须匹配本次检定所用的素质"),
+        ("Chaos怎么记？", "03_CHAOS_RUNTIME_PROTOCOL.md", "## 运行摘编"),
+        ("查请求机构", "02_DICE_RESOLUTION_PROTOCOL.md", "### Ask the Agency"),
+    ]
+    for query, filename, heading in requests:
+        messages, context = server.build_gm_context(conversation, [{"role": "user", "content": query}])
+        loaded = [source for source in context["sources"] if source.get("loaded")]
+        matches = [source for source in loaded if source["path"].endswith(filename) and heading in source["sections"]]
+        assert len(matches) == 1 and matches[0]["excerpt_only"]
+        if query == "查请求机构":
+            assert matches[0]["load_reason"] == "manifest_explicit_lookup"
+        if filename == "02_DICE_RESOLUTION_PROTOCOL.md":
+            assert all("Zarek Q04 仅当" not in item["content"] for item in messages)
+        assert all(not source["path"].lower().endswith(".pdf") for source in loaded)
+    assert server._classify_context_route(
+        [{"role": "user", "content": "QA怎么用？"}], "campaign", {"status": "active"}, "daggerheart",
+    )["needs_system_rules"] is False
+    with server.db_connect() as conn:
+        row = conn.execute("SELECT binding_json,state_json,state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()
+    state = json.loads(row["state_json"])
+    binding = json.loads(row["binding_json"])
+    system = server._campaign_check_adapter(binding, state)
+    module = __import__(system.__module__)
+    faces = iter([1, 2, 3, 4, 1, 2, 3, 3, 3, 1, 2, 4])
+    monkeypatch.setattr(module, "_die", lambda: next(faces))
+
+    path = f"/api/conversations/{conversation}"
+    endpoint = path + "/checks/confirm"
+    action = {"quote": "我请求机构，让晚到的访客碰巧撞见值班人员。", "target": None, "method": None, "when": None}
+
+    def declare(revision):
+        server.append_gm_event(session, server.gm_turn.EVENT, "gm", "test", {"pending": {
+            "wait": "roll", "prompt": "你可以请求机构。", "actions": [action],
+            "roll_request": {"action": 1, "name": "请求机构", "rule": "中文 v22", "reason": "改写未定事实",
+                             "system_input": {"mechanic": "ask_the_agency", "quality": "Empathy",
+                                              "effect": "访客遇见值班人员", "causality_chain": "访客走错门"}},
+        }}, revision)
+        pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+        assert pending["system_id"] == "triangle_agency" and pending["stage"] == "roll"
+        return {key: pending[key] for key in ("decision_id", "state_revision")}
+
+    pending_request = {
+        "action": 1, "name": "请求机构", "rule": "中文 v22", "reason": "改写未定事实",
+        "system_input": {"mechanic": "ask_the_agency", "quality": "Empathy",
+                         "effect": "访客遇见值班人员", "causality_chain": "访客走错门"},
+    }
+
+    async def propose_ask(_client, _url, **kwargs):
+        context = "\n".join(str(item.get("content", "")) for item in kwargs["json"]["input"])
+        assert "### Ask the Agency" in context and "mechanic=ask_the_agency" in context
+        plan = {"intent": "action", "goal": "让访客遇见值班人员", "actions": [action], "npc_ids": [],
+                "outcome": {"actions": [], "scene_changed": False, "wait": "roll",
+                            "prompt": "请掷 6d4。", "roll_request": pending_request}}
+        return server.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": "declare-ask", "name": server.gm_turn.PLAN,
+            "arguments": json.dumps(plan, ensure_ascii=False),
+        }]})
+
+    monkeypatch.setattr(server, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(server, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(server, "UPSTREAM_API_KEY", "test")
+    monkeypatch.setattr(server.httpx.AsyncClient, "post", propose_ask)
+    user_message = client.post(path + "/messages", headers=AUTH, json={"role": "user", "content": action["quote"]})
+    assert user_message.is_success, user_message.text
+    offered = client.post("/v1/chat/completions", headers={
+        **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(user_message.json()["message_id"]),
+    }, json={"conversation_id": conversation, "messages": []})
+    assert offered.is_success, offered.text
+    check = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert check["stage"] == "roll"
+    body = {key: check[key] for key in ("decision_id", "state_revision")}
+    assert client.post(endpoint, headers=AUTH, json={**body, "stage": "settle"}).status_code == 409
+    cast = {**body, "stage": "roll"}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(lambda _: client.post(endpoint, headers=AUTH, json=cast).json(), range(2))) == [
+            {"stage": "settle"}, {"stage": "settle"},
+        ]
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert [die["raw_value"] for die in pending["dice"]] == [1, 2, 3, 4, 1, 2]
+    assert pending["qa"] == 3
+    assert client.get(path, headers=AUTH).json()["resource_cards"] == []
+
+    settled = {**body, "stage": "settle", "input": {"adjustments": [{"slot": 1, "face": 3}, {"slot": 2, "face": 3}]}}
+    confirm = client.post(endpoint, headers=AUTH, json=settled)
+    assert confirm.is_success, confirm.text
+    assert client.post(endpoint, headers=AUTH, json=settled).json() == confirm.json()
+    loaded = client.get(path, headers=AUTH).json()
+    view = loaded["checks"]["cards"][0]["view"]
+    assert view["outcome"] == "成功"
+    assert view["metrics"] == [{"label": "Chaos", "value": 0}]
+    assert {"label": "特殊结果", "value": "Stability"} in view["details"]
+    assert view["dice"][0]["steps"] == [{"label": "QA", "before": 1, "after": 3}]
+    assert loaded["resource_cards"][0]["changes"] == [
+        {"owner": "扎法", "label": "共情 QA", "before": 3, "after": 1, "delta": -2, "tone": "cost"},
+    ]
+    message_id = confirm.json()["message_id"]
+    assert loaded["turn_tools"]["check"] == {"message_id": message_id}
+
+    async def upstream(_client, _url, **kwargs):
+        messages = kwargs["json"]["input"]
+        assert any("服务端已掷骰并记账" in item["content"] and "访客遇见值班人员" in item["content"]
+                   for item in messages if "content" in item)
+        plan = {"intent": "action", "goal": "让访客遇见值班人员", "actions": [action], "npc_ids": [], "resume": True,
+                "outcome": {"scene_changed": False, "actions": [{
+                    "action": 1, "outcome": "completed", "narration": "成功。访客推错门，正好撞见值班人员。",
+                    "ruling": "按已结算的请求机构结果处理。",
+                    "check": {"name": "请求机构", "rule": "中文 v22", "result": "成功", "source": "player"},
+                }]}}
+        return server.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": "resolved-ask", "name": server.gm_turn.PLAN,
+            "arguments": json.dumps(plan, ensure_ascii=False),
+        }]})
+
+    monkeypatch.setattr(server.httpx.AsyncClient, "post", upstream)
+    turn = client.post("/v1/chat/completions", headers={
+        **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id),
+    }, json={"conversation_id": conversation, "messages": []})
+    assert turn.is_success, turn.text
+    assert "正好撞见值班人员" in turn.json()["choices"][0]["message"]["content"]
+
+    with server.db_connect() as conn:
+        revision = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()[0]
+    body = declare(revision)
+    assert client.post(endpoint, headers=AUTH, json={**body, "stage": "roll"}).is_success
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert "employee_of_the_moment" in pending["rewards"] and "circle_back" not in pending["rewards"]
+    settle = {**body, "stage": "settle", "input": {"reward": "employee_of_the_moment"}}
+    assert client.post(endpoint, headers=AUTH, json=settle).is_success
+    loaded = client.get(path, headers=AUTH).json()
+    assert loaded["resource_cards"][-1]["changes"][0]["after"] == 3
+
+    archived = client.get(path + "/archive", headers=AUTH).json()
+    restored = client.post("/api/conversations/import", headers=AUTH, json=archived)
+    assert restored.is_success, restored.text
+    recovered = client.get("/api/conversations/" + restored.json()["conversation_id"], headers=AUTH).json()
+    assert len(recovered["checks"]["cards"]) == 2
+    assert recovered["resource_cards"][-1]["changes"][0]["label"] == "嘉奖"
+    assert recovered["turn_tools"]["check"] == {"message_id": recovered["messages"][-1]["id"]}
+
+
+def test_blades_greybar_threat_roll_uses_adopted_rules_and_persists_resources(table, monkeypatch):
+    client, conversation, base = table
+    session = base.rsplit("/", 1)[1]
+    campaign = "Blades_Greybar_Company"
+    path = f"/api/conversations/{conversation}"
+    endpoint = path + "/checks/confirm"
+    assert client.post(base + "/campaign-bind", headers=AUTH, json={"campaign_id": campaign}).is_success
+    report = server._inspect_campaign_preflight(session)
+    assert server._campaign_preflight_blockers(report) == []
+    assert report["checkpoint"]["revision"] == "GB-R2-OPENING"
+    assert server._initialize_campaign_quick_state(session, start_authorized=True, dry_run=True)["validated"]
+    assert server._initialize_campaign_quick_state(session, start_authorized=True)["initialized"]
+    with pytest.raises(ValueError):
+        server._read_bound_campaign_source(session, "source/../DOSKVOL_01_ASH_AND_DEBTS/SYSTEM_BINDING.md")
+    _, context = server.build_gm_context(conversation, [{"role": "user", "content": "查威胁骰"}])
+    briefs = [source for source in context["sources"] if source.get("loaded") and
+              source["path"].endswith("/CHECK_QUICK_REFERENCE.md")]
+    assert len(briefs) == 1 and briefs[0]["sections"] == ["## Threat Dice 与刀锋"]
+    assert all(not source["path"].lower().endswith(".pdf") for source in context["sources"] if source.get("loaded"))
+    with server.db_connect() as conn:
+        row = conn.execute("SELECT binding_json,state_json,state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()
+    state = json.loads(row["state_json"])
+    assert state["campaign_play"]["scene_id"] == "scene.greybar_lair"
+    resources = state["quick_resource_state"]
+    assert resources["characters"]["zangfa"]["ratings"]["Attune"] == 3
+    adapter = server._campaign_check_adapter(json.loads(row["binding_json"]), state)
+    module = __import__(adapter.__module__)
+    faces = iter([6, 6, 2, 4, 1, 6])
+    monkeypatch.setattr(module, "_die", lambda: next(faces))
+    act = {"quote": "我用调谐辨认回响，掷威胁骰。", "target": None, "method": None, "when": None}
+    request = {"action": 1, "name": "调谐威胁骰", "reason": "有两个明确风险", "rule": "Deep Cuts v1.0",
+               "system_input": {"mechanic": "threat_roll", "action": "Attune", "intended_effect": "辨认回响",
+                                "threats": [
+                                    {"name": "回响消散", "full": "失去回响", "reduced": "只能辨认方向", "failure": True},
+                                    {"name": "暴露位置", "full": "产生明显动静", "severe": True},
+                                ]}}
+    with pytest.raises(ValueError, match="绑定"):
+        adapter.prepare({"mechanic": "action_roll", "action": "Attune", "intended_effect": "辨认回响",
+                         "position": "risky"}, resources, state["campaign_play"])
+
+    async def provider(_client, _url, **kwargs):
+        context = "\n".join(str(item.get("content", "")) for item in kwargs["json"]["input"])
+        plan = {"intent": "action", "goal": "辨认回响", "actions": [act], "npc_ids": []}
+        if "服务端已掷骰并记账" in context:
+            assert '"consequences_pending": true' in context and "产生明显动静" in context
+            plan.update(resume=True, outcome={"scene_changed": False, "actions": [{
+                "action": 1, "outcome": "completed", "narration": "有待处理的威胁后果。你辨认出了回响。",
+                "ruling": "确认骰位分配，暴露位置等待玩家处理。",
+                "check": {"name": request["name"], "rule": request["rule"],
+                          "result": "有待处理的威胁后果", "source": "player"},
+            }]})
+        else:
+            assert "mechanic=threat_roll" in context and "## Threat Dice 与刀锋" in context
+            plan["outcome"] = {"actions": [], "scene_changed": False, "wait": "roll",
+                               "prompt": "掷骰后为两项威胁分配骰位。", "roll_request": request}
+        return server.httpx.Response(200, json={"output": [{
+            "type": "function_call", "call_id": "blades-check", "name": server.gm_turn.PLAN,
+            "arguments": json.dumps(plan, ensure_ascii=False),
+        }]})
+
+    monkeypatch.setattr(server, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(server, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(server, "UPSTREAM_API_KEY", "test")
+    monkeypatch.setattr(server.httpx.AsyncClient, "post", provider)
+
+    def gm_turn(message_id):
+        return client.post("/v1/chat/completions", headers={
+            **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id),
+        }, json={"conversation_id": conversation, "messages": []})
+
+    incoming = client.post(path + "/messages", headers=AUTH, json={"role": "user", "content": act["quote"]})
+    offered = gm_turn(incoming.json()["message_id"])
+    assert offered.is_success, offered.text
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["stage"] == "roll" and pending["pool"] == 4
+    body = {key: pending[key] for key in ("decision_id", "state_revision")}
+    assert client.post(endpoint, headers=AUTH, json={**body, "stage": "roll"}).is_success
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["faces"] == [6, 6, 2, 4] and pending["earned_blade"]
+    duplicate = {**body, "stage": "settle", "input": {"slots": [1, 1], "blade": "bank"}}
+    assert client.post(endpoint, headers=AUTH, json=duplicate).status_code == 422
+    settle = {**duplicate, "input": {"slots": [1, 4], "blade": "bank"}}
+    confirmed = client.post(endpoint, headers=AUTH, json=settle)
+    assert confirmed.is_success, confirmed.text
+    assert client.post(endpoint, headers=AUTH, json=settle).json() == confirmed.json()
+    loaded = client.get(path, headers=AUTH).json()
+    assert len(loaded["checks"]["cards"]) == 1
+    view = loaded["checks"]["cards"][0]["view"]
+    assert {"label": "暴露位置", "value": "骰位 4 · 承受 · 产生明显动静"} in view["details"]
+    assert {item["label"] for item in loaded["resource_cards"][0]["changes"]} == {"刀锋", "Resolve XP"}
+    turn = gm_turn(confirmed.json()["message_id"])
+    assert turn.is_success, turn.text
+    assert "你辨认出了回响" in turn.json()["choices"][0]["message"]["content"]
+
+    # A later roll can use the saved Blade exactly once, including across a refresh.
+    request["system_input"] = {"mechanic": "threat_roll", "action": "Command", "intended_effect": "传达指令",
+                               "threats": [{"name": "动静", "full": "被听到", "reduced": "听不清内容"}]}
+    with server.db_connect() as conn:
+        revision = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()[0]
+    server.append_gm_event(session, server.gm_turn.EVENT, "gm", "test", {"pending": {
+        "wait": "roll", "prompt": "你可以用刀锋。", "actions": [act], "roll_request": request,
+    }}, revision)
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["pool"] == 0 and pending["can_spend_blade"]
+    body = {key: pending[key] for key in ("decision_id", "state_revision")}
+    assert client.post(endpoint, headers=AUTH, json={**body, "stage": "roll", "input": {"spend_blade": True}}).is_success
+    assert client.post(endpoint, headers=AUTH, json={**body, "stage": "roll"}).status_code == 409
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert len(pending["faces"]) == 1
+    assert client.post(endpoint, headers=AUTH, json={**body, "stage": "settle", "input": {"slots": [1]}}).is_success
+    loaded = client.get(path, headers=AUTH).json()
+    assert loaded["resource_cards"][-1]["changes"][0]["delta"] == -1
+
+    other_id = client.post("/api/conversations", headers=AUTH, json={"title": "不重复导入"}).json()["id"]
+    other = server.ensure_gm_session(other_id)["id"]
+    assert client.post(f"/api/gm/sessions/{other}/campaign-bind", headers=AUTH, json={"campaign_id": campaign}).is_success
+    with pytest.raises(ValueError, match="已有工作台会话"):
+        server._initialize_campaign_quick_state(other, start_authorized=True)
+
+
+def test_blades_core_zero_and_critical_do_not_use_threat_mechanics(monkeypatch):
+    module, _ = server._load_system_preflight_adapter(
+        "blades_in_the_dark", "Systems/Blades_in_the_Dark/Runtime/preflight_adapter.py",
+    )
+    resources = {"schema": module.SCHEMA, "ruleset_version": module.VERSION, "mode": "core_v13", "characters": {
+        "pc": {"display_name": "测试角色", "role": "player", "ratings": {"Attune": 2},
+               "stress": 0, "blades": 0, "xp": {}},
+    }}
+    faces = iter([6, 6, 6, 6])
+    monkeypatch.setattr(module, "_die", lambda: next(faces))
+    scene = {"scene_id": "scene.test"}
+    parameters = {"mechanic": "action_roll", "action": "Command", "position": "desperate",
+                  "intended_effect": "发出指令"}
+    zero = module.BladesCheck.prepare(parameters, resources, scene)
+    updated, _, result, changes = zero.settle(resources, zero.cast(), {}, "行动骰", "1", 1)
+    assert result["result"] == "成功" and not result["blade"]
+    assert updated["characters"]["pc"]["xp"]["Resolve"] == 1 and changes[0]["label"] == "Resolve XP"
+
+    critical = module.BladesCheck.prepare({**parameters, "action": "Attune"}, resources, scene)
+    _, _, result, _ = critical.settle(resources, critical.cast(), {}, "行动骰", "2", 2)
+    assert result["result"] == "大成功" and result["effect"] == "卓越" and not result["blade"]
+
+
 def test_real_runtime_receipt_workspace_and_retry(table, monkeypatch):
     client, conversation, base = table
     assert client.post(base + "/rolls", headers=AUTH, json=ROLL).status_code == 409

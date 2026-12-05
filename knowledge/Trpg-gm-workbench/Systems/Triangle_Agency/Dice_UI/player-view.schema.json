@@ -162,6 +162,17 @@
         },
         "summary": {
           "type": "string"
+        },
+        "threes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reward": {
+          "type": ["string", "null"]
+        },
+        "additional_threes": {
+          "type": ["integer", "null"],
+          "minimum": 0
         }
       }
     },

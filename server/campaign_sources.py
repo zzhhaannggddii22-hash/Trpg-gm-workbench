@@ -2,6 +2,32 @@
 
 import re
 from collections import defaultdict, deque
+from pathlib import Path
+
+
+def mounted_source(root, relative, manifest):
+    """Resolve a declared source inside one same-system canonical campaign."""
+    mount = manifest.get("canonical_campaign")
+    if not isinstance(mount, dict) or not relative.startswith("source/"):
+        raise ValueError("战役没有登记该权威资料。")
+    directory, files = mount.get("directory"), mount.get("files")
+    if not isinstance(directory, str) or not isinstance(files, list):
+        raise ValueError("战役权威资料目录或登记文件清单无效。")
+    path = Path(directory)
+    system = re.sub(r"[^a-z0-9]", "", str(manifest.get("system_id", "")).casefold())
+    parts = path.parts
+    if (path.is_absolute() or len(parts) != 4 or parts[0] != "Systems" or parts[2] != "Campaigns"
+            or re.sub(r"[^a-z0-9]", "", parts[1].casefold()) != system or ".." in parts):
+        raise ValueError("权威资料必须位于已绑定系统的一个战役目录。")
+    workbench = root.resolve().parent.parent
+    folder = workbench / path
+    source = relative.removeprefix("source/")
+    if source not in files or folder.resolve() != folder:
+        raise ValueError("战役没有登记该权威资料。")
+    candidate = (folder / source).resolve()
+    if not candidate.is_relative_to(folder) or not candidate.is_file():
+        raise ValueError("权威资料不存在或超出已绑定战役。")
+    return candidate
 
 
 def matches(text, terms):

@@ -177,6 +177,13 @@ def project_player_card(card):
     if not card:
         return None
     data = _object(card.get("data"))
+    if card.get("component") == "TriangleAgencyDiceCard":
+        return project_triangle_player_view(data)
+    if card.get("component") == "BladesCheckCard":
+        view = _view(data.get("title"), data.get("result"), "resolved",
+                     details=((item["label"], item["value"]) for item in data["details"]),
+                     dice=data["dice"])
+        return {**view, "view_id": data["view_id"], "revision": data["revision"]}
     if card.get("component") == "DaggerheartAdversaryAttackCard":
         return _daggerheart_attack_view(data)
     if card.get("component") in ("DaggerheartRollCard", "DaggerheartDamageCard") and data.get("kind") in (
@@ -221,14 +228,14 @@ def workspace_rolls(events):
 
 
 def project_triangle_player_view(data):
-    """Adapt an already authorized Triangle Agency v22 Dice UI fixture."""
+    """Adapt an authorized Triangle Agency v22 Dice UI payload."""
     result = _object(data.get("result"))
     phase = {
         "DECLARED": "declared", "ROLLED": "rolled", "AWAITING_PLAYER_CHOICE": "awaiting_choice",
         "RESOLVED": "resolved", "PENDING": "pending",
     }[data["phase"]]
     dice = [
-        {"label": f"骰位 {die['slot']}", "raw": die.get("raw_value"),
+        {"label": f"骰位 {die['slot']}", "raw": die.get("raw_value"), "sides": 4,
          "final": die.get("current_value"), "removed": die["status"] == "REMOVED",
          "steps": [
              {"label": step.get("label") or step["kind"], "before": step["before"], "after": step["after"]}
@@ -248,7 +255,8 @@ def project_triangle_player_view(data):
     view = _view(data.get("title"), outcome, phase, (("Chaos", result.get("chaos")),),
                  [("特殊结果", label) for key, label in (
                      ("natural_triscendence", "自然三重升华"), ("stability", "Stability")
-                 ) if result.get(key)], dice, changes, data.get("display_notice"),
+                 ) if result.get(key)] + [("奖励", result.get("reward")), ("追加的 3", result.get("additional_threes"))],
+                 dice, changes, data.get("display_notice"),
                  [choice["label"] for choice in data.get("player_choices", [])])
     return {**view, "view_id": data["view_id"], "revision": data["revision"]}
 

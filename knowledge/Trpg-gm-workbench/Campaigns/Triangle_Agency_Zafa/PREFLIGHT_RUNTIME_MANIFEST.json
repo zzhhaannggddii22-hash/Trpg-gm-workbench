@@ -2,7 +2,43 @@
   "schema": "trpg-campaign-preflight-manifest-v2",
   "campaign_id": "Triangle_Agency_Zafa",
   "system_id": "triangle_agency",
-  "lookup_sections": [
+  "campaign_name": "泉源永恒",
+  "runtime_campaign_id": "triangle_agency_zafa",
+  "system_adapter": "Systems/Triangle_Agency/Runtime/preflight_adapter.py",
+  "preflight_read": [
+    {
+      "path": "SYSTEM_BINDING.md",
+      "purpose": "当前战役和中文 v22 绑定"
+    },
+    {
+      "path": "Modules/Springs_Eternal/WORKBENCH_OPENING.json",
+      "purpose": "工作台开场资源入口",
+      "checkpoint": true
+    },
+    {
+      "path": "人物档案/扎法_正式人物卡.md",
+      "purpose": "玩家角色资源权威"
+    },
+    {
+      "path": "Modules/Springs_Eternal/03_RUNTIME_STATE.md",
+      "purpose": "任务进度和开场核对"
+    },
+    {
+      "path": "Modules/Springs_Eternal/08_RESOURCE_LEDGER.md",
+      "purpose": "任务混沌池权威"
+    }
+  ],
+  "read_on_start_only": [
+    {
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "purpose": "晨会场景"
+    }
+  ],
+  "opening_scene_id": "scene.springs_briefing",
+  "opening_cast_ids": [
+    "npc.lauren_cheng"
+  ],
+  "live_location_sections": [
     {
       "id": "scene.springs_briefing",
       "name": "泉源永恒任务简报",
@@ -46,7 +82,9 @@
         "下水道入口",
         "Utility Door"
       ]
-    },
+    }
+  ],
+  "live_cast_sections": [
     {
       "id": "npc.lauren_cheng",
       "name": "程乐言",
@@ -57,7 +95,9 @@
         "搭档程乐言",
         "Lauren"
       ]
-    },
+    }
+  ],
+  "lookup_sections": [
     {
       "id": "npc.lauren_impression",
       "name": "程乐言的角色印象",
@@ -87,5 +127,56 @@
         "助理的自主性"
       ]
     }
-  ]
+  ],
+  "rule_sections": [
+    {
+      "id": "rule.ask_the_agency",
+      "name": "请求机构",
+      "aliases": [
+        "Ask the Agency",
+        "因果链"
+      ],
+      "path": "Systems/Triangle_Agency/Rule_Reference/02_DICE_RESOLUTION_PROTOCOL.md",
+      "section": "### Ask the Agency",
+      "ruleset_version": "中文 v22"
+    }
+  ],
+  "campaign_adapter": {
+    "system_binding_path": "SYSTEM_BINDING.md",
+    "checkpoint_path": "Modules/Springs_Eternal/WORKBENCH_OPENING.json",
+    "gm_preflight_read": [
+      {
+        "path": "人物档案/扎法_正式人物卡.md",
+        "sections": [
+          "## 1. 身份",
+          "## 5. ARC｜现实：新生者（Newborn）",
+          "## 7. 素质保证（QA）"
+        ],
+        "purpose": "玩家身份、力竭释放和 QA"
+      },
+      {
+        "path": "Modules/Springs_Eternal/03_RUNTIME_STATE.md",
+        "sections": [
+          "## 场景状态",
+          "## 待办与启动边界"
+        ],
+        "purpose": "任务准备和进场边界"
+      },
+      {
+        "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+        "sections": [
+          "## 0. Runtime Quick Reference｜现场入口",
+          "## 3. 场景与行动结构"
+        ],
+        "purpose": "任务准备和开场"
+      }
+    ],
+    "opening_source": {
+      "path": "Modules/Springs_Eternal/01_GM_PREP.md",
+      "context_sections": [
+        "## 0. Runtime Quick Reference｜现场入口",
+        "## 3. 场景与行动结构"
+      ]
+    }
+  }
 }

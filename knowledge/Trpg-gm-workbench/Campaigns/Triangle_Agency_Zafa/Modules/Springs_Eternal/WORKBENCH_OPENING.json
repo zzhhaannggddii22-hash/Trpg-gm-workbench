@@ -1,0 +1,22 @@
+{
+  "revision": "workbench-opening-v1",
+  "binding": {
+    "campaign_id": "triangle_agency_zafa",
+    "ruleset": "Triangle Agency",
+    "ruleset_version": "中文 v22",
+    "character_bindings": {
+      "zafa": {
+        "name": "扎法",
+        "sheet_path": "人物档案/扎法_正式人物卡.md"
+      }
+    }
+  },
+  "runtime_state": {
+    "mission": {
+      "id": "springs_eternal/mission_01",
+      "runtime_path": "Modules/Springs_Eternal/03_RUNTIME_STATE.md",
+      "ledger_path": "Modules/Springs_Eternal/08_RESOURCE_LEDGER.md",
+      "opening_chaos": 0
+    }
+  }
+}

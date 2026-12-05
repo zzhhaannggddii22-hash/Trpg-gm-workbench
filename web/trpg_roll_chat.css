@@ -289,6 +289,10 @@
 .live-roll-form details { grid-column: 1 / -1; grid-row: 2; font-size: 13px; }
 .live-roll-form summary { cursor: pointer; color: var(--muted); }
 .live-roll-form .roll-form-actions { grid-column: 2; grid-row: 1; }
+.staged-roll-form { grid-template-columns: minmax(0, 1fr); }
+.staged-roll-form .roll-form-actions { grid-column: 1; grid-row: auto; }
+.staged-roll-form .live-roll-options label { display: flex; justify-content: space-between; gap: 8px; }
+.staged-roll-form [hidden] { display: none !important; }
 .live-roll-options { display: grid; gap: 7px; padding-block-start: 8px; }
 #chatRollTools .live-roll-choice { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 7px; min-height: 25px; }
 .live-roll-warning { color: var(--text); }

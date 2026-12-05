@@ -1,0 +1,86 @@
+{
+  "revision": "GB-R2-OPENING",
+  "binding": {
+    "campaign_id": "bitd_doskvol_02_new_crew",
+    "ruleset": "Blades in the Dark",
+    "ruleset_version": "中文核心规则书 V1.3（2017 Digital Release v8.2）",
+    "character_bindings": {
+      "zangfa": {},
+      "lycan_girl": {},
+      "fused_knight": {}
+    }
+  },
+  "source_hashes": {
+    "source/SYSTEM_BINDING.md": "1ce6330840642a72d1225a6ea7905d67ba722f2d62226b2757b118cc4a84c6db",
+    "source/RULE_ADOPTION.md": "d0b16142f22128a7fe5c4e1e5245acbd0dc1cf7d39627671420c36d176b4ff1a",
+    "source/CAMPAIGN_STATE.md": "4463fd7a15f83e0dc2bdcdeeae9463ef40c7878a67319836498b5adb0c715fa9",
+    "source/CHARACTER_STATE.md": "732f29597c1f9e61d9811220b19ccbd2eec79476f4149405bf9fefe4a6efc1a4",
+    "source/CREW_STATE.md": "8baab114a209246da77d3fbd7c5713741cc62073a46c8dd6e9b90b8028a9e4db",
+    "source/SESSION_LOGS/SESSION_001.md": "01dd84fb0c57422145cccbb3f98e2d8a9eec80ea46bc94b833e57f54acf05149",
+    "source/CHARACTERS/ZANGFA.md": "81f352316b898d74bba47b7dad19ba3b41f398c20a2c81d1653549a94641022d",
+    "source/CHARACTERS/LYCAN_GIRL.md": "601019670f18dfa517de161104a68e1fa9941ca3a564c7769e8b49aa3f806178",
+    "source/CHARACTERS/FUSED_KNIGHT.md": "279af575913c598419c5806d7eb275204983c1119478aa2bcccaead281c35188"
+  },
+  "runtime_state": {
+    "mode": "deep_cuts_v1",
+    "characters": {
+      "zangfa": {
+        "display_name": "藏法",
+        "role": "player",
+        "ratings": {
+          "Attune": 3,
+          "Study": 1,
+          "Survey": 1,
+          "Prowl": 1,
+          "Finesse": 1,
+          "Hunt": 1
+        },
+        "stress": 0,
+        "blades": 0,
+        "xp": {
+          "Insight": 0,
+          "Prowess": 0,
+          "Resolve": 0
+        }
+      },
+      "lycan_girl": {
+        "display_name": "小狼女",
+        "role": "companion",
+        "ratings": {
+          "Skirmish": 2,
+          "Command": 1,
+          "Consort": 1,
+          "Hunt": 2,
+          "Wreck": 1,
+          "Sway": 1
+        },
+        "stress": 0,
+        "blades": 0,
+        "xp": {
+          "Insight": 0,
+          "Prowess": 0,
+          "Resolve": 0
+        }
+      },
+      "fused_knight": {
+        "display_name": "融合骑士",
+        "role": "companion",
+        "ratings": {
+          "Consort": 1,
+          "Study": 3,
+          "Command": 1,
+          "Survey": 1,
+          "Sway": 1,
+          "Skirmish": 1
+        },
+        "stress": 0,
+        "blades": 0,
+        "xp": {
+          "Insight": 0,
+          "Prowess": 0,
+          "Resolve": 0
+        }
+      }
+    }
+  }
+}

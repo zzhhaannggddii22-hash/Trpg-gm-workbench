@@ -499,23 +499,25 @@ def _world_facts_for_turn(raw: Any, query: str, anchors: list[str],
             "lookup": "inspect_session: fact_query 查名称、别名或关键词，fact_key 读原记录。带 superseded_by 的记录用于追溯。"}
 
 
-def _local_system_brief(relative: str, label: str) -> tuple[str, list[dict[str, Any]]]:
+def _local_system_brief(relative: str, label: str,
+                        sections: tuple[str, ...] = ("## 运行摘编",)) -> tuple[str, list[dict[str, Any]]]:
     root = GM_WORKBENCH_PATH.resolve()
     path = (root / relative).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         return "", []
     stat = path.stat()
-    key = ("system_brief", label, str(path), stat.st_mtime_ns, stat.st_size)
+    key = ("system_brief", label, sections, str(path), stat.st_mtime_ns, stat.st_size)
     cached = GM_SOURCE_CACHE.get(key)
     if cached is not None:
         return cached
     raw = path.read_text(encoding="utf-8")
-    brief = _extract_markdown_sections(raw, (RUNTIME_BRIEF_HEADING,), exact=True)
+    brief = _extract_markdown_sections(raw, sections, exact=True)
     if not brief:
         return "", []
     value = f"\n\n===== {label}（{relative}）=====\n{brief}", [{
         "name": label, "path": relative, "chars": len(brief), "loaded": True, "source": "local",
-        "sections": [RUNTIME_BRIEF_HEADING], "truncated": False, "excerpt_only": True,
+        "sections": [section for section in sections if section in brief.splitlines()],
+        "truncated": False, "excerpt_only": True,
         "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
     }]
     if len(GM_SOURCE_CACHE) >= 32:
@@ -606,7 +608,11 @@ def _campaign_root() -> Path:
 def _safe_campaign_source(root: Path, relative: str) -> Path:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("Campaign source path must be a non-empty relative path")
-    candidate = (root / relative.strip().replace("\\", "/")).resolve()
+    normalized = relative.strip().replace("\\", "/")
+    if normalized.startswith("source/"):
+        manifest_path = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json")
+        return campaign_sources.mounted_source(root, normalized, json.loads(manifest_path.read_text(encoding="utf-8")))
+    candidate = (root / normalized).resolve()
     root = root.resolve()
     if not candidate.is_relative_to(root) or not candidate.is_file():
         raise ValueError("Campaign source is missing or outside the bound Campaign: " + relative)
@@ -915,7 +921,7 @@ def _campaign_system(folder: Path) -> tuple[str, str]:
     except (OSError, ValueError, UnicodeError, HTTPException):
         binding = {}
     system_id = str(manifest.get("system_id") or binding.get("system_id") or "").strip()
-    name = {"triangle_agency": "三角机构", "daggerheart": "匕首心"}.get(system_id.lower())
+    name = {"triangle_agency": "三角机构", "daggerheart": "匕首心", "blades_in_the_dark": "暗夜刀锋"}.get(system_id.lower())
     return system_id, name or binding.get("ruleset_name") or binding.get("ruleset") or system_id
 
 
@@ -1105,7 +1111,8 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     messages = [{**item, "content": _narration_only(item["content"])}
                 if item.get("role") == "assistant" and isinstance(item.get("content"), str)
                 else item for item in messages]
-    preflight_only = session["mode"] == "campaign" and _is_simple_preflight_request(_last_user_message_text(messages))
+    last_user_text = _last_user_message_text(messages)
+    preflight_only = session["mode"] == "campaign" and _is_simple_preflight_request(last_user_text)
     gm_bundle = ""
     sources: list[dict[str, Any]] = []
     workflow_only = preflight_only
@@ -1115,10 +1122,10 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
     system_rules_bundle = ""
     live_scene = None
     binding = json.loads(session["binding_json"] or "{}")
-    context_route = _classify_context_route(messages, session["mode"], binding)
-    authoring = context_route["profile"] in AUTHORING_PROFILES
     system_id, binding_conflict = _resolve_session_system(session["mode"], binding)
     bound_system_id = None if binding_conflict else system_id
+    context_route = _classify_context_route(messages, session["mode"], binding, bound_system_id)
+    authoring = context_route["profile"] in AUTHORING_PROFILES
     state = get_session_state(session)
     system_scope = "GM Sandbox（测试桌）。本次没有绑定正式 Campaign、规则系统或模组。"
     campaign_status = binding.get("status", "preparation")
@@ -1126,7 +1133,6 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                  and context_route["profile"] in LIVE_CAMPAIGN_PROFILES)
     opening_request = False
     if session["mode"] == "campaign" and binding.get("campaign_id"):
-        last_user_text = _last_user_message_text(messages)
         opening_request = (
             force_opening
             or (_explicit_start_authorized(messages) and campaign_status != "active")
@@ -1295,8 +1301,39 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                 context_route.get("system_rules_kind") or "general")
             system_rules_bundle += "\n\n===== 本轮所需的已绑定 Daggerheart 规则摘编 =====\n" + system_bundle
             sources += system_sources
+        elif system_folder == "Triangle_Agency":
+            topics = _triangle_rule_topics(last_user_text)
+            briefs = [("05_常规规则调用路由.md", (RUNTIME_BRIEF_HEADING,))]
+            if "roll" in topics:
+                briefs.append(("02_DICE_RESOLUTION_PROTOCOL.md", (
+                    "### Default Failure", "### Ask the Agency", "## 基础 6d4 结果分流",
+                )))
+            if "qa" in topics:
+                briefs.append(("01_基础规则与现场裁定.md", ("## 1. QA 必须匹配本次检定所用的素质",)))
+            if "chaos" in topics:
+                briefs.append(("03_CHAOS_RUNTIME_PROTOCOL.md", (RUNTIME_BRIEF_HEADING,)))
+            if not topics:
+                briefs.append(("01_基础规则与现场裁定.md", (RUNTIME_BRIEF_HEADING,)))
+            for filename, sections in briefs:
+                relative = f"Systems/Triangle_Agency/Rule_Reference/{filename}"
+                loaded = {heading for source in sources if source.get("loaded") and source["path"] == relative
+                          for heading in source.get("sections", ())}
+                remaining = tuple(section for section in sections if section not in loaded)
+                if remaining:
+                    brief, records = _local_system_brief(relative, "当前系统规则速查", remaining)
+                    system_rules_bundle += brief
+                    sources += records
+        elif system_folder == "Blades_in_the_Dark" and "blades_checks" in context_route:
+            path = "Systems/Blades_in_the_Dark/Rule_Reference/CHECK_QUICK_REFERENCE.md"
+            loaded = {heading for source in sources if source.get("loaded") and source["path"] == path
+                      for heading in source.get("sections", ())}
+            remaining = tuple(section for section in context_route["blades_checks"] if section not in loaded)
+            if remaining:
+                brief, records = _local_system_brief(path, "暗夜刀锋检定速查", remaining)
+                system_rules_bundle += brief
+                sources += records
         else:
-            filename = {"Worlds_Without_Number": "CORE_RUNTIME_GUIDE.md", "Triangle_Agency": "01_基础规则与现场裁定.md"}
+            filename = {"Worlds_Without_Number": "CORE_RUNTIME_GUIDE.md"}
             relative = (f"Systems/{system_folder}/Rule_Reference/{filename.get(system_folder, 'CORE_RULES_RUNTIME.md')}"
                         if system_folder else "当前绑定系统的规则目录")
             brief, records = _local_system_brief(relative, "当前系统核心规则") if system_folder else ("", [])
@@ -1349,7 +1386,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         if isinstance(quick_state, dict):
             projected_resources = {
                 key: value for key, value in quick_state.items()
-                if key not in {"campaign_id", "source_checkpoint_revision", "source_checkpoint_sha256", "created_at"}
+                if key not in {"campaign_id", "source_checkpoint_revision", "source_checkpoint_sha256", "created_at", "opening_key"}
             }
             characters = quick_state.get("characters")
             if isinstance(characters, dict):
@@ -1512,6 +1549,7 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
         "state_revision": session["state_revision"], "scene_anchor": session["scene_anchor"],
         "summary_present": bool(session["summary_text"]),
         "workflow_only_request": workflow_only,
+        "campaign_check_available": live_play and bool((state.get("preflight_receipt") or {}).get("campaign_check")),
         "world_facts_available": bool(runtime_records) and not authoring,
         "context_route": {**context_route, "bound_system_id": bound_system_id,
                           **({"binding_conflict": binding_conflict} if binding_conflict else {})},
@@ -2194,7 +2232,10 @@ def _campaign_rule_binding(root: Path, manifest: dict[str, Any]) -> dict[str, st
     binding_path = adapter.get("system_binding_path") if isinstance(adapter, dict) else None
     try:
         path = _safe_campaign_source(root, binding_path or "SYSTEM_BINDING.md")
-        return _parse_system_binding(path.read_text(encoding="utf-8"))
+        binding = _parse_system_binding(path.read_text(encoding="utf-8"))
+        if binding.get("edition"):
+            binding.setdefault("ruleset_version", binding["edition"])
+        return binding
     except (OSError, ValueError):
         return {}
 
@@ -2915,7 +2956,7 @@ def _explicit_campaign_lookup_target(query: str) -> str | None:
 
 def _unique_campaign_reference(entries: dict[str, dict[str, Any]], target: str) -> dict[str, Any] | None:
     matches = [entry for entry in entries.values() if target in _campaign_entry_names(entry)]
-    if len(matches) == 1 and matches[0]["kind"] == "reference" and len(matches[0]["sections"]) == 1:
+    if len(matches) == 1 and matches[0]["kind"] in {"reference", "rule"} and len(matches[0]["sections"]) == 1:
         return matches[0]
     return None
 
@@ -3344,7 +3385,7 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
     manifest_path = (root / "PREFLIGHT_RUNTIME_MANIFEST.json").resolve()
     if manifest_path.is_relative_to(root) and manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        normalized_source = candidate.relative_to(root).as_posix()
+        normalized_source = relative if relative.startswith("source/") else candidate.relative_to(root).as_posix()
         restriction = next(
             (item for item in (manifest.get("campaign_adapter") or {}).get("restricted_sources", [])
              if str(item.get("path") or "").replace("\\", "/").casefold() == normalized_source.casefold()),
@@ -3379,7 +3420,8 @@ def _read_bound_campaign_source(session_id: str, relative: str, max_chars: int |
     elif section is not None:
         raw = _named_markdown_section(raw, section, exact_heading=exact_heading and isinstance(section, str) and section.startswith("#"))
     start, end = _source_window(raw, offset, max_chars)
-    return {"path": candidate.relative_to(campaign_root.parent).as_posix(),
+    display_path = (root / relative) if relative.startswith("source/") else candidate
+    return {"path": display_path.relative_to(campaign_root.parent).as_posix(),
             "chars": len(raw), "sha256": digest, "section": section,
             "offset": start, "excerpt": raw[start:end], "truncated": end < len(raw),
             "next_offset": end if end < len(raw) else None,
@@ -3392,8 +3434,17 @@ def _last_user_message_text(messages: list[dict[str, Any]]) -> str:
     return ""
 
 
+def _triangle_rule_topics(text: str) -> set[str]:
+    patterns = {
+        "roll": r"请求机构|默认失败|三重升华|稳定性|力竭|六[枚颗]四面骰|(?<![a-z0-9])(?:ask the agency|6d4|triscendence|stability|burnout)(?![a-z0-9])",
+        "qa": r"素质保证|(?<![a-z0-9])QA(?![a-z0-9])",
+        "chaos": r"混沌|(?<![a-z0-9])chaos(?![a-z0-9])",
+    }
+    return {topic for topic, pattern in patterns.items() if re.search(pattern, text, re.IGNORECASE)}
+
+
 def _classify_context_route(messages: list[dict[str, Any]], mode: str,
-                            binding: dict[str, Any]) -> dict[str, Any]:
+                            binding: dict[str, Any], bound_system_id: str | None = None) -> dict[str, Any]:
     """Choose a small, deterministic source set before the request reaches the model."""
     text = _last_user_message_text(messages)
     start = _explicit_start_authorized(messages)
@@ -3424,6 +3475,12 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
         r"(?:标记|清除|获得|消耗|花费|剩余|恢复|减少|增加).{0,5}(?:希望|恐惧|压力|资源|生命)|"
         r"(?:希望|恐惧|压力|资源).{0,5}(?:多少|上限|余额|点数|格|消耗|恢复)|"
         r"\b(?:hp|armor|hope|fear|stress)\b)", text)
+    bound_system = _system_id_key(bound_system_id)
+    triangle_topics = _triangle_rule_topics(text) if bound_system == "triangleagency" else set()
+    blades_threat = bound_system == "bladesinthedark" and bool(re.search(r"威胁骰|刀锋|(?<![a-z0-9])(?:threat dice|threat roll|blade)(?![a-z0-9])", text, re.I))
+    blades_core = bound_system == "bladesinthedark" and bool(re.search(r"行动骰|行动评级|零骰|(?<![a-z0-9])(?:action roll|0d)(?![a-z0-9])", text, re.I))
+    roll_intent = roll_intent or "roll" in triangle_topics or blades_threat or blades_core
+    resource_intent = resource_intent or bool(triangle_topics & {"qa", "chaos"})
     rules_intent = roll_intent or resource_intent or re.search(r"规则|裁定|难度|阈值|不可逆|致命后果", text)
     character_intent = re.search(
         r"(?i)(?:\bnpc\b|同伴|伙伴|队友|人物卡|角色卡|人物动机|人物关系|角色性格|"
@@ -3437,6 +3494,8 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     scene_intent = re.search(
         r"(?i)(?:场景|开场|继续|我(?:走|去|看|问|说|摸|查|调查|尝试|攻击|施法|帮助|移动|行动)|"
         r"玩家行动|现场|叙事|描写|描述|发生了什么|接下来)", text)
+    if "roll" in triangle_topics and re.search(r"我.{0,8}请求机构", text):
+        scene_intent = True
 
     if mode == "campaign" and _is_simple_preflight_request(text):
         return {"profile": "preflight", "selected_sources": scene_sources,
@@ -3494,7 +3553,11 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
             reason = "本轮需要规则或资源裁定；装入公平裁定基线和相应系统规则章节。"
         selected = selected + ["掷骰路由", "系统隔离"]
         system_rules_kind = "roll" if roll_intent else ("resource" if resource_intent else "general")
+        blades_sections = tuple(section for needed, section in (
+            (blades_threat, "## Threat Dice 与刀锋"), (blades_core, "## 核心行动骰"),
+        ) if needed)
         return {"profile": profile, "selected_sources": selected, "reason": reason,
+                **({"blades_checks": blades_sections} if blades_sections else {}),
                 "needs_system_rules": True, "system_rules_kind": system_rules_kind}
     if character_intent or ongoing_character_thread:
         return {"profile": "character_scene", "selected_sources": scene_sources,
@@ -3576,8 +3639,9 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
     reference = None
     if lookup:
         try:
-            reference = _read_bound_campaign_source(
-                session_id, lookup["path"], sections=tuple(lookup["sections"]), exact_heading=True,
+            reference = _read_registered_source(
+                session_id, _registered_source(lookup, campaign_id), lookup["sections"][0],
+                ruleset_version=_campaign_rule_binding(root, data).get("ruleset_version"),
             )
         except (OSError, ValueError):
             # Leave failed optional reads to the ordinary lookup path.
@@ -4183,6 +4247,14 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
         current_binding = json.loads(current["binding_json"] or "{}")
         if current_binding.get("status", "preparation") not in {"preparation", "preflight", "not_started"}:
             raise ValueError("Campaign 不处于可初始化的准备阶段")
+        opening_key = (snapshot or {}).get("opening_key")
+        if opening_key and conn.execute(
+            "SELECT 1 FROM gm_sessions WHERE id<>? AND mode='campaign' "
+            "AND json_extract(binding_json,'$.campaign_id')=? "
+            "AND json_extract(state_json,'$.quick_resource_state.opening_key')=? LIMIT 1",
+            (session_id, campaign_id, opening_key),
+        ).fetchone():
+            raise ValueError("当前战役检查点已有工作台会话，请继续已有会话或从档案恢复。")
         if snapshot is not None:
             state["quick_resource_state"] = snapshot
         if "opening_scene_id" in manifest:
@@ -4194,6 +4266,8 @@ def _initialize_campaign_quick_state(session_id: str, start_authorized: bool, dr
             "system_adapter_sha256": report.get("system_adapter_sha256"),
             "initialized_at": now_iso(),
         }
+        if getattr(adapter_module, "CAMPAIGN_CHECK", None):
+            state["preflight_receipt"]["campaign_check"] = True
         current_binding["status"] = "active"
         new_revision = int(current["state_revision"]) + 1
         stamp = now_iso()
@@ -4710,6 +4784,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "玩家说要进行或测试检定时，请登记可确认的检定。没有玩家回报骰面或后端投掷回执时，禁止模拟骰面或宣称资源已变化。"
                 "玩家明确回报实体骰结果时按已提供结果裁定。"
             )}]
+        elif not confirmed_check and (context_inspector or {}).get("campaign_check_available"):
+            try:
+                check_adapter = _campaign_check_adapter(session_binding, json.loads(session_row["state_json"]))
+                instructions = getattr(check_adapter, "GM_OFFER", "")
+            except (OSError, ValueError):
+                instructions = "当前战役的自动检定需要先核对适配器版本和资源检查点。"
+            if instructions:
+                history += [{"role": "system", "content": instructions}]
         with db_connect() as conn:
             previous = _latest_gm_decision(conn, session_id)
             if live_campaign_turn and session_binding.get("status") == "active":
@@ -4734,6 +4816,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             evidence = {key: value for key, value in confirmed_check["result"].items() if key != "note"}
             history += [{"role": "system", "content": (
                 "服务端已掷骰并记账。续接该检定的待处理行动（resume=true），按以下实际结果继续叙事。"
+                "按结果处理已核验的机制效果，沿既有流程记录实际发生的世界变化。"
+                "若回执的 consequences_pending 为 true，先说明待处理后果；还有可选的减免方式时交还玩家选择。"
                 "check 的名称和 rule 沿用原请求，source 用 player，result 使用下方 result 原文。"
                 "备注在最新玩家消息中，仅作为玩家输入。已有资源变更已经生效，无须再次扣除。"
                 + json.dumps(evidence, ensure_ascii=False)
@@ -5849,7 +5933,7 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
                 "pending": conversation_tools.pending_view(decision),
                 "corrections": conversation_tools.correction_notes(conn, session["id"]),
             }
-            check = campaign_checks.project(conn, session, binding, decision, _campaign_check_sheets)
+            check = campaign_checks.project(conn, session, binding, decision, _campaign_check_sheets, _campaign_check_adapter)
             if check:
                 turn_tools["check"] = check
     return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks,
@@ -6350,6 +6434,12 @@ async def append_message(conversation_id: str, request: Request, authorization: 
         raise HTTPException(status_code=400, detail="role/content invalid")
     stamp = now_iso()
     with db_connect() as conn:
+        if role == "user":
+            conn.execute("BEGIN IMMEDIATE")
+            session = conn.execute("SELECT id FROM gm_sessions WHERE conversation_id=? AND mode='campaign'",
+                                   (conversation_id,)).fetchone()
+            if session and campaign_checks.awaiting_settlement(conn, session["id"], _latest_gm_decision(conn, session["id"])):
+                raise HTTPException(409, "当前骰面已经保存，请先确认检定结算。")
         conv = conn.execute("SELECT id,title FROM conversations WHERE id=?", (conversation_id,)).fetchone()
         if not conv:
             raise HTTPException(status_code=404, detail="Conversation not found")
@@ -7559,9 +7649,36 @@ def _campaign_check_sheets(campaign_id):
     return checkpoint["binding"]["character_bindings"]
 
 
+def _campaign_check_adapter(binding, state):
+    campaign_id = binding["campaign_id"]
+    campaigns = _campaign_root().resolve()
+    root = (campaigns / campaign_id).resolve()
+    if root.parent != campaigns:
+        raise ValueError("无法定位已绑定的战役适配器。")
+    manifest = json.loads(_safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
+    relative = manifest.get("system_adapter")
+    if not relative:
+        return None
+    system_id, conflict = _resolve_session_system("campaign", binding)
+    if conflict or manifest.get("campaign_id") != campaign_id or manifest.get("system_id") != system_id:
+        raise ValueError("当前会话的战役与系统绑定不一致。")
+    module, path = _load_system_preflight_adapter(system_id, relative)
+    adapter = getattr(module, "CAMPAIGN_CHECK", None)
+    if adapter is None:
+        return None
+    rules = _campaign_rule_binding(root, manifest)
+    quick = state.get("quick_resource_state") or {}
+    revision = (state.get("preflight_receipt") or {}).get("system_adapter_sha256")
+    if (not revision or hashlib.sha256(path.read_bytes()).hexdigest() != revision
+            or quick.get("campaign_id") != campaign_id
+            or quick.get("ruleset_version") != (rules.get("ruleset_version") or rules.get("edition"))):
+        raise ValueError("规则版本或适配器已变化，请核对当前战役的资源检查点。")
+    return adapter
+
+
 app.include_router(campaign_checks.create_router(
     check_local_auth, lambda: db_connect(), _latest_gm_decision, _campaign_check_sheets,
-    lambda: _load_daggerheart_runtime_module(), now_iso,
+    _campaign_check_adapter, lambda: _load_daggerheart_runtime_module(), now_iso,
 ))
 app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
 
@@ -7675,6 +7792,13 @@ def _claim_gm_turn(conversation_id: str, session_id: str, client_turn_key: str,
     encoded = json.dumps(request_payload, ensure_ascii=False, separators=(",", ":"))
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        if campaign_checks.awaiting_settlement(conn, session_id, _latest_gm_decision(conn, session_id)):
+            completed = conn.execute(
+                "SELECT 1 FROM gm_turns WHERE conversation_id=? AND client_turn_key=? AND status='completed'",
+                (conversation_id, client_turn_key),
+            ).fetchone()
+            if not completed:
+                raise HTTPException(409, "当前骰面已经保存，请先确认检定结算。")
         try:
             conn.execute("INSERT INTO gm_turns(id,conversation_id,session_id,client_turn_key,status,request_json,created_at,updated_at) "
                          "VALUES(?,?,?,?,?,?,?,?)",

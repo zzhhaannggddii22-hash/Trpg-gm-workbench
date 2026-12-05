@@ -1736,7 +1736,7 @@ def test_active_campaign_uses_short_location_and_only_live_roll_loads_pc_profile
     ("Triangle_Agency_Zafa", "晨会", "scene.springs_briefing"),
     ("Zarek", "奎妮", "npc-queenie"),
 ])
-def test_campaign_reference_manifest_resolves_sections_without_enabling_opening(campaign_id, alias, entry_id):
+def test_campaign_reference_manifest_resolves_registered_sections(campaign_id, alias, entry_id):
     sid = appmod.ensure_gm_session(make_conversation())["id"]
     bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH, json={"campaign_id": campaign_id})
     assert bound.status_code == 200, bound.text
@@ -1744,9 +1744,10 @@ def test_campaign_reference_manifest_resolves_sections_without_enabling_opening(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     entries = appmod._live_campaign_entries(manifest)
     for entry in entries.values():
-        source = appmod._read_bound_campaign_source(sid, entry["path"], sections=tuple(entry["sections"]),
-                                                     exact_heading=True)
-        assert all(heading in source["excerpt"].splitlines() for heading in entry["sections"])
+        ref = appmod._registered_source(entry, campaign_id)
+        for heading in entry["sections"]:
+            source = appmod._read_registered_source(sid, ref, heading, ruleset_version=entry.get("ruleset_version"))
+            assert heading in source["excerpt"].splitlines()
 
     hits = appmod.execute_gm_tool("search_knowledge", {"query": alias}, sid)["results"]
     assert hits[0]["entry_id"] == entry_id
@@ -1755,7 +1756,8 @@ def test_campaign_reference_manifest_resolves_sections_without_enabling_opening(
                                                            "section": hits[0]["section"]}, sid)
     assert source["excerpt"].startswith(hits[0]["section"] + "\n")
     assert not any("/Archive/" in entry["path"] or entry["path"].startswith("Archive/") for entry in entries.values())
-    assert appmod._campaign_preflight_blockers(appmod._inspect_campaign_preflight(sid))
+    blockers = appmod._campaign_preflight_blockers(appmod._inspect_campaign_preflight(sid))
+    assert bool(blockers) == (campaign_id != "Triangle_Agency_Zafa")
     if campaign_id == "Blades_Orlan_Ashes_and_Debts":
         other_campaign = "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW/README.md"
         with pytest.raises(ValueError, match="独立战役档案"):

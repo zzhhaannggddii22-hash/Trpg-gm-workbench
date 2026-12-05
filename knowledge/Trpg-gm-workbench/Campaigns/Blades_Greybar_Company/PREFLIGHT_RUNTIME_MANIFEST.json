@@ -1,0 +1,177 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "Blades_Greybar_Company",
+  "campaign_name": "灰栅事务所",
+  "runtime_campaign_id": "bitd_doskvol_02_new_crew",
+  "system_id": "blades_in_the_dark",
+  "system_adapter": "Systems/Blades_in_the_Dark/Runtime/preflight_adapter.py",
+  "canonical_campaign": {
+    "directory": "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW",
+    "files": [
+      "SYSTEM_BINDING.md",
+      "RULE_ADOPTION.md",
+      "CAMPAIGN_STATE.md",
+      "CHARACTER_STATE.md",
+      "CREW_STATE.md",
+      "SESSION_LOGS/SESSION_001.md",
+      "CHARACTERS/ZANGFA.md",
+      "CHARACTERS/LYCAN_GIRL.md",
+      "CHARACTERS/FUSED_KNIGHT.md",
+      "CAMPAIGN_NPCS.md",
+      "CAMPAIGN_EXPERIENCE_SCOPE.md",
+      "OPPORTUNITY_SEEDS.md"
+    ]
+  },
+  "preflight_read": [
+    {
+      "path": "WORKBENCH_CHECKPOINT.json",
+      "checkpoint": true,
+      "purpose": "已呈现的开场续接点"
+    },
+    {
+      "path": "source/SYSTEM_BINDING.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/RULE_ADOPTION.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/CAMPAIGN_STATE.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/CHARACTER_STATE.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/CREW_STATE.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/SESSION_LOGS/SESSION_001.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/CHARACTERS/ZANGFA.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/CHARACTERS/LYCAN_GIRL.md",
+      "purpose": "战役权威来源"
+    },
+    {
+      "path": "source/CHARACTERS/FUSED_KNIGHT.md",
+      "purpose": "战役权威来源"
+    }
+  ],
+  "read_on_start_only": [
+    {
+      "path": "README.md",
+      "purpose": "从既有场景续接"
+    }
+  ],
+  "opening_scene_id": "scene.greybar_lair",
+  "opening_cast_ids": [
+    "npc.lycan_girl",
+    "npc.fused_knight"
+  ],
+  "live_location_sections": [
+    {
+      "id": "scene.greybar_lair",
+      "name": "灰栅事务所巢穴",
+      "path": "README.md",
+      "section": "## 工作台续接",
+      "aliases": [
+        "事务所",
+        "巢穴"
+      ]
+    }
+  ],
+  "live_cast_sections": [
+    {
+      "id": "npc.lycan_girl",
+      "name": "小狼女",
+      "path": "source/CHARACTERS/LYCAN_GIRL.md",
+      "section": "## 4. 性格与人际关系",
+      "aliases": []
+    },
+    {
+      "id": "npc.fused_knight",
+      "name": "融合骑士",
+      "path": "source/CHARACTERS/FUSED_KNIGHT.md",
+      "section": "## 8. 个人目标与行动逻辑",
+      "aliases": []
+    }
+  ],
+  "lookup_sections": [
+    {
+      "id": "greybar.adoption",
+      "name": "已批准的 Deep Cuts 模块",
+      "path": "source/RULE_ADOPTION.md",
+      "section": "## 2. 已采用的 Deep Cuts v1.0 模块",
+      "aliases": [
+        "Deep Cuts",
+        "威胁骰采用范围"
+      ]
+    },
+    {
+      "id": "greybar.resume",
+      "name": "第一日的续接记录",
+      "path": "source/SESSION_LOGS/SESSION_001.md",
+      "section": "## 场景续接信息",
+      "aliases": []
+    }
+  ],
+  "rule_sections": [
+    {
+      "id": "rule.threat_dice",
+      "name": "威胁骰",
+      "path": "Systems/Blades_in_the_Dark/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## Threat Dice 与刀锋",
+      "aliases": [
+        "Threat Dice",
+        "刀锋"
+      ],
+      "ruleset_version": "中文核心规则书 V1.3（2017 Digital Release v8.2）"
+    }
+  ],
+  "campaign_adapter": {
+    "system_binding_path": "source/SYSTEM_BINDING.md",
+    "checkpoint_path": "WORKBENCH_CHECKPOINT.json",
+    "gm_preflight_read": [
+      {
+        "path": "source/RULE_ADOPTION.md",
+        "sections": [
+          "## 2. 已采用的 Deep Cuts v1.0 模块",
+          "## 6. 旧 Campaign 特例隔离"
+        ]
+      },
+      {
+        "path": "source/SESSION_LOGS/SESSION_001.md",
+        "sections": [
+          "## 场景续接信息"
+        ]
+      },
+      {
+        "path": "source/CHARACTERS/ZANGFA.md",
+        "sections": [
+          "## 行动点"
+        ]
+      }
+    ],
+    "opening_pc_profile": {
+      "path": "source/CHARACTERS/ZANGFA.md",
+      "sections": [
+        "## 基本信息",
+        "## 行动点"
+      ]
+    },
+    "opening_source": {
+      "path": "README.md",
+      "context_sections": [
+        "## 工作台续接"
+      ]
+    }
+  }
+}

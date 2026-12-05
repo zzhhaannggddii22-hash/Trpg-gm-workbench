@@ -13,6 +13,7 @@ from server import session_cards
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 EVENT = "campaign_check_confirmed"
+ROLLED = "campaign_check_rolled"
 REISSUE_TOOL = "identify_previous_check"
 
 
@@ -31,6 +32,7 @@ class CheckOptions(BaseModel):
 
     decision_id: int = Field(gt=0)
     state_revision: int = Field(ge=0)
+    stage: Literal["roll", "settle"] | None = None
     input: dict = Field(default_factory=dict)
     note: str = Field(default="", max_length=500)
 
@@ -187,45 +189,55 @@ class DaggerheartCheck:
         return updated, card, evidence
 
 
-ADAPTERS = {"daggerheart": DaggerheartCheck}
-
-
-def _already_confirmed(conn, session_id, decision_id):
+def _check_event(conn, session_id, decision_id, event=EVENT):
     row = conn.execute(
         "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type=? "
-        "AND json_extract(payload_json,'$.decision_id')=?", (session_id, EVENT, decision_id),
+        "AND json_extract(payload_json,'$.decision_id')=?", (session_id, event, decision_id),
     ).fetchone()
     return json.loads(row["payload_json"]) if row else None
 
 
-def _prepare(decision, session, binding, load_sheets):
+def _prepare(decision, session, binding, load_sheets, load_adapter):
     if session["mode"] != "campaign" or binding.get("status") != "active":
         return None
     pending = json.loads(decision["payload_json"]).get("pending") or {}
     request = pending.get("roll_request") or {}
     if pending.get("wait") != "roll" or request.get("system_input") is None:
         return None
-    resources = json.loads(session["state_json"]).get("quick_resource_state") or {}
-    adapter = ADAPTERS.get(str(binding.get("system_id") or resources.get("schema", "").split(".", 1)[0]).lower())
+    state = json.loads(session["state_json"])
+    resources = state.get("quick_resource_state") or {}
+    system_id = binding.get("system_id") or resources.get("schema", "").split(".", 1)[0]
+    adapter = load_adapter(binding, state) if system_id != "daggerheart" else DaggerheartCheck
     if adapter is None:
         return None
     if not resources.get("active") or not resources.get("characters"):
         raise ValueError("当前战役的角色资源尚未准备好。")
-    sheets = load_sheets(binding["campaign_id"])
-    return request, resources, adapter.prepare(request["system_input"], resources, sheets)
+    if adapter is DaggerheartCheck:
+        prepared = adapter.prepare(request["system_input"], resources, load_sheets(binding["campaign_id"]))
+    else:
+        prepared = adapter.prepare(request["system_input"], resources, state.get("campaign_play") or {})
+    return request, resources, prepared
 
 
-def project(conn, session, binding, decision, load_sheets):
+def project(conn, session, binding, decision, load_sheets, load_adapter):
     if not decision:
         return None
-    confirmed = _already_confirmed(conn, session["id"], decision["id"])
+    confirmed = _check_event(conn, session["id"], decision["id"])
     if confirmed:
         return {"message_id": confirmed["message_id"]}
     try:
-        prepared = _prepare(decision, session, binding, load_sheets)
+        prepared = _prepare(decision, session, binding, load_sheets, load_adapter)
         if prepared:
+            adapter = prepared[2]
+            options = adapter.player_options()
+            if hasattr(adapter, "cast"):
+                rolled = _check_event(conn, session["id"], decision["id"], ROLLED)
+                if rolled:
+                    options.update(adapter.settlement_options(rolled["roll"]))
+                else:
+                    options["stage"] = "roll"
             return {"decision_id": decision["id"], "state_revision": session["state_revision"],
-                    **prepared[2].player_options()}
+                    **options}
     except (OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
         return {"warning": str(exc) if isinstance(exc, ValueError) and not isinstance(exc, json.JSONDecodeError)
                 else "角色卡或资源数据暂时无法读取。"}
@@ -240,7 +252,12 @@ def continuation(conn, session_id, message_id):
     return json.loads(row["payload_json"]) if row else None
 
 
-def create_router(check_auth, db_connect, latest_decision, load_sheets, load_runtime, now):
+def awaiting_settlement(conn, session_id, decision):
+    return (decision and _check_event(conn, session_id, decision["id"], ROLLED)
+            and not _check_event(conn, session_id, decision["id"]))
+
+
+def create_router(check_auth, db_connect, latest_decision, load_sheets, load_adapter, load_runtime, now):
     router = APIRouter()
 
     @router.post("/api/conversations/{conversation_id}/checks/confirm")
@@ -251,7 +268,7 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_run
             session = conn.execute("SELECT * FROM gm_sessions WHERE conversation_id=?", (conversation_id,)).fetchone()
             if not session or session["mode"] != "campaign":
                 raise HTTPException(409, "请在提出该检定的战役会话内确认。")
-            replay = _already_confirmed(conn, session["id"], body.decision_id)
+            replay = _check_event(conn, session["id"], body.decision_id)
             if replay:
                 return {"message_id": replay["message_id"]}
             decision = latest_decision(conn, session["id"])
@@ -261,12 +278,38 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_run
                 raise HTTPException(409, "GM 正在处理当前回合，请稍候。")
             try:
                 binding = json.loads(session["binding_json"])
-                prepared = _prepare(decision, session, binding, load_sheets)
+                prepared = _prepare(decision, session, binding, load_sheets, load_adapter)
                 if not prepared:
                     raise HTTPException(409, "当前检定未配置自动投掷。")
                 request, before, adapter = prepared
-                after, card, evidence = adapter.resolve(before, body.input, body.note.strip(), request["name"],
-                                                        str(decision["id"]), load_runtime)
+                if hasattr(adapter, "cast"):
+                    rolled = _check_event(conn, session["id"], decision["id"], ROLLED)
+                    cast_with_options = getattr(adapter, "cast_with_options", None)
+                    if body.stage == "roll" and not body.note and (cast_with_options or not body.input):
+                        if not rolled:
+                            roll = cast_with_options(body.input) if cast_with_options else adapter.cast()
+                            payload = {"decision_id": decision["id"], "roll": roll, "cast_input": body.input}
+                            conn.execute(
+                                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,"
+                                "state_revision,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                                (session["id"], ROLLED, "player", "campaign_check", json.dumps(payload),
+                                 body.state_revision, f"campaign-check-roll:{decision['id']}", now()),
+                            )
+                        elif rolled.get("cast_input", {}) != body.input:
+                            raise HTTPException(409, "骰面已保存，请沿用投掷时确认的选择。")
+                        return {"stage": "settle"}
+                    if body.stage != "settle" or not rolled:
+                        raise HTTPException(409, "请从已保存的骰面继续当前检定。")
+                    after, card, evidence, changes = adapter.settle(
+                        before, rolled["roll"], body.input, request["name"], str(decision["id"]), body.state_revision + 1,
+                    )
+                    evidence["note"] = body.note.strip()
+                else:
+                    if body.stage is not None:
+                        raise HTTPException(422, "当前检定不接受分阶段确认。")
+                    after, card, evidence = adapter.resolve(before, body.input, body.note.strip(), request["name"],
+                                                            str(decision["id"]), load_runtime)
+                    changes = session_cards.resource_changes(before, after)
             except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
                 raise HTTPException(503, "角色卡或资源数据暂时无法读取。") from exc
             except ValueError as exc:
@@ -278,7 +321,6 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_run
                 message += "\n备注：" + evidence["note"]
             message_id = conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
                                       (conversation_id, "user", message, stamp)).lastrowid
-            changes = session_cards.resource_changes(before, after)
             evidence["resource_changes"] = changes
             state = json.loads(session["state_json"])
             state["quick_resource_state"] = after
