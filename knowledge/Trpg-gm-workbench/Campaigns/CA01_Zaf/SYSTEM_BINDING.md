@@ -1,6 +1,6 @@
 # Campaign System Binding｜CA01_Zaf
 
-Twin Lakes 只绑定 Cairn Second Edition。系统成熟度仍为 candidate；本 Campaign 的建立与备团不构成系统激活。
+Twin Lakes 绑定 Cairn Second Edition。工作台预检会核验 EBB 与两张已登记人物卡；正式冒险待玩家开始。
 
 ## Binding
 | 字段 | 当前值 |
@@ -11,6 +11,7 @@ Twin Lakes 只绑定 Cairn Second Edition。系统成熟度仍为 candidate；�
 | system_id | cairn |
 | system_entry | Systems/Cairn/README.md |
 | ruleset | Cairn Second Edition |
+| ruleset_version | Cairn Second Edition |
 | language | zh-CN |
 | authority | Cairn 2e 官方英文 SRD；社区简体中文 SRD 仅作阅读参考 |
 | status | candidate_setup |
@@ -48,7 +49,7 @@ Twin Lakes 中发生的任何事件、关系变化、经历、物品、伤害、
 - Lorenz 是护送对象，不构成免费战斗强化。
 
 ## 状态与启动门槛
-- Cairn remains candidate；activation pending。
+- 预检读取开团检查点与人物卡。Cairn 仍待首场跑团验证。
 - EBB 模组已备团，但 Campaign 仍 NOT_STARTED。
 - 不创建或推断 Runtime State、Session Log、场景、时间、地点、遭遇、资源变化或随机结果。
 - 只有在用户明确说“开始”后，才完成开局核验并初始化正式运行状态。

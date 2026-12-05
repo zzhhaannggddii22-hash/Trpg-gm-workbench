@@ -1,0 +1,45 @@
+{
+  "revision": "ca01-ebb-opening-v1",
+  "binding": {
+    "campaign_id": "CA01_Zaf",
+    "ruleset": "Cairn",
+    "ruleset_version": "Cairn Second Edition",
+    "test_only": false,
+    "character_bindings": {
+      "zaf": {
+        "sheet_path": "人物档案/Zaf_人物卡.md",
+        "sheet_blob": "93f87705227bc09ded92806c4508fe938daa676f"
+      },
+      "jubilo": {
+        "sheet_path": "人物档案/茱比洛_Jubilo.md",
+        "sheet_blob": "a289a50290d024229c4c90c3515a64e018fc54f9"
+      }
+    }
+  },
+  "runtime_state": {
+    "characters": {
+      "zaf": {
+        "display_name": "Zaf",
+        "role": "player",
+        "str": 14,
+        "dex": 13,
+        "wil": 13,
+        "hp": 2,
+        "max_hp": 2,
+        "armor": 1,
+        "slots": 8
+      },
+      "jubilo": {
+        "display_name": "茱比洛",
+        "role": "party_member",
+        "str": 6,
+        "dex": 14,
+        "wil": 11,
+        "hp": 2,
+        "max_hp": 2,
+        "armor": 1,
+        "slots": 9
+      }
+    }
+  }
+}

@@ -424,7 +424,9 @@ def create_router(check_auth, db_connect, latest_decision, load_sheets, load_ada
                                  body.state_revision, f"campaign-check-roll:{decision['id']}", now()),
                             )
                             return {"stage": "settle"}
-                    changes = session_cards.resource_changes(before, after)
+                    changes = session_cards.resource_changes(
+                        before, after, character_fields=getattr(adapter, "RESOURCE_FIELDS", None),
+                    )
             except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
                 raise HTTPException(503, "角色卡或资源数据暂时无法读取。") from exc
             except ValueError as exc:

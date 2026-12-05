@@ -925,7 +925,7 @@ def _campaign_system(folder: Path) -> tuple[str, str]:
         binding = {}
     system_id = str(manifest.get("system_id") or binding.get("system_id") or "").strip()
     name = {"triangle_agency": "三角机构", "daggerheart": "匕首心",
-            "blades_in_the_dark": "暗夜刀锋", "mothership": "母舰"}.get(system_id.lower())
+            "blades_in_the_dark": "暗夜刀锋", "mothership": "母舰", "cairn": "石冢"}.get(system_id.lower())
     return system_id, name or binding.get("ruleset_name") or binding.get("ruleset") or system_id
 
 
@@ -1361,6 +1361,15 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
             remaining = tuple(section for section in context_route["blades_checks"] if section not in loaded)
             if remaining:
                 brief, records = _local_system_brief(path, "暗夜刀锋检定速查", remaining)
+                system_rules_bundle += brief
+                sources += records
+        elif system_folder == "Cairn" and context_route.get("cairn_check_sections"):
+            path = "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md"
+            loaded = {heading for source in sources if source.get("loaded") and source["path"] == path
+                      for heading in source.get("sections", ())}
+            sections = tuple(section for section in context_route["cairn_check_sections"] if section not in loaded)
+            if sections:
+                brief, records = _local_system_brief(path, "Cairn 2e 检定速查", sections)
                 system_rules_bundle += brief
                 sources += records
         elif system_folder == "Mothership":
@@ -3558,7 +3567,13 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     mothership_rules = bound_system == "mothership" and bool(
         re.search(r"属性检定|豁免|惊恐|压力|修理程序|故障时钟|\b(?:d100|panic)\b", text, re.I)
     )
-    roll_intent = roll_intent or "roll" in triangle_topics or blades_threat or blades_core or mothership_rules
+    cairn_sections = tuple(section for section, pattern in (
+        ("## 三属性豁免", r"豁免|检定|d20|\bsaves?\b"),
+        ("## 伤害与重伤", r"伤害|重伤|护甲|攻击|\b(?:damage|armor)\b"),
+        ("## 伤疤", r"伤疤|伤痕|\bscars?\b"),
+        ("## 恢复与救助", r"恢复|短休|急救|绷带|救助|\b(?:healing|recovery)\b"),
+    ) if bound_system == "cairn" and re.search(pattern, text, re.I))
+    roll_intent = roll_intent or "roll" in triangle_topics or blades_threat or blades_core or mothership_rules or bool(cairn_sections)
     resource_intent = resource_intent or bool(triangle_topics & {"qa", "chaos"})
     rules_intent = roll_intent or resource_intent or re.search(r"规则|裁定|难度|阈值|不可逆|致命后果", text)
     character_intent = re.search(
@@ -3646,6 +3661,7 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
         ) if needed)
         return {"profile": profile, "selected_sources": selected, "reason": reason,
                 **({"blades_checks": blades_sections} if blades_sections else {}),
+                **({"cairn_check_sections": cairn_sections} if cairn_sections else {}),
                 "needs_system_rules": True, "system_rules_kind": system_rules_kind}
     if character_intent or ongoing_character_thread:
         return {"profile": "character_scene", "selected_sources": scene_sources,

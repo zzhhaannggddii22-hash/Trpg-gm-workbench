@@ -1,0 +1,30 @@
+{
+  "revision": "old-sluice-opening-v1",
+  "binding": {
+    "campaign_id": "TEST_ONLY_Cairn_Workbench",
+    "ruleset": "Cairn",
+    "ruleset_version": "Cairn Second Edition",
+    "test_only": true,
+    "character_bindings": {
+      "grit": {
+        "sheet_path": "TEST_CHARACTER.md",
+        "sheet_blob": "947963b974236980ab8923f5fae5ddf16ad6c8ed"
+      }
+    }
+  },
+  "runtime_state": {
+    "characters": {
+      "grit": {
+        "display_name": "砾",
+        "role": "player",
+        "str": 12,
+        "dex": 10,
+        "wil": 9,
+        "hp": 4,
+        "max_hp": 4,
+        "armor": 1,
+        "slots": 4
+      }
+    }
+  }
+}
