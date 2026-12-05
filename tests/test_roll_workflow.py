@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
 from threading import Event
 
 import pytest
@@ -29,6 +30,91 @@ def table(tmp_path, monkeypatch):
 
 def bind(client, base):
     assert client.post(base + "/systems/daggerheart/test-bind", headers=AUTH).status_code == 200
+
+
+def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatch):
+    client, conversation, base = table
+    session = base.rsplit("/", 1)[1]
+    campaign = "Daggerheart_The_Unfinished_Journey"
+    assert client.post(base + "/campaign-bind", headers=AUTH, json={"campaign_id": campaign}).is_success
+    server._initialize_campaign_quick_state(session, start_authorized=True)
+    with server.db_connect() as conn:
+        row = conn.execute("SELECT binding_json,state_json,state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()
+        binding = json.loads(row["binding_json"])
+        binding["status"] = "active"
+        state = json.loads(row["state_json"])
+        state["quick_resource_state"]["characters"]["cangfa"]["hope"] = 1
+        conn.execute("UPDATE gm_sessions SET binding_json=?,state_json=? WHERE id=?",
+                     (json.dumps(binding), json.dumps(state), session))
+    action = {"quote": "翻过矮墙", "target": None, "method": None, "when": None}
+    server.append_gm_event(session, server.gm_turn.EVENT, "gm", "test", {"pending": {
+        "wait": "roll", "prompt": "请做一次敏捷检定。", "actions": [action],
+        "roll_request": {"action": 1, "name": "敏捷检定", "rule": "匕首心", "reason": "避免滑倒",
+                         "system_input": {"trait": "敏捷", "difficulty": 12}},
+    }}, row["state_revision"])
+    path = f"/api/conversations/{conversation}"
+    pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
+    assert pending["character"] == "藏法" and pending["modifier"] == 0 and pending["difficulty"] is None
+    body = {"decision_id": pending["decision_id"], "state_revision": pending["state_revision"]}
+    endpoint = path + "/checks/confirm"
+    invalid = {"experiences": [item["name"] for item in pending["experiences"]]}
+    response = client.post(endpoint, headers=AUTH, json={**body, "input": invalid})
+    assert response.status_code == 422 and "希望不足" in response.json()["detail"]
+    lib = server._load_daggerheart_runtime_module()
+    faces = iter([4, 9])
+    monkeypatch.setitem(lib.DaggerheartRollRuntime.roll.__globals__, "_die", lambda _: next(faces))
+    confirmed = client.post(endpoint, headers=AUTH, json={
+        **body, "input": {"experiences": [pending["experiences"][0]["name"]]}, "note": "贴着墙面找支撑。",
+    })
+    assert confirmed.is_success, confirmed.text
+    assert client.post(endpoint, headers=AUTH, json=body).json() == confirmed.json()
+    data = client.get(path, headers=AUTH).json()
+    message_id = confirmed.json()["message_id"]
+    assert data["turn_tools"]["check"] == {"message_id": message_id}
+    assert data["messages"][-1]["content"].endswith("贴着墙面找支撑。")
+    view = data["checks"]["cards"][0]["view"]
+    assert view["outcome"] == "恐惧成功"
+    assert view["metrics"] == [{"label": "总值", "value": 15}]
+    assert {entry["label"] for entry in data["resource_cards"][0]["changes"]} == {"希望", "恐惧"}
+    with server.db_connect() as conn:
+        receipt = server.campaign_checks.continuation(conn, session, message_id)
+        assert receipt["result"]["total"] == 15 and receipt["result"]["difficulty"] == 12
+    archived = client.get(path + "/archive", headers=AUTH).json()
+    restored = client.post("/api/conversations/import", headers=AUTH, json=archived)
+    assert restored.is_success, restored.text
+    restored_data = client.get("/api/conversations/" + restored.json()["conversation_id"], headers=AUTH).json()
+    assert restored_data["turn_tools"]["check"] == {"message_id": restored_data["messages"][-1]["id"]}
+
+    feedback = []
+
+    async def upstream(_client, _url, **kwargs):
+        messages = kwargs["json"]["input"]
+        feedback.extend(item["output"] for item in messages if item.get("type") == "function_call_output")
+        assert any("服务端已掷骰并记账" in item["content"] and '"total": 15' in item["content"] for item in messages)
+        assert any(item["role"] == "user" and "贴着墙面找支撑" in item["content"] for item in messages)
+        plan = {"intent": "action", "goal": "翻过矮墙", "actions": [action], "npc_ids": [], "resume": True,
+                "outcome": {"scene_changed": False, "actions": [{
+                    "action": 1, "outcome": "completed", "narration": "恐惧成功。你翻过矮墙，落地时石子滚开。",
+                    "ruling": "已使用服务端检定",
+                    "check": {"name": "敏捷检定", "rule": "匕首心", "result": "恐惧成功", "source": "player"},
+                }]}}
+        return server.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": "resolved-check", "name": server.gm_turn.PLAN,
+             "arguments": json.dumps(plan, ensure_ascii=False)},
+        ]})
+
+    monkeypatch.setattr(server, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(server, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(server, "UPSTREAM_API_KEY", "test")
+    monkeypatch.setattr(server.httpx.AsyncClient, "post", upstream)
+    turn = client.post("/v1/chat/completions", headers={
+        **AUTH, "X-TRPG-GM-Mode": "true", "X-Client-Turn-Key": str(message_id),
+    }, json={"conversation_id": conversation, "messages": []})
+    assert turn.is_success, (turn.text, feedback)
+    assert "你翻过矮墙" in turn.json()["choices"][0]["message"]["content"]
+    data = client.get(path, headers=AUTH).json()
+    assert data["turn_tools"]["pending"] is None
+    assert len(data["checks"]["cards"]) == 1
 
 
 def test_real_runtime_receipt_workspace_and_retry(table, monkeypatch):

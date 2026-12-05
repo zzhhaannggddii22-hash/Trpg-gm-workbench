@@ -1,0 +1,269 @@
+"""Confirmed player checks in the live campaign, dispatched by rule system."""
+
+from copy import deepcopy
+from dataclasses import dataclass
+import json
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+
+from server import session_cards
+
+
+Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+EVENT = "campaign_check_confirmed"
+
+
+class CheckOptions(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    decision_id: int = Field(gt=0)
+    state_revision: int = Field(ge=0)
+    input: dict = Field(default_factory=dict)
+    note: str = Field(default="", max_length=500)
+
+
+class DaggerheartAbility(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    name: Label
+    resource: Literal["hope", "stress"]
+    cost: int = Field(ge=1, le=12)
+    modifier: int = Field(ge=-20, le=20)
+
+
+class DaggerheartRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    trait: Label
+    difficulty: int = Field(ge=0, le=999)
+    show_difficulty: bool = False
+    actor_id: Label | None = None
+    flow: Literal["action", "reaction", "spellcast", "attack"] = "action"
+    situation: Literal["normal", "advantage", "disadvantage"] = "normal"
+    abilities: list[DaggerheartAbility] = Field(default_factory=list, max_length=6)
+
+
+class DaggerheartChoices(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    experiences: list[Label] = Field(default_factory=list, max_length=6)
+    abilities: list[Label] = Field(default_factory=list, max_length=6)
+    modifier: int = Field(default=0, ge=-20, le=20)
+
+
+@dataclass
+class DaggerheartCheck:
+    request: DaggerheartRequest
+    actor_id: str
+    actor: dict
+    modifier: int
+    experiences: dict
+    abilities: dict
+
+    @classmethod
+    def prepare(cls, parameters, resources, sheets):
+        try:
+            request = DaggerheartRequest.model_validate(parameters)
+        except ValidationError as exc:
+            raise ValueError("GM 的检定参数不完整，请确认属性、难度和检定类型。") from exc
+        players = {key: value for key, value in resources["characters"].items() if value.get("role") == "player"}
+        actor_id = request.actor_id or (next(iter(players)) if len(players) == 1 else None)
+        if actor_id not in players:
+            raise ValueError("请 GM 指定本次检定的玩家角色。")
+        actor = players[actor_id]
+        if actor.get("death_status", "alive") != "alive":
+            raise ValueError("角色目前无法进行该检定。")
+        sheet = sheets.get(actor.get("runtime_character_id", actor_id), {})
+        if (not sheet.get("sheet_id") or sheet["sheet_id"] != actor.get("source_sheet_id")
+                or sheet.get("sheet_revision") != actor.get("source_revision")):
+            raise ValueError("角色卡版本与当前战役资源记录不一致。")
+        static = sheet.get("static_sheet", {})
+        modifier = static.get("traits", {}).get(request.trait)
+        if type(modifier) is not int:
+            raise ValueError("角色卡里找不到本次检定的属性数值。")
+        experiences = {row["name"]: row["value"] for row in static.get("experiences", [])
+                       if isinstance(row.get("name"), str) and type(row.get("value")) is int}
+        features = [*static.get("class_features", []), *static.get("ancestry_features", []),
+                    *static.get("subclass_features", []), *static.get("domain_cards", []),
+                    static.get("hope_feature") or {}, static.get("community_feature") or {}]
+        names = {row.get("name") for row in features if row.get("unlocked") is not False}
+        if (len({ability.name for ability in request.abilities}) != len(request.abilities)
+                or any(ability.name not in names for ability in request.abilities)):
+            raise ValueError("GM 提供了重复、未解锁或角色卡上没有的能力。")
+        return cls(request, actor_id, actor, modifier, experiences, {item.name: item for item in request.abilities})
+
+    def player_options(self):
+        request = self.request
+        return {
+            "system_id": "daggerheart",
+            "character": self.actor["display_name"], "trait": request.trait, "modifier": self.modifier,
+            "difficulty": request.difficulty if request.show_difficulty else None,
+            "resources": {"hope": self.actor["hope"], "stress": self.actor["stress"],
+                          "stress_max": self.actor["stress_max"]},
+            "experiences": [{"name": name, "value": value} for name, value in self.experiences.items()],
+            "abilities": [item.model_dump() for item in self.abilities.values()],
+        }
+
+    def resolve(self, resources, raw_choices, note, name, roll_id, load_runtime):
+        try:
+            choices = DaggerheartChoices.model_validate(raw_choices)
+        except ValidationError as exc:
+            raise ValueError("请检查经历、能力和额外修正。") from exc
+        for selected, available in ((choices.experiences, self.experiences), (choices.abilities, self.abilities)):
+            if len(set(selected)) != len(selected) or not set(selected) <= available.keys():
+                raise ValueError("所选经历或能力重复，或本次检定不可用。")
+        if choices.modifier and not note:
+            raise ValueError("请在备注说明额外调整值的来源。")
+        abilities = [self.abilities[item] for item in choices.abilities]
+        hope_cost = sum(item.cost for item in abilities if item.resource == "hope")
+        stress_cost = sum(item.cost for item in abilities if item.resource == "stress")
+        if self.actor["hope"] < hope_cost + len(choices.experiences):
+            raise ValueError("希望不足，无法使用所选经历或能力。")
+        if self.actor["stress"] + stress_cost > self.actor["stress_max"]:
+            raise ValueError("压力槽不足，无法使用所选能力。")
+
+        actor = {key: self.actor[key] for key in ("hope", "hope_max", "stress", "stress_max")}
+        actor["hope"] -= hope_cost
+        actor["stress"] += stress_cost
+        actor["vulnerable"] = actor["stress"] == actor["stress_max"]
+        runtime = load_runtime()._load_runtime({"characters": {self.actor_id: actor}, "gm": {"fear": resources["gm"]["fear"]}})
+        modifiers = [{"source": item.name, "value": item.modifier} for item in abilities if item.modifier]
+        if choices.modifier:
+            modifiers.append({"source": "玩家额外修正", "value": choices.modifier})
+        request = self.request
+        situational = ["GM 已裁定"] if request.situation != "normal" else []
+        runtime.prepare(
+            roll_id=roll_id, flow=request.flow, actor_id=self.actor_id, description=name,
+            trait_name=request.trait, trait_value=self.modifier, difficulty=request.difficulty,
+            difficulty_visible=request.show_difficulty, modifiers=modifiers,
+            experiences=[{"name": item, "value": self.experiences[item]} for item in choices.experiences],
+            advantage_sources=situational if request.situation == "advantage" else [],
+            disadvantage_sources=situational if request.situation == "disadvantage" else [],
+        )
+        result = runtime.roll(roll_id)
+        runtime.commit(roll_id)
+        updated = deepcopy(resources)
+        current = runtime.characters[self.actor_id]
+        updated["characters"][self.actor_id].update(hope=current.hope, stress=current.stress, vulnerable=current.vulnerable)
+        updated["gm"]["fear"] = runtime.gm.fear
+        card = runtime.render_payload(roll_id, viewer="player")
+        evidence = {
+            "actor": self.actor["display_name"], "name": name, "flow": request.flow, "trait": request.trait,
+            "base_modifier": self.modifier, "difficulty": request.difficulty,
+            "result": card["data"]["result"], "total": result["total"], "dice": card["data"]["dice"],
+            "experiences": choices.experiences, "abilities": choices.abilities, "modifier": choices.modifier, "note": note,
+        }
+        return updated, card, evidence
+
+
+ADAPTERS = {"daggerheart": DaggerheartCheck}
+
+
+def _already_confirmed(conn, session_id, decision_id):
+    row = conn.execute(
+        "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type=? "
+        "AND json_extract(payload_json,'$.decision_id')=?", (session_id, EVENT, decision_id),
+    ).fetchone()
+    return json.loads(row["payload_json"]) if row else None
+
+
+def _prepare(decision, session, binding, load_sheets):
+    if session["mode"] != "campaign" or binding.get("status") != "active":
+        return None
+    pending = json.loads(decision["payload_json"]).get("pending") or {}
+    request = pending.get("roll_request") or {}
+    if pending.get("wait") != "roll" or request.get("system_input") is None:
+        return None
+    resources = json.loads(session["state_json"]).get("quick_resource_state") or {}
+    adapter = ADAPTERS.get(str(binding.get("system_id") or resources.get("schema", "").split(".", 1)[0]).lower())
+    if adapter is None:
+        return None
+    if not resources.get("active") or not resources.get("characters"):
+        raise ValueError("当前战役的角色资源尚未准备好。")
+    sheets = load_sheets(binding["campaign_id"])
+    return request, resources, adapter.prepare(request["system_input"], resources, sheets)
+
+
+def project(conn, session, binding, decision, load_sheets):
+    if not decision:
+        return None
+    confirmed = _already_confirmed(conn, session["id"], decision["id"])
+    if confirmed:
+        return {"message_id": confirmed["message_id"]}
+    try:
+        prepared = _prepare(decision, session, binding, load_sheets)
+        if prepared:
+            return {"decision_id": decision["id"], "state_revision": session["state_revision"],
+                    **prepared[2].player_options()}
+    except (OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
+        return {"warning": str(exc) if isinstance(exc, ValueError) and not isinstance(exc, json.JSONDecodeError)
+                else "角色卡或资源数据暂时无法读取。"}
+    return None
+
+
+def continuation(conn, session_id, message_id):
+    row = conn.execute(
+        "SELECT payload_json FROM gm_events WHERE session_id=? AND event_type=? "
+        "AND json_extract(payload_json,'$.message_id')=?", (session_id, EVENT, message_id),
+    ).fetchone()
+    return json.loads(row["payload_json"]) if row else None
+
+
+def create_router(check_auth, db_connect, latest_decision, load_sheets, load_runtime, now):
+    router = APIRouter()
+
+    @router.post("/api/conversations/{conversation_id}/checks/confirm")
+    def confirm(conversation_id: str, body: CheckOptions, authorization: str | None = Header(default=None)):
+        check_auth(authorization)
+        with db_connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            session = conn.execute("SELECT * FROM gm_sessions WHERE conversation_id=?", (conversation_id,)).fetchone()
+            if not session or session["mode"] != "campaign":
+                raise HTTPException(409, "请在提出该检定的战役会话内确认。")
+            replay = _already_confirmed(conn, session["id"], body.decision_id)
+            if replay:
+                return {"message_id": replay["message_id"]}
+            decision = latest_decision(conn, session["id"])
+            if not decision or decision["id"] != body.decision_id or session["state_revision"] != body.state_revision:
+                raise HTTPException(409, "待检定行动或资源已变化，请刷新后重新确认。")
+            if conn.execute("SELECT 1 FROM gm_turns WHERE session_id=? AND status='processing'", (session["id"],)).fetchone():
+                raise HTTPException(409, "GM 正在处理当前回合，请稍候。")
+            try:
+                binding = json.loads(session["binding_json"])
+                prepared = _prepare(decision, session, binding, load_sheets)
+                if not prepared:
+                    raise HTTPException(409, "当前检定未配置自动投掷。")
+                request, before, adapter = prepared
+                after, card, evidence = adapter.resolve(before, body.input, body.note.strip(), request["name"],
+                                                        str(decision["id"]), load_runtime)
+            except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+                raise HTTPException(503, "角色卡或资源数据暂时无法读取。") from exc
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            stamp = now()
+            revision = body.state_revision + 1
+            message = f"确认「{request['name']}」检定。"
+            if evidence["note"]:
+                message += "\n备注：" + evidence["note"]
+            message_id = conn.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,?,?,?)",
+                                      (conversation_id, "user", message, stamp)).lastrowid
+            changes = session_cards.resource_changes(before, after)
+            evidence["resource_changes"] = changes
+            state = json.loads(session["state_json"])
+            state["quick_resource_state"] = after
+            conn.execute("UPDATE gm_sessions SET state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                         (json.dumps(state, ensure_ascii=False), revision, stamp, session["id"]))
+            conn.execute("UPDATE conversations SET updated_at=? WHERE id=?", (stamp, conversation_id))
+            events = [(EVENT, f"campaign-check:{decision['id']}",
+                       {"decision_id": decision["id"], "message_id": message_id, "result": evidence}),
+                      ("system_operation", f"campaign-check-card:{decision['id']}",
+                       {"operation": request["name"], "player_card": card, "message_id": message_id,
+                        **session_cards.resource_event(message_id, changes)})]
+            conn.executemany(
+                "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                [(session["id"], event, "player", "campaign_check", json.dumps(payload, ensure_ascii=False),
+                  revision, key, stamp) for event, key, payload in events],
+            )
+        return {"message_id": message_id}
+
+    return router

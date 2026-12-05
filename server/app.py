@@ -27,8 +27,8 @@ APP_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(APP_ROOT / ".env")
 
 from server import (
-    campaign_journal, campaign_world, conversation_tools, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
-    background_work, campaign_sources, retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
+    background_work, campaign_checks, campaign_journal, campaign_sources, campaign_world, conversation_tools, diagnostics, gm_turn,
+    l3_npc, retrieval_assist, roll_choices, roll_narration, roll_workflow, scene_continuity, session_cards, workspace_views,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -4567,7 +4567,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                    (context_inspector or {}).get("sources", ()),
                                    session_id, session_binding.get("campaign_id"))
     required_this_turn = coverage.requirements(request_text)
-    structured = (
+    with db_connect() as conn:
+        confirmed_check = campaign_checks.continuation(conn, session_id, history_through_message_id) if campaign_mode else None
+    structured = bool(confirmed_check) or (
         (GM_STRUCTURED_TURNS or required_this_turn) and live_campaign_turn and session_binding.get("status") == "active"
         and bool(request_key)
         and (bool(required_this_turn) or not any(source.get("load_reason") == "manifest_explicit_lookup"
@@ -4586,6 +4588,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     prior_decision_id = None
     if structured:
         round_limit += 2
+        if session_binding.get("system_id") == "daggerheart" and not confirmed_check:
+            history += [{"role": "system", "content": (
+                "玩家角色的行动需要检定时，优先提交 wait=roll 和 roll_request.system_input，"
+                "由玩家确认、网站投掷。只填写已核验的规则参数，基础属性修正由角色卡读取。"
+                "玩家明确回报实体骰结果时按已提供结果裁定。"
+            )}]
         with db_connect() as conn:
             previous = _latest_gm_decision(conn, session_id)
         if previous:
@@ -4596,6 +4604,16 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "这是上一轮已保存的待续行动。玩家正在回答该问题时续接并沿用未处理行动。"
                 "玩家明确改计划时放弃旧行动。若世界状态已有变化，先据现状核验。"
                 "待续内容：" + json.dumps(pending, ensure_ascii=False)
+            )}]
+        if confirmed_check:
+            if confirmed_check["decision_id"] != prior_decision_id:
+                raise HTTPException(409, "该检定对应的行动已变化。")
+            evidence = {key: value for key, value in confirmed_check["result"].items() if key != "note"}
+            history += [{"role": "system", "content": (
+                "服务端已掷骰并记账。续接该检定的待处理行动（resume=true），按以下实际结果继续叙事。"
+                "check 的名称和 rule 沿用原请求，source 用 player，result 使用下方 result 原文。"
+                "备注在最新玩家消息中，仅作为玩家输入。已有资源变更已经生效，无须再次扣除。"
+                + json.dumps(evidence, ensure_ascii=False)
             )}]
     output_warning_threshold = GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS if preflight_mode else GM_TOOL_OUTPUT_MAX_CHARS
     call_limit = GM_PREFLIGHT_MAX_TOOL_CALLS if preflight_mode else 12
@@ -5032,6 +5050,12 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     raise campaign_sources.MissingSections(missing)
                                 if outcome.wait == "rule_review":
                                     coverage.missing(required_this_turn)
+                                if confirmed_check:
+                                    first = next((item for item in outcome.actions if item.action == 1), None)
+                                    if (not proposed.resume or not first or not first.check
+                                            or first.check.result != confirmed_check["result"]["result"]
+                                            or first.check.source != "player"):
+                                        raise ValueError("请续接并采用服务端已保存的检定结果。")
                                 changed_scene = bool(scene_update and scene_update["before"] != scene_update["after"])
                                 if allow_scene_change and outcome.scene_changed is None:
                                     raise ValueError("提交 scene_changed，注明本轮场景或在场名单是否已变化。")
@@ -5050,6 +5074,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                     "pending": next_pending, "prior_decision_id": prior_decision_id,
                                     "expected_revision": session_row["state_revision"],
                                     "binding_json": session_row["binding_json"],
+                                    "confirmed_check": bool(confirmed_check),
                                 }
                             plan = proposed
                             result = {"accepted": True}
@@ -5541,7 +5566,7 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
         workspace_views.apply_legacy_campaign_titles(conn, [conversation], _campaign_root, _campaign_system)
         checks = roll_choices.conversation_rolls(conn, conversation_id)
         resource_cards = session_cards.conversation_resource_changes(conn, conversation_id)
-        session = conn.execute("SELECT id,mode,binding_json FROM gm_sessions WHERE conversation_id=?",
+        session = conn.execute("SELECT id,mode,binding_json,state_json,state_revision FROM gm_sessions WHERE conversation_id=?",
                                (conversation_id,)).fetchone()
         turn_tools = {}
         if session:
@@ -5549,11 +5574,15 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
             if session["mode"] in ("sandbox", "daggerheart_test") and binding.get("test_mode") is True:
                 turn_tools["test_mode"] = True
         if session and session["mode"] == "campaign":
+            decision = _latest_gm_decision(conn, session["id"])
             turn_tools = {
-                "campaign_id": json.loads(session["binding_json"]).get("campaign_id"),
-                "pending": conversation_tools.pending_view(_latest_gm_decision(conn, session["id"])),
+                "campaign_id": binding.get("campaign_id"),
+                "pending": conversation_tools.pending_view(decision),
                 "corrections": conversation_tools.correction_notes(conn, session["id"]),
             }
+            check = campaign_checks.project(conn, session, binding, decision, _campaign_check_sheets)
+            if check:
+                turn_tools["check"] = check
     return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks,
             "resource_cards": resource_cards, "turn_tools": turn_tools}
 
@@ -5656,6 +5685,7 @@ def _archive_remap_value(value: Any, mappings: dict[str, dict[str, str]], key: s
             "history_after_message_id": "messages",
             "summary_through_message_id": "messages", "event_id": "events",
             "source_event_max_id": "events",
+            "decision_id": "events",
         }.get(key)
         if mapping_name:
             return int(mappings.get(mapping_name, {}).get(str(value), value))
@@ -7252,6 +7282,21 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
         raise HTTPException(status_code=409, detail=f"Daggerheart operation paused; no automatic re-roll: {str(exc)[:1000]}")
 
 
+def _campaign_check_sheets(campaign_id):
+    campaigns = _campaign_root().resolve()
+    root = (campaigns / campaign_id).resolve()
+    if root.parent != campaigns:
+        raise ValueError("无法定位已绑定的战役角色卡。")
+    manifest = json.loads(_safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_text(encoding="utf-8"))
+    path = (manifest.get("campaign_adapter") or {}).get("checkpoint_path") or "Runtime/state/campaign.json"
+    checkpoint = json.loads(_safe_campaign_source(root, path).read_text(encoding="utf-8"))
+    return checkpoint["binding"]["character_bindings"]
+
+
+app.include_router(campaign_checks.create_router(
+    check_local_auth, lambda: db_connect(), _latest_gm_decision, _campaign_check_sheets,
+    lambda: _load_daggerheart_runtime_module(), now_iso,
+))
 app.include_router(roll_workflow.create_router(check_local_auth, lambda: db_connect(), _execute_daggerheart_operation))
 
 
@@ -7486,7 +7531,7 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
                 )
                 trace["campaign_world_updated"] = True
             for item in actions:
-                if item["check"]:
+                if item["check"] and not (decision.get("confirmed_check") and item["action"] == 1):
                     check = gm_turn.Check.model_validate(item["check"])
                     conn.execute(
                         "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "

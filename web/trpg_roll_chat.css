@@ -284,12 +284,21 @@
 #chatRollTools button { min-height: 36px; padding: 5px 12px; border-radius: 7px; font-size: 13px; }
 .roll-hint { margin: 0; color: var(--muted); font-size: 13px; }
 .roll-preview-body, #rollPreviewContent { display: grid; gap: 10px; }
+.live-roll-form { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+.live-roll-form details { grid-column: 1 / -1; grid-row: 2; font-size: 13px; }
+.live-roll-form summary { cursor: pointer; color: var(--muted); }
+.live-roll-form .roll-form-actions { grid-column: 2; grid-row: 1; }
+.live-roll-options { display: grid; gap: 7px; padding-block-start: 8px; }
+#chatRollTools .live-roll-choice { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 7px; min-height: 25px; }
+.live-roll-warning { color: var(--text); }
+.pending-check-open { justify-self: start; font-size: 12px; padding: 4px 9px; }
 @media (max-width: 520px) {
   .chat-check { gap: 9px; }
   .chat-check-actions button { flex: 1 1 125px; }
   #chatRollTools { padding: 7px 9px; }
   .roll-fields { grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); }
   .roll-action-field { grid-column: 1 / -1; }
+  .live-roll-warning { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chat-roll-message, .chat-check-reveal .chat-die-shape,

@@ -123,7 +123,7 @@
   }
 
   function create(conversationId, checks, {
-    headers, refresh, isCurrent, scroll, showError, reportRoll, pending, testMode, resourceCards = [],
+    headers, refresh, isCurrent, scroll, showError, reportRoll, confirmCheck, liveCheck, pending, testMode, resourceCards = [],
   }) {
     const sessionPath = checks && "/api/gm/sessions/" + encodeURIComponent(checks.id);
     const playerPath = sessionPath && sessionPath + "/rolls/player";
@@ -269,6 +269,10 @@
       };
       if (!available) return;
       if (pendingRoll) {
+        if (liveCheck) {
+          mountLiveCheck(host);
+          return;
+        }
         const result = input("骰面与修正", { required: true, maxLength: 320, placeholder: "按 GM 要求填写骰面和修正" });
         const form = el("form", "roll-report");
         const submit = el("button", "primary", "回报");
@@ -321,6 +325,75 @@
         };
         expanded.set(conversationId, false);
         await mutate(playerPath + "/offer", body, notice);
+      });
+      host.append(form);
+    }
+
+    function mountLiveCheck(host) {
+      if (liveCheck.warning) {
+        host.append(el("p", "roll-hint", liveCheck.warning));
+        return;
+      }
+      if (liveCheck.message_id) {
+        host.append(button("继续 GM 裁定", () => confirmCheck(liveCheck), true));
+        return;
+      }
+      const adapter = { daggerheart: mountDaggerheartCheck }[liveCheck.system_id];
+      if (adapter) adapter(host);
+      else host.append(el("p", "roll-hint", "当前界面尚未适配该系统的自动检定。"));
+    }
+
+    function mountDaggerheartCheck(host) {
+      const form = el("form", "roll-form live-roll-form");
+      const info = el("strong", "", [liveCheck.character,
+        liveCheck.trait + " " + (liveCheck.modifier >= 0 ? "+" : "") + liveCheck.modifier,
+        liveCheck.difficulty == null ? null : "难度 " + liveCheck.difficulty].filter(Boolean).join(" · "));
+      const extra = el("details");
+      extra.append(el("summary", "", "经历、能力与备注"));
+      const grid = el("div", "live-roll-options");
+      const selector = (label, choices, describe) => {
+        if (!choices.length) return [];
+        grid.append(el("strong", "", label));
+        return choices.map(choice => {
+          const option = input(describe(choice), { type: "checkbox", value: choice.name });
+          option.wrapper.className = "live-roll-choice";
+          grid.append(option.wrapper);
+          return option.field;
+        });
+      };
+      const balances = liveCheck.resources;
+      const signed = value => (value >= 0 ? "+" : "") + value;
+      const experiences = selector("经历 · 希望 " + balances.hope, liveCheck.experiences,
+        item => item.name + " " + signed(item.value) + " · 花费 1 希望");
+      const abilities = selector("能力 · 压力 " + balances.stress + " / " + balances.stress_max, liveCheck.abilities,
+        item => item.name + " " + signed(item.modifier) + " · " + (item.resource === "hope" ? "花费 " + item.cost + " 希望" : "标记 " + item.cost + " 压力"));
+      const modifier = input("额外修正", { type: "number", value: 0, min: -20, max: 20, step: 1 });
+      const note = input("备注", { maxLength: 500, placeholder: "例如发动能力的方式，或额外修正的依据" });
+      grid.append(modifier.wrapper, note.wrapper);
+      extra.append(grid);
+      const submit = el("button", "primary", "掷骰");
+      submit.type = "submit";
+      const warning = el("p", "roll-hint live-roll-warning");
+      warning.setAttribute("role", "alert");
+      const actions = el("div", "roll-form-actions");
+      actions.append(warning, submit);
+      form.append(info, extra, actions);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!isCurrent() || submit.disabled) return;
+        const selected = fields => fields.filter(field => field.checked).map(field => field.value);
+        submit.disabled = true;
+        warning.textContent = "";
+        try {
+          await confirmCheck({
+            decision_id: liveCheck.decision_id, state_revision: liveCheck.state_revision, note: note.field.value,
+            input: { experiences: selected(experiences), abilities: selected(abilities), modifier: modifier.field.valueAsNumber || 0 },
+          });
+        } catch (error) {
+          warning.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
       });
       host.append(form);
     }

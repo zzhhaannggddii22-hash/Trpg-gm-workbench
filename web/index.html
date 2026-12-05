@@ -854,6 +854,13 @@ function showTurnTools(data={}){
   details.textContent=[pending.roll_name,...(pending.actions||[])].filter(Boolean).join(' · ');
   card.append(details);
  }
+ if(data.check){
+  const open=document.createElement('button');
+  open.type='button';open.className='ghost pending-check-open';
+  open.textContent=data.check.message_id?'查看掷骰状态':'检定';
+  open.onclick=()=>{if($('chatRollTools').hidden)$('chatRollToggle').click();else $('chatRollTools').querySelector('button,input,summary')?.focus()};
+  card.append(open)
+ }
 }
 
 function mountCorrectionNotes(notes=[]){
@@ -887,7 +894,8 @@ function renderConversationMessages(messages, checks, resourceCards=[], correcti
   refresh:()=>refreshConversationView(id),
   isCurrent:()=>currentId===id&&version===chatRenderVersion,
   scroll,showError:err,resourceCards,
-  pending:turnTools.pending,testMode:turnTools.test_mode,reportRoll:sendMessage
+  pending:turnTools.pending,testMode:turnTools.test_mode,reportRoll:sendMessage,
+  liveCheck:turnTools.check,confirmCheck:body=>confirmCampaignCheck(id,body)
  });
  const cards=checks?.cards||[];
  let nextCard=0,previousDay='';
@@ -1225,6 +1233,20 @@ async function retryPersistedGmTurn(conversationId,key){
   await refreshList().catch(()=>{});
   if(currentId===conversationId){await refreshConversationView(conversationId).catch(()=>{});restoreDraft(conversationId)}
  }
+}
+
+async function confirmCampaignCheck(id,body){
+ if(id!==currentId||busySessions.has(id))throw Error('当前会话正在处理，请稍候。');
+ if(!$('turnRecovery').hidden&&!body.message_id)throw Error('请先恢复正在处理的 GM 回合。');
+ busySessions.add(id);setBusy();
+ let saved;
+ try{
+  saved=body.message_id?body:await api('/api/conversations/'+encodeURIComponent(id)+'/checks/confirm',{
+   method:'POST',body:JSON.stringify(body)
+  })
+ }finally{busySessions.delete(id);setBusy()}
+ try{localStorage.setItem(pendingTurnStorageKey(id),String(saved.message_id))}catch(_){}
+ await retryPersistedGmTurn(id,String(saved.message_id))
 }
 
 async function sendMessage(command){

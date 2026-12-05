@@ -90,6 +90,12 @@ class RollRequest(TurnModel):
     name: ShortText
     rule: ShortText
     reason: ShortText
+    system_input: dict | None = Field(default=None, description=(
+        "有已核验的规则参数时登记自动掷骰输入。匕首心使用 trait（角色卡属性原名）、difficulty（整数）、"
+        "show_difficulty（是否公开，默认 false），多玩家时加 actor_id。可填 flow（action、reaction、spellcast、attack），"
+        "situation（normal、advantage、disadvantage）以及 abilities（本轮已核对条件、同时需要玩家确认的能力，"
+        "每项填角色卡原名 name、resource 为 hope 或 stress、cost 和 modifier）。不得猜测属性、难度或能力代价。"
+    ))
 
 
 class ResolvedAction(TurnModel):
