@@ -1907,10 +1907,12 @@ def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(m
     assert "边动手边修正指令" in prompt and "一次给一个具体指引" in prompt
     assert "写出接话的时机" in prompt
     assert "再补她漏说的半句" in prompt and "常挑他刚用了哪个字" in prompt
+    assert "闲聊也有手头的事" in prompt and "按同一次交流组织段落" in prompt
+    assert "爱甜点、鲜亮的织物和戏剧" in prompt and "会泡茶、缝衣补线" in prompt
     assert "### 表达方式与现场演绎" not in prompt and "### 现场表达与互动" not in prompt
     sources = response.json()["trpg_runtime"]["provider_requests"][0]["sources"]
     cast_sources = [source for source in sources if source.get("load_reason") == "manifest_live_cast_section"]
-    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 950
+    assert len(cast_sources) == 2 and sum(source["chars"] for source in cast_sources) < 1100
     scenario["target"] = {**after, "movement": {
         "party": {"from_location": before["scene_id"], "excerpt": "你沿石阶走到入口平台。"},
     }}
@@ -2182,7 +2184,7 @@ def test_l3_npcs_share_a_decision_round_and_keep_private_context_out_of_gm(monke
     assert all("## 6. 领域卡" not in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert any("### 现场表达与互动" in source["excerpt"] for source in workers["npc.lisette_veylan"]["sources"])
     assert sum(source["chars"] for source in trace["provider_requests"][0]["sources"]
-               if source.get("load_reason") == "manifest_live_cast_section") < 950
+               if source.get("load_reason") == "manifest_live_cast_section") < 1100
     for request in gm_requests:
         assert all("狼人身份与私人矛盾" not in item.get("content", "") for item in request if item.get("content"))
     assert "昨夜她亲手" not in json.dumps(gm_requests[-1], ensure_ascii=False)
