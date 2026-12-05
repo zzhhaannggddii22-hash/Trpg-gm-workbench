@@ -16,19 +16,27 @@
 systems:
   - system_id: triangle_agency
     system_entry: Systems/Triangle_Agency/README.md
+    aliases: ["三角机构"]
+    runtime_support: true
     ruleset_versions: ["中文 v22"]
     status: active
   - system_id: cairn
     system_entry: Systems/Cairn/README.md
+    aliases: ["石冢"]
+    runtime_support: true
     ruleset_versions: ["Cairn Second Edition"]
     status: candidate
     operational_scope: GM Runtime 已接入，CA01_Zaf 开团预检已通过，待首场跑团验证
   - system_id: blades_in_the_dark
     system_entry: Systems/Blades_in_the_Dark/README.md
+    aliases: ["BitD","暗影之刃","暗夜冷锋","暗夜刀锋"]
+    runtime_support: true
     ruleset_versions: ["中文核心规则书 V1.3（2017 Digital Release v8.2）"]
     status: active
   - system_id: daggerheart
     system_entry: Systems/Daggerheart/README.md
+    aliases: ["匕首心","匕首之心"]
+    runtime_support: true
     ruleset_versions: ["Daggerheart Core Set", "Official SRD v2.0 (2026-08-25; mixed Core + Hope & Fear reference)"]
     default_expansion_scope: CORE_ONLY
     status: active
@@ -36,10 +44,14 @@ systems:
     operational_scope: Core Set / zh-CN-1.3; Hope & Fear expansion disabled; unresolved mechanics remain gated
   - system_id: mothership
     system_entry: Systems/Mothership/README.md
+    aliases: ["母舰"]
+    runtime_support: true
     ruleset_versions: ["Mothership 1E"]
     status: candidate
   - system_id: wildsea
     system_entry: Systems/Wildsea/README.md
+    aliases: ["树海"]
+    runtime_support: false
     ruleset_versions: ["The Wildsea Core Rules Yewtide 1.3", "Wild Words SRD v1.0 (engine reference)"]
     status: candidate
     scope: research_only
@@ -50,7 +62,9 @@ systems:
 
 四个桌外入口共用本页的系统登记。先确定用户明确指定的系统及版本，或读取所指定战役的 `SYSTEM_BINDING.md`。若两者冲突，先核实采用范围。再按登记的 `system_entry` 找到同目录的 `AUTHORING.md`，只读当前任务的二级标题：`模组检索与选本`、`模组设计`、`备团`、`人物卡制作`。
 
-系统章节指向自己的规则、选项、模板与来源，并说明本系统的适用边界。通用方法留在对应的 [GM Training 工作流](../GM_Training/README.md#模组设计备团与现场运行)。新增系统时更新本页登记并按需维护该文件。缺少系统、版本、对应章节或权威原文时，可继续通用部分，把依赖缺失规则的项目标为待核。工作台会为已绑定系统装配对应章节，并在 Context Inspector 列出实际加载的路径和标题。
+系统章节指向自己的规则、选项、模板与来源，并说明本系统的适用边界。通用方法留在对应的 [GM Training 工作流](../GM_Training/README.md#模组设计备团与现场运行)。新增系统时更新本页登记并按需维护该文件。缺少系统、版本、对应章节或权威原文时，可继续通用部分，把依赖缺失规则的项目标为待核。工作台使用本页同一份登记定位现场和桌外资料。未绑定战役时，桌外任务可指定单一系统，例如「按 Cairn 2e 建卡」，本轮检索和读回使用该系统，后续现场运行仍按正式绑定。若请求涉及多个系统，或所指系统与既有绑定冲突，先确认本次采用范围。Context Inspector 会列出所用系统、资料路径和章节。
+
+登记中的 `aliases` 是可以在请求里使用的简称或译名。系统 ID、目录名与英文显示名称也可用于定位。`runtime_support` 表示 Workbench 是否装配该系统的现场资料，正式开团仍以系统接入状态和战役 Preflight 为准。
 
 ## 跨系统规则运行集成
 

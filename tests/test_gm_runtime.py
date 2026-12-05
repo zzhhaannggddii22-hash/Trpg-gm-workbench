@@ -967,8 +967,13 @@ def test_daggerheart_context_binds_only_its_system_sources(monkeypatch, tmp_path
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("## 运行摘编\n\n核对当前系统与动作。\n", encoding="utf-8")
+    index = root / "Systems" / "README.md"
+    index.parent.mkdir(parents=True, exist_ok=True)
+    index.write_text("```yaml\nsystems:\n  - system_id: daggerheart\n"
+                     "    system_entry: Systems/Daggerheart/README.md\n    runtime_support: true\n```\n",
+                     encoding="utf-8")
     for relative in appmod.DAGGERHEART_CONTEXT_FILES.values():
-        path = root / relative
+        path = root / "Systems" / "Daggerheart" / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('## 2. Daggerheart source\nHope and Fear rules.\n', encoding='utf-8')
     monkeypatch.setattr(appmod, 'GM_WORKBENCH_PATH', root)
@@ -2537,7 +2542,7 @@ def test_read_brief_keeps_original_sections_and_system_isolation():
     assert "system_id" in brief["excerpt"] and "系统身份与绑定" not in brief["excerpt"]
     assert "运行时系统锁" in full["excerpt"]
     with pytest.raises(ValueError, match="没有已核验的系统绑定"):
-        appmod.execute_gm_tool("read_knowledge_source", {"path": appmod.DAGGERHEART_CONTEXT_FILES["Daggerheart 快速路径"],
+        appmod.execute_gm_tool("read_knowledge_source", {"path": "Systems/Daggerheart/" + appmod.DAGGERHEART_CONTEXT_FILES["Daggerheart 快速路径"],
                                                        "view": "brief"}, sid)
 
 
@@ -3326,7 +3331,6 @@ def test_system_preflight_adapter_is_loaded_from_the_bound_system_folder(monkeyp
         encoding="utf-8"
     )
     monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
-    monkeypatch.setattr(appmod, "SYSTEM_FOLDERS", {**appmod.SYSTEM_FOLDERS, "examplesystem": "Example_System"})
     module, path = appmod._load_system_preflight_adapter(
         "example-system", "Systems/Example_System/Runtime/preflight_adapter.py"
     )
@@ -3788,7 +3792,61 @@ def test_bound_authoring_loads_only_the_matching_system_and_section(system_id, f
     assert {hit["path"] for hit in results} == {workflow}
 
 
-@pytest.mark.parametrize("system_id, folder", appmod.SYSTEM_FOLDERS.items())
+@pytest.mark.parametrize(("request_text", "profile", "system_id", "folder"), [
+    ("按 Cairn 2e 建卡", "character_creation", "cairn", "Cairn"),
+    ("帮我找一个适合两小时的母舰模组", "module_selection", "mothership", "Mothership"),
+    ("按 Blades in the Dark 设计一场 Score", "design", "blades_in_the_dark", "Blades_in_the_Dark"),
+    ("按匕首心 Core Set 为下一场备团", "prep", "daggerheart", "Daggerheart"),
+    ("按 Wildsea 建卡", "character_creation", "wildsea", "Wildsea"),
+])
+def test_unbound_authoring_uses_a_requested_system_for_this_turn(request_text, profile, system_id, folder):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    _, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": request_text}])
+    route = inspector["context_route"]
+    assert route["profile"] == profile
+    assert route["bound_system_id"] is None
+    assert route["task_system_id"] == system_id
+    workflow = f"Systems/{folder}/AUTHORING.md"
+    section = appmod.AUTHORING_SECTIONS[profile]
+    loaded = [source for source in inspector["sources"]
+              if source["loaded"] and source["path"].startswith("Systems/")]
+    assert [(source["path"], source["sections"]) for source in loaded] == [(workflow, [section])]
+    scope = {"authoring": True, "task_system_id": route["task_system_id"]}
+    source = appmod.execute_gm_tool("read_knowledge_source", {"path": workflow, "section": section}, sid, **scope)
+    assert source["path"] == workflow
+    hits = appmod.execute_gm_tool("search_knowledge", {"query": "AUTHORING.md", "scope": "system"}, sid, **scope)
+    assert {hit["path"] for hit in hits["results"]} == {workflow}
+    other = "Daggerheart" if folder != "Daggerheart" else "Cairn"
+    with pytest.raises(ValueError, match="当前 Session"):
+        appmod.execute_gm_tool("read_knowledge_source", {"path": f"Systems/{other}/AUTHORING.md"}, sid, **scope)
+    _, live = appmod.build_gm_context(cid, [{"role": "user", "content": "我走到窗边看看"}])
+    assert "task_system_id" not in live["context_route"]
+    assert live["context_route"]["bound_system_id"] is None
+
+
+@pytest.mark.parametrize(("binding", "text", "notice"), [
+    ({}, "帮我找一个适合 Cairn 或母舰的模组", "多个系统"),
+    ({"system_id": "daggerheart"}, "按 Cairn 2e 建卡", "与现有绑定冲突"),
+])
+def test_authoring_does_not_choose_a_system_when_scope_is_unclear(binding, text, notice):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET binding_json=? WHERE id=?", (json.dumps(binding), sid))
+    messages, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": text}])
+    assert notice in messages[0]["content"]
+    assert "task_system_id" not in inspector["context_route"]
+    assert not any(source["loaded"] and source["path"].endswith("AUTHORING.md") for source in inspector["sources"])
+
+
+@pytest.mark.parametrize(("system_id", "folder"), [
+    ("daggerheart", "Daggerheart"),
+    ("cairn", "Cairn"),
+    ("blades_in_the_dark", "Blades_in_the_Dark"),
+    ("triangle_agency", "Triangle_Agency"),
+    ("mothership", "Mothership"),
+])
 def test_live_routes_load_bound_system_gm_brief_once(system_id, folder):
     cid = make_conversation()
     sid = appmod.ensure_gm_session(cid)["id"]
