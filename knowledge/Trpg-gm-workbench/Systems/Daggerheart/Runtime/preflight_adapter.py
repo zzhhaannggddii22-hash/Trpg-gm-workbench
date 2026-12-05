@@ -14,6 +14,26 @@ SYSTEM_ID = "daggerheart"
 
 GM_PREFLIGHT_SOURCES = [
     {
+        "path": "Systems/Daggerheart/GM_SKILL.md",
+        "purpose": "Daggerheart system GM operating brief and scene/adjudication constraints",
+        "sections": [
+            "## 运行摘编",
+            "## 0. Campaign Start Gate（强制）",
+            "## 1. 主持定位",
+            "## 2. 场景构建",
+            "## 3. 信息与提问",
+            "## 4. 检定与后果",
+            "## 5. Spotlight 节奏",
+            "## 6. GM Moves 与 Fear",
+            "## 7. NPC 主持",
+            "## 8. 敌人与环境",
+            "## 10.2 休整与长期项目的规则入口",
+            "## 11. 单人游戏注意事项",
+            "## 12. 叙事质量检查与 GM 快速索引",
+        ],
+        "required": True,
+    },
+    {
         "path": "Systems/Daggerheart/PREFLIGHT.md",
         "purpose": "Daggerheart system Preflight runtime requirements",
         "sections": [
