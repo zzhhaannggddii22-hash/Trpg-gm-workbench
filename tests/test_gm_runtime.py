@@ -2281,7 +2281,7 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
         for source in inspector["sources"]
         if source["path"] in appmod.GM_FILES.values()
     )
-    assert any(source["path"] == "GM_PREP.md" and source["loaded"] for source in inspector["sources"])
+    assert any(source["path"].endswith("/GM_PREP.md") and source["loaded"] for source in inspector["sources"])
     assert any(
         source["path"] == "Systems/CustomRules/PREFLIGHT.md" and source["loaded"]
         for source in inspector["sources"]
