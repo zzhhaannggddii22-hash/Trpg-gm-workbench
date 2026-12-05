@@ -30,6 +30,15 @@ def make_conversation():
     return r.json()['id']
 
 
+def bind_legacy_conversation(conversation_id, campaign_id):
+    """Set up records created when binding an existing conversation was allowed."""
+    session_id = appmod.ensure_gm_session(conversation_id)["id"]
+    campaign, sources = appmod._campaign_binding_material(campaign_id)
+    with appmod.db_connect() as conn:
+        row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+        appmod._apply_campaign_binding(conn, row, campaign, sources)
+
+
 def write_gm_fixture(path, text):
     sections = appmod.GM_SKILL_SECTIONS.get(path.name, ())
     if sections:
@@ -45,6 +54,51 @@ def test_session_created_once_per_conversation():
     b = client.post('/api/gm/sessions', headers=AUTH, json={'conversation_id': cid}).json()['session']
     assert a['id'] == b['id']
     assert a['mode'] == 'sandbox'
+
+
+def test_new_conversation_purpose_is_fixed_and_failed_binding_creates_no_chat(monkeypatch):
+    monkeypatch.setattr(appmod, "_discover_campaigns",
+                        lambda: [{"id": "one", "title": "One"}, {"id": "two", "title": "Two"}])
+    monkeypatch.setattr(appmod, "_load_campaign_bundle", lambda *_: ("", []))
+
+    def create(**settings):
+        return client.post("/api/conversations", headers=AUTH, json=settings)
+
+    def session(cid):
+        return client.post("/api/gm/sessions", headers=AUTH, json={"conversation_id": cid}).json()["session"]
+
+    for purpose in ("free", "prep"):
+        created = create(purpose=purpose)
+        assert created.is_success
+        cid = created.json()["id"]
+        sid = session(cid)["id"]
+        assert client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                           json={"campaign_id": "one"}).status_code == 409
+        archive = client.get(f"/api/conversations/{cid}/archive", headers=AUTH).json()
+        restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
+        assert restored.is_success
+        restored_id = restored.json()["conversation_id"]
+        opened = client.get(f"/api/conversations/{restored_id}", headers=AUTH).json()
+        assert opened["turn_tools"]["conversation_purpose"] == purpose
+
+    created = create(purpose="campaign", campaign_id="one")
+    assert created.is_success
+    cid = created.json()["id"]
+    assert session(cid)["mode"] == "campaign"
+    opened = client.get(f"/api/conversations/{cid}", headers=AUTH).json()
+    assert opened["messages"] == []
+    assert opened["turn_tools"]["campaign_id"] == "one"
+    assert opened["turn_tools"]["conversation_purpose"] == "campaign"
+    assert client.post(f"/api/gm/sessions/{session(cid)['id']}/campaign-bind", headers=AUTH,
+                       json={"campaign_id": "two"}).status_code == 409
+
+    before = client.get("/api/conversations", headers=AUTH).json()
+    assert create(purpose="campaign").status_code == 400
+    assert create(purpose="campaign", campaign_id="missing").status_code == 404
+    with appmod.db_connect() as conn:
+        conn.execute("INSERT INTO campaign_archives VALUES (?,?)", ("two", appmod.now_iso()))
+    assert create(purpose="campaign", campaign_id="two").status_code == 409
+    assert client.get("/api/conversations", headers=AUTH).json() == before
 
 
 def test_state_revision_and_provenance():
@@ -320,7 +374,8 @@ def test_gm_history_recall_respects_campaign_binding_with_same_second_messages(m
     prior_campaign_id = save('铜环还在旧战役。')
     bound = client.post(f'/api/gm/sessions/{sid}/campaign-bind', headers=AUTH,
                         json={'campaign_id': 'new-campaign'})
-    assert bound.status_code == 200
+    assert bound.status_code == 409
+    bind_legacy_conversation(cid, "new-campaign")
     current_campaign_id = save('铜环在新战役的钟楼。')
     through = save('铜环在哪里？')
     found = appmod.execute_gm_tool('inspect_session', {'query': '铜环'}, sid,

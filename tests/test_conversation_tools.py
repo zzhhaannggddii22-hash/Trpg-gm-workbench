@@ -1,7 +1,7 @@
 from html.parser import HTMLParser
 import json
 
-from test_gm_runtime import AUTH, appmod, client, isolated_database, make_conversation
+from test_gm_runtime import AUTH, appmod, bind_legacy_conversation, client, isolated_database, make_conversation
 
 
 def bind(conversation_id, campaign):
@@ -65,7 +65,7 @@ def test_campaign_search_includes_linked_sessions_and_only_campaign_messages():
     campaign = "Daggerheart_The_Unfinished_Journey"
     first, second, unrelated = (make_conversation() for _ in range(3))
     post_message(first, "钥匙 prebinding")
-    bind(first, campaign)
+    bind_legacy_conversation(first, campaign)
     bind(second, campaign)
     a = post_message(first, "我从钥匙盒里拿出 Copper Key。")
     b = post_message(second, "看守带走了钥匙。", role="assistant")
@@ -217,7 +217,7 @@ def test_assisted_search_limits_sources_to_the_current_campaign(monkeypatch):
     first, second, unrelated = (make_conversation() for _ in range(3))
     post_message(second, "铜钥匙：绑定前的记录")
     bind(first, campaign)
-    bind(second, campaign)
+    bind_legacy_conversation(second, campaign)
     current = post_message(first, "铜钥匙交给了守卫。")
     related = post_message(second, "铜钥匙后来交还给调查员。", role="assistant")
     post_message(unrelated, "别桌也有一把铜钥匙。")

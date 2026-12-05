@@ -6559,7 +6559,8 @@ async def continue_campaign_session(conversation_id: str, request: Request,
         conn.execute(
             "INSERT INTO gm_sessions(id,conversation_id,mode,binding_json,scene_anchor,state_json,state_revision,"
             "created_at,updated_at) VALUES(?,?,'campaign',?,?,?,?,?,?)",
-            (new_session, new_conversation, json.dumps({**binding, "session_number": number}, ensure_ascii=False),
+            (new_session, new_conversation, json.dumps(
+                {**binding, "session_number": number, "conversation_purpose": "campaign"}, ensure_ascii=False),
              source["scene_anchor"], source["state_json"], source["state_revision"], stamp, stamp),
         )
         world_simulation.transfer(conn, source["id"], new_session)
@@ -6595,12 +6596,35 @@ async def continue_campaign_session(conversation_id: str, request: Request,
 async def create_conversation(request: Request, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "需要提供对话设置。")
+    purpose = body.get("purpose")
+    campaign_id = str(body.get("campaign_id") or "").strip()
+    if purpose not in (None, "free", "campaign", "prep"):
+        raise HTTPException(400, "未知的对话用途。")
+    if (purpose == "campaign") != bool(campaign_id):
+        raise HTTPException(400, "战役对话必须在创建时选择一个战役。")
     title = str(body.get("title") or "新对话").strip()[:100] or "新对话"
+    if purpose == "campaign":
+        campaign, sources = _campaign_binding_material(campaign_id)
     conversation_id = uuid.uuid4().hex
     stamp = now_iso()
     with db_connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         conn.execute("INSERT INTO conversations(id,title,created_at,updated_at) VALUES(?,?,?,?)",
                      (conversation_id, title, stamp, stamp))
+        if purpose:
+            binding = {"conversation_purpose": purpose}
+            if purpose == "prep":
+                binding["authoring_workflow"] = "prep"
+            session_id = uuid.uuid4().hex
+            conn.execute(
+                "INSERT INTO gm_sessions(id,conversation_id,mode,binding_json,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                (session_id, conversation_id, "sandbox", json.dumps(binding), stamp, stamp),
+            )
+            if purpose == "campaign":
+                row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
+                title, _ = _apply_campaign_binding(conn, row, campaign, sources, purpose=purpose)
     return {"id": conversation_id, "title": title, "created_at": stamp, "updated_at": stamp}
 
 
@@ -6640,6 +6664,8 @@ async def get_conversation(conversation_id: str, authorization: str | None = Hea
             check = campaign_checks.project(conn, session, binding, decision, _campaign_check_sheets, _campaign_check_adapter)
             if check:
                 turn_tools["check"] = check
+        if session and binding.get("conversation_purpose"):
+            turn_tools["conversation_purpose"] = binding["conversation_purpose"]
     return {"conversation": conversation, "messages": [dict(row) for row in rows], "checks": checks,
             "resource_cards": resource_cards, "turn_tools": turn_tools}
 
@@ -6763,6 +6789,8 @@ async def set_conversation_test_mode(conversation_id: str, request: Request,
         if not row or row["mode"] not in ("sandbox", "daggerheart_test"):
             raise HTTPException(status_code=409, detail="请在独立测试会话中开启测试模式。")
         binding = json.loads(row["binding_json"])
+        if enabled and binding.get("conversation_purpose"):
+            raise HTTPException(409, "请另开独立测试会话。")
         if enabled:
             binding["test_mode"] = True
             if scenario and row["mode"] == "sandbox":
@@ -7411,21 +7439,62 @@ async def gm_campaign_archive(campaign_id: str, path: str | None = None,
     return {"content": content[:200_000], "truncated": len(content) > 200_000}
 
 
+def _campaign_binding_material(campaign_id: str) -> tuple[dict, list]:
+    campaign = next((x for x in _discover_campaigns() if x["id"] == campaign_id), None)
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found in local Workbench")
+    _, sources = _load_campaign_bundle(campaign_id)
+    return campaign, sources
+
+
+def _apply_campaign_binding(conn, row, campaign, sources, *, purpose=None):
+    campaign_id = campaign["id"]
+    session_id = row["id"]
+    campaign = {**campaign}
+    custom_title = conn.execute("SELECT title FROM campaign_titles WHERE campaign_id=?", (campaign_id,)).fetchone()
+    if custom_title:
+        campaign["title"] = custom_title["title"]
+    if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
+        raise HTTPException(status_code=409, detail="此战役已结束。请先在战役档案库恢复战役。")
+    session_number = _next_campaign_session_number(conn, campaign_id)
+    binding = {"campaign_id": campaign_id, "campaign_title": campaign["title"],
+               "source": "local", "status": "preparation", "sources": sources, "session_number": session_number}
+    if purpose:
+        binding["conversation_purpose"] = purpose
+    if campaign.get("system_id"):
+        binding["system_id"] = campaign["system_id"]
+    if campaign.get("system_name"):
+        binding["system_name"] = campaign["system_name"]
+    module, protagonist = workspace_views.campaign_title_parts(_campaign_root() / campaign_id, campaign["title"])
+    title = workspace_views.format_campaign_title(module, protagonist, session_number)
+    stamp = now_iso()
+    conn.execute("UPDATE conversations SET title=?,updated_at=? WHERE id=?", (title, stamp, row["conversation_id"]))
+    state = get_session_state(dict(row))
+    cleared_scene = state.pop(scene_continuity.SCENE_KEY, None) is not None
+    cleared_locations = state.pop(scene_continuity.STATE_KEY, None) is not None
+    revision = int(row["state_revision"]) + int(cleared_scene or cleared_locations)
+    conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=?,state_revision=?,updated_at=? WHERE id=?",
+                 (json.dumps(binding, ensure_ascii=False), json.dumps(state, ensure_ascii=False),
+                  revision, stamp, session_id))
+    history_after_message_id = conn.execute("SELECT MAX(id) FROM messages WHERE conversation_id=?",
+                                            (row["conversation_id"],)).fetchone()[0] or 0
+    conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
+                 "VALUES(?,?,?,?,?,?,?)", (session_id, "campaign_bound", "player", "local_campaign_files",
+                 json.dumps({"campaign_id": campaign_id, "campaign_title": campaign["title"],
+                             "history_after_message_id": history_after_message_id,
+                             "source_count": sum(1 for x in sources if x.get("loaded"))}, ensure_ascii=False),
+                  revision, stamp))
+    return title, campaign
+
+
 @app.post("/api/gm/sessions/{session_id}/campaign-bind")
 async def bind_gm_campaign(session_id: str, request: Request, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
     body = await request.json()
     campaign_id = str(body.get("campaign_id") or "").strip()
-    campaign = next((x for x in _discover_campaigns() if x["id"] == campaign_id), None)
-    if not campaign:
-        raise HTTPException(status_code=404, detail="Campaign not found in local Workbench")
-    # Validate and preload sources before mutating the session binding.
-    _, sources = _load_campaign_bundle(campaign_id)
+    campaign, sources = _campaign_binding_material(campaign_id)
     with db_connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        custom_title = conn.execute("SELECT title FROM campaign_titles WHERE campaign_id=?", (campaign_id,)).fetchone()
-        if custom_title:
-            campaign["title"] = custom_title["title"]
         row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="GM session not found")
@@ -7433,37 +7502,18 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
         if current.get("campaign_id"):
             if current["campaign_id"] != campaign_id:
                 raise HTTPException(status_code=409, detail="当前会话已绑定战役。更换战役可能混用历史和状态，请在新会话中绑定。")
+            custom_title = conn.execute("SELECT title FROM campaign_titles WHERE campaign_id=?", (campaign_id,)).fetchone()
+            if custom_title:
+                campaign["title"] = custom_title["title"]
             return {"bound": True, "campaign": campaign, "status": current.get("status", "preparation"),
                     "sources": current.get("sources", []), "title": conn.execute(
                         "SELECT title FROM conversations WHERE id=?", (row["conversation_id"],)).fetchone()["title"]}
-        if conn.execute("SELECT 1 FROM campaign_archives WHERE campaign_id=?", (campaign_id,)).fetchone():
-            raise HTTPException(status_code=409, detail="此战役已结束。请先在战役档案库恢复战役。")
-        session_number = _next_campaign_session_number(conn, campaign_id)
-        binding = {"campaign_id": campaign_id, "campaign_title": campaign["title"],
-                   "source": "local", "status": "preparation", "sources": sources, "session_number": session_number}
-        if campaign.get("system_id"):
-            binding["system_id"] = campaign["system_id"]
-        if campaign.get("system_name"):
-            binding["system_name"] = campaign["system_name"]
-        module, protagonist = workspace_views.campaign_title_parts(_campaign_root() / campaign_id, campaign["title"])
-        title = workspace_views.format_campaign_title(module, protagonist, session_number)
-        conn.execute("UPDATE conversations SET title=?,updated_at=? WHERE id=?",
-                     (title, now_iso(), row["conversation_id"]))
-        state = get_session_state(dict(row))
-        cleared_scene = state.pop(scene_continuity.SCENE_KEY, None) is not None
-        cleared_locations = state.pop(scene_continuity.STATE_KEY, None) is not None
-        revision = int(row["state_revision"]) + int(cleared_scene or cleared_locations)
-        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=?,state_json=?,state_revision=?,updated_at=? WHERE id=?",
-                     (json.dumps(binding, ensure_ascii=False), json.dumps(state, ensure_ascii=False),
-                      revision, now_iso(), session_id))
-        history_after_message_id = conn.execute("SELECT MAX(id) FROM messages WHERE conversation_id=?",
-                                                (row["conversation_id"],)).fetchone()[0] or 0
-        conn.execute("INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,created_at) "
-                     "VALUES(?,?,?,?,?,?,?)", (session_id, "campaign_bound", "player", "local_campaign_files",
-                     json.dumps({"campaign_id": campaign_id, "campaign_title": campaign["title"],
-                                 "history_after_message_id": history_after_message_id,
-                                 "source_count": sum(1 for x in sources if x.get("loaded"))}, ensure_ascii=False),
-                      revision, now_iso()))
+        if (current.get("conversation_purpose") or current.get("authoring_workflow")
+                or row["mode"] != "sandbox" or current.get("test_mode")
+                or conn.execute("SELECT 1 FROM messages WHERE conversation_id=? LIMIT 1",
+                                (row["conversation_id"],)).fetchone()):
+            raise HTTPException(409, "当前对话的用途已固定。请选择「新建对话」。")
+        title, campaign = _apply_campaign_binding(conn, row, campaign, sources)
     return {"bound": True, "campaign": campaign, "status": "preparation", "sources": sources, "title": title,
             "notice": "战役资料已绑定。备团完成后，发送「初始化会话」或 Preflight 核对本场资料与状态。收到就绪结果后，说「开始」进入场景。"}
 
@@ -8425,6 +8475,8 @@ async def bind_daggerheart_test_session(session_id: str, authorization: str | No
                     "runtime_source_revision": module._workbench_source_revision, "already_bound": True}
         if session["mode"] != "sandbox":
             raise HTTPException(status_code=409, detail="Only an isolated Sandbox session can be test-bound")
+        if json.loads(session["binding_json"]).get("conversation_purpose"):
+            raise HTTPException(409, "请另开独立测试会话。")
         binding = {"system_id": "daggerheart", "ruleset_version": "Chinese 1.3",
                    "scope": "synthetic_test_fixture_only", "expansions": {"hope_and_fear_expansion": False}}
         if json.loads(session["binding_json"]).get("test_mode") is True:
@@ -9004,6 +9056,15 @@ async def chat_completions(request: Request, authorization: str | None = Header(
     body = await request.json()
     original_messages = body.get("messages")
     gm_mode = (x_trpg_gm_mode or "").lower() in ("1", "true", "yes", "on")
+    conversation_id = str(body.get("conversation_id") or "").strip()
+    if conversation_id:
+        with db_connect() as conn:
+            row = conn.execute(
+                "SELECT json_extract(binding_json, '$.conversation_purpose') AS purpose "
+                "FROM gm_sessions WHERE conversation_id=?", (conversation_id,),
+            ).fetchone()
+        if row and row["purpose"] in ("free", "campaign", "prep"):
+            gm_mode = row["purpose"] != "free"
     if not gm_mode:
         require_upstream()
     if not isinstance(original_messages, list) or (not original_messages and not gm_mode):
@@ -9012,7 +9073,6 @@ async def chat_completions(request: Request, authorization: str | None = Header(
         raise HTTPException(status_code=400, detail="Client-defined tools are not accepted; GM runtime owns its registered tools")
     gm_inspector = None
     session_id = None
-    conversation_id = str(body.get("conversation_id") or "").strip()
     messages = original_messages
     if gm_mode:
         if not conversation_id:
