@@ -110,6 +110,8 @@
     if (state.tab === "characters") renderCharacters(content);
     else if (state.tab === "npcs") renderNpcs(content);
     else if (state.tab === "world") renderWorld(content);
+    else if (state.tab === "map") renderMap(content);
+    else if (state.tab === "rolls") renderRolls(content);
     else renderEvents(content);
   }
 
@@ -371,6 +373,106 @@
       notesSection.append(list);
     }
     container.append(notesSection);
+  }
+
+
+  function renderMap(container) {
+    const map = state.data.map;
+    if (!map) {
+      empty(container, "当前没有可展示的地图",
+        "地图只读取明确公开的 player_visible.world.map 图层，不会从图片、隐藏地图或 GM_ONLY 资料猜测坐标。可以先在世界笔记中记录地点；接入地图资料后会在这里显示。");
+      return;
+    }
+    const card = node("section", "workspace-card");
+    card.append(node("h3", "", map.title || "当前地图"));
+    if (map.description) card.append(node("p", "workspace-muted", map.description));
+    const markers = Array.isArray(map.markers) ? map.markers : [];
+    if (markers.length) {
+      const surface = node("div", "workspace-map-surface");
+      surface.setAttribute("role", "group");
+      surface.setAttribute("aria-label", map.title || "当前地图");
+      markers.forEach((marker, index) => {
+        const button = node("button", "workspace-map-marker", marker.label || marker.name || String(index + 1));
+        button.type = "button";
+        button.style.left = marker.x + "%";
+        button.style.top = marker.y + "%";
+        button.title = [marker.name, marker.category, marker.status].filter(Boolean).join(" · ");
+        button.addEventListener("click", () => {
+          const detail = $("workspaceMapSelection");
+          detail.replaceChildren();
+          detail.append(node("strong", "", marker.name || marker.label || "地图标记"));
+          const meta = [marker.category, marker.status].filter(Boolean).join(" · ");
+          if (meta) detail.append(node("div", "workspace-muted", meta));
+          if (marker.notes) detail.append(node("p", "workspace-card-copy", marker.notes));
+        });
+        surface.append(button);
+      });
+      card.append(surface);
+      const selected = node("div", "workspace-note-card");
+      selected.id = "workspaceMapSelection";
+      selected.append(node("div", "workspace-muted", "选择地图标记查看公开说明。"));
+      card.append(selected);
+    } else {
+      card.append(node("div", "workspace-empty", "地图图层已建立，但当前没有带坐标的公开标记。"));
+    }
+    container.append(card);
+
+    if (markers.length) {
+      const list = node("section", "workspace-card");
+      list.append(node("h3", "", "地图标记"));
+      markers.forEach((marker) => {
+        const line = node("div", "workspace-world-subrow");
+        const label = marker.name || marker.label || "未命名地点";
+        line.append(node("strong", "", label),
+          node("span", "workspace-muted", [marker.category, marker.status].filter(Boolean).join(" · ") || (marker.x + ", " + marker.y)));
+        list.append(line);
+      });
+      container.append(list);
+    }
+    container.append(node("div", "workspace-footnote",
+      "地图坐标来自明确公开的地图投影；玩家个人地点笔记不会自动变成地图上的正式标记。"));
+  }
+
+  function renderRolls(container) {
+    const rolls = Array.isArray(state.data.rolls) ? state.data.rolls : [];
+    if (!rolls.length) {
+      empty(container, "当前没有结构化检定结果",
+        "系统 Runtime 返回的玩家可见结果会显示在这里。普通叙事里的骰子描述不会被自动解析成权威检定记录。");
+      return;
+    }
+    const list = node("div", "workspace-timeline");
+    rolls.forEach((roll) => {
+      const item = node("article", "workspace-event");
+      const head = node("div", "workspace-event-head");
+      head.append(node("strong", "", roll.operation || "系统检定"),
+        node("time", "", fmtDate(roll.created_at)));
+      item.append(head);
+      const card = roll.card && typeof roll.card === "object" ? roll.card : {};
+      const summary = card.summary || card.narrative || card.description || card.result_text;
+      if (typeof summary === "string" && summary) item.append(node("p", "", summary));
+      const fields = node("div", "workspace-chips");
+      const labels = {
+        result: "结果", outcome: "结局", total: "总值", difficulty: "难度",
+        success: "成功", hope: "希望", fear: "恐惧", damage: "伤害",
+        stress: "压力", target: "目标", action: "行动"
+      };
+      Object.entries(labels).forEach(([key, label]) => {
+        const value = card[key];
+        if (value !== null && value !== undefined && typeof value !== "object") chip(fields, label, value);
+      });
+      if (fields.childElementCount) item.append(fields);
+      const excluded = new Set(["summary", "narrative", "description", "result_text",
+        "result", "outcome", "total", "difficulty", "success", "hope", "fear",
+        "damage", "stress", "target", "action"]);
+      const extra = Object.entries(card).filter(([key]) => !excluded.has(key)).slice(0, 16);
+      if (extra.length) {
+        const details = node("div", "workspace-event-card");
+        details.textContent = extra.map(([key, value]) => key + "：" + safeSummary(value)).join("\n");
+        item.append(details);
+      }
+      list.append(item);
+    });
+    container.append(list);
   }
 
   function eventTitle(event) {
