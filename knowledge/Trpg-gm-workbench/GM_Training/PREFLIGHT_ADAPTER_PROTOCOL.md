@@ -36,8 +36,9 @@ campaign_adapter 支持：
 - opening_character_cards: 允许装配开场表演片段的人物卡路径
 - gm_preflight_read: GM Preflight 正文读取清单，可指定 path、purpose、visibility、sections、section、max_chars、required
 - quick_resource_state: 可选的系统资源初始化数据声明，由系统适配器解释
+- restricted_sources: 敏感人物卡等来源的访问策略；按 gm_preflight、opening、live_context 等明确用途授权完整文件或精确章节。普通交互式读取默认拒绝受限来源。
 
-所有路径必须是 Campaign 或绑定系统目录内的相对路径；服务端对解析后的真实路径再次做目录边界检查。GM_ONLY 与 PLAYER_CHARACTER 等 visibility 是上下文语义标签，不代表玩家可以看到资料。
+所有路径必须是 Campaign 或绑定系统目录内的相对路径；服务端对解析后的真实路径再次做目录边界检查。GM_ONLY 与 PLAYER_CHARACTER 等 visibility 是上下文语义标签，不代表玩家可以看到资料。 受限资料必须在 restricted_sources 中声明允许的访问模式及章节；通用读取工具不因 GM 身份而自动获得全文权限，内部 Preflight、开场和现场上下文装配分别使用明确 access_mode。
 
 ## 3. 系统适配器接口
 
