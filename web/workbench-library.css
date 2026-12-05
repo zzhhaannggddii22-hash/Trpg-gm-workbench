@@ -34,9 +34,23 @@
 .library-row small { display: block; margin-top: 4px; }
 .library-actions, .library-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .library-actions button, .library-tabs button { font-size: 13px; }
-.library-tabs { border-bottom: 1px solid var(--line); gap: 4px; }
-.library-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; padding: 9px 13px; }
-.library-tabs button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--accent2); font-weight: 650; }
+.library-tabs { border-bottom: 1px solid var(--line); gap: 5px; }
+.library-tabs > button {
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 8px 8px 0 0;
+  background: var(--panel);
+  color: var(--text);
+}
+.library-tabs > button:hover { background: var(--panel2); }
+.library-tabs > button[aria-pressed="true"] {
+  border-color: var(--line);
+  border-bottom-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
+  color: var(--accent2);
+  font-weight: 650;
+}
 .library-row .library-actions { flex: 0 1 auto; justify-content: flex-end; }
 .library-field { display: grid; gap: 6px; font-size: 13px; }
 .library-field :is(input, textarea, select) { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); padding: 10px; font: inherit; }
