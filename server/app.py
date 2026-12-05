@@ -4149,7 +4149,7 @@ async def import_conversation_archive(request: Request,
 
                 for item in rows_by_table["gm_workspace_notes"]:
                     note_type = str(item.get("note_type") or "")
-                    if note_type not in {"npc", "world"}:
+                    if note_type not in {"npc", "world", "notebook"}:
                         raise HTTPException(status_code=400, detail="Archive workspace note has an invalid note_type")
                     try:
                         note_data = json.loads(item.get("note_json") or "{}")
@@ -4302,8 +4302,8 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
             binding["system_id"] = campaign["system_id"]
         if campaign.get("system_name"):
             binding["system_name"] = campaign["system_name"]
-        system_name = campaign.get("system_name") or campaign.get("system_id") or "未声明系统"
-        title = f"{system_name} | {campaign['title']} - Session {session_number}"
+        module, protagonist = workspace_views.campaign_title_parts(_campaign_root() / campaign_id, campaign["title"])
+        title = workspace_views.format_campaign_title(module, protagonist, session_number)
         conn.execute("UPDATE conversations SET title=?,updated_at=? WHERE id=?",
                      (title, now_iso(), row["conversation_id"]))
         state = get_session_state(dict(row))
@@ -4554,27 +4554,8 @@ async def read_trpg_workspace(conversation_id: str,
             })
 
     raw_map = world.get("map") if isinstance(world.get("map"), dict) else public_view.get("map")
-    safe_map = None
-    if isinstance(raw_map, dict):
-        safe_markers = []
-        for marker in raw_map.get("markers", [])[:100] if isinstance(raw_map.get("markers"), list) else []:
-            if not isinstance(marker, dict):
-                continue
-            safe_marker = {key: marker[key] for key in ("id", "name", "label", "category",
-                                                           "notes", "status", "x", "y")
-                           if key in marker and isinstance(marker[key], (str, int, float, bool, type(None)))}
-            valid_coords = all(isinstance(safe_marker.get(key), (int, float))
-                               and not isinstance(safe_marker.get(key), bool)
-                               and 0 <= float(safe_marker[key]) <= 100 for key in ("x", "y"))
-            if valid_coords:
-                safe_markers.append(safe_marker)
-        safe_map = {
-            "title": str(raw_map.get("title") or "当前地图")[:120],
-            "description": str(raw_map.get("description") or "")[:500],
-            "grid_size": raw_map.get("grid_size") if isinstance(raw_map.get("grid_size"), int)
-                         and not isinstance(raw_map.get("grid_size"), bool) else None,
-            "markers": safe_markers,
-        }
+    safe_map = workspace_views.public_map_view(raw_map)
+    prepared = workspace_views.prepared_public_maps(_campaign_root(), binding) if row["mode"] == "campaign" else {}
 
     quests = public_view.get("quests", [])
     if not isinstance(quests, (list, dict)):
@@ -4694,6 +4675,7 @@ async def read_trpg_workspace(conversation_id: str,
         "milestones": milestones,
         "recap": recap,
         "map": safe_map,
+        "prepared_maps": [{"id": key, "title": item["title"]} for key, item in prepared.items()],
         "quests": quests,
         "player_notes": safe_player_notes,
         "events": visible_events,
@@ -4773,6 +4755,32 @@ async def generate_workspace_recap(conversation_id: str, authorization: str | No
                 "INSERT INTO gm_summaries(session_id,through_message_id,summary_text,summary_kind,created_at) "
                 "VALUES(?,?,?,'player_recap',?)", (sid, through, recap, now_iso()))
         return _workspace_recap(conn, conversation_id, sid)
+
+
+@app.post("/api/gm/workspace/{conversation_id}/prepared-map")
+async def select_workspace_map(conversation_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    body = await request.json()
+    with db_connect() as conn:
+        return workspace_views.publish_prepared_map(conn, session["id"], body, _campaign_root(), now_iso())
+
+
+@app.get("/api/gm/workspace/{conversation_id}/notebook")
+async def get_workspace_notebook(conversation_id: str, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    with db_connect() as conn:
+        return workspace_views.read_notebook(conn, session["id"])
+
+
+@app.put("/api/gm/workspace/{conversation_id}/notebook")
+async def put_workspace_notebook(conversation_id: str, request: Request, authorization: str | None = Header(default=None)):
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    body = await request.json()
+    with db_connect() as conn:
+        return workspace_views.save_notebook(conn, session["id"], body, now_iso())
 
 
 @app.post("/api/gm/workspace/{conversation_id}/notes")

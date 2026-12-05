@@ -28,9 +28,10 @@
 - **人物面板**：从当前 GM Session 的 Campaign Quick Resource State 或已绑定系统 Runtime 读取玩家角色与同行伙伴的生命、希望、压力、护甲格、阈值和其他公开资源；不自行推断缺失属性。
 - **NPC 面板**：展示 Session 的 `player_visible.npcs` 明确公开投影。不会扫描 GM_ONLY 人物卡，也不会从叙事文本自动抽取未经确认的人物事实。
 - **世界面板**：读取 `player_visible.world.milestones`。每条填写 `kind`、`title` 和可选的 `summary`，类别依次对应 `major_event`、`player_impact`、`completed_task`。也可以手动添加个人大事笔记。
-- **资源**自动刷新服务器已保存的角色和 GM 资源。**任务卡**显示建卡时的数值上限、能力和装备。玩家卡保留公开背景，NPC 卡读取已登记的规则机制。
+- **资源**自动刷新服务器已保存的角色和 GM 资源。**人物卡**显示建卡时的数值上限、能力和装备。NPC 卡包含已登记的规则机制和基础公开背景。
 - **总结面板**：主动点击后，由独立的总结模型把玩家与 GM 的可见对话压缩成速览。结果按会话保存、可复制，后续只总结新增消息并合并进已有速览。在服务端 `.env` 填写 `RECAP_BASE_URL`、`RECAP_API_MODE`（`chat_completions` 或 `responses`）、`RECAP_MODEL`、`RECAP_API_KEY`，保存后重启后端。
-- **地图视图**：备团后可将玩家可见的地图数据更新到当前会话的 `player_visible.world.map`，界面会渲染标题、说明和坐标标记。标记的 `x`、`y` 是从左上角起算的 0–100 百分比。地图页当前支持标记网格；地图图片需要另行展示。
+- **地图视图**：在战役的 `PREFLIGHT_RUNTIME_MANIFEST.json` 内填写 `player_maps`。例如 `"player_maps": [{"id":"harbor","title":"港口","markers":[{"name":"灯塔","x":35,"y":60}]}]`。备团时只登记可公开的地图。在「其他信息 → 地图」选择地图并点击「调用地图」，选中的坐标网格会保存到本场会话。标记坐标从左上角起算，取值 0–100。
+- **笔记**：工具栏可直接打开本场的富文本笔记。保存后可随完整会话归档导出和恢复。
 - **检定视图**：从经过玩家安全投影的 Runtime `player_card` 结果中独立展示结构化检定记录；叙事文本不会被自动猜测成检定结果。
 - **玩家个人记录**：可添加/编辑/删除 NPC 观察与世界笔记，按 GM Session 独立保存于 `gm_workspace_notes`，使用 `workspace_revision` 乐观锁；不会递增 GM 正式 `state_revision`。个人记录与 Campaign CANON、GM 确认的公开状态分离；不会自动注入 GM 上下文。
 - **独立客户端模块**：工作区由 `web/trpg_workspace.js` 提供，后端通过独立的只读投影和个人记录 API 供数；不依赖聊天消息 DOM，也不引入前端框架。

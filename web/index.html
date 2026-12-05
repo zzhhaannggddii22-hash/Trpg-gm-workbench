@@ -9,6 +9,42 @@
 <link rel="manifest" href="/manifest.webmanifest"><title>TRPG GM</title>
 
 <style>
+.side-foot{display:flex;align-items:end;justify-content:space-between;gap:8px}
+.menu-glyph{display:block;width:16px;height:12px;border-block:1.7px solid currentColor;position:relative}
+.menu-glyph:after{content:"";position:absolute;top:4px;left:0;right:0;border-top:1.7px solid currentColor}
+.composer-tools{margin:0 0 5px}
+.composer-tools summary{width:max-content;cursor:pointer;color:var(--muted);font-size:12px;padding:4px 7px}
+.composer-tools[open] summary{margin-bottom:4px}
+.action-group h3{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.action-group+.action-group{border-top:1px solid var(--line);padding-top:12px}
+.recap-steps{margin:0;padding-left:22px;line-height:1.7}
+#recapSetupTemplate{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#workspaceContent .notebook-editor{resize:vertical;max-height:none;min-height:clamp(150px,38dvh,400px);width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+#workspaceContent .notebook-editor[hidden],#workspaceContent .notebook-actions [hidden],#workspaceContent .notebook-alternate[hidden]{display:none}
+.notebook-format,.notebook-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.notebook-format button,.notebook-actions button{padding:7px 10px;font-size:12px}
+.notebook-preview[hidden]{display:none}
+#workspaceNoteDialog textarea{min-height:116px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:11px}
+#workspaceNoteDialog textarea:focus{border-color:var(--accent)}
+.prepared-map-picker{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.prepared-map-picker .field{flex:1 1 170px;margin:0}
+.composer .composer-action{display:grid;place-items:center;flex:none;width:42px;height:42px;min-width:0;min-height:0;padding:0;border-radius:50%}
+.composer .composer-action[hidden]{display:none}
+.send-glyph{width:15px;height:18px;position:relative}
+.send-glyph::before{content:"";position:absolute;left:3px;top:1px;width:8px;height:8px;border:solid currentColor;border-width:2px 0 0 2px;transform:rotate(45deg)}
+.send-glyph::after{content:"";position:absolute;left:6px;top:2px;bottom:1px;width:2px;border-radius:2px;background:currentColor}
+.stop-glyph{width:11px;height:11px;border-radius:2px;background:currentColor}
+@media(max-width:760px){.composer .composer-action{width:44px;height:44px}}
+
+.sheet-stat[data-sign="positive"] dd{color:#82cea1}
+.sheet-stat[data-sign="negative"] dd{color:#f09090}
+:root[data-theme="light"] .sheet-stat[data-sign="positive"] dd{color:#237146}
+:root[data-theme="light"] .sheet-stat[data-sign="negative"] dd{color:#a53843}
+.sheet-calculations{margin-block:8px;font-size:13px}
+.sheet-calculations summary{cursor:pointer;color:var(--muted);padding:6px 0}
+.sheet-calculations li{margin-bottom:4px}
+@media(max-width:680px){.composer-tools summary{padding:6px 8px}.notebook-actions button,.notebook-format button{min-height:38px}}
+
 
 :root{color-scheme:dark;--bg:#111318;--panel:#191d25;--panel2:#202530;--line:#2c3340;--text:#e8eaf0;--muted:#929aaa;--accent:#c5a77a;--accent2:#e0c69e;--danger:#d77b78;--user:#263344;--gm:#1d242d;--radius:16px;font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif}
 
@@ -142,12 +178,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .title-row{display:flex;align-items:center;gap:4px;min-width:0}
 #renameChat{flex:none;width:27px;height:26px;padding:0;color:var(--muted);border-color:transparent}
 #renameChat:hover,#renameChat:focus-visible{color:var(--text);border-color:var(--line)}
-@media(max-width:380px){.top-right #modePill{display:none}}
+#modePill{overflow:hidden;text-overflow:ellipsis}
 .copy-message{font-size:11px;padding:5px 9px;color:var(--muted);border:0;min-height:30px}
 .copy-message:hover{color:var(--text);background:var(--panel2)}
 .compact-mode .msg{margin-bottom:12px}
 .compact-mode .bubble{padding:10px 13px;line-height:1.62}
-.jump-latest{display:none;position:fixed;z-index:3;right:24px;bottom:116px;border-radius:22px;padding:9px 14px;background:var(--panel2);box-shadow:0 5px 22px #0005;font-size:12px}
+.chat-stage{position:relative;display:flex;flex:1 1 0;min-height:0;min-width:0}
+.chat-stage .chat{min-width:0;scroll-behavior:auto}
+.jump-latest{display:none;position:absolute;z-index:3;right:24px;bottom:12px;border-radius:22px;padding:9px 14px;background:var(--panel2);box-shadow:0 5px 22px #0005;font-size:12px}
 .jump-latest.show{display:block}
 .action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .action-grid button{min-height:48px;text-align:left;padding:12px}
@@ -199,7 +237,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   .error{font-size:11px;max-height:70px;overflow:auto}
   .session-search-wrap{padding:0 11px 8px}
   .session-search-wrap input{height:44px;font-size:16px}
-  .jump-latest{right:13px;bottom:calc(108px + env(safe-area-inset-bottom))}
+  .jump-latest{right:13px;min-height:40px}
   .dialog[open]{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:none;max-height:88dvh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
   .dialog-head{padding:15px 16px}
   .dialog-body{padding:15px 15px 18px;gap:13px}
@@ -230,7 +268,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 /* Independent TRPG workspace */
 .workspace-dialog{width:min(960px,calc(100vw - 28px));max-height:90dvh;overflow:hidden}
-.workspace-dialog .dialog-body{overflow:auto;max-height:calc(90dvh - 150px)}
+.workspace-dialog[open],.message-search-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+.workspace-dialog>.dialog-body,.message-search-dialog>.dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+#workspaceNoteDialog .workspace-note-form{min-height:max-content}
+.workspace-dialog>.dialog-head,.workspace-dialog>.dialog-foot,.workspace-meta,.workspace-tabs,.message-search-dialog>.dialog-head{flex:none}
+.workspace-dialog>.dialog-foot{padding-top:12px;border-top:1px solid var(--line)}
+.message-search-dialog .message-search-results{max-height:none;overflow:visible}
 .workspace-head-actions{display:flex;align-items:center;gap:7px}
 .workspace-head-actions button{font-size:11px;padding:6px 10px}
 .workspace-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;padding:0 18px 12px;color:var(--muted);font-size:11px}
@@ -273,9 +316,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-event-card{font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--muted)}
 @media(max-width:680px){
  .workspace-dialog{width:calc(100vw - 16px);max-height:94dvh;margin:auto}
- .workspace-dialog .dialog-body{max-height:calc(94dvh - 160px);padding:12px}
+ .workspace-dialog>.dialog-body{padding:12px}
+ .workspace-dialog[open],.message-search-dialog[open]{bottom:var(--keyboard-inset,0px);max-height:calc(var(--app-height,100dvh) - 12px)}
+ .workspace-dialog input:not([type=hidden]),.workspace-dialog textarea,.workspace-dialog select,.message-search-dialog input{font-size:16px}
+ .workspace-dialog>.dialog-head button,.workspace-dialog>.dialog-foot button,.message-search-dialog>.dialog-head button{min-height:40px}
  .workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr));padding:0 12px 10px;gap:5px}
- .workspace-tabs button{font-size:11px;padding:9px 4px}
+ .workspace-tabs button{font-size:11px;min-height:40px;padding:9px 4px}
  .workspace-grid{grid-template-columns:1fr}
  .workspace-section-title{grid-column:auto}
  .workspace-meta{padding:0 12px 9px}
@@ -321,29 +367,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <div class="shell">
 
-<aside class="sidebar" id="sidebar"><div class="brand">TRPG <span style="color:var(--accent)">GM</span><small>LOCAL ROLEPLAY WORKSPACE</small></div><div class="side-actions"><button class="primary" id="newChat">＋ 新建对话</button><button id="closeSide" class="ghost" style="display:none">收起</button></div><div class="section-label">Sessions</div><div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div><div class="conv-list" id="convList"></div><div class="side-foot"><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div></aside>
+<aside class="sidebar" id="sidebar"><div class="brand">TRPG <span style="color:var(--accent)">GM</span><small>LOCAL ROLEPLAY WORKSPACE</small></div><div class="side-actions"><button class="primary" id="newChat">＋ 新建对话</button><button id="closeSide" class="ghost" style="display:none">收起</button></div><div class="section-label">Sessions</div><div class="session-search-wrap"><input id="sessionSearch" type="search" placeholder="搜索对话…" aria-label="搜索对话"></div><div class="conv-list" id="convList"></div><div class="side-foot"><span>本地 SQLite 持久化<br>模型请求由电脑后端转发<br>手机与电脑需处于同一局域网</span><button class="icon-btn ghost" id="themeBtn" type="button" aria-label="切换日光模式" title="切换日光模式">☀︎</button></div></aside>
 
 <div class="overlay" id="overlay"></div>
 
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="moreBtn" title="会话与更多操作" aria-label="更多操作">⋯</button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">GM SANDBOX</span><button class="icon-btn desktop-action" id="exportChat" title="导出">⇩</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn" id="moreBtn" title="会话与更多操作" aria-label="更多操作" aria-haspopup="dialog"><span class="menu-glyph" aria-hidden="true"></span></button><div class="title-wrap"><div class="title-row"><div class="title" id="currentTitle">新对话</div><button class="ghost" id="renameChat" type="button" title="重命名对话" aria-label="重命名对话">✎</button></div><div class="subline"><span class="dot" id="healthDot"></span><span id="healthText">正在连接本地服务</span></div></div></div><div class="top-right"><span class="gm-pill" id="modePill">自由规则</span><button class="icon-btn desktop-action" id="exportChat" title="导出">⇩</button><button class="icon-btn" id="settingsBtn" type="button" title="工作台设置" aria-label="工作台设置">⚙</button></div></header>
 
 <div class="toolbar">
   <label class="toggle"><input type="checkbox" id="gmMode" checked><span>GM 主持模式</span></label>
   <button class="ghost" id="resourcesBtn" type="button" aria-haspopup="dialog">资源</button>
-  <button class="ghost" id="sheetsBtn" type="button" aria-haspopup="dialog">任务卡</button>
+  <button class="ghost" id="sheetsBtn" type="button" aria-haspopup="dialog">人物卡</button>
   <button class="ghost" id="searchThisSession" type="button">搜索</button>
+  <button class="ghost" id="notebookBtn" type="button" aria-haspopup="dialog">笔记</button>
   <button class="ghost" id="workspaceBtn" type="button" aria-haspopup="dialog">其他信息</button>
 </div>
 
-<section class="chat" id="chat"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></section>
+<div class="chat-stage"><section class="chat" id="chat" tabindex="-1"><div class="empty"><div class="sigil">✦</div><strong>让世界开始运转</strong><p>GM Sandbox 测试桌。已接入仓库中的 GM 总控、主持原则、人物模拟与叙事规范。当前尚未绑定正式战役或规则系统。</p></div></section><button class="jump-latest" id="jumpLatest" type="button">↓ 回到最新</button></div>
 
-<div class="composer-wrap"><div class="composer-inner"><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><div class="composer-format" role="group" aria-label="消息排版">
+<div class="composer-wrap"><div class="composer-inner"><div class="turn-recovery" id="turnRecovery" hidden><span id="turnRecoveryText"></span><button id="turnRecoveryAction" type="button" class="primary">安全重试</button></div><details class="composer-tools"><summary>排版</summary><div class="composer-format" role="group" aria-label="消息排版">
 <button class="ghost" type="button" data-format="heading" title="标题">H</button>
 <button class="ghost" type="button" data-format="bold" title="粗体"><strong>B</strong></button>
 <button class="ghost" type="button" data-format="italic" title="斜体"><em>I</em></button>
 <button class="ghost" type="button" data-format="quote" title="引用块">❝</button>
 <button class="ghost" type="button" data-format="list" title="项目列表">≡</button>
-</div><div class="composer"><textarea id="message" rows="1" placeholder="描述你的行动，或直接和 GM 交谈…"></textarea><button class="primary send" id="send">发送 ↑</button><button id="stop" disabled>■</button></div><div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="modelLabel">trpg-gpt6</span></div><div class="error" id="error"></div></div></div>
+</div></details><div class="composer"><textarea id="message" rows="1" placeholder="描述你的行动，或直接和 GM 交谈…"></textarea><button class="primary send composer-action" id="send" type="button" aria-label="发送" title="发送"><span class="send-glyph" aria-hidden="true"></span></button><button class="composer-action" id="stop" type="button" aria-label="停止生成" title="停止生成" hidden disabled><span class="stop-glyph" aria-hidden="true"></span></button></div><div class="composer-hint"><span>Enter 发送 · Shift + Enter 换行</span><span id="modelLabel">trpg-gpt6</span></div><div class="error" id="error"></div></div></div>
 
 </main></div>
 
@@ -354,20 +401,38 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <dialog class="dialog" id="actionsDialog">
   <div class="dialog-head"><span>会话与更多操作</span><button class="ghost" id="closeActions" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
-    <div class="action-grid">
+    <section class="action-group"><h3>会话管理</h3><div class="action-grid">
+      <button id="moreCampaign" type="button">选择战役</button>
+      <button id="showSessionList" type="button">会话列表</button>
+      <button id="moreDelete" class="danger" type="button">删除当前对话<span>删除本地历史记录</span></button>
+    </div></section>
+    <section class="action-group"><h3>会话信息</h3><div class="action-grid">
+      <button id="moreInspect" type="button">查看上下文<span>查看本轮请求与来源</span></button>
+      <button id="moreCopyAll" type="button">复制完整记录<span>复制当前对话全部文本</span></button>
+    </div></section>
+    <section class="action-group"><h3>其他</h3><div class="action-grid">
+      <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
       <button id="moreExportArchive" type="button">导出完整归档<span>聊天 + GM 状态 + 事件账本</span></button>
       <button id="moreImportArchive" type="button">导入完整归档<span>恢复为独立新会话</span></button>
       <button id="moreExportJson" type="button">导出聊天 JSON<span>仅聊天消息结构</span></button>
       <button id="moreExportMd" type="button">导出 Markdown<span>便于阅读和归档</span></button>
-      <button id="moreCopyAll" type="button">复制完整记录<span>复制当前对话全部文本</span></button>
-      <button id="showSessionList" type="button">会话列表</button>
-      <button id="moreCampaign" type="button">选择战役</button>
-      <button id="moreInspect" type="button">查看上下文<span>查看本轮请求与来源</span></button>
-      <button id="moreGMReady" type="button">检查 GM 就绪资料<span>查看可用与缺失的资料</span></button>
-      <button id="moreDelete" class="danger" type="button">删除当前对话<span>删除本地历史记录</span></button>
-      <input id="archiveFile" type="file" accept="application/json,.json" hidden>
-    </div>
+    </div></section>
+    <input id="archiveFile" type="file" accept="application/json,.json" hidden>
   </div>
+</dialog>
+<dialog class="dialog" id="recapSetupDialog" aria-labelledby="recapSetupTitle">
+  <div class="dialog-head"><span id="recapSetupTitle">配置总结 API</span></div>
+  <div class="dialog-body">
+    <ol class="recap-steps"><li>在电脑端打开 <code>D:\TRPG-Agent-P0\.env</code>。</li>
+    <li>复制下方模板，填入供应商地址、模型 ID 和 API Key。已有同名配置时替换对应的行。</li>
+    <li>保存后重启项目服务，再回到「总结」点「刷新」。</li></ol>
+    <div class="field"><label for="recapSetupMode">接口类型</label>
+    <select id="recapSetupMode"><option value="chat_completions">Chat Completions</option><option value="responses">Responses</option></select></div>
+    <div class="field"><label for="recapSetupUrl">API 地址</label><input id="recapSetupUrl" type="url" placeholder="https://example.com/v1"></div>
+    <div class="field"><label for="recapSetupModel">总结模型 ID</label><input id="recapSetupModel" type="text" placeholder="供应商提供的模型 ID"></div>
+    <pre id="recapSetupTemplate" class="status-box"></pre>
+  </div>
+  <div class="dialog-foot"><button id="copyRecapSetup" type="button">复制配置</button><button id="closeRecapSetup" type="button">关闭</button></div>
 </dialog>
 <dialog class="dialog" id="campaignDialog">
   <div class="dialog-head"><span>选择正式战役</span><button class="ghost" id="closeCampaign" aria-label="关闭">✕</button></div>
@@ -381,7 +446,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </dialog>
 
 
-<dialog class="dialog workspace-dialog" id="workspaceNoteDialog">
+<dialog class="dialog workspace-dialog" id="workspaceNoteDialog" aria-labelledby="workspaceNoteTitle">
   <div class="dialog-head"><span id="workspaceNoteTitle">新增记录</span><button class="ghost" id="workspaceNoteClose" aria-label="关闭">✕</button></div>
   <div class="dialog-body">
     <div class="workspace-note-form">
@@ -400,8 +465,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       </div>
       <div id="workspaceWorldFields" hidden>
         <div class="field"><label for="workspaceWorldTitle">记录标题</label><input id="workspaceWorldTitle" maxlength="160" placeholder="例如：北岸旧车站"></div>
-        <div class="field"><label for="workspaceWorldCategory">分类</label><select id="workspaceWorldCategory"><option>大事件</option><option>重大影响</option><option>已完成任务</option></select></div>
-        <div class="field"><label for="workspaceWorldBody">记录内容</label><textarea id="workspaceWorldBody" maxlength="4000"></textarea></div>
+        <div class="field"><label for="workspaceWorldCategory">分类</label><select id="workspaceWorldCategory"><option>大事件</option><option>重大影响</option><option>任务</option></select></div>
+        <div class="field"><label for="workspaceWorldBody">记录内容</label><textarea id="workspaceWorldBody" maxlength="4000" placeholder="写下发生了什么、有什么影响或下一步要做什么…"></textarea></div>
         <div class="field"><label for="workspaceWorldTags">标签（逗号分隔）</label><input id="workspaceWorldTags" maxlength="500"></div>
       </div>
       <div class="workspace-note-status" id="workspaceNoteStatus" role="status"></div>
@@ -410,23 +475,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="dialog-foot"><button id="workspaceNoteCancel" type="button">取消</button><button id="workspaceNoteReload" type="button" hidden>读取最新版本</button><button class="primary" id="workspaceNoteSave" type="button">保存记录</button></div>
 </dialog>
 
-<dialog class="dialog workspace-dialog" id="workspaceDialog">
+<dialog class="dialog workspace-dialog" id="workspaceDialog" aria-labelledby="workspaceTitle">
   <div class="dialog-head">
     <div><span id="workspaceTitle">TRPG 工作区</span><div class="workspace-muted" id="workspaceSubtitle">正在读取当前会话</div></div>
     <div class="workspace-head-actions"><button id="workspaceRefresh" type="button">刷新</button><button class="ghost" id="workspaceClose" aria-label="关闭">✕</button></div>
   </div>
   <div class="workspace-meta"><span id="workspaceStatus" role="status">等待读取</span><span id="workspaceRevision"></span></div>
-  <div class="workspace-tabs" role="tablist" aria-label="TRPG 工作区">
-    <button type="button" role="tab" aria-selected="true" class="active" data-workspace-tab="npcs">NPC</button>
-    <button type="button" role="tab" aria-selected="false" data-workspace-tab="world">世界</button>
-    <button type="button" role="tab" aria-selected="false" data-workspace-tab="map">地图</button>
-    <button type="button" role="tab" aria-selected="false" data-workspace-tab="rolls">检定</button>
-    <button type="button" role="tab" aria-selected="false" data-workspace-tab="recap">总结</button>
+  <div class="workspace-tabs" role="tablist" aria-label="其他信息">
+    <button type="button" role="tab" aria-selected="true" class="active" id="workspaceTab-npcs" aria-controls="workspaceContent" tabindex="0" data-workspace-tab="npcs">NPC</button>
+    <button type="button" role="tab" aria-selected="false" id="workspaceTab-world" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="world">世界</button>
+    <button type="button" role="tab" aria-selected="false" id="workspaceTab-map" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="map">地图</button>
+    <button type="button" role="tab" aria-selected="false" id="workspaceTab-rolls" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="rolls">检定</button>
+    <button type="button" role="tab" aria-selected="false" id="workspaceTab-recap" aria-controls="workspaceContent" tabindex="-1" data-workspace-tab="recap">总结</button>
   </div>
-  <div class="dialog-body" id="workspaceContent"><div class="workspace-empty">选择一个会话后，这里会显示当前桌的公开状态。</div></div>
+  <div class="dialog-body" id="workspaceContent" role="tabpanel" aria-labelledby="workspaceTab-npcs" tabindex="0"><div class="workspace-empty">选择一个会话后，这里会显示当前桌的公开状态。</div></div>
 </dialog>
 
-<dialog class="dialog message-search-dialog" id="messageSearchDialog"><div class="dialog-head"><span>搜索当前会话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
+<dialog class="dialog message-search-dialog" id="messageSearchDialog" aria-labelledby="messageSearchTitle"><div class="dialog-head"><span id="messageSearchTitle">搜索当前会话</span><button class="ghost" id="closeMessageSearch" aria-label="关闭">✕</button></div><div class="dialog-body"><div class="field"><label for="messageSearchInput">搜索消息正文</label><input id="messageSearchInput" type="search" placeholder="输入人物、地点、线索或关键词…" autocomplete="off"></div><div class="search-count" id="messageSearchCount" role="status">输入关键词搜索当前会话的全部已加载消息。</div><div class="message-search-results" id="messageSearchResults"></div></div></dialog>
 <dialog class="dialog" id="renameDialog">
   <div class="dialog-head"><span>重命名对话</span><button class="ghost" id="closeRename" aria-label="关闭">✕</button></div>
   <div class="dialog-body"><div class="field"><label for="renameInput">对话名称</label><input id="renameInput" type="text" maxlength="100" autocomplete="off"></div></div>
@@ -443,7 +508,7 @@ $('apiKey').value=localStorage.getItem('trpg-agent-local-key')||'';$('model').va
 
 const auth=()=>({Authorization:`Bearer ${$('apiKey').value.trim()}`,'Content-Type':'application/json'});
 
-function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').textContent=busy?'本会话生成中…':'发送 ↑';updateConnectionStatus()}
+function err(s=''){$('error').textContent=s}function setBusy(){busy=!!(currentId&&busySessions.has(currentId));$('send').disabled=busy;$('stop').disabled=!busy;$('newChat').disabled=false;$('send').hidden=busy;$('stop').hidden=!busy;updateConnectionStatus()}
 
 async function api(path,opts={}){
  let response;
@@ -475,7 +540,7 @@ function markdown(source){
   if(i+1<lines.length&&line.includes('|')&&isTableDivider(lines[i+1])){const headers=splitTableRow(line);i+=2;const rows=[];while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitTableRow(lines[i]));i++}out.push('<table><thead><tr>'+headers.map(cell=>'<th>'+markdownInline(cell)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+headers.map((_,column)=>'<td>'+markdownInline(row[column]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>');continue}
   if(/^\s*>/.test(line)){const quote=[];while(i<lines.length&&/^\s*>/.test(lines[i]))quote.push(lines[i++].replace(/^\s*>\s?/,''));out.push('<blockquote>'+quote.map(markdownInline).join('<br>')+'</blockquote>');continue}
   const listMatch=line.match(/^\s*([-*+]|\d+[.)])\s+(.+)$/);if(listMatch){const ordered=/^\d/.test(listMatch[1]);const items=[];while(i<lines.length){const match=lines[i].match(/^\s*([-*+]|\d+[.)])\s+(.+)$/);if(!match||/^\d/.test(match[1])!==ordered)break;items.push('<li>'+markdownInline(match[2])+'</li>');i++}out.push(ordered?'<ol>'+items.join('')+'</ol>':'<ul>'+items.join('')+'</ul>');continue}
-  const paragraph=[];while(i<lines.length&&lines[i].trim()&&!/^(#{1,6})\s+/.test(lines[i])&&!/^\s*(---+|___+|\*\*\*+)\s*$/.test(lines[i])&&!/^\s*>/.test(lines[i])&&!/^\s*([-*+]|\d+[.)])\s+.+$/.test(lines[i])&&!(i+1<lines.length&&lines[i].includes('|')&&isTableDivider(lines[i+1]))&&!lines[i].trim().startsWith(String.fromCharCode(96).repeat(3))){paragraph.push(lines[i++])}if(paragraph.length)out.push('<p>'+paragraph.map(markdownInline).join('<br>')+'</p>');
+  const paragraph=[];while(i<lines.length&&lines[i].trim()&&!/^(#{1,6})\s+.+$/.test(lines[i])&&!/^\s*(---+|___+|\*\*\*+)\s*$/.test(lines[i])&&!/^\s*>/.test(lines[i])&&!/^\s*([-*+]|\d+[.)])\s+.+$/.test(lines[i])&&!(i+1<lines.length&&lines[i].includes('|')&&isTableDivider(lines[i+1]))&&!lines[i].trim().startsWith(String.fromCharCode(96).repeat(3))){paragraph.push(lines[i++])}if(paragraph.length)out.push('<p>'+paragraph.map(markdownInline).join('<br>')+'</p>');
  }return out.join('')
 }
 
@@ -654,8 +719,9 @@ async function openConversation(id){
  saveReadingPosition();
  const seq=++openSequence;currentId=id;document.body.dataset.conversationId=id;window.TRPGWorkspace?.setSession(id);history=[];shouldAutoScroll=true;
  clearTurnRecovery();
- $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取会话状态…';
+ $('currentTitle').textContent='正在打开…';$('modePill').textContent='读取中…';
  $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>正在打开会话</strong><p>不会中断其他会话的生成。</p></div>';
+ updateJumpLatest();
  setBusy();$('convList').querySelectorAll('.conv').forEach(row=>row.classList.toggle('active',row.dataset.conversationId===id));closeSidebar();
  try{
   const r=await api('/api/conversations/'+id);
@@ -667,7 +733,9 @@ async function openConversation(id){
   if(seq!==openSequence||currentId!==id)return;
   if(gm){
    const mode=gm.session.mode;const binding=JSON.parse(gm.session.binding_json||'{}');
-   $('modePill').textContent=mode==='campaign'?'CAMPAIGN · '+(binding.campaign_title||binding.campaign_id||'PREP'):mode==='daggerheart_test'?'DAGGERHEART TEST':'GM SANDBOX'
+   const system=r.conversation.system_name||binding.system_name||binding.system_id;
+   $('modePill').textContent=system||(mode==='daggerheart_test'?'匕首心':mode==='campaign'?'规则未声明':'自由规则');
+   $('modePill').title='规则系统 · '+$('modePill').textContent
   }
   $('currentTitle').textContent=r.conversation.title;
   renderConversationMessages(r.messages);
@@ -876,8 +944,7 @@ async function sendMessage(){
  }
 }
 
-function formatComposer(kind){
- const message=$('message');
+function formatTextarea(message,kind){
  let start=message.selectionStart;
  const end=message.selectionEnd;
  const selected=message.value.slice(start,end);
@@ -896,12 +963,11 @@ function formatComposer(kind){
  message.setRangeText(text,start,end,'end');
  message.focus();
  message.setSelectionRange(cursor,cursor);
- autoHeight();
- saveDraft()
+ message.dispatchEvent(new Event('input',{bubbles:true}))
 }
 document.querySelectorAll('[data-format]').forEach(button=>{
  button.addEventListener('mousedown',event=>event.preventDefault());
- button.addEventListener('click',()=>formatComposer(button.dataset.format))
+ button.addEventListener('click',()=>formatTextarea($('message'),button.dataset.format))
 });
 function autoHeight(){const el=$('message');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,180)+'px'}
 
@@ -1133,17 +1199,34 @@ function openWorkspaceView(view){
   $('apiKey').focus();
   return
  }
- if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId,view,{markdown,copyWithFeedback});
+ if(window.TRPGWorkspace)window.TRPGWorkspace.open(currentId,view,{markdown,copyWithFeedback,formatTextarea,openRecapSetup});
  else err('其他信息加载失败。请刷新页面后重试。')
 }
 $('workspaceBtn').onclick=()=>openWorkspaceView('workspace');
+$('notebookBtn').onclick=()=>openWorkspaceView('notebook');
+function openRecapSetup(){
+ updateRecapTemplate();
+ $('recapSetupDialog').showModal()
+}
+function updateRecapTemplate(){
+ const envValue=(input,fallback)=>JSON.stringify(input.value.replace(/[\r\n]/g,'').trim()||fallback);
+ $('recapSetupTemplate').textContent=[
+  'RECAP_BASE_URL='+envValue($('recapSetupUrl'),'https://example.com/v1'),
+  'RECAP_API_MODE='+$('recapSetupMode').value,
+  'RECAP_MODEL='+envValue($('recapSetupModel'),'你的模型ID'),
+  'RECAP_API_KEY="在 .env 中填入你的 API Key"'
+ ].join('\n')
+}
+['recapSetupMode','recapSetupUrl','recapSetupModel'].forEach(id=>$(id).addEventListener('input',updateRecapTemplate));
+$('copyRecapSetup').onclick=()=>copyWithFeedback($('copyRecapSetup'),$('recapSetupTemplate').textContent,'复制配置');
+$('closeRecapSetup').onclick=()=>$('recapSetupDialog').close();
 $('resourcesBtn').onclick=()=>openWorkspaceView('resources');
 $('sheetsBtn').onclick=()=>openWorkspaceView('sheets');
 $('newChat').onclick=()=>newConversation().catch(e=>err(e.message));$('closeContext').onclick=()=>$('contextDialog').close();
 $('copyContext').onclick=()=>copyWithFeedback($('copyContext'),[$('contextSummary').textContent,$('contextPreview').textContent].filter(Boolean).join('\n\n'),'复制上下文');$('send').onclick=sendMessage;$('message').addEventListener('input',autoHeight);$('message').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendMessage();return}
  if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();sendMessage()}
-});$('stop').onclick=()=>{if(currentId)controllers.get(currentId)?.abort()};$('gmMode').onchange=()=>{localStorage.setItem('trpg-agent-gm-mode',$('gmMode').checked?'true':'false');$('modePill').textContent=$('gmMode').checked?'GM SANDBOX':'CHAT MODE'};
+});$('stop').onclick=()=>{if(currentId)controllers.get(currentId)?.abort()};$('gmMode').onchange=()=>{localStorage.setItem('trpg-agent-gm-mode',$('gmMode').checked?'true':'false')};
 
 $('settingsBtn').onclick=()=>$('settingsDialog').showModal();$('closeSettings').onclick=()=>$('settingsDialog').close();$('saveSettings').onclick=async()=>{
  localStorage.setItem('trpg-agent-local-key',$('apiKey').value.trim());
@@ -1187,14 +1270,26 @@ async function importCompleteArchive(file){
   err(result.notice||'归档已恢复为独立会话。')
  }catch(e){err('归档导入失败：'+e.message)}
 }
+const messageSearchQueries=new Map();
+let messageSearchConversationId=null;
+
 function openMessageSearch(){
  if(!currentId){err('请先打开一个会话。');return}
- $('messageSearchInput').value='';$('messageSearchResults').innerHTML='';
- $('messageSearchCount').textContent='输入关键词搜索当前会话的全部消息。';
- $('messageSearchDialog').showModal();setTimeout(()=>$('messageSearchInput').focus(),40)
+ if(!$('messageSearchDialog').open)$('messageSearchDialog').showModal();
+ messageSearchConversationId=currentId;
+ $('messageSearchInput').value=messageSearchQueries.get(currentId)||'';
+ renderMessageSearchResults();
+ $('messageSearchInput').focus();
+ $('messageSearchInput').select()
 }
 function renderMessageSearchResults(){
- const query=$('messageSearchInput').value.trim();const results=$('messageSearchResults');results.innerHTML='';
+ const results=$('messageSearchResults');
+ results.replaceChildren();
+ if(messageSearchConversationId!==currentId)return;
+ const input=$('messageSearchInput');
+ const query=input.value.trim();
+ if(query)messageSearchQueries.set(currentId,input.value);
+ else messageSearchQueries.delete(currentId);
  if(!query){$('messageSearchCount').textContent='输入关键词搜索当前会话的全部消息。';return}
  const lower=query.toLocaleLowerCase();const matches=[];
  history.forEach((message,index)=>{
@@ -1215,8 +1310,18 @@ function renderMessageSearchResults(){
   item.append(meta,snippet);
   item.onclick=()=>{
    $('messageSearchDialog').close();
-   const target=$('chat').querySelector('.msg[data-message-index="'+match.index+'"]');
-   if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('search-hit');setTimeout(()=>target.classList.remove('search-hit'),2200)}
+   if(messageSearchConversationId!==currentId)return;
+   const selector=match.message.id==null?'data-message-index="'+match.index+'"':'data-message-id="'+CSS.escape(String(match.message.id))+'"';
+   const target=$('chat').querySelector('.msg['+selector+']');
+   if(!target)return;
+   const collapsed=target.querySelector('.bubble.long-collapsed');
+   if(collapsed)target.querySelector('.long-message-toggle')?.click();
+   shouldAutoScroll=false;
+   target.tabIndex=-1;
+   target.focus({preventScroll:true});
+   target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+   target.classList.add('search-hit');
+   setTimeout(()=>target.classList.remove('search-hit'),2200)
   };
   results.append(item)
  });
@@ -1270,7 +1375,7 @@ async function deleteConversation(){
   await api('/api/conversations/'+currentId,{method:'DELETE'});
   currentId=null;history=[];shouldAutoScroll=true;document.body.dataset.conversationId='';window.TRPGWorkspace?.setSession(null);
   $('currentTitle').textContent='新对话';
-  $('modePill').textContent='GM SANDBOX';
+  $('modePill').textContent='自由规则';
   $('chat').innerHTML='<div class="empty"><div class="sigil">✦</div><strong>对话已删除</strong><p>新建一桌，继续探索。</p></div>';
   await refreshList()
  }catch(e){err(e.message)}
@@ -1312,6 +1417,11 @@ $('moreImportArchive').onclick=()=>{$('actionsDialog').close();$('archiveFile').
 $('archiveFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await importCompleteArchive(file)});
 $('closeMessageSearch').onclick=()=>$('messageSearchDialog').close();
 $('messageSearchInput').addEventListener('input',renderMessageSearchResults);
+$('messageSearchInput').addEventListener('keydown',event=>{
+ if(event.isComposing||event.key!=='Enter')return;
+ const firstResult=$('messageSearchResults').querySelector('button');
+ if(firstResult){event.preventDefault();firstResult.click()}
+});
 $('moreExportArchive').onclick=()=>{$('actionsDialog').close();exportCompleteArchive()};
 $('moreImportArchive').onclick=()=>{$('actionsDialog').close();$('archiveFile').click()};
 $('archiveFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(file)await importCompleteArchive(file)});
@@ -1332,10 +1442,16 @@ setInterval(()=>health(),12000);
 setInterval(()=>updateConnectionStatus(),1000);
 setInterval(()=>{if(connectionOnline&&currentId&&busySessions.has(currentId)&&!controllers.has(currentId))checkPendingTurnRecovery(currentId,history).catch(()=>{})},5000);
 
-$('jumpLatest').onclick=()=>{shouldAutoScroll=true;scroll(true)};
+$('jumpLatest').onclick=()=>{shouldAutoScroll=true;$('chat').focus({preventScroll:true});scroll(true)};
 $('chat').addEventListener('scroll',()=>{shouldAutoScroll=nearBottom();updateJumpLatest();scheduleReadingPositionSave()});
 if(window.visualViewport){
- const updateViewport=()=>document.documentElement.style.setProperty('--app-height',window.visualViewport.height+'px');
+ const updateViewport=()=>{
+  const viewport=window.visualViewport;
+  const root=document.documentElement.style;
+  root.setProperty('--app-height',viewport.height+'px');
+  const keyboardInset=viewport.scale===1?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;
+  root.setProperty('--keyboard-inset',keyboardInset+'px')
+ };
  window.visualViewport.addEventListener('resize',updateViewport);
  window.visualViewport.addEventListener('scroll',updateViewport);
  updateViewport()

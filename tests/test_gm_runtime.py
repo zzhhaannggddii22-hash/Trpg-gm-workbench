@@ -2168,6 +2168,49 @@ def test_trpg_workspace_daggerheart_system_state_merges_player_resources_only():
     assert 'host_notes' not in data['system']['gm']
     assert 'runtime_snapshot' not in data
 
+def test_workspace_prepared_map_is_published_to_bound_session(monkeypatch, tmp_path):
+    campaign = tmp_path / "lighthouse"
+    campaign.mkdir()
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(json.dumps({
+        "player_maps": [{"id": "harbor", "title": "Harbor", "markers": [
+            {"name": "Light", "x": 35, "y": 60, "secret": "hidden"},
+            {"name": "Invalid", "x": 101, "y": 60},
+        ]}],
+    }), encoding="utf-8")
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: tmp_path)
+    cid = make_conversation()
+    session = appmod.ensure_gm_session(cid)
+    path = f"/api/gm/workspace/{cid}"
+    assert client.post(path + "/prepared-map", headers=AUTH, json={"map_id": "harbor"}).status_code == 404
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+                     (json.dumps({"campaign_id": "lighthouse"}), session["id"]))
+    listed = client.get(path, headers=AUTH).json()
+    assert listed["prepared_maps"] == [{"id": "harbor", "title": "Harbor"}] and listed["map"] is None
+    assert client.post(path + "/prepared-map", headers=AUTH, json={"map_id": "harbor"}).status_code == 200
+    published = client.get(path, headers=AUTH).json()
+    assert published["map"]["markers"] == [{"name": "Light", "x": 35, "y": 60}]
+    assert published["session"]["state_revision"] == 1
+    assert client.post(path + "/prepared-map", headers=AUTH, json={"map_id": "harbor"}).status_code == 200
+    assert client.get(path, headers=AUTH).json()["session"]["state_revision"] == 1
+
+
+def test_workspace_notebook_is_versioned_per_session_and_archived():
+    first, second = make_conversation(), make_conversation()
+    path = f"/api/gm/workspace/{first}/notebook"
+    assert client.get(path, headers=AUTH).json()["revision"] == 0
+    saved = client.put(path, headers=AUTH, json={"text": "## 地点\n私人记录", "expected_revision": 0})
+    assert saved.status_code == 200
+    assert saved.json()["revision"] == 1
+    assert client.put(path, headers=AUTH, json={"text": "旧稿", "expected_revision": 0}).status_code == 409
+    assert client.get(f"/api/gm/workspace/{second}/notebook", headers=AUTH).json()["text"] == ""
+    archive = client.get(f"/api/conversations/{first}/archive", headers=AUTH).json()
+    restored = client.post("/api/conversations/import", headers=AUTH, json=archive)
+    assert restored.status_code == 200
+    new_id = restored.json()["conversation_id"]
+    assert client.get(f"/api/gm/workspace/{new_id}/notebook", headers=AUTH).json()["text"] == "## 地点\n私人记录"
+
+
 def test_workspace_npc_sheet_exposes_only_mechanics():
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
