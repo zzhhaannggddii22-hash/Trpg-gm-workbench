@@ -50,7 +50,7 @@ metadata:
 | 低成本执行、上下文复用与重复工作控制 | [Runtime Efficiency Rule](./16_RUNTIME_EFFICIENCY_EXECUTION_RULE.md) |
 | 综合质量评价与证据门槛 | [综合能力评估框架](./04_EVALUATION_FRAMEWORK.md) |
 
-备团、交接、系统隔离和训练按需调用：[备团复核](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md)、[备团到运行交接](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)、[多系统隔离协议](../SYSTEM_CONTEXT_PROTOCOL.md)、[自测协议](./SELF_TESTING_PROTOCOL.md)。研究记录、训练样本和用户可见复盘不自动成为规则、CANON 或人物事实。
+备团、交接、系统隔离、研究和训练按需调用：[备团复核](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md)、[备团到运行交接](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)、[多系统隔离协议](../SYSTEM_CONTEXT_PROTOCOL.md)、[Skill 研究与去冗余维护流程](./10_SKILL_RESEARCH_AND_ADAPTATION.md)、[自测协议](./SELF_TESTING_PROTOCOL.md)。研究记录、训练样本和用户可见复盘不自动成为规则、CANON 或人物事实。
 
 ### 按当前请求分派
 
