@@ -8,7 +8,10 @@
       "name": "茱比洛现场演绎",
       "path": "人物档案/茱比洛_Jubilo.md",
       "section": "## 茱比洛现场演绎摘编",
-      "aliases": ["茱比洛", "Jubilo"]
+      "aliases": [
+        "茱比洛",
+        "Jubilo"
+      ]
     },
     {
       "id": "scene.ebb_start",
@@ -61,5 +64,150 @@
         "沼泽腹地"
       ]
     }
-  ]
+  ],
+  "campaign_name": "Twin Lakes",
+  "system_adapter": "Systems/Cairn/Runtime/preflight_adapter.py",
+  "preflight_read": [
+    {
+      "path": "SYSTEM_BINDING.md",
+      "purpose": "战役规则绑定"
+    },
+    {
+      "path": "WORKBENCH_CHECKPOINT.json",
+      "purpose": "开团角色资源快照",
+      "checkpoint": true
+    },
+    {
+      "path": "人物档案/Zaf_人物卡.md",
+      "purpose": "已登记人物卡"
+    },
+    {
+      "path": "人物档案/茱比洛_Jubilo.md",
+      "purpose": "已登记人物卡"
+    }
+  ],
+  "read_on_start_only": [
+    {
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/PLAYER_START.md",
+      "purpose": "玩家开场资料"
+    }
+  ],
+  "opening_scene_id": "scene.ebb_gate",
+  "opening_cast_ids": [
+    "npc.jubilo_live"
+  ],
+  "live_location_sections": [
+    {
+      "id": "scene.ebb_gate",
+      "name": "Broedingen 城门外",
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/PLAYER_START.md",
+      "section": "## 委托",
+      "aliases": []
+    }
+  ],
+  "live_cast_sections": [
+    {
+      "id": "npc.jubilo_live",
+      "name": "茱比洛（同行者）",
+      "aliases": [],
+      "path": "人物档案/茱比洛_Jubilo.md",
+      "section": "## 茱比洛现场演绎摘编"
+    }
+  ],
+  "rule_sections": [
+    {
+      "id": "rule.cairn_save",
+      "name": "三属性豁免",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 三属性豁免",
+      "aliases": [
+        "Cairn 豁免",
+        "属性豁免",
+        "豁免"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    },
+    {
+      "id": "rule.cairn_damage",
+      "name": "伤害与重伤",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 伤害与重伤",
+      "aliases": [
+        "伤害",
+        "重伤",
+        "Critical Damage"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    },
+    {
+      "id": "rule.cairn_scars",
+      "name": "伤疤",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 伤疤",
+      "aliases": [
+        "Scars",
+        "伤痕"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    },
+    {
+      "id": "rule.cairn_recovery",
+      "name": "恢复与救助",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 恢复与救助",
+      "aliases": [
+        "恢复",
+        "恢复 HP",
+        "重伤救助"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    }
+  ],
+  "campaign_adapter": {
+    "checkpoint_path": "WORKBENCH_CHECKPOINT.json",
+    "checkpoint_requirements": {
+      "characters": [
+        "zaf",
+        "jubilo"
+      ],
+      "character_bindings": [
+        "zaf",
+        "jubilo"
+      ]
+    },
+    "opening_source": {
+      "path": "MODULES/EBB_Escape_to_Blackboot_Bog/PLAYER_START.md",
+      "context_sections": [
+        "## 委托"
+      ]
+    },
+    "gm_preflight_read": [
+      {
+        "path": "MODULES/EBB_Escape_to_Blackboot_Bog/GM_ONLY_PREP.md",
+        "purpose": "EBB 模组时间和旅行条款",
+        "sections": [
+          "## 2. 时间与旅行遭遇",
+          "## 3. 路线",
+          "## 9. 主持边界"
+        ]
+      },
+      {
+        "path": "人物档案/茱比洛_Jubilo.md",
+        "purpose": "同行者的自主行动及装备",
+        "sections": [
+          "## 茱比洛现场演绎摘编",
+          "## 属性与状态（随机锁定）",
+          "## 库存"
+        ]
+      }
+    ],
+    "opening_pc_profile": {
+      "path": "人物档案/Zaf_人物卡.md",
+      "sections": [
+        "## 1. 基本信息",
+        "## 2. 属性与 HP（已锁定）",
+        "## 8. 当前携带与库存"
+      ]
+    }
+  }
 }

@@ -63,7 +63,7 @@ def resume_cards(conn, scene_name: Callable):
     return cards
 
 
-def _resources(state):
+def _resources(state, character_fields):
     state = _object(state)
     characters = _object(state.get("characters"))
     damage = _object(state.get("damage_targets"))
@@ -74,19 +74,20 @@ def _resources(state):
         if not name and character_id == "test_pc":
             name = "测试角色"
         rows[character_id] = (name, {
-            field: profile[field] for field in CHARACTER_RESOURCES if type(profile.get(field)) is int
+            field: profile[field] for field in character_fields if type(profile.get(field)) is int
         })
     gm = _object(state.get("gm"))
     rows[None] = ("GM", {field: gm[field] for field in GM_RESOURCES if type(gm.get(field)) is int})
     return rows
 
 
-def resource_changes(before, after):
-    previous = _resources(before)
+def resource_changes(before, after, *, character_fields=None):
+    fields = CHARACTER_RESOURCES if character_fields is None else character_fields
+    previous = _resources(before, fields)
     changes = []
-    for owner_id, (name, values) in _resources(after).items():
+    for owner_id, (name, values) in _resources(after, fields).items():
         old_name, old_values = previous.get(owner_id, ("", {}))
-        labels = GM_RESOURCES if owner_id is None else CHARACTER_RESOURCES
+        labels = GM_RESOURCES if owner_id is None else fields
         for field, current in values.items():
             prior = old_values.get(field)
             if prior is None or prior == current:

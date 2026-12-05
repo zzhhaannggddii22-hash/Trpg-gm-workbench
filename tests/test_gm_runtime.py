@@ -1768,7 +1768,7 @@ def test_campaign_reference_manifest_resolves_registered_sections(campaign_id, a
     assert source["excerpt"].startswith(hits[0]["section"] + "\n")
     assert not any("/Archive/" in entry["path"] or entry["path"].startswith("Archive/") for entry in entries.values())
     blockers = appmod._campaign_preflight_blockers(appmod._inspect_campaign_preflight(sid))
-    assert bool(blockers) == (campaign_id != "Triangle_Agency_Zafa")
+    assert bool(blockers) == (campaign_id not in {"CA01_Zaf", "Triangle_Agency_Zafa"})
     if campaign_id == "Blades_Orlan_Ashes_and_Debts":
         other_campaign = "Systems/Blades_in_the_Dark/Campaigns/DOSKVOL_02_NEW_CREW/README.md"
         with pytest.raises(ValueError, match="独立战役档案"):
@@ -4730,3 +4730,108 @@ def test_mothership_black_dog_check_panic_and_receipt(monkeypatch):
     assert receipt["result"]["panic_table_roll"] == 3
     assert receipt["result"]["result"] == "触发惊恐效果"
     assert receipt["result"]["panic_due"] is False
+
+def test_cairn_workbench_rolls_persist_and_apply_once(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    campaign_id = "TEST_ONLY_Cairn_Workbench"
+    catalog = client.get("/api/gm/campaigns", headers=AUTH).json()
+    assert campaign_id in {entry["id"] for entry in catalog["test_campaigns"]}
+    assert campaign_id not in {entry["id"] for entry in catalog["campaigns"]}
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH, json={"campaign_id": campaign_id})
+    assert bound.is_success, bound.text
+    opening = appmod._initialize_campaign_quick_state(sid, start_authorized=True)
+    assert opening["initialized"]
+    _, inspector = appmod.build_gm_context(cid, [{"role": "user", "content": "这次敏捷豁免是怎么判定的？"}])
+    assert any(source.get("loaded") and "## 三属性豁免" in source.get("sections", [])
+               and source["path"].endswith("Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md")
+               for source in inspector["sources"])
+    with pytest.raises(ValueError, match="当前 Session"):
+        appmod._read_knowledge_source(sid, "Systems/Mothership/Rule_Reference/CHECK_QUICK_REFERENCE.md")
+
+    module, _ = appmod._load_system_preflight_adapter("cairn", "Systems/Cairn/Runtime/preflight_adapter.py")
+    rolls = iter([(20, 10), (6, 1), (6, 6), (20, 12)])
+    def die(sides):
+        expected, value = next(rolls)
+        assert sides == expected
+        return value
+    monkeypatch.setattr(module, "_die", die)
+
+    conversation = f"/api/conversations/{cid}"
+    def confirm(mechanic, **parameters):
+        with appmod.db_connect() as conn:
+            rev = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0]
+        appmod.append_gm_event(sid, appmod.gm_turn.EVENT, "gm", "test", {"pending": {
+            "wait": "roll", "prompt": "请确认。", "actions": [],
+            "roll_request": {"action": 1, "name": mechanic, "rule": module.VERSION, "reason": "测试风险",
+                             "system_input": {"actor_id": "grit", "mechanic": mechanic, **parameters}},
+        }}, rev)
+        pending = client.get(conversation, headers=AUTH).json()["turn_tools"]["check"]
+        assert pending["system_id"] == "cairn" and pending["mechanic"] == mechanic
+        body = {key: pending[key] for key in ("decision_id", "state_revision")}
+        endpoint = conversation + "/checks/confirm"
+        response = client.post(endpoint, headers=AUTH, json=body)
+        assert response.is_success, response.text
+        assert client.post(endpoint, headers=AUTH, json=body).json() == response.json()
+        message = response.json()["message_id"]
+        refreshed = client.get(conversation, headers=AUTH).json()
+        card = next(card["view"] for card in refreshed["checks"]["cards"] if card["view"]["action"] == mechanic
+                    and card["message_id"] == message)
+        with appmod.db_connect() as conn:
+            receipt = appmod.campaign_checks.continuation(conn, sid, message)
+            snapshot = conn.execute("SELECT state_json FROM gm_sessions WHERE id=?", (sid,)).fetchone()[0]
+        return receipt["result"], card, json.loads(snapshot)["quick_resource_state"]
+
+    save, card, _ = confirm("save", trait="dex")
+    assert save["success"] and card["outcome"] == "豁免成功"
+    absorbed, _, resources = confirm("damage", sides=6)
+    assert absorbed["damage"] == 0 and absorbed["scar_due"] is None
+    assert resources["characters"]["grit"]["hp"] == 4
+    damage, card, resources = confirm("damage", sides=6)
+    assert damage["condition"] == "critical" and damage["new_aid_window_minutes"] == 60
+    assert [dice["raw"] for dice in card["dice"]] == [6, 12]
+    assert [(change["label"], change["before"], change["after"]) for change in damage["resource_changes"]] == [
+        ("HP", 4, 0), ("STR", 12, 11),
+    ]
+    with pytest.raises(ValueError, match="重伤"):
+        module.CairnCheck.prepare({"mechanic": "rest", "actor_id": "grit"}, resources, {})
+    _, card, resources = confirm("aid")
+    assert card["outcome"] == "已稳定"
+    assert resources["characters"]["grit"]["hp"] == 0
+    _, _, resources = confirm("rest")
+    assert resources["characters"]["grit"]["hp"] == 4 and resources["characters"]["grit"]["str"] == 11
+    _, card, resources = confirm("update", update={"reason": "取得额外装备", "slots": 10})
+    assert card["outcome"] == "已登记资源变更"
+    assert resources["characters"]["grit"]["hp"] == 0 and resources["characters"]["grit"]["scar_due"] is None
+
+
+def test_cairn_ebb_read_only_preflight_and_damage_boundaries(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH, json={"campaign_id": "CA01_Zaf"})
+    assert bound.is_success, bound.text
+    ready = appmod._initialize_campaign_quick_state(sid, start_authorized=False, dry_run=True)
+    assert ready["validated"]
+    resources = ready["quick_resource_state"]
+    assert set(resources["characters"]) == {"zaf", "jubilo"}
+    assert resources["characters"]["jubilo"]["role"] == "party_member"
+    state = appmod.get_session_state(appmod.ensure_gm_session(cid))
+    assert not state.get("quick_resource_state")
+    module, _ = appmod._load_system_preflight_adapter("cairn", "Systems/Cairn/Runtime/preflight_adapter.py")
+    assert module._passes(1, 0)
+    assert not module._passes(20, 20)
+    request = {"mechanic": "damage", "actor_id": "jubilo", "sides": 12}
+    check = module.CairnCheck.prepare(request, resources, {})
+    monkeypatch.setattr(module, "_die", lambda sides: 3)
+    after, _, scar = check.resolve(resources, {}, "", "伤害", "1", None)
+    assert scar["scar_due"] == 2 and scar["str"] == 6 and len(scar["dice"]) == 1
+    assert after["characters"]["zaf"] == resources["characters"]["zaf"]
+    with pytest.raises(ValueError, match="伤疤"):
+        module.CairnCheck.prepare({"mechanic": "rest", "actor_id": "jubilo"}, after, {})
+
+    def lethal_die(sides):
+        assert sides == 12
+        return 9
+    monkeypatch.setattr(module, "_die", lethal_die)
+    _, _, lethal = check.resolve(resources, {}, "", "伤害", "2", None)
+    assert lethal["overflow"] == 6 and lethal["condition"] == "dead" and lethal["str"] == 0

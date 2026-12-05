@@ -397,7 +397,7 @@
         return;
       }
       const adapter = { daggerheart: mountDaggerheartCheck, triangle_agency: mountTriangleCheck,
-        blades_in_the_dark: mountBladesCheck, mothership: mountMothershipCheck }[liveCheck.system_id];
+        blades_in_the_dark: mountBladesCheck, mothership: mountMothershipCheck, cairn: mountCairnCheck }[liveCheck.system_id];
       if (adapter) adapter(host, liveCheck, confirmCheck);
       else host.append(el("p", "roll-hint", "当前界面尚未适配该系统的自动检定。"));
     }
@@ -522,16 +522,29 @@
       host.append(form);
     }
 
-    function mountMothershipCheck(host) {
-      const form = el("form", "roll-form live-roll-form staged-roll-form");
+    function mountCairnCheck(host, check, confirm) {
+      const title = { save: check.trait + "豁免", damage: "伤害", aid: "稳定重伤", rest: "恢复 HP", update: "资源变更" }[check.mechanic];
+      const detail = check.mechanic === "save" ? "目标 " + check.threshold
+        : check.mechanic === "damage" ? "护甲 " + check.armor : check.summary;
+      const button = check.sides ? "掷 1d" + check.sides : "确认" + title;
+      mountDirectCheck(host, check, confirm, check.character + " · " + title, detail, button);
+    }
+
+    function mountMothershipCheck(host, liveCheck, confirmCheck) {
       const panic = liveCheck.mechanic === "panic";
       const edge = { advantage: "优势", disadvantage: "劣势" }[liveCheck.edge];
       const dice = panic ? "1d20" : (edge ? "2d100" : "1d100");
       const threshold = (panic ? "压力 " : "目标 ") + liveCheck.threshold;
       const skill = liveCheck.skill ? liveCheck.skill + " +" + liveCheck.modifier : null;
-      form.append(el("strong", "", liveCheck.character + " · " + liveCheck.trait),
-        el("p", "roll-hint", [threshold, skill, edge, liveCheck.repair ? "修理" : null].filter(Boolean).join(" · ")));
-      const submit = el("button", "primary", "掷 " + dice);
+      const detail = [threshold, skill, edge, liveCheck.repair ? "修理" : null].filter(Boolean).join(" · ");
+      mountDirectCheck(host, liveCheck, confirmCheck, liveCheck.character + " · " + liveCheck.trait, detail, "掷 " + dice);
+    }
+
+    function mountDirectCheck(host, liveCheck, confirmCheck, title, detail, button) {
+      const form = el("form", "roll-form live-roll-form staged-roll-form");
+      form.append(el("strong", "", title));
+      if (detail) form.append(el("p", "roll-hint", detail));
+      const submit = el("button", "primary", button);
       submit.type = "submit";
       const warning = el("p", "roll-hint live-roll-warning");
       warning.setAttribute("role", "alert");

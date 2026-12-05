@@ -187,7 +187,7 @@ def project_player_card(card):
                            for i, face in enumerate(faces, 1)])
     if card.get("component") == "TriangleAgencyDiceCard":
         return project_triangle_player_view(data)
-    if card.get("component") == "MothershipCheckCard":
+    if card.get("component") in {"MothershipCheckCard", "CairnCheckCard"}:
         return _view(data.get("title"), data.get("result"), "resolved",
                      metrics=data.get("metrics", ()),
                      details=data.get("details", ()),

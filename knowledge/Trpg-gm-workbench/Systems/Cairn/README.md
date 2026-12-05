@@ -3,7 +3,7 @@
 > system_id: `cairn`
 > 规则版本：Cairn Second Edition（2e）
 > 中文参考：社区简体中文 SRD（非官方翻译）
-> 状态：candidate（第二套系统接入准备中；尚未开放正式运行）
+> 状态：已接入工作台，待首场跑团验证。
 
 本目录是 Cairn 系统级规则知识的唯一入口。它与 `Systems/Triangle_Agency/` 完全隔离。Cairn 被用户指定为 GM Workbench 的第二套系统；本次接入按独立系统完成，不能把 Triangle Agency 的规则、资源、术语或运行惯例带入。
 
@@ -35,6 +35,8 @@ Cairn 是以探索、风险决策和涌现叙事为中心的轻量级冒险游�
 - [Rule_Reference/WARDEN_GUIDE_INDEX.md](./Rule_Reference/WARDEN_GUIDE_INDEX.md)：监守手册中的 NPC、知识/感知、豁免、地城/荒野探索与成长原则。
 - [GM_SKILL.md](./GM_SKILL.md)：Cairn 专属主持执行草案。
 - [PREFLIGHT.md](./PREFLIGHT.md)：Cairn 专属开团前核验。
+- [工作台检定速查](./Rule_Reference/CHECK_QUICK_REFERENCE.md)覆盖豁免、伤害、重伤、伤疤与恢复。独立 [Python 适配器](./Runtime/preflight_adapter.py)由绑定战役按需载入。
+- [隔离测试桌](../../Campaigns/TEST_ONLY_Cairn_Workbench/)可验证掷骰、结算和重载后的记录。
 - [工作台接入准备](./Testing/WORKBENCH_CANDIDATE_PREP.md)：候选战役、规则速查入口与首轮验收输入。
 - [Testing/CANDIDATE_VALIDATION_MANIFEST.md](./Testing/CANDIDATE_VALIDATION_MANIFEST.md)：Candidate 受控验证的隔离清单与运行模板。
 - [Research/INITIAL_RESEARCH.md](./Research/INITIAL_RESEARCH.md)：设计研究、单人测试风险与短团候选。
@@ -52,7 +54,7 @@ Cairn 是以探索、风险决策和涌现叙事为中心的轻量级冒险游�
 
 ## 系统专属运行分派（runtime_dispatch）
 
-以下入口仅适用于本系统；当前系统状态仍为 `candidate`，此声明不授予正式 Campaign 运行资格。
+以下入口仅适用于 Cairn 2e。战役通过各自清单绑定规则版本、模组和人物卡。
 
 ```yaml
 runtime_dispatch:
@@ -69,8 +71,8 @@ Cairn 的成长与角色发展依 Cairn 2e 自身规则及 Warden 指引处理�
 
 ## 运行边界
 
-- 当前状态为 candidate。研究、规则学习和隔离测试可以进行；在完成本目录的规则核验、Preflight、正反例与跨系统隔离测试前，不得将其标记为 active，也不得伪装成已完成正式接入。
-- Campaign 必须单独建立 `SYSTEM_BINDING.md`，绑定 `system_id: cairn` 和精确规则版本。当前没有已批准的 Cairn Campaign。
+- 工作台可进行规则学习、自动化验证和隔离试跑。主持流程仍待真实短团验证。
+- Campaign 必须单独建立 `SYSTEM_BINDING.md`，绑定 `system_id: cairn` 和精确规则版本。CA01_Zaf 已登记 EBB 和开团快照，等待玩家开始。
 - Cairn 的属性、豁免、HP、STR/DEX/WIL 损伤、护甲、疲劳、库存格、背景、法术书、成长和探索程序均属于 Cairn 专属规则。
 - 不把 Cairn 的豁免或伤害流程移入 Triangle Agency；也不把 Triangle Agency 的 Chaos、QA、Burnout、Harm 或 Playwall 概念映射进 Cairn。
 - 单人玩家测试属于待验证的桌面规模，不代表规则默认支持单人队伍。优先使用规则内的 hirelings 等支持方式；任何超出规则的调整必须明确标记为桌面适配并经用户批准。

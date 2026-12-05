@@ -1,0 +1,114 @@
+{
+  "schema": "trpg-campaign-preflight-manifest-v2",
+  "campaign_id": "TEST_ONLY_Cairn_Workbench",
+  "system_id": "cairn",
+  "campaign_name": "旧水门｜Cairn 2e 工作台测试",
+  "test_only": true,
+  "system_adapter": "Systems/Cairn/Runtime/preflight_adapter.py",
+  "preflight_read": [
+    {
+      "path": "SYSTEM_BINDING.md",
+      "purpose": "战役规则绑定"
+    },
+    {
+      "path": "WORKBENCH_CHECKPOINT.json",
+      "purpose": "开团角色资源快照",
+      "checkpoint": true
+    },
+    {
+      "path": "TEST_CHARACTER.md",
+      "purpose": "已登记人物卡"
+    }
+  ],
+  "read_on_start_only": [
+    {
+      "path": "README.md",
+      "purpose": "玩家开场资料"
+    }
+  ],
+  "opening_scene_id": "scene.old_sluice",
+  "opening_cast_ids": [],
+  "live_location_sections": [
+    {
+      "id": "scene.old_sluice",
+      "name": "旧水门",
+      "path": "README.md",
+      "section": "## 开场",
+      "aliases": []
+    }
+  ],
+  "rule_sections": [
+    {
+      "id": "rule.cairn_save",
+      "name": "三属性豁免",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 三属性豁免",
+      "aliases": [
+        "Cairn 豁免",
+        "属性豁免",
+        "豁免"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    },
+    {
+      "id": "rule.cairn_damage",
+      "name": "伤害与重伤",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 伤害与重伤",
+      "aliases": [
+        "伤害",
+        "重伤",
+        "Critical Damage"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    },
+    {
+      "id": "rule.cairn_scars",
+      "name": "伤疤",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 伤疤",
+      "aliases": [
+        "Scars",
+        "伤痕"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    },
+    {
+      "id": "rule.cairn_recovery",
+      "name": "恢复与救助",
+      "path": "Systems/Cairn/Rule_Reference/CHECK_QUICK_REFERENCE.md",
+      "section": "## 恢复与救助",
+      "aliases": [
+        "恢复",
+        "恢复 HP",
+        "重伤救助"
+      ],
+      "ruleset_version": "Cairn Second Edition"
+    }
+  ],
+  "campaign_adapter": {
+    "checkpoint_path": "WORKBENCH_CHECKPOINT.json",
+    "checkpoint_requirements": {
+      "characters": [
+        "grit"
+      ],
+      "character_bindings": [
+        "grit"
+      ]
+    },
+    "opening_source": {
+      "path": "README.md",
+      "context_sections": [
+        "## 开场"
+      ]
+    },
+    "gm_preflight_read": [],
+    "opening_pc_profile": {
+      "path": "TEST_CHARACTER.md",
+      "sections": [
+        "## 资源",
+        "## 装备"
+      ]
+    }
+  }
+}
