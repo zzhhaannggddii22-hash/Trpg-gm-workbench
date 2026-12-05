@@ -1852,6 +1852,9 @@ def test_player_workspace_notes_are_not_injected_into_gm_context(monkeypatch, tm
     assembled = '\n'.join(str(item.get('content') or '') for item in messages)
     assert 'PLAYER_PRIVATE_NOTE_7E1C' not in assembled
     assert '"player_notes"' not in assembled
+    tool_snapshot = appmod.execute_gm_tool('inspect_session', {}, session['id'])
+    assert 'player_notes' not in tool_snapshot['state']
+    assert 'PLAYER_PRIVATE_NOTE_7E1C' not in json.dumps(tool_snapshot, ensure_ascii=False)
     workspace = client.get(f'/api/gm/workspace/{cid}', headers=AUTH)
     assert workspace.status_code == 200
     assert workspace.json()['player_notes']['npcs'][0]['description'] == 'PLAYER_PRIVATE_NOTE_7E1C'
