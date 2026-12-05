@@ -4147,6 +4147,11 @@ async def web_manifest():
     return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(WEB_DIR / "icons" / "favicon.ico", media_type="image/x-icon")
+
+
 @app.get("/icons/{size}.png", include_in_schema=False)
 async def app_icon(size: int):
     if size not in {32, 192, 512}:
