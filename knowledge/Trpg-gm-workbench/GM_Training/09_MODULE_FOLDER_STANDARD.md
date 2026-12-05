@@ -15,7 +15,7 @@
 - README.md：模组入口、索引、生命周期投影和保密边界。
 - 01_GM_PREP.md：GM-only 来源摘要、场景、线索、NPC、威胁/异常、触发、分支和结局。
 - 02_NAME_INDEX.md：模组实体名称与规范 ID 的唯一映射。
-- 03_RUNTIME_STATE.md：当前模组场景/状态快照，按 [Runtime State 模板](./RUNTIME_STATE_TEMPLATE.md) 维护；不复制资源流水或余额。
+- 03_RUNTIME_STATE.md：当前模组场景/状态快照，按 [Runtime State 模板](./Templates/RUNTIME_STATE_TEMPLATE.md) 维护；不复制资源流水或余额。
 - 09_RESOURCE_LEDGER.md：仅当模组有跨 Session 可追踪资源或用户要求独立管理时建立；作为本模组资源流水唯一权威。
 - 04_SESSION_LOG.md：实际发生的桌面事件；资源交易引用 Ledger Entry ID，不重复维护余额。
 - 05_PLAYER_NOTES.md：玩家角色实际获知的信息，不含隐藏真相。
@@ -121,7 +121,7 @@
 
 ## 10. 运行状态文件与场景续接标记
 
-每个多 Session 模组只维护一份当前有效的 Runtime State，按 [RUNTIME_STATE_TEMPLATE.md](./RUNTIME_STATE_TEMPLATE.md) 建立/更新，不在每份 Session Log 中另造当前状态格式。快照覆盖 NEW START/CONTINUE、场景进入/呈现、时间地点、在场者、最近回应/待处理行动、关键物品位置、玩家/NPC 知识和活跃事件；资源余额归 Resource Ledger。
+每个多 Session 模组只维护一份当前有效的 Runtime State，按 [RUNTIME_STATE_TEMPLATE.md](./Templates/RUNTIME_STATE_TEMPLATE.md) 建立/更新，不在每份 Session Log 中另造当前状态格式。快照覆盖 NEW START/CONTINUE、场景进入/呈现、时间地点、在场者、最近回应/待处理行动、关键物品位置、玩家/NPC 知识和活跃事件；资源余额归 Resource Ledger。
 
 CONTINUE 从最新有效 Runtime State 和最近 Session Log 恢复最后实际呈现节点，不重演开场。新对话、上下文重建或模型切换本身不是 NEW START。冲突按 Runtime 的事件应用证明与字段权威处理；具体恢复见 [02 Workflow §A](./02_WORKFLOW_AND_PREFLIGHT.md#a-开团前恢复权威上下文) 和 [Runtime §13](./07_RUNTIME_CONTROL_PROTOCOL.md#13-运行连续性与上下文恢复锚点)。
 

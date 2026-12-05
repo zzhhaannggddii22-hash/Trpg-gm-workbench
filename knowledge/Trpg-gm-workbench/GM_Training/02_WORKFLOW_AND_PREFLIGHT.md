@@ -116,8 +116,8 @@ Preflight 是新对话/新 Session 的启动与恢复流程；Context Assembly �
 
 ## C. 游戏后：记录与复盘
 
-1. 按 [Session Log 模板](./03_SESSION_LOG_TEMPLATE.md) 记录实际行动、判定、信息呈现、NPC 行动、状态变化和未解决事项；事实与 GM 推断/复盘分开。
-2. 按 [Runtime State 模板](./RUNTIME_STATE_TEMPLATE.md) 和 Runtime 更新当前快照与必要的持续状态；玩家侧记录只包含角色真实获知且有来源支持的内容。
+1. 按 [Session Log 模板](./Templates/03_SESSION_LOG_TEMPLATE.md) 记录实际行动、判定、信息呈现、NPC 行动、状态变化和未解决事项；事实与 GM 推断/复盘分开。
+2. 按 [Runtime State 模板](./Templates/RUNTIME_STATE_TEMPLATE.md) 和 Runtime 更新当前快照与必要的持续状态；玩家侧记录只包含角色真实获知且有来源支持的内容。
 3. Session 结束只做必要的状态保存、资源对账和即时纠错，不自动进行完整 Module 结算或重复完整能力评估。
 4. Module 结团按 [Module Closeout & Resource Reconciliation Protocol](./MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md) 执行；不得在本工作流里复制奖励、资源恢复、申诉、封账、事务发布和 CLOSED 判定细则。Postmortem 独立、可选、只读、非阻塞。
 5. 复盘提炼有实桌证据的缺陷与后续行动项；最多保留少量可执行目标。训练方法成熟度与迁移按训练规范执行。
@@ -149,7 +149,7 @@ Preflight 是新对话/新 Session 的启动与恢复流程；Context Assembly �
 
 ## B2. 轻量运行状态账本
 
-当前状态、字段所有者、资源精度、事件应用和争议维护以 [Runtime §§4–7、§13–14](./07_RUNTIME_CONTROL_PROTOCOL.md) 和 [Runtime State 模板](./RUNTIME_STATE_TEMPLATE.md) 为准。只维护影响后续行动的当前值与必要变化；Session Log 保留事件历史，Player Notes 只保留玩家已知投影。不得在本工作流创建第二套状态账本。
+当前状态、字段所有者、资源精度、事件应用和争议维护以 [Runtime §§4–7、§13–14](./07_RUNTIME_CONTROL_PROTOCOL.md) 和 [Runtime State 模板](./Templates/RUNTIME_STATE_TEMPLATE.md) 为准。只维护影响后续行动的当前值与必要变化；Session Log 保留事件历史，Player Notes 只保留玩家已知投影。不得在本工作流创建第二套状态账本。
 
 ## B3. 世界与 NPC 的推进时机
 

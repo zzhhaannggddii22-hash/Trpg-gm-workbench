@@ -37,15 +37,15 @@
 ## 3. 备团、带团与连续性
 
 - [工作流程与 Preflight](./02_WORKFLOW_AND_PREFLIGHT.md)
-- [Session Log 模板](./03_SESSION_LOG_TEMPLATE.md)
+- [Session Log 模板](./Templates/03_SESSION_LOG_TEMPLATE.md)
 - [系统/模组登记](./05_MODULE_AND_SYSTEM_REGISTER.md)
 - [模组文件夹标准](./09_MODULE_FOLDER_STANDARD.md)
 - [技能研究与适配](./10_SKILL_RESEARCH_AND_ADAPTATION.md)
-- [模组设计与即兴复盘模板](./11_MODULE_DESIGN_AND_IMPROVISATION_REVIEW_TEMPLATE.md)
+- [模组设计与即兴复盘模板](./Templates/11_MODULE_DESIGN_AND_IMPROVISATION_REVIEW_TEMPLATE.md)
 - [备团设计与第二轮审核](./12_PREP_DESIGN_AND_SECOND_PASS_REVIEW.md)
 - [备团到运行交接](./13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md)
 - [高级模型 Prep QA 协议](./ADVANCED_MODEL_PREP_QA_PROTOCOL.md)
-- [运行状态模板](./RUNTIME_STATE_TEMPLATE.md)
+- [运行状态模板](./Templates/RUNTIME_STATE_TEMPLATE.md)
 - [GitHub Runtime Save 轻量保存路径](./GITHUB_RUNTIME_SAVE_QUICK_PATH.md)：单主持人战役的状态与日志保存约定。
 - [Context Assembly & Trace 设计记录](./Optimization_Reports/CONTEXT_ASSEMBLY_AND_TRACE_DESIGN.md)
 - [Context Assembly & Trace 回归夹具 v1](./Testing/Fixtures/CONTEXT_ASSEMBLY_TRACE_REGRESSION_v1.md)
@@ -138,3 +138,9 @@
 ## 9. Module Closeout
 
 - [Module 结团与资源对账协议](./MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md)：通用结团事务、幂等恢复、最终发布与跨模组交接契约。
+
+
+## 低频模板与历史复审记录
+
+- [模板目录](./Templates/README.md)：按需创建 Session Log、Runtime State 或可选模组复盘，不作为每轮常驻资料。
+- [历史复审记录](./REVIEWS/README.md)：项目复审交接与实际跑团复盘，历史材料不替代当前规范。

@@ -158,7 +158,7 @@ metadata:
 
 ## 7. Session 收束与学习循环
 
-Session 保存、玩家交接、GM-only 记录和结团对账按 [Workflow §C/F](./02_WORKFLOW_AND_PREFLIGHT.md) 与 [Session Log Template](./03_SESSION_LOG_TEMPLATE.md) 执行。复盘区分观察事实、用户反馈、推断和待验证问题；训练目标与成熟度按 [Narrative Training Program](./NARRATIVE_TRAINING_PROGRAM.md) 和 [04_EVALUATION_FRAMEWORK.md](./04_EVALUATION_FRAMEWORK.md) 管理。
+Session 保存、玩家交接、GM-only 记录和结团对账按 [Workflow §C/F](./02_WORKFLOW_AND_PREFLIGHT.md) 与 [Session Log Template](./Templates/03_SESSION_LOG_TEMPLATE.md) 执行。复盘区分观察事实、用户反馈、推断和待验证问题；训练目标与成熟度按 [Narrative Training Program](./NARRATIVE_TRAINING_PROGRAM.md) 和 [04_EVALUATION_FRAMEWORK.md](./04_EVALUATION_FRAMEWORK.md) 管理。
 
 ## 8. 综合质量门槛
 
