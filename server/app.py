@@ -3147,6 +3147,13 @@ async def import_conversation_archive(request: Request,
                         except (TypeError, json.JSONDecodeError):
                             pass
                     old_turn_id = str(item.get("turn_id") or "")
+                    receipt_status = str(item.get("status") or "indeterminate")
+                    if receipt_status == "executing":
+                        receipt_status = "indeterminate"
+                        result_json = json.dumps({
+                            "archive_restore_warning": "Operation was executing in the source process; its outcome cannot be resumed or safely replayed.",
+                            "manual_reconciliation_required": True,
+                        }, ensure_ascii=False)
                     conn.execute(
                         """INSERT INTO gm_operation_receipts
                         (operation_id,session_id,turn_id,operation_type,request_hash,status,result_json,created_at)
@@ -3154,7 +3161,7 @@ async def import_conversation_archive(request: Request,
                         (mappings["operations"].get(str(item.get("operation_id")), f"archive:{import_id}:{uuid.uuid4().hex}"),
                          new_session_id,mappings["turns"].get(old_turn_id) if old_turn_id else None,
                          str(item.get("operation_type") or ""),str(item.get("request_hash") or "archived"),
-                         str(item.get("status") or "indeterminate"),result_json,str(item.get("created_at") or stamp)))
+                         receipt_status,result_json,str(item.get("created_at") or stamp)))
 
                 for item in rows_by_table["gm_deliveries"]:
                     old_turn_id = str(item.get("turn_id") or "")
