@@ -3344,6 +3344,226 @@ async def create_gm_session(request: Request, authorization: str | None = Header
     return {"session": session}
 
 
+
+@app.get("/api/gm/workspace/{conversation_id}")
+async def read_trpg_workspace(conversation_id: str,
+                              authorization: str | None = Header(default=None)):
+    """Return a player-safe projection for the independent TRPG workspace UI."""
+    check_local_auth(authorization)
+    session = ensure_gm_session(conversation_id)
+    with db_connect() as conn:
+        conversation = conn.execute(
+            "SELECT id,title FROM conversations WHERE id=?", (conversation_id,)
+        ).fetchone()
+        row = conn.execute("SELECT * FROM gm_sessions WHERE id=?", (session["id"],)).fetchone()
+        system_row = conn.execute(
+            "SELECT system_id,ruleset_version,state_json,state_revision,runtime_source_revision "
+            "FROM gm_system_states WHERE session_id=?", (session["id"],)
+        ).fetchone()
+        events = conn.execute(
+            "SELECT id,event_type,actor,provenance,payload_json,state_revision,created_at "
+            "FROM gm_events WHERE session_id=? ORDER BY id DESC LIMIT 120", (session["id"],)
+        ).fetchall()
+    if not conversation or not row:
+        raise HTTPException(status_code=404, detail="Conversation or GM session not found")
+
+    binding = json.loads(row["binding_json"] or "{}")
+    binding = {key: value for key, value in binding.items()
+               if key in {"campaign_id", "campaign_title", "status", "system_id",
+                          "ruleset_version", "scope", "expansions", "source"}}
+    state = get_session_state(dict(row))
+    public_view = state.get("player_visible") if isinstance(state.get("player_visible"), dict) else {}
+    resource_state = state.get("quick_resource_state")
+    if not isinstance(resource_state, dict):
+        resource_state = {}
+    campaign_characters = resource_state.get("characters")
+    if not isinstance(campaign_characters, dict):
+        campaign_characters = {}
+
+    system_state = {}
+    system_revision = None
+    system_id = None
+    ruleset_version = None
+    runtime_source_revision = None
+    if system_row:
+        system_id = system_row["system_id"]
+        ruleset_version = system_row["ruleset_version"]
+        system_revision = int(system_row["state_revision"])
+        runtime_source_revision = system_row["runtime_source_revision"]
+        try:
+            decoded = json.loads(system_row["state_json"] or "{}")
+            if isinstance(decoded, dict):
+                system_state = decoded
+        except json.JSONDecodeError:
+            system_state = {}
+
+    system_characters = system_state.get("characters")
+    if not isinstance(system_characters, dict):
+        system_characters = {}
+    damage_targets = system_state.get("damage_targets")
+    if not isinstance(damage_targets, dict):
+        damage_targets = {}
+
+    names = {
+        "cangfa": "藏法",
+        "anya_lowen": "艾妮娅·洛温",
+        "lisette_veylan": "莉赛特·维兰",
+        "test_pc": "测试人物",
+    }
+    character_rows = []
+    character_ids = list(dict.fromkeys([*campaign_characters.keys(), *system_characters.keys()]))
+    for character_id in character_ids:
+        profile = campaign_characters.get(character_id)
+        if not isinstance(profile, dict):
+            profile = {}
+        system_profile = system_characters.get(character_id)
+        if not isinstance(system_profile, dict):
+            system_profile = {}
+        merged = {**profile, **system_profile}
+        damage = damage_targets.get(character_id)
+        if not isinstance(damage, dict):
+            damage = {}
+        for field in ("hp_marked", "hp_max", "armor_slots", "armor_slots_marked",
+                      "major_threshold", "severe_threshold", "evasion"):
+            if field not in merged and field in damage:
+                merged[field] = damage[field]
+        character_rows.append({
+            "id": str(character_id),
+            "name": str(merged.get("display_name") or merged.get("name") or names.get(character_id, character_id)),
+            "role": "player" if character_id in {"cangfa", "test_pc"} else "companion",
+            "source": "campaign_runtime" if character_id in campaign_characters else "system_runtime",
+            "hp_marked": merged.get("hp_marked"),
+            "hp_max": merged.get("hp_max"),
+            "hope": merged.get("hope"),
+            "hope_max": merged.get("hope_max"),
+            "stress": merged.get("stress"),
+            "stress_max": merged.get("stress_max"),
+            "armor_slots": merged.get("armor_slots"),
+            "armor_slots_marked": merged.get("armor_slots_marked"),
+            "major_threshold": merged.get("major_threshold"),
+            "severe_threshold": merged.get("severe_threshold"),
+            "evasion": merged.get("evasion"),
+            "death_status": merged.get("death_status"),
+            "vulnerable": merged.get("vulnerable"),
+        })
+
+    # Only the explicit player_visible projection can populate NPC and world panels.
+    # Campaign GM_ONLY files and host/runtime event payloads are never read here.
+    raw_npcs = public_view.get("npcs", [])
+    if isinstance(raw_npcs, dict):
+        raw_npcs = [{"id": key, **(value if isinstance(value, dict) else {"description": value})}
+                    for key, value in raw_npcs.items()]
+    if not isinstance(raw_npcs, list):
+        raw_npcs = []
+    npcs = []
+    npc_fields = ("id", "name", "title", "role", "status", "location", "description",
+                  "relationship", "last_seen", "notes", "portrait")
+    for index, item in enumerate(raw_npcs[:100]):
+        if not isinstance(item, dict):
+            continue
+        npc = {key: item[key] for key in npc_fields if key in item and
+               isinstance(item[key], (str, int, float, bool, type(None)))}
+        npc.setdefault("id", f"npc-{index + 1}")
+        npc.setdefault("name", "未命名人物")
+        npcs.append(npc)
+
+    world = public_view.get("world")
+    if not isinstance(world, dict):
+        world = public_view.get("world_state")
+    if not isinstance(world, dict):
+        world = {}
+    world_fields = ("location", "scene", "time", "date", "weather", "region",
+                    "known_facts", "conditions", "clocks", "objectives", "quests",
+                    "locations", "factions", "threats", "public_notes")
+    safe_world = {key: world[key] for key in world_fields if key in world}
+    quests = public_view.get("quests", [])
+    if not isinstance(quests, (list, dict)):
+        quests = []
+
+    visible_events = []
+    safe_event_types = {
+        "player_input", "assistant_narration", "campaign_bound",
+        "proposal_rejected",
+    }
+    for event in events:
+        event_type = event["event_type"]
+        provenance = event["provenance"]
+        if event_type not in safe_event_types and not (
+            event_type == "system_applied" and provenance == "user_approved"
+        ) and not event_type == "system_operation":
+            continue
+        try:
+            payload = json.loads(event["payload_json"] or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        if event_type == "assistant_narration":
+            visible_payload = {"content": _narration_only(str(payload.get("content") or ""))[:1200]}
+        elif event_type == "player_input":
+            visible_payload = {"content": str(payload.get("content") or "")[:800]}
+        elif event_type == "campaign_bound":
+            visible_payload = {
+                "campaign_id": str(payload.get("campaign_id") or "")[:120],
+                "campaign_title": str(payload.get("campaign_title") or "")[:160],
+            }
+        elif event_type == "system_applied":
+            changes = payload.get("changes", payload.get("patch", {}))
+            visible_payload = {
+                "field_names": [str(key)[:80] for key in changes.keys()][:20] if isinstance(changes, dict) else [],
+                "approved": True,
+            }
+        elif event_type == "system_operation":
+            card = payload.get("player_card")
+            visible_payload = {
+                "operation": str(payload.get("operation") or "")[:80],
+                "player_card": card if isinstance(card, dict) else None,
+            }
+        else:
+            visible_payload = {"status": "rejected"}
+        visible_events.append({
+            "id": int(event["id"]),
+            "type": event_type,
+            "actor": str(event["actor"])[:60],
+            "created_at": event["created_at"],
+            "revision": int(event["state_revision"]),
+            "payload": visible_payload,
+        })
+        if len(visible_events) >= 40:
+            break
+
+    return {
+        "conversation": dict(conversation),
+        "session": {
+            "id": row["id"],
+            "mode": row["mode"],
+            "state_revision": int(row["state_revision"]),
+            "scene_anchor": row["scene_anchor"],
+            "binding": binding,
+            "campaign_status": binding.get("status") if row["mode"] == "campaign" else None,
+        },
+        "system": {
+            "id": system_id or binding.get("system_id"),
+            "ruleset_version": ruleset_version or binding.get("ruleset_version"),
+            "state_revision": system_revision,
+            "runtime_source_revision": runtime_source_revision,
+            "gm": {key: value for key, value in system_state.get("gm", {}).items()
+                   if key in {"fear", "hope", "chaos"}}
+                   if isinstance(system_state.get("gm"), dict) else {},
+        },
+        "characters": character_rows,
+        "npcs": npcs,
+        "world": safe_world,
+        "quests": quests,
+        "events": visible_events,
+        "visibility": {
+            "world_and_npcs": "player_visible_projection_only",
+            "gm_only_campaign_sources": "never_exposed",
+            "runtime_host_events": "never_exposed",
+        },
+    }
+
+
 @app.get("/api/gm/sessions/{session_id}")
 async def read_gm_session(session_id: str, authorization: str | None = Header(default=None)):
     check_local_auth(authorization)
