@@ -2805,9 +2805,12 @@ def _world_simulation_turn_prompt(offered, snapshots, fields):
     cards = []
     for identifier, item in offered.items():
         candidate = item["candidate"]
-        cards.append({"id": identifier, "事项": snapshots[item["thread"]]["thread"].name,
+        snapshot = snapshots[item["thread"]]
+        cards.append({"id": identifier, "事项": snapshot["thread"].name,
                       "可采纳": item["can_adopt"], "拟发生": candidate["event"],
                       "依据": candidate["reason"], "来源": candidate["evidence_ids"],
+                      **({"采纳前核对": candidate["conditions"]} if candidate.get("conditions") else {}),
+                      **({"关键摘录": excerpts} if (excerpts := world_simulation.evidence_excerpts(snapshot, candidate)) else {}),
                       "可观察": candidate["observable"], "可介入": candidate["opportunity"]})
     parts = []
     if cards:
@@ -5306,12 +5309,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         )
         if simulation_snapshots:
             scene = simulation_state.get("campaign_play") or {}
-            anchor = request_text + " " + world_simulation.encode(scene)
-            if live_scene:
-                anchor += " " + world_simulation.encode(live_scene.get("candidates", []))
+            visible_scenes = [scene, *(
+                {"scene_id": item["id"], "location_name": item["name"]}
+                for item in (live_scene or {}).get("candidates", []) if item["kind"] == "scene"
+            )]
             with db_connect() as conn:
                 offered_inferences = world_simulation.available(
-                    conn, session_id, simulation_state, simulation_snapshots, anchor, handoff=save_request,
+                    conn, session_id, simulation_state, simulation_snapshots, request_text,
+                    scenes=visible_scenes, handoff=save_request,
                 )
             time_context = request_text
             if pending:
@@ -5388,6 +5393,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     gm_preflight_receipt = None
     ready_to_narrate = False
     repeated_lookups = set()
+    duplicate_lookup_seen = False
     followup_actor_id = None
     dialogue_prefix = ""
     scene_opening = ""
@@ -5532,9 +5538,9 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                         ), tracked))
                     terminal_tool = gm_turn.FINISH
                 # Protect the final decision slot from repeated optional lookups on source-critical turns.
-                if required_this_turn and terminal_tool and round_no == round_limit:
+                if (required_this_turn or duplicate_lookup_seen) and terminal_tool and round_no == round_limit:
                     round_tools = [tool for tool in round_tools if tool["name"] == terminal_tool]
-                if terminal_tool and not (required_this_turn and round_no == round_limit):
+                if terminal_tool and not ((required_this_turn or duplicate_lookup_seen) and round_no == round_limit):
                     location_changed = scene_update and (
                         scene_continuity.location(scene_update["before"]) != scene_continuity.location(scene_update["after"])
                     )
@@ -5559,7 +5565,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if finish_live_turn:
                 body.pop("tools", None)
                 body["tool_choice"] = "none"
-            elif required_this_turn and terminal_tool and round_no == round_limit:
+            elif (required_this_turn or duplicate_lookup_seen) and terminal_tool and round_no == round_limit:
                 body["tool_choice"] = ({"type": "function", "name": terminal_tool}
                                        if UPSTREAM_API_MODE == "responses" else
                                        {"type": "function", "function": {"name": terminal_tool}})
@@ -5740,7 +5746,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 elif key in seen:
                     result = {"error": "duplicate tool call blocked"}
                     status = "duplicate_blocked"
-                    if required_this_turn and call.get("name") == "inspect_session":
+                    if live_campaign_turn and call.get("name") in followup_lookup_tools:
+                        duplicate_lookup_seen = True
+                        result["instruction"] = (
+                            "相同查询已处理。现有依据足够时提交回合决定。"
+                            "缺少会改变裁定的事实时，指出缺项并仅查询该事实，或保留该行动待核。"
+                        )
+                    if call.get("name") == "inspect_session" and (
+                        required_this_turn or (live_campaign_turn and not call.get("arguments"))
+                    ):
                         repeated_lookups.add("inspect_session")
                 else:
                     seen.add(key)
@@ -6158,6 +6172,11 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     tool_trace["result_paths"] = [item.get("path") for item in result.get("results", []) if item.get("path")]
                 if call.get("name") in {gm_turn.PLAN, gm_turn.FINISH, "stage_campaign_scene", "inspect_session"} and status == "rejected":
                     tool_trace["error"] = str(result.get("error", ""))[:300]
+                if call.get("name") in followup_lookup_tools and status == "executed":
+                    if any(key in result and not result[key] for key in (
+                        "results", "history_matches", "world_fact_matches", "world_facts",
+                    )):
+                        tool_trace["no_matches"] = True
                 if "history_matches" in result:
                     tool_trace["history_message_ids"] = [item["message_id"] for item in result["history_matches"]]
                 if call.get("name") == "inspect_session" and "message" in result:
@@ -9027,7 +9046,7 @@ def _complete_gm_turn(turn_id: str, conversation_id: str, session_id: str,
             for identifier, item in snapshots.items():
                 thread = item["thread"]
                 if identifier == manual or (automatic and thread.automatic and (
-                        elapsed_minutes or world_simulation.matches(thread, trigger))):
+                        elapsed_minutes or world_simulation.matches_trigger(thread, trigger))):
                     world_simulation.enqueue(conn, session_id, identifier, item["basis"], minute,
                                              manual=identifier == manual)
         if journal_entries and revision_row:

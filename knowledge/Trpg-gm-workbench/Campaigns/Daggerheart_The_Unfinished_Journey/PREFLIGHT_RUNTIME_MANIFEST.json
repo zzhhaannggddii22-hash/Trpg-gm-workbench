@@ -10,15 +10,25 @@
     "threads": {
       "town.festival": {
         "name": "灯彩夜筹备",
-        "sources": ["world.festival"],
+        "sources": ["world.festival", "world.festival_prep"],
         "actors": {"npc.anya_lowen": "艾妮娅·洛温", "npc.tasha_vein": "塔莎·维恩"},
-        "terms": ["灯彩夜", "玻璃匠街", "塔莎", "灯罩"]
+        "terms": ["灯彩夜", "玻璃匠街", "塔莎", "灯罩"],
+        "trigger_terms": ["灯彩夜", "灯罩", "联展"],
+        "presentation": {
+          "terms": ["灯彩夜", "灯罩", "联展", "塔莎"],
+          "locations": ["玻璃匠街", "塔莎的作坊"]
+        }
       },
       "town.north_road": {
         "name": "北线商路",
-        "sources": ["world.north_road", "world.route_guild"],
+        "sources": ["world.north_road", "world.route_guild", "world.north_road_prep"],
         "actors": {"faction.trade_guild": "灰帆商路会", "faction.road_patrol": "巡路队"},
-        "terms": ["北线", "北面商路", "旧王道", "商路会", "巡路队", "货队", "车夫"]
+        "terms": ["北线", "北面商路", "旧王道", "商路会", "巡路队", "货队", "车夫"],
+        "trigger_terms": ["北线", "北面商路", "旧王道", "商路会", "路线报告"],
+        "presentation": {
+          "terms": ["北线", "北面商路", "旧王道", "商路会"],
+          "locations": ["灰帆商路会", "北线商路", "北面旧王道"]
+        }
       }
     }
   },
@@ -279,6 +289,18 @@
       "name": "商路会职权",
       "path": "FACTIONS_AND_POWER.md",
       "section": "## 2. 灰帆商路会"
+    },
+    {
+      "id": "world.festival_prep",
+      "name": "灯彩夜场外推演条件",
+      "path": "WORLD_SIMULATION_GM_ONLY.md",
+      "section": "## 灯彩夜"
+    },
+    {
+      "id": "world.north_road_prep",
+      "name": "北线商路场外推演条件",
+      "path": "WORLD_SIMULATION_GM_ONLY.md",
+      "section": "## 北线商路"
     },
     {
       "id": "campaign.later_rumors",

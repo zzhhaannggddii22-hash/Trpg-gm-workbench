@@ -26,6 +26,8 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
         "world_simulation": {
             "mode": "automatic", "threads": {"delivery": {
                 "name": "交货", "sources": ["source.delivery"], "terms": ["交货"],
+                "trigger_terms": ["收到订单"],
+                "presentation": {"terms": ["交货"], "scenes": ["scene.fixture"]},
             }},
         },
     }), encoding="utf-8")
@@ -42,8 +44,10 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
     candidate_id = None
     event = "交货窗口延后一小时。"
     evidence = "你看见了改期告示。"
+    duplicate_rounds = 0
 
     async def provider(_client, url, **kwargs):
+        nonlocal duplicate_rounds
         body = kwargs["json"]
         calls.append(url)
         if url == "https://deepseek.invalid/chat/completions":
@@ -51,11 +55,24 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
             assert len((body["messages"][0]["content"] + body["messages"][1]["content"]).encode()) <= sim.MAX_INPUT_BYTES
             assert document["facts"] == {}
             output = {"decision": "propose", "reason": "交货窗口确需调整", "event": event,
-                      "evidence_ids": ["sources.1"], "observable": "改期告示"}
+                      "evidence_ids": ["sources.1"], "observable": "改期告示",
+                      "conditions": ["原交货窗口仍不可用"],
+                      "evidence_quotes": {"sources.1": "工匠收到订单"}}
             return appmod.httpx.Response(200, request=appmod.httpx.Request("POST", url), json={"choices": [
                 {"finish_reason": "stop", "message": {"content": json.dumps(output)}},
             ]})
         prompt = json.dumps(body.get("input"), ensure_ascii=False)
+        if mode == "duplicate":
+            duplicate_rounds += 1
+            tool_names = {tool["name"] for tool in body["tools"]}
+            if duplicate_rounds <= 2:
+                assert "inspect_session" in tool_names
+                return appmod.httpx.Response(200, json={"output": [{
+                    "type": "function_call", "call_id": f"snapshot-{duplicate_rounds}",
+                    "name": "inspect_session", "arguments": "{}",
+                }]})
+            assert "inspect_session" not in tool_names
+            assert "相同查询已处理" in prompt
         if mode == "save":
             assert candidate_id in prompt
             handoff = next(tool for tool in body["tools"] if tool["name"] == "stage_session_handoff")
@@ -74,6 +91,7 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
                 outcome["world_simulation"] = {"elapsed_minutes": 60}
             if mode == "adopt":
                 assert candidate_id in prompt and "未来推论" in prompt
+                assert "关键摘录" in prompt and "工匠收到订单" in prompt and "原交货窗口仍不可用" in prompt
                 outcome.update(narration=evidence, world_simulation={
                     "review": [{"id": candidate_id, "decision": "adopt", "evidence": evidence}],
                 })
@@ -90,13 +108,13 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
     monkeypatch.setattr(appmod.httpx.AsyncClient, "post", provider)
     headers = {**AUTH, "X-TRPG-GM-Mode": "true"}
 
-    def play(text, key):
+    def play(text, key, expected_calls=1):
         client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
                     json={"role": "user", "content": text}).raise_for_status()
         response = client.post("/v1/chat/completions", headers={**headers, "X-Client-Turn-Key": key},
                                json={"conversation_id": cid, "messages": []})
         assert response.is_success, response.text
-        assert response.json()["trpg_runtime"]["upstream_calls"] == 1
+        assert response.json()["trpg_runtime"]["upstream_calls"] == expected_calls
         return response.json()
 
     def finish_background():
@@ -113,9 +131,15 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
     candidate_id = finish_background()
     assert appmod._session_snapshot(sid)["state"].get("campaign_world") is None
     mode = "irrelevant"
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET state_json=json_set(state_json,'$.campaign_play.scene_id',NULL,"
+                     "'$.campaign_play.location_name','隔壁花园') WHERE id=?", (sid,))
     play("我看看天空。", "unrelated")
+    with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET state_json=json_set(json_remove(state_json,'$.campaign_play.location_name'),"
+                     "'$.campaign_play.scene_id','scene.fixture') WHERE id=?", (sid,))
     mode = "adopt"
-    response = play("我看看交货的情况。", "adopt")
+    response = play("门边有什么新消息？", "adopt")
     assert response["choices"][0]["message"]["content"] == evidence
     assert candidate_id not in json.dumps(response)
     key = "inference." + candidate_id
@@ -170,3 +194,8 @@ def test_world_simulation_uses_normal_gm_turn_and_handoff(monkeypatch, tmp_path)
         item = conn.execute("SELECT session_id,status FROM gm_world_inferences WHERE id=?", (candidate_id,)).fetchone()
         assert item["session_id"] == target["id"] and item["status"] == "adopted"
         assert not conn.execute("SELECT 1 FROM gm_world_inferences WHERE session_id=?", (sid,)).fetchone()
+    mode = "duplicate"
+    result = play("我望向天空。", "duplicate-lookup", expected_calls=3)
+    assert [item["status"] for item in result["trpg_runtime"]["tool_calls"][:2]] == [
+        "executed", "duplicate_blocked",
+    ]
