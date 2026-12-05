@@ -1,0 +1,357 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { conversationId: null, data: null, tab: "characters", loading: false };
+
+  function node(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
+  function fmtDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  }
+
+  function authHeaders() {
+    const key = localStorage.getItem("trpg-agent-local-key") || "";
+    if (!key) throw new Error("请先在工作台设置中填写本地 API Key。");
+    return { Authorization: "Bearer " + key };
+  }
+
+  async function fetchWorkspace(conversationId) {
+    const response = await fetch("/api/gm/workspace/" + encodeURIComponent(conversationId), {
+      headers: authHeaders(),
+      cache: "no-store"
+    });
+    if (!response.ok) {
+      let detail = "HTTP " + response.status;
+      try {
+        const body = await response.json();
+        detail = body.detail || body.error?.message || detail;
+      } catch (_) {}
+      throw new Error(detail);
+    }
+    return response.json();
+  }
+
+  function open(conversationId) {
+    if (!conversationId) {
+      showError("请先创建或打开一个会话。");
+      return;
+    }
+    state.conversationId = conversationId;
+    if (!$("workspaceDialog").open) $("workspaceDialog").showModal();
+    refresh();
+  }
+
+  function setSession(conversationId) {
+    state.conversationId = conversationId || null;
+    if ($("workspaceDialog")?.open && state.conversationId) refresh();
+  }
+
+  async function refresh() {
+    if (!state.conversationId || state.loading) return;
+    state.loading = true;
+    $("workspaceRefresh").disabled = true;
+    $("workspaceStatus").textContent = "正在读取当前会话的公开状态…";
+    try {
+      state.data = await fetchWorkspace(state.conversationId);
+      render();
+    } catch (error) {
+      $("workspaceStatus").textContent = "状态读取失败";
+      $("workspaceContent").replaceChildren(node("div", "workspace-empty", error.message));
+    } finally {
+      state.loading = false;
+      $("workspaceRefresh").disabled = false;
+    }
+  }
+
+  function showError(message) {
+    const output = $("error");
+    if (output) output.textContent = message;
+  }
+
+  function renderHeader() {
+    const data = state.data;
+    const session = data.session || {};
+    const binding = session.binding || {};
+    const mode = session.mode === "campaign" ? "正式战役"
+      : session.mode === "daggerheart_test" ? "系统测试桌" : "Sandbox";
+    const campaign = binding.campaign_title || binding.campaign_id || "未绑定战役";
+    const status = binding.status === "active" ? "进行中"
+      : binding.status === "preparation" ? "准备阶段"
+      : binding.status || "未开始";
+    $("workspaceTitle").textContent = data.conversation?.title || "TRPG 工作区";
+    $("workspaceSubtitle").textContent = [mode, campaign, status].filter(Boolean).join(" · ");
+    $("workspaceRevision").textContent = "Session Revision " + (session.state_revision ?? 0)
+      + (data.system?.state_revision !== null && data.system?.state_revision !== undefined
+        ? " · System Revision " + data.system.state_revision : "");
+    $("workspaceStatus").textContent = (data.characters?.length || 0) + " 名人物 · "
+      + (data.npcs?.length || 0) + " 名公开 NPC · " + (data.events?.length || 0) + " 条近期记录";
+  }
+
+  function renderTabs() {
+    document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
+      const active = button.dataset.workspaceTab === state.tab;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  function render() {
+    if (!state.data) return;
+    renderHeader();
+    renderTabs();
+    const content = $("workspaceContent");
+    content.replaceChildren();
+    if (state.tab === "characters") renderCharacters(content);
+    else if (state.tab === "npcs") renderNpcs(content);
+    else if (state.tab === "world") renderWorld(content);
+    else renderEvents(content);
+  }
+
+  function empty(container, title, detail) {
+    const box = node("div", "workspace-empty");
+    box.append(node("strong", "", title));
+    if (detail) box.append(node("p", "", detail));
+    container.append(box);
+  }
+
+  function resource(container, label, current, maximum, suffix = "") {
+    if (current === null || current === undefined || maximum === null || maximum === undefined) return;
+    const currentNum = Number(current), maxNum = Number(maximum);
+    if (!Number.isFinite(currentNum) || !Number.isFinite(maxNum) || maxNum <= 0) return;
+    const value = Math.max(0, Math.min(maxNum, currentNum));
+    const line = node("div", "workspace-resource");
+    const head = node("div", "workspace-resource-head");
+    head.append(node("span", "", label), node("strong", "", value + "/" + maxNum + suffix));
+    const track = node("div", "workspace-resource-track");
+    const fill = node("div", "workspace-resource-fill");
+    fill.style.width = Math.round(value / maxNum * 100) + "%";
+    track.append(fill);
+    line.append(head, track);
+    container.append(line);
+  }
+
+  function chip(container, label, value) {
+    if (value === null || value === undefined || value === "") return;
+    const item = node("span", "workspace-chip");
+    item.append(node("span", "workspace-chip-label", label), node("strong", "", value));
+    container.append(item);
+  }
+
+  function renderCharacterCard(character) {
+    const card = node("article", "workspace-card");
+    const head = node("div", "workspace-card-head");
+    const identity = node("div");
+    identity.append(node("h3", "", character.name || character.id));
+    identity.append(node("div", "workspace-muted", character.role === "player" ? "玩家角色" : "同行伙伴"));
+    head.append(identity, node("span", "workspace-source", character.source === "campaign_runtime" ? "Campaign 状态" : "System 状态"));
+    card.append(head);
+
+    const bars = node("div", "workspace-resource-list");
+    const hpMax = character.hp_max;
+    const hpMarked = character.hp_marked;
+    if (hpMax !== null && hpMax !== undefined && hpMarked !== null && hpMarked !== undefined) {
+      resource(bars, "生命", Math.max(0, Number(hpMax) - Number(hpMarked)), hpMax);
+    }
+    resource(bars, "希望", character.hope, character.hope_max);
+    resource(bars, "压力", character.stress, character.stress_max);
+    if (character.armor_slots !== null && character.armor_slots !== undefined) {
+      const marked = Number(character.armor_slots_marked || 0);
+      resource(bars, "护甲格", Math.max(0, Number(character.armor_slots) - marked), character.armor_slots);
+    }
+    if (bars.childElementCount) card.append(bars);
+
+    const stats = node("div", "workspace-chips");
+    chip(stats, "闪避", character.evasion);
+    chip(stats, "重度阈值", character.major_threshold);
+    chip(stats, "严重阈值", character.severe_threshold);
+    chip(stats, "濒死状态", character.death_status);
+    if (character.vulnerable !== null && character.vulnerable !== undefined) {
+      chip(stats, "易伤", character.vulnerable ? "是" : "否");
+    }
+    if (stats.childElementCount) card.append(stats);
+    return card;
+  }
+
+  function renderCharacters(container) {
+    const characters = state.data.characters || [];
+    if (!characters.length) {
+      empty(container, "当前还没有可展示的人物资源",
+        "绑定正式 Campaign 并完成开始初始化后，或绑定系统 Runtime 后，人物资源会出现在这里。这里不会猜测人物属性。");
+      return;
+    }
+    const player = characters.filter((item) => item.role === "player");
+    const companions = characters.filter((item) => item.role !== "player");
+    const grid = node("div", "workspace-grid");
+    if (player.length) {
+      grid.append(node("div", "workspace-section-title", "玩家角色"));
+      player.forEach((item) => grid.append(renderCharacterCard(item)));
+    }
+    if (companions.length) {
+      grid.append(node("div", "workspace-section-title", "同行伙伴"));
+      companions.forEach((item) => grid.append(renderCharacterCard(item)));
+    }
+    container.append(grid);
+  }
+
+  function renderNpcs(container) {
+    const npcs = state.data.npcs || [];
+    if (!npcs.length) {
+      empty(container, "当前没有结构化的公开 NPC 记录",
+        "NPC 面板只展示 Session 的 player_visible.npcs 投影，不会读取 GM_ONLY 人物卡，也不会从叙事文本中擅自推断人物档案。伙伴的实时资源请看“人物”。");
+      return;
+    }
+    const grid = node("div", "workspace-grid");
+    npcs.forEach((npc) => {
+      const card = node("article", "workspace-card");
+      const title = npc.title ? npc.name + " · " + npc.title : npc.name;
+      card.append(node("h3", "", title || "未命名人物"));
+      const meta = [npc.role, npc.status, npc.location].filter(Boolean).join(" · ");
+      if (meta) card.append(node("div", "workspace-muted", meta));
+      if (npc.description) card.append(node("p", "workspace-card-copy", npc.description));
+      if (npc.relationship) card.append(node("div", "workspace-note", "关系：" + npc.relationship));
+      if (npc.last_seen) card.append(node("div", "workspace-muted", "最近出现：" + npc.last_seen));
+      if (npc.notes) card.append(node("p", "workspace-note", npc.notes));
+      grid.append(card);
+    });
+    container.append(grid);
+  }
+
+  function renderValue(container, label, value) {
+    if (value === null || value === undefined || value === "") return;
+    const row = node("div", "workspace-world-row");
+    row.append(node("strong", "", label));
+    const content = node("div", "workspace-world-value");
+    if (Array.isArray(value)) {
+      if (!value.length) content.textContent = "—";
+      else {
+        const list = node("ul");
+        value.slice(0, 40).forEach((entry) => list.append(node("li", "", typeof entry === "string" ? entry : safeSummary(entry))));
+        content.append(list);
+      }
+    } else if (typeof value === "object") {
+      const keys = Object.keys(value).slice(0, 30);
+      if (!keys.length) content.textContent = "—";
+      else keys.forEach((key) => {
+        const item = node("div", "workspace-world-subrow");
+        item.append(node("span", "workspace-muted", key), node("span", "", safeSummary(value[key])));
+        content.append(item);
+      });
+    } else content.textContent = String(value);
+    row.append(content);
+    container.append(row);
+  }
+
+  function safeSummary(value) {
+    if (value === null || value === undefined) return "—";
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+    if (Array.isArray(value)) return value.slice(0, 8).map(safeSummary).join("、");
+    if (typeof value === "object") {
+      return Object.entries(value).slice(0, 8).map(([key, item]) => key + "：" + safeSummary(item)).join("；");
+    }
+    return String(value);
+  }
+
+  function renderWorld(container) {
+    const session = state.data.session || {};
+    const binding = session.binding || {};
+    const world = state.data.world || {};
+    const box = node("section", "workspace-card");
+    box.append(node("h3", "", "当前场景"));
+    const location = world.location || world.scene || session.scene_anchor || "尚未建立公开场景锚点";
+    box.append(node("div", "workspace-world-location", location));
+    if (binding.campaign_title) box.append(node("div", "workspace-muted", binding.campaign_title + " · " + (binding.status || "准备阶段")));
+    container.append(box);
+
+    const fields = [
+      ["时间", world.time || world.date],
+      ["天气", world.weather],
+      ["区域", world.region],
+      ["已知事实", world.known_facts],
+      ["场景条件", world.conditions],
+      ["时钟", world.clocks],
+      ["目标", world.objectives || state.data.quests],
+      ["地点", world.locations],
+      ["势力", world.factions],
+      ["威胁", world.threats],
+      ["公开备注", world.public_notes],
+    ];
+    const facts = node("section", "workspace-card");
+    facts.append(node("h3", "", "世界状态"));
+    let count = 0;
+    fields.forEach(([label, value]) => {
+      if (value !== null && value !== undefined && value !== "") {
+        renderValue(facts, label, value);
+        count++;
+      }
+    });
+    if (!count) facts.append(node("div", "workspace-muted", "尚无结构化公开世界状态。"));
+    container.append(facts);
+    const visibility = state.data.visibility || {};
+    container.append(node("div", "workspace-footnote",
+      "数据来源：Session 的 player_visible 投影。GM_ONLY、隐藏敌对计划和主持专用状态不属于此面板。"));
+  }
+
+  function eventTitle(event) {
+    return ({
+      player_input: "玩家行动",
+      assistant_narration: "GM 叙事",
+      campaign_bound: "绑定战役",
+      system_applied: "状态更新",
+      system_operation: "系统操作",
+      proposal_rejected: "提案已拒绝",
+    })[event.type] || event.type;
+  }
+
+  function renderEvents(container) {
+    const events = state.data.events || [];
+    if (!events.length) {
+      empty(container, "还没有可展示的公开事件", "主持内部核验、工具观察和 GM_ONLY Runtime 事件会被自动过滤。");
+      return;
+    }
+    const list = node("div", "workspace-timeline");
+    events.forEach((event) => {
+      const item = node("article", "workspace-event");
+      const top = node("div", "workspace-event-head");
+      top.append(node("strong", "", eventTitle(event)), node("time", "", fmtDate(event.created_at)));
+      item.append(top);
+      const payload = event.payload || {};
+      if (payload.content) item.append(node("p", "", payload.content));
+      else if (payload.campaign_title) item.append(node("p", "", payload.campaign_title));
+      else if (payload.field_names?.length) item.append(node("p", "", "更新字段：" + payload.field_names.join("、")));
+      else if (payload.operation) item.append(node("p", "", "操作：" + payload.operation));
+      const card = payload.player_card;
+      if (card && typeof card === "object") {
+        item.append(node("pre", "workspace-event-card", safeSummary(card)));
+      }
+      list.append(item);
+    });
+    container.append(list);
+  }
+
+  function init() {
+    $("workspaceBtn")?.addEventListener("click", () => {
+      const active = state.conversationId || document.body.dataset.conversationId;
+      if (active) open(active);
+    });
+    $("workspaceRefresh")?.addEventListener("click", refresh);
+    $("workspaceClose")?.addEventListener("click", () => $("workspaceDialog").close());
+    $("workspaceDialog")?.addEventListener("click", (event) => {
+      if (event.target === $("workspaceDialog")) $("workspaceDialog").close();
+    });
+    document.querySelectorAll("[data-workspace-tab]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.tab = button.dataset.workspaceTab;
+        if (state.data) render();
+      });
+    });
+    window.TRPGWorkspace = { open, refresh, setSession };
+  }
+
+  init();
+})();
