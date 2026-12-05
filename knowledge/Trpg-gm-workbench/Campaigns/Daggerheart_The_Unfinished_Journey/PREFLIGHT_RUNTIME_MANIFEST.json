@@ -171,6 +171,20 @@
       "section": "### 环境变化"
     },
     {
+      "id": "clue.clock_tower_markings",
+      "name": "旧钟塔错位时的旧刻度",
+      "aliases": ["接缝刻度", "墙上刻痕", "检修刻痕"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "#### 接缝旧刻度"
+    },
+    {
+      "id": "npc.lisette_clock_tower_view",
+      "name": "莉赛特在闸门附近能观察到什么",
+      "aliases": ["莉赛特的视野", "提灯照得到哪里"],
+      "path": "Sessions/SESSION_01_OPENING_GM_ONLY.md",
+      "section": "### 莉赛特·维兰"
+    },
+    {
       "id": "module.thornwood_messenger",
       "name": "檀木林信使",
       "aliases": [
@@ -180,6 +194,13 @@
       ],
       "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
       "section": "## 2. 场景结构（来源页码）"
+    },
+    {
+      "id": "location.thornwood_hush",
+      "name": "哈什村人物与阵营",
+      "aliases": ["哈什村的人", "村里的阵营"],
+      "path": "Modules/Thornwood_Messenger/01_GM_PREP.md",
+      "section": "## 3. NPC 与阵营"
     },
     {
       "id": "campaign.arc_revelation",
@@ -230,6 +251,57 @@
       ],
       "path": "MAIN_STORY_ARC_GM_ONLY.md",
       "section": "## 5. 最终地点与可执行目标"
+    }
+  ],
+  "rule_sections": [
+    {
+      "id": "rule.daggerheart_range_and_sight",
+      "name": "Daggerheart 范围、移动与视线",
+      "aliases": ["视线规则", "移动距离", "范围与视线"],
+      "path": "Systems/Daggerheart/Rule_Reference/CORE_RULES_RUNTIME.md",
+      "section": "## 15. DH-RANGE｜范围、移动与视线",
+      "ruleset_version": "用户指定《匕首之心》中文版 1.3"
+    }
+  ],
+  "source_links": [
+    {
+      "from": "scene.old_clock_tower",
+      "to": "location.clock_tower_layout",
+      "terms": ["铜环侧面", "检修口", "从广场下到", "走下旧石阶", "沿石阶下", "下到入口平台", "够不够得着", "越过短桥"],
+      "required": true
+    },
+    {
+      "from": "scene.old_clock_tower",
+      "to": "clue.clock_tower_markings",
+      "terms": ["刻痕", "接缝刻度", "检修口", "石壁上的刻度"],
+      "required": true
+    },
+    {
+      "from": "scene.old_clock_tower",
+      "to": "scene.clock_tower_landing",
+      "terms": ["从广场下到", "走下旧石阶", "沿石阶下", "下到入口平台"],
+      "required": true
+    },
+    {
+      "from": "scene.clock_tower_landing",
+      "to": "location.clock_tower_layout",
+      "terms": ["退回广场", "够不够得着", "越过短桥", "短桥现在通哪"]
+    },
+    {
+      "from": "location.clock_tower_layout",
+      "to": "rule.daggerheart_range_and_sight",
+      "terms": ["够不够得着", "视线规则", "移动距离"],
+      "required": true
+    },
+    {
+      "from": "npc.lisette_veylan",
+      "to": "npc.lisette_clock_tower_view",
+      "terms": ["莉赛特的视野", "提灯照得到哪里", "从凹室能不能看见"]
+    },
+    {
+      "from": "module.thornwood_messenger",
+      "to": "location.thornwood_hush",
+      "terms": ["哈什村"]
     }
   ],
   "live_roll_sections": [

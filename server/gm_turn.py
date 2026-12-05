@@ -108,7 +108,9 @@ class Finish(TurnModel):
     scene_changed: bool | None = Field(default=None, description="已发生换景或人物登离场填 true，先登记移动。现场不变填 false。")
     wait: Wait | None = None
     prompt: Prose | None = Field(default=None, description="告知玩家下一步的必要问题、所需骰面或待核依据。")
-    narration: Prose | None = Field(default=None, description="无玩家行动时可用的玩家可见回应。")
+    narration: Prose | None = Field(default=None, description=(
+        "仅计划没有玩家行动且未暂停时使用。计划有行动时留空，每项叙述写入对应的 actions[].narration。"
+    ))
     roll_request: RollRequest | None = Field(default=None, description="等待骰面时登记行动编号、检定和规则。")
     journal: list[JournalEntry] = Field(default_factory=list, max_length=4, description=(
         "仅当玩家已确认新的任务、任务进展或线索时填写。相同事项沿用标题。"

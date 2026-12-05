@@ -4172,3 +4172,102 @@ def test_retrieval_assist_runs_in_background_and_indexes_verified_aliases(monkey
     assert cache.hits(sid, snapshot, "坐吊篮") == []
     assert cache.hits(sid, snapshot, "坐吊篮", aliases_only=True) == []
 
+
+def test_campaign_prep_rejects_broken_lookup_and_bound_rule_version(monkeypatch, tmp_path):
+    import shutil
+
+    campaign_id = "Daggerheart_The_Unfinished_Journey"
+    source = appmod._campaign_root() / campaign_id
+    root = tmp_path / "Campaigns"
+    shutil.copytree(source, root / campaign_id)
+    monkeypatch.setattr(appmod, "_campaign_root", lambda: root)
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH, json={"campaign_id": campaign_id})
+    assert bound.is_success, bound.text
+    good = appmod._inspect_campaign_preflight(sid)
+    assert not appmod._campaign_preflight_blockers(good)
+    assert any(path.endswith("01_GM_PREP.md") for path in good["lookup_source_hashes"])
+    manifest_path = root / campaign_id / "PREFLIGHT_RUNTIME_MANIFEST.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    module = next(entry for entry in manifest["lookup_sections"] if entry["id"] == "module.thornwood_messenger")
+    module["section"] = "## Missing prep heading"
+    manifest["rule_sections"][0]["ruleset_version"] = "wrong edition"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    blockers = appmod._campaign_preflight_blockers(appmod._inspect_campaign_preflight(sid))
+    assert any("module.thornwood_messenger" in item and "Missing prep heading" in item for item in blockers)
+    assert any("rule.daggerheart_range_and_sight" in item and "版本" in item for item in blockers)
+
+
+@pytest.mark.parametrize("resolve", [True, False])
+def test_critical_scene_sources_require_complete_reads_before_ruling(monkeypatch, resolve):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.is_success and appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    monkeypatch.setattr(appmod, "GM_STRUCTURED_TURNS", False)
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "test")
+    player = "我从广场下到入口平台，再看看从平台边缘够不够得着短桥。"
+    movement = "你沿旧石阶到了入口平台。"
+    plan = {"intent": "action", "goal": "确认可达范围", "npc_ids": [], "actions": [{"quote": player}]}
+    outcome = {"scene_changed": False, "actions": [{"action": 1, "outcome": "completed",
+               "narration": movement, "ruling": "沿旧石阶抵达"}]}
+    sent = []
+
+    def read(item, **options):
+        return item["tool"], {key: item[key] for key in ("path", "section", "expected_revision")} | options
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        sent.append(body)
+        results = [json.loads(item["output"]) for item in body["input"] if item.get("type") == "function_call_output"]
+        if len(sent) == 1:
+            assert "rule.daggerheart_range_and_sight" in body["input"][0]["content"]
+            calls = [(appmod.gm_turn.PLAN, {**plan, "outcome": outcome})]
+        elif not resolve:
+            calls = [(appmod.gm_turn.FINISH, outcome)]
+        elif len(sent) == 2:
+            missing = {row["id"]: row for row in results[-1]["missing_sources"]}
+            assert set(missing) == {"location.clock_tower_layout", "scene.clock_tower_landing",
+                                    "rule.daggerheart_range_and_sight"}
+            calls = [read(missing["location.clock_tower_layout"], max_chars=80), read(missing["scene.clock_tower_landing"])]
+        elif len(sent) == 3:
+            assert results[-2]["truncated"] and not results[-1]["truncated"]
+            calls = [(appmod.gm_turn.FINISH, outcome)]
+        elif len(sent) == 4:
+            missing = {row["id"]: row for row in results[-1]["missing_sources"]}
+            assert set(missing) == {"location.clock_tower_layout", "rule.daggerheart_range_and_sight"}
+            calls = [read(item) for item in missing.values()]
+        elif len(sent) == 5:
+            assert "视线" in results[-1]["excerpt"]
+            calls = [("stage_campaign_scene", {"scene_id": "scene.clock_tower_landing", "cast_ids": [],
+                      "movement": {"party": {"from_location": "scene.old_clock_tower", "excerpt": movement}}})]
+        else:
+            assert results[-1]["staged"]
+            calls = [(appmod.gm_turn.FINISH, {**outcome, "scene_changed": True})]
+        available = {tool["name"] for tool in body["tools"]}
+        assert all(name in available for name, _ in calls)
+        return appmod.httpx.Response(200, json={"output": [
+            {"type": "function_call", "call_id": f"source-{len(sent)}-{index}", "name": name,
+             "arguments": json.dumps(args, ensure_ascii=False)}
+            for index, (name, args) in enumerate(calls)
+        ]})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                json={"role": "user", "content": player}).raise_for_status()
+    response = client.post("/v1/chat/completions", headers={**AUTH, "X-TRPG-GM-Mode": "true"},
+                           json={"messages": [], "conversation_id": cid})
+    assert response.is_success, response.text
+    result = response.json()
+    trace = result["trpg_runtime"]
+    expected_scene = "scene.clock_tower_landing" if resolve else "scene.old_clock_tower"
+    assert appmod._session_snapshot(sid)["state"]["campaign_play"]["scene_id"] == expected_scene
+    assert trace["gm_turn_status"] == ("resolved" if resolve else "rule_review")
+    assert (movement in result["choices"][0]["message"]["content"]) == resolve
+    assert trace["campaign_source_coverage"]["rule.daggerheart_range_and_sight"]["sections"][0]["status"] == (
+        "read" if resolve else "unread"
+    )
+

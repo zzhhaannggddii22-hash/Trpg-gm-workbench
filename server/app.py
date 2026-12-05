@@ -28,7 +28,7 @@ load_dotenv(APP_ROOT / ".env")
 
 from server import (
     campaign_journal, campaign_world, conversation_tools, diagnostics, gm_turn, l3_npc, roll_choices, roll_narration,
-    retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
+    campaign_sources, retrieval_assist, roll_workflow, scene_continuity, session_cards, workspace_views,
 )
 
 APP_NAME = "TRPG Agent P0"
@@ -808,6 +808,8 @@ def _gm_preflight_fingerprint(report: dict[str, Any]) -> dict[str, Any]:
     }
     if "live_source_hashes" in report:
         fingerprint["live_source_hashes"] = report["live_source_hashes"]
+    if report.get("lookup_source_hashes"):
+        fingerprint["lookup_source_hashes"] = report["lookup_source_hashes"]
     return fingerprint
 
 
@@ -2378,7 +2380,11 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                     if isinstance(item, dict)
                 }
                 entries = _live_campaign_entries(manifest) if manifest.get("campaign_id") == binding["campaign_id"] else {}
-                direct = [entry for entry in entries.values() if exact_query in _campaign_entry_names(entry)]
+                eligible = [entry for entry in entries.values() if (
+                    entry["kind"] == "rule" and scope in (None, "system")
+                    or entry["kind"] != "rule" and scope in (None, "campaign")
+                )]
+                direct = [entry for entry in eligible if exact_query in _campaign_entry_names(entry)]
                 scene = runtime_state.get("campaign_play")
                 if (not authoring and scope != "system" and isinstance(scene, dict) and scene
                         and len(direct) == 1 and direct[0]["kind"] == "npc"):
@@ -2386,26 +2392,33 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
                     current_npc = {"entry_id": npc_id, "state_revision": row["state_revision"],
                                    "in_scene": npc_id in active_ids,
                                    "last_confirmed_location": scene_continuity.last_locations(runtime_state).get(npc_id)}
-                for entry in _matched_campaign_entries(entries, query) if scope != "system" else ():
+                matched = _matched_campaign_entries({entry["id"]: entry for entry in eligible}, query)
+                links = campaign_sources.source_links(manifest, entries)
+                linked = campaign_sources.select(links, sorted(active_ids) + [entry["id"] for entry in matched], query)
+                matched_ids = {entry["id"] for entry in matched}
+                matched.extend(entry for entry in eligible if entry["id"] in linked and entry["id"] not in matched_ids)
+                for entry in matched:
                     exact = exact_query in _campaign_entry_names(entry)
+                    ref = _registered_source(entry, binding["campaign_id"])
+                    is_rule = entry["kind"] == "rule"
                     for heading in entry["sections"]:
                         try:
-                            excerpt = _read_bound_campaign_source(session_id, entry["path"], 500,
-                                                                  sections=(heading,), exact_heading=True)
+                            excerpt = _read_registered_source(
+                                session_id, ref, heading, ruleset_version=rule_binding.get("ruleset_version"), max_chars=500)
                         except (OSError, ValueError):
                             if entry["path"].casefold() not in restricted_paths:
                                 warnings.append(f"登记章节无法读取：{entry['path']} · {heading}。请核对清单。")
                             continue
                         if exact and entry["id"] not in exact_ids:
                             exact_ids.append(entry["id"])
-                        hits.append({"path": excerpt["path"], "read_path": entry["path"], "section": heading,
-                                     "read_tool": "read_campaign_source", "excerpt": excerpt["excerpt"],
+                        hits.append({"path": excerpt["path"], "read_path": ref["read_path"], "section": heading,
+                                     "read_tool": ref["read_tool"], "excerpt": excerpt["excerpt"],
                                      "offset": 0, "revision": excerpt["sha256"], "source": "local",
                                      "source_role": "retrieved_reference_not_canon", "entry_id": entry["id"],
-                                     "scope": "campaign", "kind": _knowledge_source_kind(entry["path"]),
-                                     "match": "exact" if exact else "registered",
+                                     "scope": "system" if is_rule else "campaign", "kind": _knowledge_source_kind(entry["path"]),
+                                     "match": "exact" if exact else "related" if entry["id"] in linked else "registered",
                                      "active": entry["id"] in active_ids})
-                if (len(direct) == 1 and len(direct[0]["sections"]) == 1 and not warnings
+                if (len(direct) == 1 and len(direct[0]["sections"]) == 1 and not warnings and not linked
                         and scope != "system"):
                     exact_hit = next((hit for hit in hits if hit["entry_id"] == direct[0]["id"]), None)
                     if exact_hit and exact_hit["kind"] == "reference":
@@ -2468,7 +2481,7 @@ def _search_knowledge(query: str, limit: int = 5, *, session_id: str | None = No
             if re.match(r"^#{1,6} ", line):
                 heading = line.rstrip()
             window = "".join(lines[i:i+5])
-            if (campaign_ref and (relative, heading) in indexed_sections):
+            if session_id and (relative if campaign_ref else local_relative.as_posix().casefold(), heading) in indexed_sections:
                 offset += len(line)
                 continue
             if all(term in (path.name + "\n" + window).casefold() for term in terms):
@@ -2590,7 +2603,7 @@ def _source_window(text: str, offset: int, max_chars: int | None) -> tuple[int, 
 
 def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
     has_opening = "opening_scene_id" in manifest
-    groups = [("lookup_sections", "reference")]
+    groups = [("lookup_sections", "reference"), ("rule_sections", "rule")]
     if has_opening:
         groups[:0] = [("live_location_sections", "scene"), ("live_cast_sections", "npc")]
     entries = {}
@@ -2614,6 +2627,11 @@ def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]
                 raise ValueError(f"{entry_id} 需要战役相对路径与准确的 Markdown 标题")
             if any(char in entry["path"] for char in (":", "\\")) or set(entry["path"].split("/")) & {"", ".", ".."}:
                 raise ValueError(f"{entry_id} 的资料路径必须在战役目录内")
+            if kind == "rule" and (
+                not entry["path"].startswith("Systems/")
+                or not isinstance(entry.get("ruleset_version"), str) or not entry["ruleset_version"].strip()
+            ):
+                raise ValueError(f"{entry_id} 需要绑定系统目录及 ruleset_version")
             entries[entry_id] = {**entry, "kind": kind, "sections": headings, "aliases": aliases}
     if has_opening:
         if manifest["opening_scene_id"] is None:
@@ -2623,6 +2641,49 @@ def _live_campaign_entries(manifest: dict[str, Any]) -> dict[str, dict[str, Any]
         if "l3_agent" in entry:
             l3_npc.validate_registration(entry)
     return entries
+
+
+def _registered_source(entry, campaign_id):
+    system = entry["kind"] == "rule"
+    return {"id": entry["id"], "name": entry["name"], "kind": entry["kind"],
+            "path": entry["path"] if system else f"Campaigns/{campaign_id}/{entry['path']}",
+            "read_path": entry["path"], "sections": entry["sections"],
+            "read_tool": "read_knowledge_source" if system else "read_campaign_source",
+            **({"ruleset_version": entry["ruleset_version"]} if system else {})}
+
+
+def _read_registered_source(session_id, ref, heading, *, ruleset_version=None, max_chars=None):
+    if ref["read_tool"] == "read_knowledge_source":
+        if ref["ruleset_version"] != ruleset_version:
+            raise ValueError("规则章节登记版本与当前战役绑定不一致")
+        return _read_knowledge_source(session_id, ref["read_path"], max_chars, section=heading,
+                                      exact_heading=True, local_only=True)
+    return _read_bound_campaign_source(session_id, ref["read_path"], max_chars,
+                                       sections=(heading,), exact_heading=True)
+
+
+def _inspect_registered_sources(session_id, campaign_id, root, manifest):
+    report = {"lookup_source_hashes": {}, "lookup_validation_errors": []}
+    errors = report["lookup_validation_errors"]
+    try:
+        entries = _live_campaign_entries(manifest)
+        links = campaign_sources.source_links(manifest, entries)
+    except ValueError as exc:
+        errors.append(f"资料索引无效：{exc}")
+        return report
+    linked_ids = {link["id"] for targets in links.values() for link in targets}
+    version = _campaign_rule_binding(root, manifest).get("ruleset_version")
+    for entry in entries.values():
+        if entry["kind"] not in {"reference", "rule"} and entry["id"] not in linked_ids:
+            continue
+        ref = _registered_source(entry, campaign_id)
+        for heading in entry["sections"]:
+            try:
+                source = _read_registered_source(session_id, ref, heading, ruleset_version=version, max_chars=1)
+                report["lookup_source_hashes"][source["path"]] = source["sha256"]
+            except (OSError, ValueError) as exc:
+                errors.append(f"登记资料 {entry['id']}（{entry['path']} · {heading}）：{exc}")
+    return report
 
 
 def _campaign_scene_state(scene_id: Any, cast_ids: Any, entries: dict[str, dict[str, Any]],
@@ -2644,7 +2705,7 @@ def _campaign_scene_state(scene_id: Any, cast_ids: Any, entries: dict[str, dict[
 
 def _campaign_entry_names(entry: dict[str, Any]) -> set[str]:
     names = [entry["id"], entry["name"], *entry["aliases"]]
-    if entry["kind"] == "reference" and len(entry["sections"]) == 1:
+    if entry["kind"] in {"reference", "rule"} and len(entry["sections"]) == 1:
         names.append(entry["sections"][0].lstrip("#").strip())
     return {name.strip().casefold() for name in names}
 
@@ -2682,7 +2743,7 @@ def _unique_campaign_reference(entries: dict[str, dict[str, Any]], target: str) 
 def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None = None, offset: int = 0,
                            *, section: str | None = None, view: str | None = None,
                            authoring: bool = False, expected_revision: str | None = None,
-                           local_only: bool = False) -> dict[str, Any]:
+                           local_only: bool = False, exact_heading: bool = False) -> dict[str, Any]:
     if not isinstance(relative, str) or not relative.strip() or len(relative) > 240:
         raise ValueError("path must be a non-empty relative path")
     normalized = relative.strip().replace("\\", "/")
@@ -2750,7 +2811,7 @@ def _read_knowledge_source(session_id: str, relative: str, max_chars: int | None
     if view == "brief":
         section = brief_heading
     if section is not None:
-        exact = bool(expected_revision and isinstance(section, str) and section.startswith("#"))
+        exact = exact_heading or bool(expected_revision and isinstance(section, str) and section.startswith("#"))
         raw = _named_markdown_section(raw, section, exact_heading=exact)
     start, end = _source_window(raw, offset, max_chars)
     return {"path": str(candidate.relative_to(root)).replace("\\", "/"),
@@ -2840,11 +2901,15 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
     if manifest.get("campaign_id") != campaign_id:
         return {"bound": True, "campaign_id": campaign_id, "error": "Preflight manifest campaign_id mismatch"}
 
+    lookup_report = _inspect_registered_sources(session_id, campaign_id, root, manifest) if any(
+        key in manifest for key in ("lookup_sections", "rule_sections", "source_links")
+    ) else {}
     system_id = str(manifest.get("system_id") or "")
     try:
         adapter_module, adapter_path = _load_system_preflight_adapter(system_id, str(manifest.get("system_adapter") or ""))
     except Exception as exc:
-        return {"bound": True, "campaign_id": campaign_id, "error": "System preflight adapter unavailable: " + str(exc)}
+        return {"bound": True, "mode": row["mode"], "campaign_id": campaign_id, **lookup_report,
+                "error": "System preflight adapter unavailable: " + str(exc)}
 
     campaign_adapter = manifest.get("campaign_adapter") or {}
     binding_path = str(campaign_adapter.get("system_binding_path") or "SYSTEM_BINDING.md")
@@ -2942,7 +3007,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
         live_report["live_source_hashes"] = {}
         try:
             for entry in _live_campaign_entries(manifest).values():
-                if entry["kind"] == "reference":
+                if entry["kind"] in {"reference", "rule"}:
                     continue
                 try:
                     result = _read_bound_campaign_source(session_id, entry["path"], sections=tuple(entry["sections"]),
@@ -2959,7 +3024,7 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
                         )
                         live_report["live_source_hashes"][result["path"]] = result["sha256"]
                 except (ValueError, OSError) as exc:
-                    validation_errors.append(f"现场资料 {entry['id']}（{entry['path']}）：{exc}")
+                    validation_errors.append(f"登记资料 {entry['id']}（{entry['path']}）：{exc}")
         except (ValueError, OSError, UnicodeError) as exc:
             validation_errors.append(f"现场资料登记不可用：{exc}")
 
@@ -3034,7 +3099,8 @@ def _inspect_campaign_preflight(session_id: str) -> dict[str, Any]:
         "gm_preflight_source_hashes": gm_source_hashes,
         "gm_core_source_hashes": gm_core_source_hashes,
         **live_report,
-        "validation_errors": list(dict.fromkeys(validation_errors)),
+        **lookup_report,
+        "validation_errors": list(dict.fromkeys(validation_errors + lookup_report.get("lookup_validation_errors", []))),
         "notice": "Engineering Preflight is read-only; it does not initialize resources or authorize scene entry.",
     }
 
@@ -3062,6 +3128,7 @@ def _inspect_campaign_binding(session_id: str) -> dict[str, Any]:
         },
         "source_count": sum(bool(item.get("present")) for item in report.get("files", [])),
         "engineering_preflight_blockers": _campaign_preflight_blockers(report),
+        "lookup_validation_errors": report.get("lookup_validation_errors", []),
         **({"live_source_count": len(report["live_source_hashes"])} if "live_source_hashes" in report else {}),
         "notice": "绑定状态来自服务端 GM Session；本检查只读，不代表 GM Preflight 已完成。",
     }
@@ -3321,6 +3388,7 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
     raw_manifest = manifest.read_bytes()
     data = json.loads(raw_manifest)
     entries = _live_campaign_entries(data)
+    links = campaign_sources.source_links(data, entries)
     matching_campaign = data.get("campaign_id") == campaign_id
     if not matching_campaign and "opening_scene_id" in data:
         raise ValueError("现场资料清单与当前战役绑定不符")
@@ -3355,6 +3423,14 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
         ][:3]
         live_scene = {"current": active, "candidates": candidates,
                       "manifest_sha256": hashlib.sha256(raw_manifest).hexdigest(), "opening": opening}
+        if links and active and not opening:
+            linked = campaign_sources.select(links, sorted(active_ids - {None}), query)
+            related = [{**_registered_source(entries[entry_id], campaign_id), "required": required}
+                       for entry_id, required in linked.items()]
+            live_scene["related_sources"] = related
+            live_scene["source_links"] = links
+            live_scene["source_catalog"] = {entry_id: _registered_source(entry, campaign_id)
+                                            for entry_id, entry in entries.items()}
         known_locations = scene_continuity.last_locations(state)
         relevant_npcs = set(active.get("cast_ids", [])) | {entry["id"] for entry in matches if entry["kind"] == "npc"}
         last_seen = {npc: known_locations[npc] for npc in sorted(relevant_npcs) if npc in known_locations}
@@ -3402,6 +3478,15 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
         if candidates:
             blocks.append("\n以下为查阅候选，需核实同名对象。候选与 ID 仅供 GM。\n"
                           + json.dumps(candidates, ensure_ascii=False))
+        if live_scene.get("related_sources"):
+            blocks.append("\n以下为关联章节。required 表示相关行动在裁定前要读到完整章节。"
+                          "使用 read_tool、read_path 和原样标题；可并行读互不依赖的章节。"
+                          "读到新线索后可再次搜索。缺少必要依据时暂停该行动，填 rule_review。"
+                          "若本轮实际抵达某个登记场景，先提交无 outcome 的 plan_gm_turn，"
+                          "再用 stage_campaign_scene 登记抵达，最后以 scene_changed=true 提交结果。"
+                          "观察、问路和尝试失败不登记换景。"
+                          "条目与原文仅供 GM，按本桌已满足的揭示条件叙述。\n"
+                          + json.dumps(live_scene["related_sources"], ensure_ascii=False))
     for group, title, reason in groups:
         header = f"\n\n===== Campaign {title} ====="
         for entry in group:
@@ -3421,6 +3506,61 @@ def _load_campaign_play_context(session_id: str, campaign_id: str, *, location_p
     bundle = "".join(blocks)
     _warn_gm_context_size("campaign_live_sources", len(bundle), GM_CAMPAIGN_CONTEXT_MAX_CHARS, session_id=session_id)
     return bundle, sources, live_scene
+
+
+class CampaignTurnSources:
+    def __init__(self, scene, sources, session_id, campaign_id):
+        self.scene = scene or {}
+        self.session_id = session_id
+        self.campaign_id = campaign_id
+        self.receipts = {}
+        for source in sources:
+            if source.get("loaded") and not source.get("truncated") and source.get("revision"):
+                self.record(source["path"], source.get("sections", ()), source["revision"])
+        self.checked = {}
+
+    def record(self, path, sections, revision):
+        path = campaign_sources.document_key(path)
+        self.receipts.update({(path, heading): revision for heading in sections})
+
+    def requirements(self, text, destination=None):
+        links = self.scene.get("source_links", {})
+        if not links:
+            return {}
+        current = self.scene["current"]
+        roots = set(current["cast_ids"])
+        roots.update(entry_id for entry_id in (current["scene_id"], destination) if entry_id)
+        return {entry_id: self.scene["source_catalog"][entry_id]
+                for entry_id, required in campaign_sources.select(links, sorted(roots), text).items()
+                if required}
+
+    def missing(self, refs):
+        if not refs:
+            return []
+        root = (_campaign_root() / self.campaign_id).resolve()
+        manifest = _safe_campaign_source(root, "PREFLIGHT_RUNTIME_MANIFEST.json").read_bytes()
+        if hashlib.sha256(manifest).hexdigest() != self.scene["manifest_sha256"]:
+            raise ValueError("战役清单已更新，请重试本轮并重新装配资料。")
+        ruleset = _campaign_rule_binding(root, json.loads(manifest)).get("ruleset_version")
+        missing = []
+        for entry_id, ref in refs.items():
+            checks = []
+            for heading in ref["sections"]:
+                try:
+                    source = _read_registered_source(self.session_id, ref, heading, ruleset_version=ruleset, max_chars=1)
+                    revision = source["sha256"]
+                    key = campaign_sources.document_key(source["path"]), heading
+                    if self.receipts.get(key) == revision:
+                        checks.append({"section": heading, "revision": revision, "status": "read"})
+                        continue
+                    status = "unread"
+                except (OSError, ValueError):
+                    revision, status = None, "unavailable"
+                checks.append({"section": heading, "revision": revision, "status": status})
+                missing.append({"id": entry_id, "tool": ref["read_tool"], "path": ref["read_path"],
+                                "section": heading, "expected_revision": revision, "status": status})
+            self.checked[entry_id] = {"path": ref["path"], "sections": checks}
+        return missing
 
 
 async def _run_l3_batch(client, session_id, expected_binding, live_scene, actors, *,
@@ -3600,7 +3740,8 @@ def _campaign_preflight_blockers(report: dict[str, Any]) -> list[str]:
     if not report.get("bound") or report.get("mode") != "campaign":
         return ["当前 GM Session 没有绑定正式 Campaign。"]
     if report.get("error"):
-        return ["Preflight Manifest / 系统适配器核验失败：" + str(report["error"])]
+        return ["Preflight Manifest / 系统适配器核验失败：" + str(report["error"]),
+                *report.get("lookup_validation_errors", [])]
     if not report.get("manifest_campaign_id_matches_binding"):
         blockers.append("Manifest 的 Campaign ID 与正式绑定不一致。")
     if not report.get("all_preflight_files_present"):
@@ -4254,20 +4395,26 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     preflight_mode = preflight_request or _is_preflight_session(session_id)
     round_limit = GM_PREFLIGHT_TOOL_MAX_ROUNDS if preflight_mode else GM_TOOL_MAX_ROUNDS
     live_campaign_turn = campaign_mode and not preflight_mode and context_route.get("profile") in LIVE_CAMPAIGN_PROFILES
+    live_scene = (context_inspector or {}).get("campaign_live_scene")
+    coverage = CampaignTurnSources(live_scene if live_campaign_turn else None,
+                                   (context_inspector or {}).get("sources", ()),
+                                   session_id, session_binding.get("campaign_id"))
+    required_this_turn = coverage.requirements(request_text)
     structured = (
-        GM_STRUCTURED_TURNS and live_campaign_turn and session_binding.get("status") == "active"
+        (GM_STRUCTURED_TURNS or required_this_turn) and live_campaign_turn and session_binding.get("status") == "active"
         and bool(request_key)
-        and not any(source.get("load_reason") == "manifest_explicit_lookup"
-                    for source in (context_inspector or {}).get("sources", ()))
+        and (bool(required_this_turn) or not any(source.get("load_reason") == "manifest_explicit_lookup"
+                    for source in (context_inspector or {}).get("sources", ())))
     )
     if live_campaign_turn:
         # Rule and evidence routes may need to verify a new lead discovered after a search and read.
-        needs_followup_lookup = context_route.get("needs_system_rules") or (
+        needs_followup_lookup = required_this_turn or context_route.get("needs_system_rules") or (
             "证据与知情" in context_route.get("selected_sources", ())
         )
         round_limit = min(round_limit, 3 if needs_followup_lookup else 2)
     plan = None
     decision = None
+    deferred_sources = {}
     pending = None
     prior_decision_id = None
     if structured:
@@ -4312,7 +4459,6 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
         tool_schemas = [tool for tool in tool_schemas if tool["name"] not in {
             "complete_gm_preflight", "propose_state_change",
         }]
-    live_scene = (context_inspector or {}).get("campaign_live_scene")
     allow_scene_change = live_campaign_turn and live_scene and not live_scene["opening"] and request_key
     if not allow_scene_change:
         tool_schemas = [tool for tool in tool_schemas if tool["name"] != "stage_campaign_scene"]
@@ -4344,6 +4490,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
     journal_entries = []
     gm_preflight_receipt = None
     ready_to_narrate = False
+    repeated_lookups = set()
     followup_actor_id = None
     dialogue_prefix = ""
     scene_opening = ""
@@ -4389,6 +4536,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                   "context_refresh_ms": context_refresh_ms, "workflow_gate": workflow_gate, "test_start": test_start}
         if l3_audit["batch_count"]:
             result["l3_npc_batch"] = l3_audit
+        if coverage.checked:
+            result["campaign_source_coverage"] = coverage.checked
         return result
 
     def continue_scene(text):
@@ -4432,8 +4581,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             )
             round_tools = [] if finish_live_turn else [
                 tool for tool in tool_schemas
-                if not (live_campaign_turn and round_no == 2)
-                or tool["name"] in followup_lookup_tools | {"stage_campaign_scene", campaign_journal.TOOL["name"]}
+                if tool["name"] not in repeated_lookups and (
+                    not (live_campaign_turn and round_no == 2)
+                    or tool["name"] in followup_lookup_tools | {"stage_campaign_scene", campaign_journal.TOOL["name"]}
+                )
             ]
             already_consulted = {worker["actor_id"] for worker in l3_audit["workers"]}
             remaining_actors = [actor_id for actor_id in l3_actor_ids if actor_id not in already_consulted]
@@ -4453,6 +4604,7 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                     remaining_actors, reacting_to, remaining_slots, dialogue_available, followup_candidates,
                     scene_opening_available=not structured and round_no == 0 and not test_start and not save_request,
                 ))
+            terminal_tool = None
             if structured:
                 round_tools = [tool for tool in round_tools if tool["name"] in followup_lookup_tools | {l3_npc.TOOL_NAME}
                                or (tool["name"] == "stage_campaign_scene" and plan
@@ -4461,9 +4613,14 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 if plan is None:
                     plan_tool = gm_turn.SCENE_PLAN_TOOL if allow_scene_change else gm_turn.PLAN_TOOL
                     round_tools.append(campaign_journal.with_known_entries(plan_tool, tracked))
+                    terminal_tool = gm_turn.PLAN
                 elif set(plan.npc_ids).issubset(already_consulted) or plan.wait:
                     finish_tool = gm_turn.SCENE_FINISH_TOOL if allow_scene_change else gm_turn.FINISH_TOOL
                     round_tools.append(campaign_journal.with_known_entries(finish_tool, tracked))
+                    terminal_tool = gm_turn.FINISH
+                # Protect the final decision slot from repeated optional lookups on source-critical turns.
+                if required_this_turn and terminal_tool and round_no == round_limit:
+                    round_tools = [tool for tool in round_tools if tool["name"] == terminal_tool]
             round_tool_names = {tool["name"] for tool in round_tools}
             if UPSTREAM_API_MODE == "responses":
                 url = f"{UPSTREAM_BASE_URL}/responses"
@@ -4477,6 +4634,15 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if finish_live_turn:
                 body.pop("tools", None)
                 body["tool_choice"] = "none"
+            elif required_this_turn and terminal_tool and round_no == round_limit:
+                body["tool_choice"] = ({"type": "function", "name": terminal_tool}
+                                       if UPSTREAM_API_MODE == "responses" else
+                                       {"type": "function", "function": {"name": terminal_tool}})
+                final_instruction = {"role": "system", "content": (
+                    "本轮查阅时间已用完。现在提交回合决定。已具备原文与现场依据时只处理能确认的行动；"
+                    "依据仍不足时填 rule_review，并保持相关行动待续。"
+                )}
+                body["input" if UPSTREAM_API_MODE == "responses" else "messages"] = [*history, final_instruction]
             request_chars, request_bytes = record_request(body)
             log.info("gm_upstream_request preflight=%s round=%s/%s mode=%s chars=%s bytes=%s history_messages=%s tool_output_chars=%s",
                      preflight_mode, round_no + 1, round_limit + 1, UPSTREAM_API_MODE, request_chars, request_bytes, len(history), tool_output_chars)
@@ -4504,6 +4670,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
             if not calls and structured:
                 retry_tool = gm_turn.PLAN if plan is None else gm_turn.FINISH
                 if round_no == round_limit:
+                    if deferred_sources:
+                        break
                     raise RuntimeError("GM 回合没有提交可校验的决定或结果，请重试。")
                 history.append({"role": "system", "content": (
                     f"这轮以工具回执交付。请先完成所有需要的工具，再调用 {retry_tool}。"
@@ -4646,6 +4814,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 elif key in seen:
                     result = {"error": "duplicate tool call blocked"}
                     status = "duplicate_blocked"
+                    if required_this_turn and call.get("name") == "inspect_session":
+                        repeated_lookups.add("inspect_session")
                 else:
                     seen.add(key)
                     try:
@@ -4666,10 +4836,31 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 if len(calls) != 1:
                                     raise ValueError("请在依赖的工具返回结果后单独提交裁定。")
                                 answer, next_pending = outcome.resolve(proposed, pending)
+                                destination = scene_update["after"]["scene_id"] if scene_update else None
+                                settled = {action.action for action in outcome.actions}
+                                if outcome.roll_request:
+                                    settled.add(outcome.roll_request.action)
+                                required = {}
+                                for index in sorted(settled):
+                                    action = proposed.actions[index - 1]
+                                    required.update(coverage.requirements(
+                                        "\n".join(filter(None, (action.quote, action.target, action.method))), destination))
+                                if outcome.narration or destination or (settled and len(settled) == len(proposed.actions)):
+                                    required.update(required_this_turn)
+                                missing = coverage.missing(required)
+                                if missing:
+                                    plan = proposed
+                                    deferred_sources = required
+                                    raise campaign_sources.MissingSections(missing)
+                                if outcome.wait == "rule_review":
+                                    coverage.missing(required_this_turn)
                                 changed_scene = bool(scene_update and scene_update["before"] != scene_update["after"])
                                 if allow_scene_change and outcome.scene_changed is None:
                                     raise ValueError("提交 scene_changed，注明本轮场景或在场名单是否已变化。")
                                 if outcome.scene_changed is not None and outcome.scene_changed != changed_scene:
+                                    if required_this_turn and outcome.scene_changed and not scene_update:
+                                        plan = proposed
+                                        raise ValueError("计划已登记。若确已抵达，请先调用 stage_campaign_scene，再提交结果。")
                                     raise ValueError("scene_changed 须与本轮已校验的场景登记一致。")
                                 if scene_update and not outcome.actions and proposed.intent != "continue_scene":
                                     raise ValueError("换景须对应本轮已确认的行动。")
@@ -4820,6 +5011,10 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             live_entries = _live_campaign_entries(json.loads(raw_manifest))
                             proposed_scene = _campaign_scene_state(
                                 args["scene_id"], args["cast_ids"], live_entries, args.get("location_name"))
+                            missing = coverage.missing(coverage.requirements(
+                                request_text, proposed_scene["scene_id"]))
+                            if missing:
+                                raise campaign_sources.MissingSections(missing)
                             state_at_turn = get_session_state(dict(session_row))
                             known_locations = scene_continuity.last_locations(state_at_turn)
                             locations_after, evidence = scene_continuity.validate_transition(
@@ -4849,12 +5044,16 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                                 history_through_message_id=history_through_message_id, authoring=authoring,
                             )
                         status = "rejected" if "error" in result else "executed"
+                    except campaign_sources.MissingSections as exc:
+                        seen.discard(key)
+                        result = {"error": str(exc), "missing_sources": exc.sections}
+                        status = "rejected"
                     except Exception as exc:
                         result = {"error": str(exc)}
                         status = "rejected"
                 result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"), default=str)
                 if call.get("name") == "stage_campaign_scene":
-                    scene_rejected = status != "executed"
+                    scene_rejected = status != "executed" and "missing_sources" not in result
                     if staged_scene is not None:
                         scene_update = staged_scene
                 previous_tool_output_chars = tool_output_chars
@@ -4873,6 +5072,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             tool_trace[f"requested_{field}"] = arguments[field][:240]
                     tool_trace["error"] = str(result.get("error", ""))[:300]
                 if reading_document and isinstance(result.get("excerpt"), str):
+                    if required_this_turn or coverage.scene.get("source_links"):
+                        coverage.record(result["path"], campaign_sources.complete_sections(result), result["sha256"])
                     tool_trace["excerpt_chars"] = len(result["excerpt"])
                     for field in ("path", "section", "view", "chars", "offset", "next_offset", "source_role",
                                   "truncated", "sha256"):
@@ -4880,6 +5081,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                             tool_trace[field] = result[field]
                 if call.get("name") == "search_knowledge" and isinstance(result, dict):
                     tool_trace["result_paths"] = [item.get("path") for item in result.get("results", []) if item.get("path")]
+                if call.get("name") in {gm_turn.PLAN, gm_turn.FINISH, "stage_campaign_scene", "inspect_session"} and status == "rejected":
+                    tool_trace["error"] = str(result.get("error", ""))[:300]
                 if "history_matches" in result:
                     tool_trace["history_message_ids"] = [item["message_id"] for item in result["history_matches"]]
                 if call.get("name") == "inspect_session" and "message" in result:
@@ -4932,6 +5135,20 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 return answer, completed_turn_trace(round_no, request_chars, request_bytes)
             if l3_audit.get("dialogue", {}).get("completed"):
                 return dialogue_prefix, completed_turn_trace(round_no, request_chars, request_bytes)
+    if structured and plan and deferred_sources and coverage.missing(deferred_sources):
+        outcome = gm_turn.Finish(
+            actions=[], scene_changed=False, wait="rule_review",
+            prompt="这一步还需要核对现场资料。先停在当前局面，核对后可以继续刚才的行动。",
+        )
+        waiting_plan = plan.model_copy(update={"wait": "rule_review"})
+        answer, next_pending = outcome.resolve(waiting_plan, pending)
+        completed_trace = completed_turn_trace(round_no, request_chars, request_bytes)
+        completed_trace["_gm_decision"] = {
+            "plan": waiting_plan.model_dump(exclude={"outcome"}), "outcome": outcome.model_dump(),
+            "pending": next_pending, "prior_decision_id": prior_decision_id,
+            "expected_revision": session_row["state_revision"], "binding_json": session_row["binding_json"],
+        }
+        return answer, completed_trace
     raise RuntimeError("GM tool loop ended without a final response")
 
 
@@ -6912,6 +7129,8 @@ async def inspect_gm_context(conversation_id: str, include_prompt: bool = False,
             inspector["last_turn_provider_models"] = turn_trace.get("provider_models", [])
             inspector["last_turn_provider_requests"] = turn_trace.get("provider_requests", [])
             inspector["last_turn_tools"] = turn_trace.get("tool_calls", [])
+        if "campaign_source_coverage" in turn_trace:
+            inspector["last_turn_campaign_source_coverage"] = turn_trace["campaign_source_coverage"]
             if "first_text_ms" in turn_trace:
                 inspector["last_turn_first_text_ms"] = turn_trace["first_text_ms"]
             if "l3_npc_batch" in turn_trace:
