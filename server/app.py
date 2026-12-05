@@ -35,8 +35,8 @@ if not GM_WORKBENCH_CONFIGURED_PATH.is_absolute():
     GM_WORKBENCH_CONFIGURED_PATH = (APP_ROOT / GM_WORKBENCH_CONFIGURED_PATH).resolve()
 GM_WORKBENCH_PATH = GM_WORKBENCH_CONFIGURED_PATH
 GM_ALLOW_GITHUB_FALLBACK = os.getenv("GM_ALLOW_GITHUB_FALLBACK", "false").strip().lower() in {"1", "true", "yes", "on"}
-GM_CONTEXT_MAX_CHARS = max(1, int(os.getenv("GM_CONTEXT_MAX_CHARS", "128000")))
-GM_GM_SOURCE_MAX_CHARS = max(0, int(os.getenv("GM_GM_SOURCE_MAX_CHARS", "0")))
+GM_CONTEXT_MAX_CHARS = max(1, int(os.getenv("GM_CONTEXT_MAX_CHARS", "256000")))
+GM_GM_SOURCE_MAX_CHARS = max(0, int(os.getenv("GM_GM_SOURCE_MAX_CHARS", "128000")))
 GM_CAMPAIGN_CONTEXT_MAX_CHARS = int(os.getenv("GM_CAMPAIGN_CONTEXT_MAX_CHARS", "14000"))
 GM_RECENT_CONTEXT_MAX_CHARS = int(os.getenv("GM_RECENT_CONTEXT_MAX_CHARS", "6000"))
 GM_TOOL_OUTPUT_MAX_CHARS = int(os.getenv("GM_TOOL_OUTPUT_MAX_CHARS", "12000"))
@@ -626,13 +626,23 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
             f"当前必需 Campaign/Session 上下文占用 {fixed_chars + len(mandatory_bundle)} 字符，"
             f"无法完整保留本轮玩家输入 {latest_user_chars} 字符；未发送上游请求。"
         ))
-    if not workflow_only:
-        gm_bundle, gm_sources = _read_gm_sources(
-            max_chars=available - latest_user_chars,
-            selected_labels=set(context_route["selected_sources"]),
-            route_reason=context_route["reason"],
-        )
-        sources += gm_sources
+    gm_budget_warnings = []
+    # Preflight and the explicit start gate are workflow-only for Campaign loading,
+    # but still receive the compact Session-Invariant fairness brief.
+    if workflow_only:
+        gm_selected_labels = {"GM Runtime Context", "公正裁决"}
+    else:
+        gm_selected_labels = set(context_route["selected_sources"])
+    gm_bundle, gm_sources = _read_gm_sources(
+        max_chars=available - latest_user_chars,
+        selected_labels=gm_selected_labels,
+        route_reason=context_route["reason"],
+    )
+    gm_budget_warnings = [warning for source in gm_sources
+                          for warning in source.get("budget_warnings", [])]
+    sources += gm_sources
+    if gm_budget_warnings:
+        route_block += "\n\n资料装配预警（GM 内部）： " + "；".join(gm_budget_warnings)
     gm_source_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
     core_budget = min(gm_source_limit, available - latest_user_chars)
     recent_budget = min(recent_chars, available - len(gm_bundle))
@@ -686,8 +696,11 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]]) -> tu
         "assembled_prompt_chars": assembled_chars,
         "context_budget": {"total_chars": GM_CONTEXT_MAX_CHARS,
                            "gm_sources_chars": gm_source_limit,
+                           "gm_sources_soft_limit_chars": gm_source_limit,
+                           "gm_sources_loaded_chars": len(gm_bundle),
                            "campaign_chars": GM_CAMPAIGN_CONTEXT_MAX_CHARS,
                            "recent_chars": GM_RECENT_CONTEXT_MAX_CHARS},
+        "context_warnings": gm_budget_warnings,
         "history_truncated": len(messages) > len(recent) or recent_chars < original_recent_chars,
         "summary_kind": "deterministic_excerpt_not_canon" if session.get("summary_text") else None,
         "assembled_at": now_iso(),
@@ -746,7 +759,7 @@ def extract_response_text(payload: dict[str, Any]) -> str:
 
 
 
-GM_SOURCE_CACHE: dict[tuple[Any, ...], tuple[str, list[dict[str, Any]]]] = {}
+GM_SOURCE_CACHE: dict[tuple[Any, ...], tuple[dict[str, str], list[dict[str, Any]]]] = {}
 DAGGERHEART_CONTEXT_CACHE: dict[tuple[Any, ...], tuple[str, list[dict[str, Any]]]] = {}
 DAGGERHEART_CONTEXT_FILES = {
     "Daggerheart Roll Runtime 规则流程": "Systems/Daggerheart/Runtime/ROLL_RUNTIME_SPEC.md",
@@ -759,10 +772,10 @@ GM_FILES = {
     "人物模拟 Skill（运行章节）": "GM_Training/CHARACTER_SIMULATION_SKILL.md",
     "叙事呈现 Skill（运行章节）": "GM_Training/NARRATIVE_PRESENTATION_SKILL.md",
     "桌面主持底线": "GM_Training/01_CORE_GM_PRINCIPLES.md",
+    "公正裁决": "GM_Training/06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md",
 }
 
 GM_ROUTED_FILES = {
-    "公正裁决": "GM_Training/06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md",
     "掷骰路由": "GM_Training/14_ROLL_RESOLUTION_ROUTING_PROTOCOL.md",
     "证据与知情": "GM_Training/08_CLUE_AND_SOURCE_LEDGER.md",
     "场景连续性": "GM_Training/CONTINUOUS_ADVENTURE_RUNTIME.md",
@@ -799,6 +812,7 @@ GM_SKILL_SECTIONS = {
     "CHARACTER_SIMULATION_SKILL.md": ("## 人物模拟运行摘编",),
     "NARRATIVE_PRESENTATION_SKILL.md": ("## 叙事呈现运行摘编",),
     "01_CORE_GM_PRINCIPLES.md": (RUNTIME_BRIEF_HEADING,),
+    "06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md": (RUNTIME_BRIEF_HEADING,),
 }
 
 
@@ -957,8 +971,10 @@ def _truncate_context_text(text: str, max_chars: int) -> str:
 
 def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | None = None,
                      route_reason: str = "本轮任务路由") -> tuple[str, list[dict[str, Any]]]:
-    source_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
-    budget = source_limit if max_chars is None else max(0, min(source_limit, max_chars))
+    # GM_GM_SOURCE_MAX_CHARS is a warning threshold, not a truncation limit.
+    # The actual hard ceiling is the remaining total request budget supplied by the caller.
+    source_warning_limit = GM_GM_SOURCE_MAX_CHARS or GM_CONTEXT_MAX_CHARS
+    hard_budget = GM_CONTEXT_MAX_CHARS if max_chars is None else max(0, max_chars)
     selected_labels = (selected_labels or set()) | {"GM Runtime Context"}
     catalog = {**GM_FILES, **{label: path for label, path in GM_ROUTED_FILES.items() if label in selected_labels}}
     selected_files = [(label, relative, GM_WORKBENCH_PATH / relative)
@@ -968,7 +984,7 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
     cache_key = (tuple(label for label, _, _ in selected_files), file_signature)
     cached = GM_SOURCE_CACHE.get(cache_key) if len(file_signature) == len(selected_files) else None
     if cached is None:
-        chunks = []
+        chunks_by_label: dict[str, str] = {}
         records = []
         for label, relative, _ in selected_files:
             try:
@@ -985,31 +1001,74 @@ def _read_gm_sources(max_chars: int | None = None, selected_labels: set[str] | N
                 raise HTTPException(status_code=503, detail=f"GM Skill 缺少运行章节：{relative} / " + "、".join(sorted(missing)))
             if not chosen:
                 raise HTTPException(status_code=503, detail=f"GM 权威资料为空：{relative}")
-            chunks.append(f"\n\n===== 权威来源：{label}（{relative}）=====\n" + chosen)
+            chunks_by_label[label] = f"\n\n===== 权威来源：{label}（{relative}）=====\n" + chosen
             records.append({"name": label, "path": relative, "chars": len(chosen), "source": source_mode,
                             "revision": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
                             "sections": included_headings,
                             "loaded": True, "truncated": False, "excerpt_only": bool(headings),
                             "reason": "本轮任务所需的 Skill 运行摘编" if headings else "每轮运行入口"})
-        bundle = "".join(chunks)
         if len(file_signature) == len(selected_files) and all(item["source"] == "local" for item in records):
             if len(GM_SOURCE_CACHE) >= 32:
                 GM_SOURCE_CACHE.clear()
-            GM_SOURCE_CACHE[cache_key] = (bundle, records)
+            GM_SOURCE_CACHE[cache_key] = (chunks_by_label, records)
     else:
-        bundle, records = cached
-    if len(bundle) > budget:
-        raise HTTPException(status_code=503, detail=(
-            f"GM 核心规范装配超出内部预算：需 {len(bundle)} 字符，可用 {budget} 字符；"
-            "未发送请求。必需来源：" + ", ".join(relative for _, relative, _ in selected_files)))
-    by_label = {item["name"]: item for item in records}
-    sources = [dict(by_label[label]) if label in by_label else {
-        "name": label, "path": relative, "chars": 0, "source": "deferred", "revision": None,
-        "sections": [], "loaded": False, "truncated": False,
-        "reason": f"本轮任务路由（{route_reason}）延后该资料；需要时可读取。"
-    } for label, relative in catalog.items()]
-    return bundle, sources
+        chunks_by_label, records = cached
 
+    # All selected GM_FILES are mandatory. Routed supplements are admitted in declared
+    # priority order while space remains; none is silently cut in the middle.
+    mandatory_labels = [label for label, _, _ in selected_files if label in GM_FILES]
+    optional_labels = [label for label, _, _ in selected_files if label not in GM_FILES]
+    included_labels = set(mandatory_labels)
+    bundle = "".join(chunks_by_label[label] for label in mandatory_labels)
+    if len(bundle) > hard_budget:
+        raise HTTPException(status_code=413, detail=(
+            f"必需 GM 基础规范需要 {len(bundle)} 字符，但本轮总上下文只剩 {hard_budget} 字符；"
+            "核心规范和玩家输入均未截断，未发送上游请求。请减少本轮输入或 Campaign 必需资料占用。"
+        ))
+
+    requested_chars = len(bundle) + sum(len(chunks_by_label[label]) for label in optional_labels)
+    deferred_for_budget = []
+    for label in optional_labels:
+        candidate = bundle + chunks_by_label[label]
+        if len(candidate) <= hard_budget:
+            bundle = candidate
+            included_labels.add(label)
+        else:
+            deferred_for_budget.append(label)
+
+    warnings = []
+    if requested_chars > source_warning_limit:
+        warnings.append(
+            f"GM 规范资料包请求 {requested_chars} 字符，超过 {source_warning_limit} 字符预警线；"
+            "当前总上下文允许时已完整装入，不按预警线截断。"
+        )
+    if deferred_for_budget:
+        warnings.append(
+            "本轮总上下文剩余空间不足，已延后可选专项摘编：" + "、".join(deferred_for_budget)
+            + "。未截断已装入的规范；需要相关细则时应按需读取原文。"
+        )
+
+    by_label = {item["name"]: item for item in records}
+    sources = []
+    for label, relative in catalog.items():
+        if label in by_label and label in included_labels:
+            sources.append(dict(by_label[label]))
+        elif label in selected_labels and label in by_label:
+            sources.append({
+                "name": label, "path": relative, "chars": 0, "source": "deferred",
+                "revision": by_label[label].get("revision"), "sections": [],
+                "loaded": False, "truncated": False,
+                "reason": "本轮总上下文预算不足，已明确延后；需要时通过 read_knowledge_source 定向读取。"
+            })
+        else:
+            sources.append({
+                "name": label, "path": relative, "chars": 0, "source": "deferred", "revision": None,
+                "sections": [], "loaded": False, "truncated": False,
+                "reason": f"本轮任务路由（{route_reason}）延后该资料；需要时可读取。"
+            })
+    if warnings and sources:
+        sources[0]["budget_warnings"] = warnings
+    return bundle, sources
 
 def build_gm_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     route = _classify_context_route(messages, "sandbox", {})
@@ -1537,7 +1596,7 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
     text = _last_user_message_text(messages)
     start = _explicit_start_authorized(messages)
     scene_sources = list(GM_FILES)
-    base_sources = ["GM Runtime Context"]
+    base_sources = ["GM Runtime Context", "公正裁决"]
     opening_restart = (mode == "campaign" and binding.get("status") == "active"
                        and _is_opening_restart_request(text))
     if _is_test_start_request(text):
@@ -1613,7 +1672,7 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
             profile = "rules"
             selected = ["GM Runtime Context"]
             reason = "本轮需要规则或资源裁定；仅装入相应系统规则章节。"
-        selected = selected + ["公正裁决", "掷骰路由", "系统隔离"]
+        selected = selected + ["掷骰路由", "系统隔离"]
         system_rules_kind = "roll" if roll_intent else ("resource" if resource_intent else "general")
         return {"profile": profile, "selected_sources": selected, "reason": reason,
                 "needs_system_rules": True, "system_rules_kind": system_rules_kind}
