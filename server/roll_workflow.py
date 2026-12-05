@@ -182,7 +182,7 @@ def project_player_card(card):
     if card.get("component") == "MothershipCheckCard":
         return _view(data.get("title"), data.get("result"), "resolved",
                      metrics=data.get("metrics", ()),
-                     details=((item["label"], item["value"]) for item in data.get("details", ())),
+                     details=data.get("details", ()),
                      dice=data.get("dice", ()))
     if card.get("component") == "BladesCheckCard":
         view = _view(data.get("title"), data.get("result"), "resolved",
