@@ -28,7 +28,7 @@ class DaggerheartAction(BaseModel):
     trait: ShortText
     modifier: int = Field(ge=-99, le=99)
     difficulty: int = Field(ge=0, le=999)
-    show_difficulty: bool = False
+    show_difficulty: bool = True
 
     def runtime_input(self, action):
         return {
@@ -152,6 +152,7 @@ def _daggerheart_view(data):
     view = _view(data.get("headline"), result_text, phase,
                  (("总值", result if damage else selection.get("total")), ("难度", selection.get("difficulty"))),
                  details, dice, changes, data.get("pending_notice"))
+    view["system_id"] = "daggerheart"
     if damage:
         view["kind"] = "damage"
         if phase == "resolved":
@@ -160,6 +161,13 @@ def _daggerheart_view(data):
                 view["selected"] = f"标记 {armor} 护甲格后承受伤害" if armor else "直接承受伤害"
             if delta.get("hp") == 0:
                 view["selected"] = (view.get("selected", "伤害已应用") + " · 未标记生命")
+        if comparison := _object(data.get("threshold_comparison")):
+            view["threshold_comparison"] = comparison
+            severity = {0: "无伤害", 1: "轻度伤害", 2: "重度伤害", 3: "严重伤害"}
+            level = comparison["initial_severity"]
+            qualifier = f"标记 {comparison['hp']} 生命" if phase == "resolved" else None
+            view["verdict"] = {"tone": "failure" if level else "neutral",
+                               "label": severity[level], "qualifier": qualifier}
     elif isinstance(selection.get("reroll"), str) and selection["reroll"]:
         view["selected"] = "重投 · " + selection["reroll"]
     return _with_daggerheart_verdict(view)
@@ -285,17 +293,46 @@ def project_triangle_player_view(data):
     for die in dice:
         die["tone"] = "three" if (die["raw"] if die["removed"] else die["final"]) == 3 else "miss"
     if phase == "resolved" and isinstance(result.get("success"), bool):
-        natural = result.get("natural_triscendence")
-        stability = result.get("stability") or result.get("threes") == 3
-        if natural or stability:
-            view["verdict"] = {"tone": "critical", "label": "大成功",
-                               "qualifier": "自然三重升华" if natural else "稳定"}
+        if result.get("natural_triscendence") and sum(die["raw"] == 3 for die in dice) == 3:
+            view["verdict"] = {"tone": "critical", "label": "三重升华"}
         elif result["success"]:
             view["verdict"] = {"tone": "success", "label": "成功"}
+            if result.get("stability"):
+                view["verdict"]["qualifier"] = "稳定 · 0 混沌"
         else:
             view["verdict"] = {"tone": "failure", "label": "失败"}
     return {**view, "view_id": data["view_id"], "revision": data["revision"],
             "system_id": "triangle_agency"}
+
+
+def add_daggerheart_damage_comparison(result, module, operation, inputs):
+    """Add comparison for player targets using the exact operation checkpoint."""
+    card = result.get("damage_card") or result.get("player_card") or {}
+    data = _object(card.get("data"))
+    if card.get("component") != "DaggerheartDamageCard" or data.get("kind") != "damage_result":
+        return
+    snapshot = result["runtime_snapshot"]
+    damage_id = (result.get("resolution") or {}).get("damage_id") or inputs.get("damage_id")
+    damage = snapshot["damage_results"].get(damage_id, {})
+    target_id = inputs.get("target_id") if operation == "apply_damage" else damage.get("target_id")
+    checkpoint = result["state"]
+    target = checkpoint.get("damage_targets", {}).get(target_id)
+    if not target or target.get("kind") != "pc":
+        return
+    application = damage.get("applications", {}).get(target_id)
+    if application is None:
+        preview = module._load_runtime({**checkpoint, "runtime_snapshot": snapshot})
+        try:
+            application = preview.apply_damage(damage_id, target_id)
+        except ValueError:
+            # A pending roll may have a target that can no longer take damage.
+            return
+    data["threshold_comparison"] = {
+        "major": target["major_threshold"], "severe": target["severe_threshold"],
+        "effective": application["damage_after_resistance"],
+        "initial_severity": application["initial_severity"], "final_severity": application["final_severity"],
+        "hp": application["hp_delta"], "armor": application["armor_slots_marked_now"],
+    }
 
 
 def _receipt(db_connect, session_id, operation_id, *, details=False):

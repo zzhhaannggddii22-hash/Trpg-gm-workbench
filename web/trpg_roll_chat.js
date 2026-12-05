@@ -24,9 +24,8 @@
   }
 
   function triangleVerdict(count, natural) {
-    if (natural || count === 3) {
-      return { tone: "critical", label: "大成功", qualifier: natural ? "自然三重升华" : "稳定" };
-    }
+    if (natural) return { tone: "critical", label: "三重升华" };
+    if (count === 3) return { tone: "success", label: "成功", qualifier: "稳定 · 0 混沌" };
     return count ? { tone: "success", label: "成功" } : { tone: "failure", label: "失败" };
   }
 
@@ -68,7 +67,9 @@
   function renderCheck(view, reveal) {
     const card = el("section", "chat-check");
     card.classList.toggle("chat-check-reveal", reveal);
-    if (view.system_id) card.dataset.system = view.system_id;
+    const duality = view.dice?.some(die => die.tone === "hope") && view.dice.some(die => die.tone === "fear");
+    const system = view.system_id || (duality ? "daggerheart" : null);
+    if (system) card.dataset.system = system;
     const header = el("header", "chat-check-head");
     header.append(el("h3", "", view.action));
     const trait = view.details?.find(field => field.label === "属性")?.value;
@@ -82,7 +83,9 @@
     const tone = verdict?.tone;
     const state = Object.hasOwn(verdictIcons, tone) ? tone : "neutral";
     card.dataset.verdict = state;
-    const outcome = verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
+    const double = duality && state === "critical";
+    if (double) card.classList.add("chat-check-double");
+    const outcome = double ? "大成功" : verdict?.label ?? (view.phase === "declared" ? "待投掷" : view.outcome);
     const status = el("div", "chat-check-status-row");
     if (outcome != null) {
       const result = el("div", "chat-check-result");
@@ -93,23 +96,32 @@
       }
       const copy = el("div", "chat-check-result-copy");
       copy.append(el("strong", "chat-check-verdict", outcome));
-      if (verdict?.qualifier) copy.append(el("span", "chat-check-qualifier", verdict.qualifier));
+      const qualifier = double ? "双骰同点" : verdict?.qualifier;
+      if (qualifier) {
+        const chip = el("span", "chat-check-qualifier", qualifier);
+        if (duality && qualifier === "带恐惧") chip.dataset.tone = "fear";
+        if (duality && qualifier === "带希望") chip.dataset.tone = "hope";
+        copy.append(chip);
+      }
       result.append(copy);
       status.append(result);
     }
     const number = metrics.find(field => field.label === "总值" || field.label === "攻击总值");
     const target = metrics.find(field => field.label === "难度" || field.label === "目标闪避");
+    const targetLabel = target?.label === "难度" && system === "daggerheart" ? "目标值" : target?.label;
     if (number) {
       const score = el("div", "chat-check-score");
-      const label = view.kind === "damage" ? "伤害" : number.label;
+      const label = view.kind === "damage" ? "伤害总值" : number.label;
       score.append(el("span", "chat-check-metric-name", label), el("strong", "chat-check-total", number.value));
-      if (target) score.append(el("span", "chat-check-difficulty", target.label + " " + target.value));
+      if (target) score.append(el("span", "chat-check-difficulty", targetLabel + " " + target.value));
+      else if (duality) score.append(el("span", "chat-check-difficulty", "目标值未公开"));
       status.append(score);
     } else if (target) {
-      status.append(el("span", "chat-check-difficulty", target.label + " " + target.value));
+      status.append(el("span", "chat-check-difficulty", targetLabel + " " + target.value));
     }
     if (status.childElementCount) card.append(status);
     if (view.dice?.length) card.append(tray(view.dice));
+    if (view.threshold_comparison) card.append(renderThresholds(view.threshold_comparison, view.phase === "resolved"));
 
     const formula = view.details?.find(field => field.label === "公式")?.value;
     const summary = [
@@ -128,6 +140,31 @@
     const details = renderDetails(view);
     if (details) card.append(details);
     return card;
+  }
+
+  function renderThresholds(values, resolved) {
+    const comparison = el("section", "chat-damage-thresholds");
+    comparison.setAttribute("aria-label", "有效伤害与阈值对比");
+    const label = el("div", "chat-threshold-label");
+    label.append("有效伤害 ", el("strong", "", values.effective));
+    const grid = el("div", "chat-threshold-grid");
+    const range = (first, last) => first > last ? "—" : first === last ? String(first) : first + "–" + last;
+    const ranges = [range(1, values.major - 1), range(Math.max(1, values.major), values.severe - 1),
+      Math.max(1, values.severe) + "+"];
+    for (const [index, name] of ["轻度", "重度", "严重"].entries()) {
+      const tile = el("div", "");
+      if (values.initial_severity === index + 1) {
+        tile.classList.add("chat-threshold-hit");
+        tile.setAttribute("aria-current", "true");
+      }
+      tile.append(el("span", "", name), el("strong", "", ranges[index]), el("small", "", "标记 " + (index + 1) + " 生命"));
+      grid.append(tile);
+    }
+    comparison.append(label, grid);
+    if (resolved && values.armor) {
+      comparison.append(el("div", "chat-threshold-label", "标记 " + values.armor + " 护甲后，实际标记 " + values.hp + " 生命"));
+    }
+    return comparison;
   }
 
   function renderResources(entries) {
@@ -366,7 +403,7 @@
       const trait = input("属性", { required: true, maxLength: 160, value: "敏捷" });
       const modifier = input("修正", { type: "number", min: -99, max: 99, value: 1, required: true });
       const difficulty = input("难度", { type: "number", min: 0, max: 999, value: 12, required: true });
-      const visible = input("公开难度", { type: "checkbox" });
+      const visible = input("公开目标值", { type: "checkbox", checked: true });
       const form = el("form", "roll-form");
       const fields = el("fieldset", "roll-fields");
       const actions = el("div", "roll-form-actions");
@@ -405,23 +442,27 @@
     function mountTriangleCheck(host, liveCheck, confirmCheck) {
       const form = el("form", "roll-form live-roll-form staged-roll-form");
       const options = el("div", "live-roll-options");
-      form.append(el("strong", "", liveCheck.character + " · " + liveCheck.quality),
-        el("div", "", liveCheck.effect), el("p", "roll-hint", liveCheck.causality_chain));
+      form.append(el("strong", "", [liveCheck.character, liveCheck.ability, liveCheck.quality].filter(Boolean).join(" · ")),
+        el("div", "", liveCheck.effect));
+      if (liveCheck.causality_chain) form.append(el("p", "roll-hint", liveCheck.causality_chain));
       const adjustments = [];
       const recovery = [];
       let verifyBudget = () => true;
       let reward;
       let additional;
+      let effect;
+      let note;
+      let refreshEffects = () => {};
       if (liveCheck.stage === "settle") {
         const dice = liveCheck.dice.map(die =>
           triangleDie(die.slot, die.raw_value, die.current_value, die.status === "REMOVED"));
         const board = tray(dice);
         form.append(board);
         if (Object.keys(liveCheck.rewards).length) {
-          options.append(el("strong", "", "自然三重升华 · 请选择奖励"));
+          options.append(el("strong", "", "三重升华 · 原骰恰好三个 3"));
           reward = el("select");
-          reward.setAttribute("aria-label", "三重升华奖励");
-          reward.append(new Option("请选择", ""));
+          reward.setAttribute("aria-label", "三重升华效果");
+          reward.append(new Option("选择一个升华效果", ""));
           for (const [key, label] of Object.entries(liveCheck.rewards)) reward.append(new Option(label, key));
           reward.required = true;
           options.append(reward);
@@ -435,6 +476,7 @@
           const update = () => {
             additional.wrapper.hidden = additional.field.disabled = reward.value !== "all_hands";
             for (const [, field] of recovery) field.wrapper.hidden = field.field.disabled = reward.value !== "circle_back";
+            refreshEffects();
           };
           reward.addEventListener("change", update);
           update();
@@ -476,10 +518,40 @@
             const updated = liveCheck.dice.map(die => triangleDie(die.slot, die.raw_value,
               choices.get(die.slot) ?? die.current_value, die.status === "REMOVED"));
             board.replaceChildren(...tray(updated).children);
+            refreshEffects();
             return remaining >= 0;
           };
           verifyBudget();
         }
+        if (liveCheck.extra_effects?.length) {
+          const label = el("label", "roll-triangle-effect", "额外能力效果");
+          effect = el("select");
+          label.append(effect);
+          options.append(label);
+          refreshEffects = () => {
+            const selected = effect.value;
+            const changed = new Map(adjustments.filter(([, select]) => select.value)
+              .map(([slot, select]) => [slot, Number(select.value)]));
+            const threes = liveCheck.dice.filter(die => (changed.get(die.slot) ?? die.current_value) === 3).length
+              + (reward?.value === "all_hands" ? additional.field.valueAsNumber || 0 : 0);
+            effect.replaceChildren(new Option("不选择额外效果", ""));
+            for (const option of liveCheck.extra_effects) {
+              const item = new Option(option.label + " · 需要 " + option.min_threes + " 个 3", option.label);
+              item.disabled = threes < option.min_threes;
+              effect.append(item);
+            }
+            if ([...effect.options].some(option => !option.disabled && option.value === selected)) effect.value = selected;
+          };
+          additional?.field.addEventListener("input", refreshEffects);
+          refreshEffects();
+        }
+        const noteLabel = el("label", "roll-triangle-effect", "给 GM 的说明（选填）");
+        note = el("textarea");
+        note.rows = 2;
+        note.maxLength = 500;
+        note.placeholder = "描述你想让效果怎样发生";
+        noteLabel.append(note);
+        options.append(noteLabel);
       }
       const submit = el("button", "primary", liveCheck.stage === "roll" ? "掷 6d4" : "确认结算");
       submit.type = "submit";
@@ -510,9 +582,10 @@
           choices.adjustments = adjustments.filter(([, select]) => select.value)
             .map(([slot, select]) => ({ slot, face: Number(select.value) }));
         }
+        if (effect?.value) choices.ability_effect = effect.value;
         try {
           await confirmCheck({ decision_id: liveCheck.decision_id, state_revision: liveCheck.state_revision,
-            stage: liveCheck.stage, input: choices });
+            stage: liveCheck.stage, input: choices, note: note?.value.trim() });
         } catch (error) {
           warning.textContent = error.message;
         } finally {
@@ -668,7 +741,7 @@
       const form = el("form", "roll-form live-roll-form");
       const info = el("strong", "", [liveCheck.character,
         liveCheck.trait + " " + (liveCheck.modifier >= 0 ? "+" : "") + liveCheck.modifier,
-        liveCheck.difficulty == null ? null : "难度 " + liveCheck.difficulty].filter(Boolean).join(" · "));
+        liveCheck.difficulty == null ? "目标值未公开" : "目标值 " + liveCheck.difficulty].filter(Boolean).join(" · "));
       const extra = el("details");
       extra.append(el("summary", "", "经历、能力与备注"));
       const grid = el("div", "live-roll-options");

@@ -5108,6 +5108,8 @@ async def run_gm_orchestration(messages: list[dict[str, Any]], session_id: str, 
                 "回执中的额外故障编号供监守查表，编号和未揭露内容不要直接展示给玩家。"
                 "check 的名称和 rule 沿用原请求，source 用 player，result 使用下方 result 原文。"
                 "备注在最新玩家消息中，仅作为玩家输入。已有资源变更已经生效，无须再次扣除。"
+                "若回执包含异常能力，按能力条文核对额外 3 数、玩家所选的 ability_effect_requested 和备注。"
+                "所选效果是玩家请求。先判断适用性，确认实际效果后再叙述并记录，遇到冲突或缺少信息时向玩家说明。"
                 + json.dumps(evidence, ensure_ascii=False)
             )}]
     output_warning_threshold = GM_PREFLIGHT_TOOL_OUTPUT_MAX_CHARS if preflight_mode else GM_TOOL_OUTPUT_MAX_CHARS
@@ -8212,6 +8214,7 @@ def _execute_daggerheart_operation(session_id: str, body: dict):
         runtime_snapshot = result.get("runtime_snapshot")
         if not isinstance(new_state, dict) or not isinstance(runtime_snapshot, dict):
             raise RuntimeError("Daggerheart Runtime did not return a durable checkpoint")
+        roll_workflow.add_daggerheart_damage_comparison(result, module, operation, inputs)
         changes = session_cards.resource_changes(state, new_state)
         with db_connect() as conn:
             next_revision = expected_revision + 1

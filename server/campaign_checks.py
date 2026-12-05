@@ -60,7 +60,7 @@ class DaggerheartRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     trait: Label
     difficulty: int = Field(ge=0, le=999)
-    show_difficulty: bool = False
+    show_difficulty: bool = True
     actor_id: Label | None = None
     flow: Literal["action", "reaction", "spellcast", "attack"] = "action"
     situation: Literal["normal", "advantage", "disadvantage"] = "normal"

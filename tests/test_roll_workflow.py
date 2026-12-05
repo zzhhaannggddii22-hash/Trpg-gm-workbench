@@ -13,7 +13,7 @@ ROLL = {
     "operation_id": "shared-roll-1",
     "expected_state_revision": 0,
     "action": "翻过矮墙",
-    "input": {"trait": "敏捷", "modifier": 1, "difficulty": 912},
+    "input": {"trait": "敏捷", "modifier": 1, "difficulty": 912, "show_difficulty": False},
 }
 
 
@@ -143,7 +143,7 @@ def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatc
     }}, row["state_revision"])
     path = f"/api/conversations/{conversation}"
     pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
-    assert pending["character"] == "藏法" and pending["modifier"] == 0 and pending["difficulty"] is None
+    assert pending["character"] == "藏法" and pending["modifier"] == 0 and pending["difficulty"] == 12
     body = {"decision_id": pending["decision_id"], "state_revision": pending["state_revision"]}
     endpoint = path + "/checks/confirm"
     invalid = {"experiences": [item["name"] for item in pending["experiences"]]}
@@ -163,7 +163,7 @@ def test_live_campaign_check_uses_bound_sheet_and_commits_once(table, monkeypatc
     assert data["messages"][-1]["content"].endswith("贴着墙面找支撑。")
     view = data["checks"]["cards"][0]["view"]
     assert view["outcome"] == "恐惧成功"
-    assert view["metrics"] == [{"label": "总值", "value": 15}]
+    assert view["metrics"] == [{"label": "总值", "value": 15}, {"label": "难度", "value": 12}]
     assert {entry["label"] for entry in data["resource_cards"][0]["changes"]} == {"希望", "恐惧"}
     with server.db_connect() as conn:
         receipt = server.campaign_checks.continuation(conn, session, message_id)
@@ -247,12 +247,11 @@ def test_triangle_campaign_roll_survives_refresh_and_commits_once(table, monkeyp
     endpoint = path + "/checks/confirm"
     action = {"quote": "我请求机构，让晚到的访客碰巧撞见值班人员。", "target": None, "method": None, "when": None}
 
-    def declare(revision):
+    def declare(revision, system_input):
         server.append_gm_event(session, server.gm_turn.EVENT, "gm", "test", {"pending": {
             "wait": "roll", "prompt": "你可以请求机构。", "actions": [action],
             "roll_request": {"action": 1, "name": "请求机构", "rule": "中文 v22", "reason": "改写未定事实",
-                             "system_input": {"mechanic": "ask_the_agency", "quality": "Empathy",
-                                              "effect": "访客遇见值班人员", "causality_chain": "访客走错门"}},
+                             "system_input": system_input},
         }}, revision)
         pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
         assert pending["system_id"] == "triangle_agency" and pending["stage"] == "roll"
@@ -297,6 +296,7 @@ def test_triangle_campaign_roll_survives_refresh_and_commits_once(table, monkeyp
     pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
     assert [die["raw_value"] for die in pending["dice"]] == [1, 2, 3, 4, 1, 2]
     assert pending["qa"] == 3
+    assert pending["rewards"] == {}
     assert client.get(path, headers=AUTH).json()["resource_cards"] == []
 
     settled = {**body, "stage": "settle", "input": {"adjustments": [{"slot": 1, "face": 3}, {"slot": 2, "face": 3}]}}
@@ -339,14 +339,26 @@ def test_triangle_campaign_roll_survives_refresh_and_commits_once(table, monkeyp
 
     with server.db_connect() as conn:
         revision = conn.execute("SELECT state_revision FROM gm_sessions WHERE id=?", (session,)).fetchone()[0]
-    body = declare(revision)
+    body = declare(revision, {"mechanic": "anomaly_ability", "quality": "Empathy",
+                              "ability": "测试用异常能力", "effect": "隐藏物品",
+                              "extra_effects": [{"label": "延长持续时间", "min_threes": 3},
+                                                {"label": "扩大范围", "min_threes": 4}]})
     assert client.post(endpoint, headers=AUTH, json={**body, "stage": "roll"}).is_success
     pending = client.get(path, headers=AUTH).json()["turn_tools"]["check"]
     assert "employee_of_the_moment" in pending["rewards"] and "circle_back" not in pending["rewards"]
-    settle = {**body, "stage": "settle", "input": {"reward": "employee_of_the_moment"}}
-    assert client.post(endpoint, headers=AUTH, json=settle).is_success
+    settle = {**body, "stage": "settle", "input": {"reward": "employee_of_the_moment",
+                                                 "ability_effect": "延长持续时间"}, "note": "维持到换岗。"}
+    invalid = {**settle, "input": {**settle["input"], "ability_effect": "扩大范围"}}
+    assert client.post(endpoint, headers=AUTH, json=invalid).status_code == 422
+    result = client.post(endpoint, headers=AUTH, json=settle)
+    assert result.is_success, result.text
     loaded = client.get(path, headers=AUTH).json()
     assert loaded["resource_cards"][-1]["changes"][0]["after"] == 3
+    assert loaded["checks"]["cards"][-1]["view"]["verdict"] == {"tone": "critical", "label": "三重升华"}
+    with server.db_connect() as conn:
+        evidence = server.campaign_checks.continuation(conn, session, result.json()["message_id"])["result"]
+    assert evidence["ability_effect_requested"] == "延长持续时间"
+    assert evidence["note"] == "维持到换岗。"
 
     archived = client.get(path + "/archive", headers=AUTH).json()
     restored = client.post("/api/conversations/import", headers=AUTH, json=archived)
@@ -747,6 +759,8 @@ def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, ar
     pending = offer.json()
     assert [item["label"] for item in pending["choices"]] == ["承受 · 标记 3 生命", "标记 1 护甲 · 标记 2 生命"]
     assert pending["view"]["metrics"] == [{"label": "总值", "value": 16}]
+    assert pending["view"]["threshold_comparison"]["effective"] == 16
+    assert pending["view"]["threshold_comparison"]["initial_severity"] == 3
     assert "test_pc" not in offer.text and "damage_id" not in offer.text
     before = client.get(base + "/systems/daggerheart/state", headers=AUTH).json()["damage_targets"]["test_pc"]
     assert before["hp_marked"] == before["armor_slots_marked"] == 0
@@ -755,6 +769,8 @@ def test_enemy_damage_pauses_for_player_armor(table, monkeypatch, choice, hp, ar
     response = client.post(path, headers=AUTH, json=command)
     assert response.is_success, response.text
     assert response.json()["view"]["phase"] == "resolved"
+    assert response.json()["view"]["threshold_comparison"]["hp"] == hp
+    assert response.json()["view"]["threshold_comparison"]["final_severity"] == hp
     assert client.post(path, headers=AUTH, json=command).json()["status"] == "replayed"
     different_choice = "mark_armor" if choice == "accept_damage" else "accept_damage"
     assert client.post(path, headers=AUTH, json={**command, "choice": different_choice}).status_code == 409
@@ -807,6 +823,7 @@ def test_triangle_fixture_preserves_dice_positions_and_choice():
                 "resource_changes": [{"resource_label": "QA", "delta": -2, "current_value_status": "PENDING"}]}
     view = roll_workflow.project_triangle_player_view(adjusted)
     assert view["revision"] == 3
+    assert view["verdict"] == {"tone": "success", "label": "成功", "qualifier": "稳定 · 0 混沌"}
     assert view["details"] == [{"label": "特殊结果", "value": "Stability"}]
     assert [die["label"] for die in view["dice"]] == [f"骰位 {i}" for i in range(1, 7)]
     assert view["dice"][0]["removed"] and view["dice"][0]["raw"] == 3

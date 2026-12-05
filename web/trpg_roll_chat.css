@@ -45,6 +45,68 @@
   --result-light: #7a5528;
   box-shadow: 0 9px 24px #03070d66, 0 0 16px #e6aa3433;
 }
+.chat-check[data-system="daggerheart"] {
+  --roll-ink: #f3f5f9;
+  --roll-muted: #bac5d3;
+}
+.chat-check[data-system="daggerheart"] .chat-check-result-copy {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px;
+}
+.chat-check[data-system="daggerheart"] .chat-check-qualifier {
+  border: 1px solid currentColor; border-radius: 6px; padding: 3px 8px;
+  line-height: 1.15; font-size: 12px; font-weight: 700;
+}
+.chat-check-qualifier[data-tone="fear"] { color: #e6bbff; background: #51287b; }
+.chat-check-qualifier[data-tone="hope"] { color: #ffe5a0; background: #563c18; }
+.chat-check[data-system="daggerheart"] .chat-check-difficulty {
+  color: #e5eaf3; border: 1px solid #a8b1c55c; background: #182130;
+  padding: 3px 6px; border-radius: 6px; white-space: nowrap;
+}
+.chat-check[data-system="daggerheart"] .chat-dice-tray { background: #111a28; }
+.chat-check[data-system="daggerheart"] .chat-die[data-tone="hope"] .chat-die-label { color: #ffdfa1; }
+.chat-check[data-system="daggerheart"] .chat-die[data-tone="fear"] .chat-die-label { color: #e3c0ff; }
+.chat-check.chat-check-double {
+  --result-accent: #fff0b3;
+  background: radial-gradient(ellipse at 15% 8%, #5b431a 0, transparent 67%), #1d1714;
+  box-shadow: inset 0 0 22px #e8aa3530, 0 0 20px #eeb8523b;
+}
+.chat-check.chat-check-double .chat-check-status-row {
+  border-color: #ce9b48;
+  background: linear-gradient(103deg, #5c3c14, #261c15);
+}
+.chat-check-double .chat-check-verdict { text-shadow: 0 0 12px #f0bd58a0; }
+.chat-check-double .chat-check-qualifier { color: #ffeac0; background: #5b3c18; }
+.chat-check[data-system="daggerheart"].chat-check-double .chat-dice-tray {
+  position: relative; border-color: #84612f;
+  background: radial-gradient(ellipse at center, #543918, #1a1716 77%);
+}
+.chat-check-double .chat-dice-tray::before,
+.chat-check-double .chat-dice-tray::after {
+  content: "✦"; position: absolute; color: #ffe8a4;
+  text-shadow: 0 0 14px #ffbb40; pointer-events: none;
+}
+.chat-check-double .chat-dice-tray::before { left: 12%; top: 22%; font-size: 20px; }
+.chat-check-double .chat-dice-tray::after { right: 12%; bottom: 23%; font-size: 15px; }
+.chat-damage-thresholds {
+  display: grid; gap: 7px; padding: 9px 11px 11px;
+  border: 1px solid #485163; background: #111822; border-radius: 9px;
+}
+.chat-threshold-label { color: #c4ccda; font-size: 12px; }
+.chat-threshold-label strong { color: #f6f6fc; font-size: 15px; margin-left: 4px; }
+.chat-threshold-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.chat-threshold-grid > div {
+  display: grid; gap: 2px; border: 1px solid #414958; border-radius: 7px; padding: 6px 8px;
+}
+.chat-threshold-grid span { color: #cdd3df; font-size: 12px; }
+.chat-threshold-grid strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.chat-threshold-grid small { color: #b4bfce; font-size: 11px; }
+.chat-threshold-grid .chat-threshold-hit { border-color: #e8978c; background: #4a272c; }
+.chat-threshold-hit strong { color: #ffd1c8; }
+.staged-roll-form .live-roll-options .roll-triangle-effect { display: grid; gap: 5px; }
+.roll-triangle-effect textarea {
+  width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 7px;
+  padding: 7px 8px; background: var(--bg); color: var(--text); font: inherit;
+}
 .chat-check[data-system]:is([data-system="triangle_agency"], [data-system="blades_in_the_dark"])[data-verdict="success"] {
   --result-accent: #b0ddff;
   --result-edge: #466d99;

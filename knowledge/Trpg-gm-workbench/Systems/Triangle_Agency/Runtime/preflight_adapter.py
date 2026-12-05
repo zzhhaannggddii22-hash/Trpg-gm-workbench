@@ -87,14 +87,23 @@ def _die():
     return 1 + secrets.randbelow(4)
 
 
+class AbilityEffect(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    label: LABEL
+    min_threes: int = Field(ge=1, le=99)
+
+
 class AskRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    mechanic: Literal["ask_the_agency"]
+    mechanic: Literal["ask_the_agency", "anomaly_ability"]
     effect: LABEL
-    causality_chain: LABEL
+    causality_chain: LABEL | None = None
     quality: QUALITY
     ignore_burnout: bool = False
+    ability: LABEL | None = None
+    extra_effects: list[AbilityEffect] = Field(default_factory=list, max_length=8)
 
 
 class Adjustment(BaseModel):
@@ -111,6 +120,7 @@ class Settlement(BaseModel):
     reward: Literal["all_hands", "circle_back", "employee_of_the_moment"] | None = None
     additional_threes: int | None = Field(default=None, ge=0, le=9_007_199_254_740_988)
     recover: dict[QUALITY, Annotated[int, Field(ge=1, le=3)]] = Field(default_factory=dict)
+    ability_effect: LABEL | None = None
 
 
 class AskTheAgency:
@@ -120,6 +130,10 @@ class AskTheAgency:
         "（英文素质名称）。仅在已核验力竭释放时填写 ignore_burnout=true。"
         "需要补足效果或因果链时先澄清。改写既定事实、干涉自由意志、Playwall 特殊骰"
         "或其他本流程未涵盖规则，沿适用规则处理。玩家点击掷骰并选择 QA 或三重升华奖励。"
+        "异常能力若经核对已解锁、触发与费用已处理，且适用标准 6d4 与普通 QA/混沌结算，"
+        "可用 mechanic=anomaly_ability、ability（原名）、effect、quality，勿填 causality_chain。"
+        "只有条文明确允许玩家选择的额外效果才填 extra_effects（每项 label、min_threes 为所需总 3 数）。"
+        "能力有独立骰型、结算例外或次数/费用尚待核对时，沿原文手动处理。"
     )
 
     def __init__(self, request, actor_id, actor, mission, location, burnout):
@@ -135,7 +149,13 @@ class AskTheAgency:
         try:
             request = AskRequest.model_validate(parameters)
         except ValidationError as exc:
-            raise ValueError("请 GM 核对请求机构的效果、因果链和相关素质。") from exc
+            raise ValueError("请 GM 核对效果、相关素质和检定类型。") from exc
+        if request.mechanic == "ask_the_agency":
+            if not request.causality_chain or request.ability or request.extra_effects:
+                raise ValueError("请求机构需要因果链；额外能力效果只用于异常能力。")
+        elif (not request.ability or request.causality_chain
+              or len({item.label for item in request.extra_effects}) != len(request.extra_effects)):
+            raise ValueError("请核对异常能力原名与可选效果，并清除请求机构因果链。")
         if resources.get("schema") != SCHEMA or resources.get("ruleset_version") != VERSION:
             raise ValueError("当前资源记录与三角机构中文 v22 不一致。")
         players = [(key, value) for key, value in resources["characters"].items() if value.get("role") == "player"]
@@ -146,22 +166,26 @@ class AskTheAgency:
         if not location:
             raise ValueError("请先确认当前地点，以便记录请求失败造成的力竭。")
         # v22 pp. 34–35 determine Quality burnout when rolling, before spending QA on the result.
-        burnout = (actor["qa"][request.quality]["current"] == 0) + (
-            location in resources["mission"]["location_burnout"].get(actor_id, [])
-        )
+        burnout = int(actor["qa"][request.quality]["current"] == 0)
+        if request.mechanic == "ask_the_agency":
+            burnout += int(location in resources["mission"]["location_burnout"].get(actor_id, []))
         return cls(request, actor_id, actor, resources["mission"], location, 0 if request.ignore_burnout else burnout)
 
     def player_options(self):
         return {"system_id": SYSTEM_ID, "character": self.actor["display_name"],
                 "effect": self.request.effect, "causality_chain": self.request.causality_chain,
-                "quality": QUALITIES[self.request.quality]}
+                "quality": QUALITIES[self.request.quality], "ability": self.request.ability,
+                "extra_effects": [item.model_dump() for item in self.request.extra_effects]}
 
     def cast(self):
         faces = [_die() for _ in range(6)]
         return {"faces": faces, "view_id": uuid4().hex, "basis": self._basis()}
 
     def _basis(self):
-        return {"request": self.request.model_dump(), "actor_id": self.actor_id, "actor": self.actor,
+        request = self.request.model_dump(exclude_none=True)
+        if not request["extra_effects"]:
+            request.pop("extra_effects")
+        return {"request": request, "actor_id": self.actor_id, "actor": self.actor,
                 "mission": self.mission, "location": self.location, "burnout": self.burnout}
 
     def _dice(self, roll):
@@ -179,11 +203,12 @@ class AskTheAgency:
         ]
 
     def settlement_options(self, roll):
-        natural = roll["faces"].count(3) == 3
+        dice = self._dice(roll)
+        natural = sum(die["raw_value"] == 3 for die in dice) == 3
         available = {key: profile["max"] - profile["current"] for key, profile in self.actor["qa"].items()}
         rewards = {key: label for key, label in REWARDS.items()
                    if key != "circle_back" or sum(available.values()) >= 3}
-        return {"stage": "settle", "dice": self._dice(roll),
+        return {"stage": "settle", "dice": dice,
                 "qa": self.actor["qa"][self.request.quality]["current"] if not natural else 0,
                 "rewards": rewards if natural else {},
                 "recoverable": [{"key": key, "label": QUALITIES[key], "max": min(value, 3)}
@@ -246,12 +271,16 @@ class AskTheAgency:
             change_qa(self.request.quality, -len(slots))
 
         threes = sum(die["current_value"] == 3 for die in dice) + (choice.additional_threes or 0)
+        if choice.ability_effect and not any(item.label == choice.ability_effect and threes >= item.min_threes
+                                             for item in self.request.extra_effects):
+            raise ValueError("请选本能力可用、且符合最终 3 数的额外效果。")
         success = threes > 0
         stability = not natural and threes == 3
         chaos = 0 if natural or stability else self.burnout + sum(
             die["current_value"] not in (3, None) for die in dice
         )
-        if not success:
+        location_burnout = not success and self.request.mechanic == "ask_the_agency"
+        if location_burnout:
             locations = mission["location_burnout"].setdefault(self.actor_id, [])
             if self.location not in locations:
                 locations.append(self.location)
@@ -263,7 +292,7 @@ class AskTheAgency:
         card = {"component": "TriangleAgencyDiceCard", "data": {
             "title": name, "phase": "RESOLVED", "view_id": roll["view_id"], "revision": revision,
             "recipient_scope": "PLAYER", "system_id": SYSTEM_ID, "ruleset_version": VERSION,
-            "mechanic": "ASK_THE_AGENCY",
+            "mechanic": self.request.mechanic.upper(),
             "dice": dice, "result": result,
             "resource_changes": [{"resource_label": item["label"], "delta": item["delta"],
                                   "current_value": item["after"], "current_value_status": "VERIFIED"}
@@ -273,7 +302,9 @@ class AskTheAgency:
                     "effect": self.request.effect, "causality_chain": self.request.causality_chain,
                     "quality": self.request.quality, "result": "成功" if success else "失败",
                     "mechanics": result, "dice": dice,
-                    "location_burnout": not success, "location": self.location}
+                    "location_burnout": location_burnout, "location": self.location}
+        if self.request.ability:
+            evidence.update(ability=self.request.ability, ability_effect_requested=choice.ability_effect)
         return updated, card, evidence, changes
 
 
