@@ -166,6 +166,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sheet-choices button{flex:none;font-size:12px;min-height:34px}
 .sheet-choices button[aria-pressed="true"]{background:var(--panel2);border-color:var(--accent);color:var(--text)}
 .workspace-sheet{display:grid;gap:15px;padding:clamp(12px,2.6vw,24px);min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.workspace-crew-sheet,.sheet-choices button.sheet-crew-choice{background:#253141;border-color:#526b88}
+.sheet-choices button.sheet-crew-choice[aria-pressed="true"]{background:#34485f;border-color:#9cb9d9;color:#f3f6fb}
+:root[data-theme="light"] :is(.workspace-crew-sheet,.sheet-choices button.sheet-crew-choice){background:#e8eef8;border-color:#a8b8d0}
+:root[data-theme="light"] .sheet-choices button.sheet-crew-choice[aria-pressed="true"]{background:#d4e1f2;border-color:#607b9e;color:#253a54}
 .sheet-header{display:grid;gap:6px;padding:clamp(12px,2.8vw,25px);border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:10px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 13%,var(--panel)),var(--panel) 75%)}
 .sheet-header:has(.sheet-class-level){grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 18px}
 .sheet-identity{min-width:0;display:grid;gap:6px}
@@ -441,16 +445,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .workspace-event p{font-size:12px;line-height:1.6;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .workspace-event-card{font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--muted)}
 .roll-result strong,.roll-controls label,.roll-details{overflow-wrap:anywhere}
-.roll-history-main{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px 20px}
-.roll-history-result{flex:1 1 220px;display:grid;gap:8px;min-width:0}
-.roll-history-outcome{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
-.roll-history-outcome span,.roll-history-followup{color:var(--muted);font-size:12px}
-.roll-history-outcome[data-tone="critical"] strong{color:var(--accent2)}
+.workspace-event.roll-result{padding:8px 10px;gap:6px}
+.roll-history-main{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.roll-history-result{flex:1 1 160px;display:grid;gap:4px;min-width:0}
+.roll-history-outcome{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px}
+.roll-history-outcome span,.roll-history-followup{color:var(--muted);font-size:11px}
+.roll-history-verdict{border:1px solid currentColor;border-radius:5px;padding:2px 6px;font-size:12px;color:var(--text)}
+.roll-history-verdict[data-tone="success"]{color:#97ccad}
+.roll-history-verdict[data-tone="failure"]{color:#f2a5a1}
+.roll-history-verdict:is([data-tone="critical"],[data-tone="warning"]){color:var(--accent2)}
+:root[data-theme="light"] .roll-history-verdict[data-tone="success"]{color:#286449}
+:root[data-theme="light"] .roll-history-verdict[data-tone="failure"]{color:#a43d39}
+:root[data-theme="light"] .roll-history-verdict:is([data-tone="critical"],[data-tone="warning"]){color:#754a1b}
 .roll-history-followup p,.roll-history-followup ul{margin:0}
 .roll-history-followup ul{padding-inline-start:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px}
 .roll-history-followup p+ul{margin-top:4px}
-.roll-history-main .chat-dice-tray{flex:0 1 auto;justify-content:flex-end;margin:0}
-.roll-result .roll-details summary{cursor:pointer;user-select:none;caret-color:transparent}
+.roll-history-main .chat-dice-tray{flex:0 1 auto;max-width:100%;justify-content:flex-end;gap:5px;padding:4px 6px;margin:0;border-radius:7px}
+.roll-history-main .chat-die{min-width:30px;gap:1px}
+.roll-history-main .chat-die-shape{width:30px;filter:none}
+.roll-history-main .chat-die-shape b{font-size:12px}
+.roll-history-main :is(.chat-die-label,.chat-die-mark){font-size:9px}
+.roll-result .roll-details summary{min-height:28px;padding:4px 2px;font-size:11px;cursor:pointer;user-select:none;caret-color:transparent}
 @media(max-width:540px){.roll-history-main .chat-dice-tray{justify-content:flex-start}}
 .roll-details summary{cursor:pointer;min-height:44px;padding:12px 4px;color:var(--text)}
 .roll-details ul,.roll-result>ul{margin:0;padding-inline-start:22px;line-height:1.65;color:var(--muted)}
@@ -873,7 +888,7 @@ summary.workspace-record-summary::after{content:"";position:absolute;inset-inlin
   <div class="dialog-foot"><button id="cancelRename" type="button">取消</button><button class="primary" id="saveRename" type="button">保存名称</button></div>
 </dialog>
 
-<script src="/trpg-rolls.js"></script>
+<script src="/trpg-rolls.js?v=52"></script>
 <script src="/trpg-roll-chat.js?v=50"></script>
 <script>
 
@@ -2842,4 +2857,4 @@ $('compactMode').addEventListener('change',applyViewPreferences);
 
 })();
 
-</script><script src="/trpg-workspace.js?v=48"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>
+</script><script src="/trpg-workspace.js?v=49"></script><script type="module" src="/rules-desk.js?v=2"></script><script src="/workbench-library.js?v=4"></script></body></html>

@@ -7690,6 +7690,7 @@ async def read_trpg_workspace(conversation_id: str,
 
     names: dict[str, str] = {}
     character_rows = []
+    resource_system_id = system_id or binding.get("system_id")
     character_ids = list(dict.fromkeys([*campaign_characters.keys(), *system_characters.keys()]))
     for character_id in character_ids:
         profile = campaign_characters.get(character_id)
@@ -7724,6 +7725,7 @@ async def read_trpg_workspace(conversation_id: str,
             "evasion": merged.get("evasion"),
             "death_status": merged.get("death_status"),
             "vulnerable": merged.get("vulnerable"),
+            "resources": workspace_views.character_resources(resource_system_id, merged),
         })
 
     # Only the explicit player_visible projection can populate NPC and world panels.
@@ -7791,6 +7793,10 @@ async def read_trpg_workspace(conversation_id: str,
                 key: value for key, value in values.items()
                 if key in {"fear", "hope", "chaos"} and type(value) in (int, float)
             })
+    if resource_system_id == "triangle_agency" and "chaos" not in gm_resources:
+        mission = resource_state.get("mission")
+        if isinstance(mission, dict) and type(mission.get("chaos")) is int:
+            gm_resources["chaos"] = mission["chaos"]
 
     visible_events = []
     safe_event_types = {
@@ -7951,6 +7957,7 @@ def _character_sheet_data(session, read_state, conn):
     if data["system_id"] == "blades_in_the_dark":
         crew = workspace_views.read_crew_sheet(root, campaign_id, _safe_campaign_source)
         if crew:
+            data["crew"] = {"title": crew["title"], "markdown": crew["markdown"]}
             for sheet in data["sheets"]:
                 if sheet["name"] in crew["effects"]:
                     sheet["crew_benefit"] = crew["effects"][sheet["name"]]

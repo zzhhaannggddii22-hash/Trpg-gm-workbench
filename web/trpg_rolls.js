@@ -98,9 +98,15 @@
     const verdict = view.verdict;
     const phase = phases[view.phase];
     const summary = el("div", null, "roll-history-outcome");
-    summary.dataset.tone = verdict?.tone || "";
-    summary.append(el("strong", verdict?.label ?? view.outcome ?? phase ?? "检定记录"));
-    if (verdict?.qualifier) summary.append(el("span", verdict.qualifier));
+    const decision = verdict?.label ?? view.outcome;
+    if (decision != null) {
+      const badge = el("strong", decision, "roll-history-verdict");
+      badge.dataset.tone = verdict?.label === "部分成功" ? "warning" : verdict?.tone || "neutral";
+      summary.append(badge);
+    } else {
+      summary.append(el("span", view.phase === "recorded" || view.phase === "resolved" ? "未记录判定" : phase || "未记录判定"));
+    }
+    if (verdict?.qualifier && verdict.qualifier !== decision) summary.append(el("span", verdict.qualifier));
     if (view.outcome != null && phase && view.phase !== "resolved" && view.phase !== "recorded") {
       summary.append(el("span", phase));
     }
