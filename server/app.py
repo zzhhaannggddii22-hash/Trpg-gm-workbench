@@ -996,14 +996,15 @@ def build_gm_context(conversation_id: str, messages: list[dict[str, Any]], *,
                     str(engineering_report.get("system_adapter_path") or ""),
                 )
                 system_prep, system_prep_sources = _load_system_gm_preflight_sources(system_adapter)
-                campaign_source_bundle += "\n\n===== GM Preflight：本战役准备资料 =====\n" + campaign_prep
+                campaign_source_bundle += "\n\n===== GM Preflight：本场会话所需的战役资料 =====\n" + campaign_prep
                 system_rules_bundle += "\n\n===== GM Preflight：当前系统运行资料 =====\n" + system_prep
                 sources += campaign_prep_sources + system_prep_sources
             system_scope = (
-                "当前正在执行 GM Preflight。先理解本桌的身份、系统规则、战役 CANON、Session 状态、"
-                "PC/NPC 人物模型、知识边界、场景准备、资源与运行限制。区分已发生、已准备但未发生、"
-                "玩家未知、GM-only、UNKNOWN 和 DISPUTED。需要时使用只读资料工具定向补读。"
-                "最后必须调用 complete_gm_preflight 提交 READY、READY_WITH_LIMITS 或 BLOCKED 及简短说明。"
+                "当前是开团第一步：通过 GM Preflight 快速初始化本场会话。确认本场主持职责、系统规则、"
+                "战役 CANON、角色、知识边界、资源及运行限制。有独立模组时核对其已交付资料。"
+                "新开场定位准备好的入口；续接定位最后实际呈现、已保存状态和待回应行动。"
+                "区分已发生与候选内容。按需用只读工具补齐影响本场的资料。"
+                "调用 complete_gm_preflight 提交 READY、READY_WITH_LIMITS 或 BLOCKED，简报当前就绪情况和下一步。"
                 "本阶段不初始化资源、不呈现场景、不推进剧情，也不代表玩家已授权开始。"
             )
     if session["mode"] == "daggerheart_test" and binding.get("system_id") == "daggerheart":
@@ -1278,7 +1279,7 @@ SHARED_KNOWLEDGE_DOCS = frozenset({
     "PROJECT_PURPOSE.md", "PROJECT_STRUCTURE.md", "DEVELOPMENT_WORKFLOW.md",
     "CAPABILITY_TRANSFER.md", "ISSUE_TRACKING.md",
 })
-AUTHORING_PROFILES = frozenset({"design", "prep"})
+AUTHORING_PROFILES = frozenset({"module_selection", "design", "prep"})
 AUTHORING_METHOD_PATHS = frozenset({
     *(GM_ROUTED_FILES[label].casefold() for label in ("模组设计", "备团", "备团复核")),
     "gm_training/advanced_model_prep_qa_protocol.md",
@@ -2458,17 +2459,21 @@ def _classify_context_route(messages: list[dict[str, Any]], mode: str,
 
     if mode == "campaign" and _is_simple_preflight_request(text):
         return {"profile": "preflight", "selected_sources": scene_sources,
-                "reason": "Engineering Preflight 已先行通过；本轮由主 GM 装配并完成实际认知准备。", "needs_system_rules": False, "system_rules_kind": None}
+                "reason": "初始化本场会话，核对开场或续接所需的资料、状态和授权范围。",
+                "needs_system_rules": False, "system_rules_kind": None}
     if debug_intent:
         return {"profile": "debug", "selected_sources": base_sources + ["资料读取"],
                 "reason": "资料定位或平台诊断。", "needs_system_rules": False, "system_rules_kind": None}
 
     explicit_task = re.sub(r"^(?:(?:请|麻烦|帮我|我们|现在|先|正式|做一次|进行)\s*)+", "", text.strip())
     authoring_task = re.sub(r"^继续\s*", "", explicit_task)
+    if re.match(r"(?:选本|(?:选用|挑选|寻找|找|推荐|选)(?:一个|一份|一部|一场|合适的)?\s*模组)", authoring_task):
+        return {"profile": "module_selection", "selected_sources": ["模组设计"],
+                "reason": "桌外选用模组，核对版本、来源与桌面体验。", "needs_system_rules": False, "system_rules_kind": None}
     if re.match(r"(?i)(?:模组设计|遭遇设计|score\s*设计|(?:原创|设计|创作|编写|改编)(?:一个新的|一个|一份|一场|本次|这次|本桌|这个|一段|新)?\s*(?:模组|遭遇|score))", authoring_task):
         return {"profile": "design", "selected_sources": ["模组设计"],
                 "reason": "桌外模组或遭遇创作。", "needs_system_rules": False, "system_rules_kind": None}
-    if re.match(r"(?:备团|模组备团|准备(?:新)?模组|新模组|验收准备|(?:检查|审核|复审)备团)", authoring_task):
+    if re.match(r"(?:(?:开始)?备团|模组备团|准备(?:本场|(?:新)?模组)|新模组|验收准备|(?:检查|审核|复审)备团)", authoring_task):
         return {"profile": "prep", "selected_sources": ["备团", "模组资料", "交接"],
                 "reason": "准备可调用的战役和 Session 资料。", "needs_system_rules": False, "system_rules_kind": None}
     procedure_routes = (
@@ -2668,7 +2673,8 @@ def _is_simple_preflight_request(text: str) -> bool:
     normalized = re.sub(r"[\s。.!！?？,:：\"'“”‘’]+", "", str(text).lower())
     return normalized in {
         "preflight", "runpreflight", "checkpreflight", "执行preflight", "检查preflight", "核验preflight",
-        "预检", "开场预检", "开场前检查", "检查开场", "检查一下开场", "核验开场", "开场核验"
+        "预检", "开场预检", "开场前检查", "检查开场", "检查一下开场", "核验开场", "开场核验",
+        "初始化会话", "初始化本场会话", "会话预检",
     }
 
 
@@ -4177,7 +4183,7 @@ async def bind_gm_campaign(session_id: str, request: Request, authorization: str
                                  "source_count": sum(1 for x in sources if x.get("loaded"))}, ensure_ascii=False),
                       revision, now_iso()))
     return {"bound": True, "campaign": campaign, "status": "preparation", "sources": sources,
-            "notice": "战役资料已绑定并只读装配；尚未开始游戏。请先完成 Preflight，玩家明确说‘开始’后才进入场景。"}
+            "notice": "战役资料已绑定。备团完成后，发送「初始化会话」或 Preflight 核对本场资料与状态。收到就绪结果后，说「开始」进入场景。"}
 
 
 @app.get("/api/gm/status")

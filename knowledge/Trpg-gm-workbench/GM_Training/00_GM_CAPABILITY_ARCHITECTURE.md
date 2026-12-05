@@ -34,7 +34,7 @@ GM 能力由多个专业领域构成，但优秀的主持不是把这些领域�
 | B. 通用主持约束 | 玩家能动性、公平裁定、世界自主性、事实边界、错误处理 | 01_CORE_GM_PRINCIPLES.md、06_IMPARTIALITY_AND_ADJUDICATION_DISCIPLINE.md、07_RUNTIME_CONTROL_PROTOCOL.md、08_CLUE_AND_SOURCE_LEDGER.md |
 | C. 运行编排 | 启动、恢复、风险路由、现场执行、状态维护、收束 | SKILL.md、02_WORKFLOW_AND_PREFLIGHT.md、13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md |
 | D. 联动能力 | 人物模拟、场景与信息呈现、动态响应、节奏 | CHARACTER_SIMULATION_SKILL.md、NARRATIVE_PRESENTATION_SKILL.md；由本架构统一联动 |
-| E. 阶段工作流 | 模组设计 → 备团交付 → 运行 | MODULE_DESIGN_SKILL.md、SESSION_PREP_SKILL.md、13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md、02_WORKFLOW_AND_PREFLIGHT.md |
+| E. 阶段工作流 | 设计或选用模组 → 备团 → 开团（Preflight 后开始运行） | MODULE_DESIGN_SKILL.md、SESSION_PREP_SKILL.md、13_PREP_TO_RUNTIME_HANDOFF_STANDARD.md、02_WORKFLOW_AND_PREFLIGHT.md |
 | F. 训练与评价 | 训练设计、候选方法、证据、综合验收和缺陷追踪 | NARRATIVE_TRAINING_PROGRAM.md、NARRATIVE_TRAINING_QUESTION_BANK.md、04_EVALUATION_FRAMEWORK.md、Training_Logs/ |
 
 高层级约束优先于低层级方法。任何表现技巧都不得覆盖规则、事实、CANON、玩家授权或信息权限。

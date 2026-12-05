@@ -1833,7 +1833,8 @@ def test_path_only_skill_read_uses_brief_but_full_and_section_are_available():
     assert section["view"] == "source" and section["excerpt"].startswith("### 9.5")
 
 
-def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overwriting_source():
+@pytest.mark.parametrize("mode", ["sandbox", "campaign"])
+def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overwriting_source(mode):
     cid = make_conversation()
     saved = client.post(f'/api/conversations/{cid}/messages', headers=AUTH,
                         json={'role': 'user', 'content': '找到旧档案中的线索'}).json()
@@ -1843,7 +1844,11 @@ def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overw
     turn_id = 'archive-test-turn'
     event_id = None
     stamp = appmod.now_iso()
+    binding = {"campaign_id": "archive-campaign", "status": "active"} if mode == "campaign" else {}
+    state = {"campaign_play": {"scene_id": "old-station", "cast_ids": []}} if mode == "campaign" else {}
     with appmod.db_connect() as conn:
+        conn.execute("UPDATE gm_sessions SET mode=?,binding_json=?,state_json=? WHERE id=?",
+                     (mode, json.dumps(binding), json.dumps(state), sid))
         cur = conn.execute(
             "INSERT INTO gm_events(session_id,event_type,actor,provenance,payload_json,state_revision,idempotency_key,created_at) "
             "VALUES(?,?,?,?,?,?,?,?)",
@@ -1904,7 +1909,9 @@ def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overw
     assert restored['messages'][0]['content'] == '找到旧档案中的线索'
     new_session = appmod.ensure_gm_session(new_cid)
     assert new_session['id'] != sid
-    assert new_session['mode'] == session['mode']
+    assert new_session['mode'] == mode
+    assert json.loads(new_session['binding_json']) == binding
+    assert json.loads(new_session['state_json']) == state
     with appmod.db_connect() as conn:
         restored_event = conn.execute(
             "SELECT * FROM gm_events WHERE session_id=? AND event_type='player_input'", (new_session['id'],)
@@ -1946,6 +1953,7 @@ def test_conversation_archive_roundtrip_restores_linked_gm_runtime_without_overw
     assert restored_executing_receipt['status'] == 'indeterminate'
     assert 'manual_reconciliation_required' in restored_executing_receipt['result_json']
     assert restored_system['runtime_source_revision'] == 'source-revision'
+    assert json.loads(restored_system['runtime_snapshot_json']) == {'checkpoint': 7}
     assert original_turn['status'] == 'completed'
 
 
@@ -2576,7 +2584,8 @@ def test_gm_preflight_completion_requires_current_engineering_receipt(monkeypatc
     assert "资料" in reason
 
 
-def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypatch, tmp_path, caplog):
+@pytest.mark.parametrize("command", ["Preflight", "初始化会话"])
+def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypatch, tmp_path, caplog, command):
     cid = make_conversation()
     session = appmod.ensure_gm_session(cid)
     root = tmp_path / "workbench"
@@ -2687,10 +2696,14 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
     assert appmod._campaign_preflight_blockers(engineering) == []
 
     messages, inspector = appmod.build_gm_context(
-        cid, [{"role": "user", "content": "Preflight"}]
+        cid, [{"role": "user", "content": command}]
     )
     prompt = messages[0]["content"]
+    assert inspector["context_route"]["profile"] == "preflight"
     assert inspector["workflow_only_request"] is True
+    assert "快速初始化本场会话" in prompt
+    assert not any(source["path"].endswith(("MODULE_DESIGN_SKILL.md", "SESSION_PREP_SKILL.md")) and source["loaded"]
+                   for source in inspector["sources"])
     assert "CUSTOM_CAMPAIGN_CANON_FACT" in prompt
     assert "CUSTOM_CAMPAIGN_PREP_FACT" in prompt
     assert "scope=preflight_campaign_source" in caplog.text
@@ -2711,7 +2724,10 @@ def test_ai_gm_preflight_assembles_manifest_and_system_adapter_context(monkeypat
 
 @pytest.mark.parametrize(("request_text", "profile", "entry"), [
     ("请设计一个遭遇", "design", "MODULE_DESIGN_SKILL.md"),
+    ("帮我找一个模组", "module_selection", "MODULE_DESIGN_SKILL.md"),
     ("请备团", "prep", "SESSION_PREP_SKILL.md"),
+    ("开始备团", "prep", "SESSION_PREP_SKILL.md"),
+    ("准备本场", "prep", "SESSION_PREP_SKILL.md"),
 ])
 def test_authoring_loads_its_entry_and_keeps_runtime_skills_out(request_text, profile, entry):
     cid = make_conversation()

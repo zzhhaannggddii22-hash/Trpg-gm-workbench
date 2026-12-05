@@ -26,7 +26,7 @@
 
 ## 2. 备团工作顺序
 
-实际备团从 [备团 Skill](./SESSION_PREP_SKILL.md) 进入。本文件负责既有交付与运行交接契约。
+实际备团从 [备团 Skill](./SESSION_PREP_SKILL.md) 进入。交付挂在真实的运行范围下，使用独立模组时从模组入口引用，战役直接组织 Session 时从 Campaign 入口引用。
 
 按风险与依赖组织工作，材料规模随模组复杂度调整：
 
@@ -60,7 +60,7 @@
 
 在备团 Chat 中先给出规则版本、既有战役文件、模组来源和本次范围。交付完整的文件内容或逐文件补丁，附一条正向游玩路线和仍待确认的依据。场景原稿应能直接回答玩家能看见什么、可达路径、可互动对象、风险以及成功、代价或失败的后果。NPC 可演小节给出可观察称呼、动机、当场能知道的事与应对。线索应写明观察所得、发现条件、可公开信息及失败后的替代路径。静态原稿记录开局条件和可能的走向；已经发生的结果由会话记录。
 
-使用已有 `PREFLIGHT_RUNTIME_MANIFEST.json` 登记可调用小节。`opening_scene_id` 启用现场调用，`opening_cast_ids` 列出开场确实在场的 NPC，允许为空。地点与人物仍分别登记在 `live_location_sections`、`live_cast_sections`，关键线索等按需资料可登记在 `lookup_sections`。每项提供唯一、稳定的 `id`、`name`、战役相对 `path`，以及精确 `section` 或 `sections`，标题包含 Markdown 的井号。`aliases` 可填玩家实际会用的称呼。改名或移动文件时保留 ID，并核对更新后的路径和标题。现有检定资料继续使用 `live_roll_sections`。
+使用已有 `PREFLIGHT_RUNTIME_MANIFEST.json` 登记可调用小节。备团写入资料索引，开团的 Preflight 读它来初始化当前会话。`opening_scene_id` 启用现场调用，`opening_cast_ids` 列出开场确实在场的 NPC，允许为空。地点与人物仍分别登记在 `live_location_sections`、`live_cast_sections`，关键线索等按需资料可登记在 `lookup_sections`。每项提供唯一、稳定的 `id`、`name`、战役相对 `path`，以及精确 `section` 或 `sections`，标题包含 Markdown 的井号。`aliases` 可填玩家实际会用的称呼。改名或移动文件时保留 ID，并核对更新后的路径和标题。现有检定资料继续使用 `live_roll_sections`。
 
 已有备团但尚缺 Workbench 正式开场适配的战役，可先在同一清单填写 `schema`、与文件夹同名的 `campaign_id`、现有 `system_id` 和 `lookup_sections`，由战役搜索按需读回。适配完成后再登记 `opening_scene_id` 与实际开场清单。位于其他权威目录的资料在现有战役入口引到对应章节，保持各自的来源范围。
 

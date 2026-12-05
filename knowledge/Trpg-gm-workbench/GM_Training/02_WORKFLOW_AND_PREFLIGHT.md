@@ -4,11 +4,11 @@
 
 ## 运行摘编
 
-新对话/新 Session：先做证据隔离，再确认系统/战役/模组身份，恢复权威状态与最后实际呈现，按依赖选择完整或健康续接路径，完成 Runtime Entry Gate 后才进入获准范围。活动 Session 复用有效上下文，变化时定向补取。Session 结束保存事实与状态增量；Module 结团走独立结团协议。Prep QA 可选，但首次 Preflight 前必须结束其窗口。
+开团先做 Preflight，让新对话或新 Session 快速知道本次主持什么、从哪里开始或继续、哪些资料与状态可信。确认战役、系统及实际使用的模组，恢复已交付资料和权威检查点，完成 Runtime Entry Gate 并取得授权后开始运行。中断时保存事实、当前状态与最后呈现。新 Session 按已保存的进度续接。
 
 ## A. 开团前：恢复权威上下文
 
-每次新对话或新 Session 都执行一次本次 Preflight；同一活动 Session 不逐轮重跑。主 Skill、系统隔离、模组标准和 Handoff 协同完成同一次流程，本节决定本次读取范围。旧 Preflight、Handoff 和摘要只用于定位，不提供事实或推进许可。
+Preflight 是开团的第一步。绑定战役后可发送 `Preflight` 或「初始化会话」，先装配本场职责、系统、资料、状态和授权范围，再简短报告就绪情况。首次开场定位已准备的入口。中断后的新对话或新 Session 恢复最后一次确认的检查点，进入 CONTINUE。采用模组时才加入该模组资料。备团成果从交付入口读取，实际开始或继续由用户授权。
 
 ### 会话证据隔离（H1-3 修复）
 
@@ -91,7 +91,7 @@ Preflight 是新对话/新 Session 的启动与恢复流程；Context Assembly �
 
 ### Preflight 完成标准
 
-- [ ] 系统、规则版本、Campaign/Module/Session 身份与模式一致。
+- [ ] 系统、规则版本、Campaign、Session 和运行模式一致。采用模组时另核实模组身份。
 - [ ] 当前权威状态、最近已呈现/已回应事件、待回应行动和开放争议已核对。
 - [ ] 本次必要的规则、模组和角色资料已实际装配；缺失项已解决或隔离。
 - [ ] NPC 知识与人物投影、PC 能力资格及动态资源符合当前状态。
@@ -114,13 +114,15 @@ Preflight 是新对话/新 Session 的启动与恢复流程；Context Assembly �
 - 不把每条聊天消息视作时间推进/世界 tick；时间、事件和 NPC 行动按系统规则、场景条件和实际行动触发。
 - 普通机械重复可简洁处理；玩家需要亲自探索、承担风险或作出选择的环节不可代做。
 
-## C. 游戏后：记录与复盘
+## C. 中断或结束本场：保存与复盘
 
 1. 按 [Session Log 模板](./Templates/03_SESSION_LOG_TEMPLATE.md) 记录实际行动、判定、信息呈现、NPC 行动、状态变化和未解决事项；事实与 GM 推断/复盘分开。
 2. 按 [Runtime State 模板](./Templates/RUNTIME_STATE_TEMPLATE.md) 和 Runtime 更新当前快照与必要的持续状态；玩家侧记录只包含角色真实获知且有来源支持的内容。
 3. Session 结束只做必要的状态保存、资源对账和即时纠错，不自动进行完整 Module 结算或重复完整能力评估。
 4. Module 结团按 [Module Closeout & Resource Reconciliation Protocol](./MODULE_CLOSEOUT_AND_RESOURCE_RECONCILIATION_PROTOCOL.md) 执行；不得在本工作流里复制奖励、资源恢复、申诉、封账、事务发布和 CLOSED 判定细则。Postmortem 独立、可选、只读、非阻塞。
 5. 复盘提炼有实桌证据的缺陷与后续行动项；最多保留少量可执行目标。训练方法成熟度与迁移按训练规范执行。
+
+需要跨 Session 继续时，保存当前检查点、最后实际呈现和仍待回应的行动。资料按当前运行范围归档，战役可直接保存 Session，也可在适用模组下保存。Workbench 可以重新打开原对话继续，或用「导出完整归档」和「导入完整归档」将进度恢复到独立新对话，再执行 Preflight 并从检查点继续。
 
 ## D. 新对话恢复提示
 
@@ -206,11 +208,11 @@ Prep QA 可选，但若执行必须在该模组第一次 Preflight 前完成；�
 
 ### 权威数据分层
 
-- Campaign 人物卡/NPC 档案/Campaign State：跨模组持续事实和状态。
-- Module Runtime State：当前模组唯一有效运行快照。
+- Campaign 人物卡/NPC 档案/Campaign State：贯穿各 Session 的事实和状态。
+- Runtime State：当前运行范围的有效快照。有模组时按模组归档，直接运行战役时按 Campaign 归档。
 - Session Log：按序追加的历史事件，不替代当前快照。
 - Player Notes：角色实际获知的信息投影。
-- Module README：目录和进度索引，不复制可变字段。
+- 当前运行入口的 README：索引目录和进度，状态值引用其权威记录。
 
 文件归属与命名按 [09 模组文件夹标准](./09_MODULE_FOLDER_STANDARD.md)；字段所有权按 Runtime 与系统适配器。
 
