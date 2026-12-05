@@ -64,6 +64,38 @@ def test_state_revision_and_provenance():
     assert detail['events'][0]['event_type'] == 'system_applied'
 
 
+def test_world_facts_use_a_small_turn_projection_and_can_be_recovered():
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    facts = {
+        "copper-key": "铜齿钥匙由旧渡口的看守交出。",
+        "long": "潮汐圣坛的账本。" * 120,
+        **{f"record-{i}": f"仓库盘点记录 {i}。" + "货物的签收情况与标号已经核对。" * 12 for i in range(310)},
+    }
+    patched = client.patch(f"/api/gm/sessions/{sid}/state", headers=AUTH,
+                           json={"expected_revision": 0, "state": {"world_facts": facts}})
+    assert patched.is_success
+    messages, _ = appmod.build_gm_context(cid, [{"role": "user", "content": "我想起铜齿钥匙是哪里来的。"}])
+    prompt = messages[0]["content"]
+    assert facts["copper-key"] in prompt
+    assert facts["record-309"] in prompt and facts["record-0"] not in prompt
+    assert '"total":312' in prompt and len(prompt) < 14000
+
+    default_snapshot = appmod.execute_gm_tool("inspect_session", {}, sid)
+    assert facts["record-0"] not in json.dumps(default_snapshot, ensure_ascii=False)
+    page = appmod.execute_gm_tool("inspect_session", {"fact_query": "仓库 盘点"}, sid)
+    assert len(page["world_fact_matches"]) == 6 and page["next_fact_offset"] == 6
+    later = appmod.execute_gm_tool("inspect_session", {"fact_query": "仓库 盘点", "fact_offset": 6}, sid)
+    assert not ({item["key"] for item in page["world_fact_matches"]}
+                & {item["key"] for item in later["world_fact_matches"]})
+    [long_ref] = appmod.execute_gm_tool("inspect_session", {"fact_query": "潮汐圣坛"}, sid)["world_fact_matches"]
+    assert "value" not in long_ref
+    original = appmod.execute_gm_tool("inspect_session", {"fact_key": long_ref["key"]}, sid)
+    assert original["world_fact"]["value"] == facts["long"]
+    state = client.get(f"/api/gm/sessions/{sid}", headers=AUTH).json()["session"]["state"]
+    assert state["world_facts"] == facts
+
+
 def test_context_inspector_requires_existing_conversation_and_sources(monkeypatch, tmp_path):
     cid = make_conversation()
     root = tmp_path / 'Trpg-gm-workbench'
@@ -1497,6 +1529,74 @@ def test_campaign_reference_manifest_resolves_sections_without_enabling_opening(
             appmod.execute_gm_tool("read_knowledge_source", {"path": other_campaign}, sid)
         hits = appmod.execute_gm_tool("search_knowledge", {"query": "灰栅事务所"}, sid)["results"]
         assert not any(hit["path"].startswith("Systems/Blades_in_the_Dark/Campaigns/") for hit in hits)
+
+
+def test_explicit_campaign_lookup_reaches_provider_in_one_request(monkeypatch):
+    cid = make_conversation()
+    sid = appmod.ensure_gm_session(cid)["id"]
+    bound = client.post(f"/api/gm/sessions/{sid}/campaign-bind", headers=AUTH,
+                        json={"campaign_id": "Daggerheart_The_Unfinished_Journey"})
+    assert bound.is_success and appmod._initialize_campaign_quick_state(sid, start_authorized=True)["initialized"]
+    packets = []
+
+    async def upstream(_client, _url, **kwargs):
+        packets.append(kwargs["json"])
+        return appmod.httpx.Response(200, json={"output_text": "你能看到台阶的走向。"})
+
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    posted = client.post(f"/api/conversations/{cid}/messages", headers=AUTH,
+                         json={"role": "user", "content": "翻一下「开场的环境变化」那一小节。"})
+    response = client.post("/v1/chat/completions",
+                           headers={**AUTH, "X-TRPG-GM-Mode": "true",
+                                    "X-Client-Turn-Key": str(posted.json()["message_id"])},
+                           json={"messages": [], "conversation_id": cid})
+    assert response.is_success, response.text
+    [packet] = packets
+    prompt = packet["input"][0]["content"]
+    assert prompt.count("### 环境变化") == 1
+    assert "按披露条件回答" in prompt
+    assert "### 空间布局（主持时按此保持位置连续）" not in prompt
+    assert "stage_campaign_scene" in {tool["name"] for tool in packet["tools"]}
+    assert '"hp_marked":0' in prompt and '"source_sheet_id"' not in prompt
+    trace = response.json()["trpg_runtime"]
+    assert any(source.get("load_reason") == "manifest_explicit_lookup"
+               for source in trace["provider_requests"][0]["sources"])
+    assert trace["tool_calls"] == []
+
+
+def test_explicit_campaign_lookup_keeps_ambiguous_and_restricted_sources_on_demand(monkeypatch, tmp_path):
+    root = tmp_path / "workbench"
+    campaign = root / "Campaigns" / "lookup-test"
+    campaign.mkdir(parents=True)
+    (campaign / "topics.md").write_text("## 准许小节\nPUBLIC\n\n## 仅限预检\nHIDDEN\n", encoding="utf-8")
+    manifest = {"campaign_id": campaign.name, "lookup_sections": [
+        {"id": "allowed", "name": "正面入口", "aliases": ["入口", "可查"],
+         "path": "topics.md", "section": "## 准许小节"},
+        {"id": "denied", "name": "后方入口", "aliases": ["入口", "受限"],
+         "path": "topics.md", "section": "## 仅限预检"},
+    ], "campaign_adapter": {"restricted_sources": [
+        {"path": "topics.md", "access": {"interactive": {"sections": ["## 准许小节"]}}}
+    ]}}
+    (campaign / "PREFLIGHT_RUNTIME_MANIFEST.json").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(appmod, "GM_WORKBENCH_PATH", root)
+    sid = appmod.ensure_gm_session(make_conversation())["id"]
+    with appmod.db_connect() as db:
+        db.execute("UPDATE gm_sessions SET mode='campaign',binding_json=? WHERE id=?",
+                   (json.dumps({"campaign_id": campaign.name, "status": "active"}), sid))
+
+    def load(query):
+        return appmod._load_campaign_play_context(
+            sid, campaign.name, location_path="", include_roll_profile=False, state={}, query=query,
+            opening=False, include_scene=True, lookup_target=appmod._explicit_campaign_lookup_target(query),
+        )[0]
+
+    assert "PUBLIC" in load("查「可查」")
+    assert "PUBLIC" in load("查看「准许小节」")
+    for query in ("查入口", "查受限", "查可查之后再过去", "我走到正面入口"):
+        assert load(query) == ""
 
 
 def test_campaign_scene_changes_only_with_completed_turn_and_loads_new_sources(monkeypatch):
