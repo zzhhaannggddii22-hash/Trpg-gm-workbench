@@ -270,7 +270,7 @@ def test_gm_history_recall_respects_campaign_binding_with_same_second_messages(m
                             json={'role': 'user', 'content': content})
         return reply.json()['message_id']
 
-    save('铜环还在旧战役。')
+    prior_campaign_id = save('铜环还在旧战役。')
     bound = client.post(f'/api/gm/sessions/{sid}/campaign-bind', headers=AUTH,
                         json={'campaign_id': 'new-campaign'})
     assert bound.status_code == 200
@@ -279,6 +279,14 @@ def test_gm_history_recall_respects_campaign_binding_with_same_second_messages(m
     found = appmod.execute_gm_tool('inspect_session', {'query': '铜环'}, sid,
                                   history_through_message_id=through)
     assert [match['message_id'] for match in found['history_matches']] == [current_campaign_id]
+    for unavailable in [prior_campaign_id, through]:
+        with pytest.raises(ValueError, match='message unavailable'):
+            appmod.execute_gm_tool('inspect_session', {'message_id': unavailable}, sid,
+                                   history_through_message_id=through)
+    focused = appmod.execute_gm_tool('inspect_session', {'message_id': current_campaign_id}, sid,
+                                     history_through_message_id=through)
+    assert focused['message']['excerpt'] == '铜环在新战役的钟楼。'
+    assert focused['neighbors'] == []
 
 
 def test_chat_completions_tool_loop_uses_valid_tool_message_order(monkeypatch):
@@ -1211,6 +1219,78 @@ def test_context_threshold_warns_without_cutting_dialogue_or_summary(monkeypatch
     assert "scope=recent_dialogue" in caplog.text
     assert "scope=assembled_context" in caplog.text
     assert "历史摘要正文" not in caplog.text
+
+
+def test_gm_compacts_recent_narration_and_reads_the_original_with_neighbors(monkeypatch):
+    monkeypatch.setattr(appmod, "UPSTREAM_API_MODE", "responses")
+    monkeypatch.setattr(appmod, "UPSTREAM_BASE_URL", "https://relay.invalid/v1")
+    monkeypatch.setattr(appmod, "UPSTREAM_API_KEY", "fake")
+    monkeypatch.setattr(appmod, "GM_RECENT_CONTEXT_MAX_CHARS", 6000)
+    cid = make_conversation()
+    other = make_conversation()
+    condition = "只有红灯熄灭我才打开井门。我不追进钟楼。"
+    claim = "守门人声称铜钥匙已交给米拉。"
+    correction = "米拉否认拿过钥匙，承诺天亮后回来。"
+    closing = "门闩还没打开，行动尚未结算。"
+    prose = "风来回拍打灰色的城墙。" * 450
+    original = "院里没有灯光。" + prose + claim + prose + correction + prose + closing
+
+    def save(conversation, role, content):
+        response = client.post(f"/api/conversations/{conversation}/messages", headers=AUTH,
+                               json={"role": role, "content": content})
+        return response.json()["message_id"]
+
+    previous = save(cid, "user", condition)
+    source = save(cid, "assistant", original)
+    follow = save(cid, "user", "我退后两步。")
+    other_message = save(other, "assistant", "来自另一张桌。")
+    current = save(cid, "user", "我继续等。")
+    sent = []
+
+    async def upstream(_client, _url, **kwargs):
+        body = kwargs["json"]
+        sent.append(list(body["input"]))
+        if len(sent) == 1:
+            return appmod.httpx.Response(200, json={"output": [{
+                "type": "function_call", "call_id": "raw", "name": "inspect_session",
+                "arguments": json.dumps({"message_id": source}),
+            }]})
+        return appmod.httpx.Response(200, json={"output_text": "你继续原地等。"})
+
+    monkeypatch.setattr(appmod.httpx.AsyncClient, "post", upstream)
+    response = client.post("/v1/chat/completions", headers={**AUTH, "X-TRPG-GM-Mode": "true"},
+                           json={"conversation_id": cid, "messages": []})
+    assert response.status_code == 200, response.text
+    first_reply = next(item["content"] for item in sent[0] if item.get("role") == "assistant")
+    assert f"原消息 #{source}" in first_reply and "中间叙述省略" in first_reply
+    assert first_reply.index(claim) < first_reply.index(correction) < first_reply.index(closing)
+    assert [item["content"] for item in sent[0] if item.get("role") == "user"] == [
+        condition, "我退后两步。", "我继续等。",
+    ]
+    trace = response.json()["trpg_runtime"]
+    recent = next(section for section in trace["provider_requests"][0]["context_blocks"]
+                  if section["name"] == "近期对话")
+    assert recent["history_message_ids"] == [source]
+    assert recent["chars"] < 6000 < recent["original_chars"]
+    assert trace["tool_calls"][0]["history_message_ids"] == [source, previous, follow]
+    [tool] = [item for item in sent[1] if item.get("type") == "function_call_output"]
+    result = json.loads(tool["output"])
+    assert result["authority"] == "historical_dialogue"
+    next_offset = result["message"]["next_offset"]
+    assert result["message"]["excerpt"] == original[:next_offset]
+    assert [item["message_id"] for item in result["neighbors"]] == [previous, follow]
+    assert result["neighbors"][0]["excerpt"] == condition
+
+    sid = appmod.ensure_gm_session(cid)["id"]
+    next_page = appmod.execute_gm_tool("inspect_session", {"message_id": source, "offset": next_offset}, sid,
+                                       history_through_message_id=current)
+    assert next_page["message"]["excerpt"] == original[next_offset:next_page["message"]["next_offset"]]
+    assert next_page["neighbors"] == []
+    with pytest.raises(ValueError, match="message unavailable"):
+        appmod.execute_gm_tool("inspect_session", {"message_id": other_message}, sid,
+                               history_through_message_id=current)
+    with appmod.db_connect() as conn:
+        assert conn.execute("SELECT content FROM messages WHERE id=?", (source,)).fetchone()[0] == original
 
 
 def test_formal_test_opening_sends_both_skills_and_only_selected_card_sections(monkeypatch):
